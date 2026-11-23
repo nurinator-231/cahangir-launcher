@@ -1,0 +1,129 @@
+package com.cahangir.launcher.designsystem
+
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
+import androidx.compose.material3.Typography
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+/**
+ * Semantic color access for components. Values come from the active [ThemeTokens], so a theme
+ * change updates the whole interface immediately.
+ */
+object CahangirColors {
+    private val t: ThemeTokens @Composable @ReadOnlyComposable get() = LocalThemeTokens.current
+    val Accent: Color @Composable @ReadOnlyComposable get() = t.accent
+    val AccentMuted: Color @Composable @ReadOnlyComposable get() = t.accentMuted
+    val AccentContainer: Color @Composable @ReadOnlyComposable get() = t.accentContainer
+    val OnAccent: Color @Composable @ReadOnlyComposable get() = t.onAccent
+    val TextPrimary: Color @Composable @ReadOnlyComposable get() = t.textPrimary
+    val TextSecondary: Color @Composable @ReadOnlyComposable get() = t.textSecondary
+    val TextMuted: Color @Composable @ReadOnlyComposable get() = t.textMuted
+    val Danger: Color @Composable @ReadOnlyComposable get() = t.danger
+    val WallpaperText: Color @Composable @ReadOnlyComposable get() = t.wallpaperText
+    val SurfaceRaised: Color @Composable @ReadOnlyComposable get() = t.surfaceRaised
+    val SurfaceMuted: Color @Composable @ReadOnlyComposable get() = t.surfaceMuted
+    val GlassTop: Color @Composable @ReadOnlyComposable get() = t.glassTop
+    val GlassBottom: Color @Composable @ReadOnlyComposable get() = t.glassBottom
+    val Hairline: Color @Composable @ReadOnlyComposable get() = t.hairline
+    val OverlayTop: Color @Composable @ReadOnlyComposable get() = t.overlayTop
+    val OverlayBottom: Color @Composable @ReadOnlyComposable get() = t.overlayBottom
+    val Scrim: Color @Composable @ReadOnlyComposable get() = t.scrim
+}
+
+/** Spacing scale (4/8/12/16/24/32 at comfortable density), scaled by the theme's density. */
+object Spacing {
+    private val k: Float @Composable @ReadOnlyComposable get() = LocalThemeTokens.current.spacingScale
+    val xs: Dp @Composable @ReadOnlyComposable get() = 4.dp * k
+    val s: Dp @Composable @ReadOnlyComposable get() = 8.dp * k
+    val m: Dp @Composable @ReadOnlyComposable get() = 12.dp * k
+    val l: Dp @Composable @ReadOnlyComposable get() = 16.dp * k
+    val xl: Dp @Composable @ReadOnlyComposable get() = 24.dp * k
+    val xxl: Dp @Composable @ReadOnlyComposable get() = 32.dp * k
+}
+
+/** Corner radii, scaled by the theme's corner scale. */
+object Radii {
+    private val k: Float @Composable @ReadOnlyComposable get() = LocalThemeTokens.current.cornerScale
+    val small: Dp @Composable @ReadOnlyComposable get() = 14.dp * k
+    val card: Dp @Composable @ReadOnlyComposable get() = 24.dp * k
+    val dock: Dp @Composable @ReadOnlyComposable get() = 30.dp * k
+    val sheet: Dp @Composable @ReadOnlyComposable get() = 28.dp * k
+    fun scaled(base: Dp, scale: Float): Dp = base * scale
+}
+
+/** Soft shadow so text stays legible on bright wallpapers without an opaque backdrop. */
+val WallpaperTextShadow = Shadow(Color.Black.copy(alpha = 0.35f), Offset(0f, 2f), 10f)
+
+/** Text style for content drawn directly on the wallpaper. */
+val TextStyle.onWallpaper: TextStyle get() = copy(shadow = WallpaperTextShadow)
+
+private val base = Typography()
+
+val CahangirTypography = Typography(
+    titleLarge = base.titleLarge.copy(fontWeight = FontWeight.Medium, letterSpacing = 0.sp),
+    titleMedium = base.titleMedium.copy(fontWeight = FontWeight.Medium),
+    bodyLarge = base.bodyLarge,
+    bodyMedium = base.bodyMedium,
+    labelLarge = base.labelLarge.copy(fontWeight = FontWeight.Medium, letterSpacing = 0.2.sp),
+    labelMedium = base.labelMedium.copy(letterSpacing = 0.6.sp),
+    labelSmall = base.labelSmall.copy(fontSize = 12.sp, letterSpacing = 0.1.sp),
+)
+
+private fun colorScheme(t: ThemeTokens): ColorScheme {
+    val scheme = if (t.isLight) lightColorScheme() else darkColorScheme()
+    val opaqueBase = t.overlayBottom.copy(alpha = 1f)
+    val raised = t.surfaceRaised.copy(alpha = 1f)
+    return scheme.copy(
+        primary = t.accent,
+        onPrimary = t.onAccent,
+        primaryContainer = t.accentContainer,
+        onPrimaryContainer = t.textPrimary,
+        secondary = t.accentMuted,
+        onSecondary = t.onAccent,
+        background = opaqueBase,
+        onBackground = t.textPrimary,
+        surface = raised,
+        onSurface = t.textPrimary,
+        surfaceVariant = raised,
+        onSurfaceVariant = t.textSecondary,
+        surfaceContainerLowest = opaqueBase,
+        surfaceContainerLow = opaqueBase,
+        surfaceContainer = raised,
+        surfaceContainerHigh = raised,
+        surfaceContainerHighest = t.surfaceMuted.copy(alpha = 1f),
+        outline = t.textMuted,
+        outlineVariant = t.surfaceMuted,
+        error = t.danger,
+    )
+}
+
+@Composable
+fun CahangirTheme(tokens: ThemeTokens, content: @Composable () -> Unit) {
+    val scheme = remember(tokens) { colorScheme(tokens) }
+    val shapes = remember(tokens.cornerScale) {
+        Shapes(
+            small = RoundedCornerShape(12.dp * tokens.cornerScale),
+            medium = RoundedCornerShape(18.dp * tokens.cornerScale),
+            large = RoundedCornerShape(24.dp * tokens.cornerScale),
+            extraLarge = RoundedCornerShape(28.dp * tokens.cornerScale),
+        )
+    }
+    CompositionLocalProvider(LocalThemeTokens provides tokens) {
+        MaterialTheme(colorScheme = scheme, typography = CahangirTypography, shapes = shapes, content = content)
+    }
+}

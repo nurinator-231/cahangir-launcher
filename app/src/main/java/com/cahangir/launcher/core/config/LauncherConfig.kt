@@ -1,0 +1,308 @@
+package com.cahangir.launcher.core.config
+
+import com.cahangir.launcher.core.model.AppKey
+import kotlinx.serialization.Serializable
+
+/**
+ * Schema history:
+ *  - 1: 0.1.0 flat Preferences keys (`home_modules`, `dock_apps`, ...). Imported by [LegacyImport].
+ *  - 2: first structured JSON document (this file).
+ * Bump when a change needs a data transformation, and add a step to [ConfigMigrations].
+ * Adding a field with a default value does NOT need a version bump.
+ */
+const val CURRENT_SCHEMA_VERSION = 2
+
+/**
+ * The complete user customization of the launcher, as one versioned document.
+ * It is also the future export/import format. It must never contain secrets.
+ * Runtime state (e.g. a running focus session) does not belong here.
+ */
+@Serializable
+data class LauncherConfig(
+    val schemaVersion: Int = CURRENT_SCHEMA_VERSION,
+    /** Internal: whether 0.1.0 preferences have been imported. */
+    val legacyImported: Boolean = false,
+    val theme: ThemeConfig = ThemeConfig(),
+    val clock: ClockConfig = ClockConfig(),
+    val dock: DockConfig = DockConfig(),
+    val home: HomeLayout = HomeLayout(),
+) {
+    /** Clamps every value into its valid range and repairs structural problems. Idempotent. */
+    fun sanitized(): LauncherConfig = copy(
+        schemaVersion = CURRENT_SCHEMA_VERSION,
+        theme = theme.sanitized(),
+        clock = clock.sanitized(),
+        dock = dock.sanitized(),
+        home = home.sanitized(),
+    )
+}
+
+internal fun Float.clampTo(min: Float, max: Float, fallback: Float): Float =
+    if (isNaN() || isInfinite()) fallback else coerceIn(min, max)
+
+/** Forces an opaque ARGB color (user colors never carry their own alpha). */
+internal fun Long?.opaqueColor(): Long? = this?.let { (it and 0xFFFFFFL) or 0xFF000000L }
+
+@Serializable
+enum class HorizontalAlign { START, CENTER, END }
+
+// ---------------------------------------------------------------------------------------------
+// Theme
+// ---------------------------------------------------------------------------------------------
+
+@Serializable
+enum class ThemePreset { MIDNIGHT_NAVY, DEEP_GRAPHITE, OCEAN_BLUE, FROSTED_GLASS, MINIMAL_DARK, LIGHT_MIST, ADAPTIVE_WALLPAPER }
+
+@Serializable
+enum class UiDensity(val scale: Float) { COMPACT(0.8f), COMFORTABLE(1f), SPACIOUS(1.2f) }
+
+/** A preset plus user adjustments. Presets are starting points; every adjustment applies on top. */
+@Serializable
+data class ThemeConfig(
+    val preset: ThemePreset = ThemePreset.MIDNIGHT_NAVY,
+    /** ARGB; null = the preset's accent. */
+    val accent: Long? = null,
+    /** Multiplier on the preset's surface opacity. */
+    val surfaceOpacity: Float = 1f,
+    /** Multiplier on every corner radius. 0 = square corners. */
+    val cornerScale: Float = 1f,
+    /** Multiplier on the preset's elevation. */
+    val shadowStrength: Float = 1f,
+    val density: UiDensity = UiDensity.COMFORTABLE,
+    val strongTextContrast: Boolean = false,
+    /** Multiplier on the wallpaper scrims behind the clock and dock (readability vs. wallpaper visibility). */
+    val wallpaperDim: Float = 1f,
+) {
+    fun sanitized() = copy(
+        accent = accent.opaqueColor(),
+        surfaceOpacity = surfaceOpacity.clampTo(0.4f, 1.4f, 1f),
+        cornerScale = cornerScale.clampTo(0f, 1.6f, 1f),
+        shadowStrength = shadowStrength.clampTo(0f, 2f, 1f),
+        wallpaperDim = wallpaperDim.clampTo(0f, 2.5f, 1f),
+    )
+}
+
+// ---------------------------------------------------------------------------------------------
+// Clock
+// ---------------------------------------------------------------------------------------------
+
+@Serializable
+enum class ClockStylePreset { MINIMAL, ELEGANT, DIGITAL, EDITORIAL, FUTURISTIC, CLASSIC, MONOSPACED, CUSTOM }
+
+/** System font families only: zero APK cost, no licensing questions. */
+@Serializable
+enum class ClockFont { SANS, SANS_CONDENSED, SERIF, MONO, SERIF_MONO }
+
+@Serializable
+enum class HourFormat { SYSTEM, H12, H24 }
+
+@Serializable
+enum class DateStyle { LONG, MEDIUM, SHORT, NUMERIC }
+
+@Serializable
+enum class ClockBackground { NONE, GLASS }
+
+@Serializable
+data class ClockConfig(
+    val preset: ClockStylePreset = ClockStylePreset.MINIMAL,
+    val font: ClockFont = ClockFont.SANS,
+    val sizeSp: Float = 76f,
+    val weight: Int = 300,
+    val letterSpacingEm: Float = -0.02f,
+    val lineHeightScale: Float = 1.05f,
+    val align: HorizontalAlign = HorizontalAlign.START,
+    /** ARGB; null = theme text color. */
+    val color: Long? = null,
+    val accentDate: Boolean = false,
+    val opacity: Float = 1f,
+    val shadow: Boolean = true,
+    val background: ClockBackground = ClockBackground.NONE,
+    val hourFormat: HourFormat = HourFormat.SYSTEM,
+    /** Costs one recomposition per second while the home screen is visible. Off by default. */
+    val showSeconds: Boolean = false,
+    val showDate: Boolean = true,
+    val showWeekday: Boolean = true,
+    val dateStyle: DateStyle = DateStyle.LONG,
+    val dateSizeSp: Float = 16f,
+    /** Time and date on one line. */
+    val compact: Boolean = false,
+    val widthFraction: Float = 1f,
+    /** Vertical offset from the top of the home content. */
+    val topOffsetDp: Float = 24f,
+) {
+    fun sanitized() = copy(
+        sizeSp = sizeSp.clampTo(32f, 140f, 76f),
+        weight = ((weight.coerceIn(100, 900) + 50) / 100) * 100,
+        letterSpacingEm = letterSpacingEm.clampTo(-0.1f, 0.3f, 0f),
+        lineHeightScale = lineHeightScale.clampTo(0.8f, 1.6f, 1.05f),
+        color = color.opaqueColor(),
+        opacity = opacity.clampTo(0.3f, 1f, 1f),
+        dateSizeSp = dateSizeSp.clampTo(11f, 32f, 16f),
+        widthFraction = widthFraction.clampTo(0.4f, 1f, 1f),
+        topOffsetDp = topOffsetDp.clampTo(0f, 240f, 24f),
+    )
+
+    /** Applies a typographic preset, keeping the user's non-typographic choices (format, colors, date...). */
+    fun withPreset(preset: ClockStylePreset): ClockConfig = when (preset) {
+        ClockStylePreset.MINIMAL -> copy(font = ClockFont.SANS, sizeSp = 76f, weight = 300, letterSpacingEm = -0.02f, lineHeightScale = 1.05f)
+        ClockStylePreset.ELEGANT -> copy(font = ClockFont.SERIF, sizeSp = 80f, weight = 300, letterSpacingEm = 0f, lineHeightScale = 1.1f)
+        ClockStylePreset.DIGITAL -> copy(font = ClockFont.MONO, sizeSp = 64f, weight = 500, letterSpacingEm = 0.02f, lineHeightScale = 1f)
+        ClockStylePreset.EDITORIAL -> copy(font = ClockFont.SERIF, sizeSp = 104f, weight = 700, letterSpacingEm = -0.04f, lineHeightScale = 0.95f)
+        ClockStylePreset.FUTURISTIC -> copy(font = ClockFont.SANS_CONDENSED, sizeSp = 88f, weight = 200, letterSpacingEm = 0.12f, lineHeightScale = 1f)
+        ClockStylePreset.CLASSIC -> copy(font = ClockFont.SANS, sizeSp = 68f, weight = 500, letterSpacingEm = 0f, lineHeightScale = 1.05f)
+        ClockStylePreset.MONOSPACED -> copy(font = ClockFont.SERIF_MONO, sizeSp = 60f, weight = 400, letterSpacingEm = 0f, lineHeightScale = 1f)
+        ClockStylePreset.CUSTOM -> this
+    }.copy(preset = preset)
+}
+
+// ---------------------------------------------------------------------------------------------
+// Dock
+// ---------------------------------------------------------------------------------------------
+
+@Serializable
+enum class SurfaceStyle { GLASS, SOLID, NONE }
+
+@Serializable
+enum class DockAlign { SPREAD, CENTER, START, END }
+
+@Serializable
+data class DockConfig(
+    val visible: Boolean = true,
+    /** Ordered. May contain apps that are currently uninstalled; those are hidden, not deleted. */
+    val apps: List<AppKey> = emptyList(),
+    /** Whether the first-run dock suggestion has happened. */
+    val initialized: Boolean = false,
+    val maxApps: Int = DEFAULT_MAX_APPS,
+    val iconSizeDp: Float = 50f,
+    val itemSpacingDp: Float = 8f,
+    val verticalPaddingDp: Float = 6f,
+    val widthFraction: Float = 1f,
+    val cornerRadiusDp: Float = 30f,
+    val background: SurfaceStyle = SurfaceStyle.GLASS,
+    val backgroundOpacity: Float = 1f,
+    val elevationDp: Float = 0f,
+    val showLabels: Boolean = false,
+    val labelSizeSp: Float = 11f,
+    val align: DockAlign = DockAlign.SPREAD,
+) {
+    fun sanitized() = copy(
+        apps = apps.distinct().take(MAX_STORED_APPS),
+        maxApps = maxApps.coerceIn(MIN_APPS, MAX_APPS),
+        iconSizeDp = iconSizeDp.clampTo(36f, 68f, 50f),
+        itemSpacingDp = itemSpacingDp.clampTo(0f, 24f, 8f),
+        verticalPaddingDp = verticalPaddingDp.clampTo(0f, 24f, 6f),
+        widthFraction = widthFraction.clampTo(0.5f, 1f, 1f),
+        cornerRadiusDp = cornerRadiusDp.clampTo(0f, 40f, 30f),
+        backgroundOpacity = backgroundOpacity.clampTo(0f, 1f, 1f),
+        elevationDp = elevationDp.clampTo(0f, 16f, 0f),
+        labelSizeSp = labelSizeSp.clampTo(9f, 14f, 11f),
+    )
+
+    /** Dock entries that resolve to installed apps, in order, limited to [maxApps]. */
+    fun visibleApps(installed: Set<AppKey>): List<AppKey> = apps.filter { it in installed }.take(maxApps)
+
+    sealed interface AddResult {
+        data class Added(val dock: DockConfig) : AddResult
+        data object AlreadyInDock : AddResult
+        data object Full : AddResult
+    }
+
+    fun add(key: AppKey, installed: Set<AppKey>): AddResult = when {
+        key in apps -> AddResult.AlreadyInDock
+        visibleApps(installed).size >= maxApps -> AddResult.Full
+        else -> AddResult.Added(copy(apps = apps + key, initialized = true))
+    }
+
+    fun remove(key: AppKey) = copy(apps = apps - key, initialized = true)
+
+    /** Moves [key] by [delta] positions among the *visible* entries; hidden entries keep their slots. */
+    fun move(key: AppKey, delta: Int, installed: Set<AppKey>): DockConfig {
+        val visible = visibleApps(installed)
+        val target = visible.getOrNull(visible.indexOf(key) + delta) ?: return this
+        val from = apps.indexOf(key)
+        val to = apps.indexOf(target)
+        if (from < 0 || to < 0) return this
+        return copy(apps = apps.toMutableList().apply { add(to, removeAt(from)) })
+    }
+
+    companion object {
+        const val MIN_APPS = 1
+        const val MAX_APPS = 10
+        const val DEFAULT_MAX_APPS = 5
+        private const val MAX_STORED_APPS = 20
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Home layout and modules
+// ---------------------------------------------------------------------------------------------
+
+/**
+ * Module types. [key] is persisted (as a string, so that a config written by a newer version
+ * with unknown module types still loads; unknown modules are skipped, not fatal).
+ */
+enum class ModuleType(val key: String, val sizeable: Boolean, val alignable: Boolean) {
+    CLOCK("clock", sizeable = false, alignable = false), // has its own detailed config
+    FOCUS("focus", sizeable = true, alignable = true),
+    ASSISTANT("assistant", sizeable = true, alignable = true);
+
+    companion object {
+        fun fromKey(key: String): ModuleType? = entries.firstOrNull { it.key == key }
+    }
+}
+
+@Serializable
+enum class ModuleSize { SMALL, MEDIUM, LARGE }
+
+@Serializable
+data class ModuleInstance(
+    /** Stable identity; never derived from list position. */
+    val id: String,
+    val type: String,
+    val visible: Boolean = true,
+    val size: ModuleSize = ModuleSize.MEDIUM,
+    val align: HorizontalAlign = HorizontalAlign.START,
+) {
+    val moduleType: ModuleType? get() = ModuleType.fromKey(type)
+}
+
+@Serializable
+data class HomeLayout(
+    val modules: List<ModuleInstance> = defaultModules(),
+    val moduleSpacingDp: Float = 16f,
+    val horizontalPaddingDp: Float = 16f,
+) {
+    fun sanitized() = copy(
+        // One instance per type for now (each type has a single config); unknown types are kept
+        // so a downgrade does not destroy them, but never rendered.
+        modules = modules.distinctBy { it.id }.distinctBy { it.type },
+        moduleSpacingDp = moduleSpacingDp.clampTo(0f, 48f, 16f),
+        horizontalPaddingDp = horizontalPaddingDp.clampTo(0f, 48f, 16f),
+    )
+
+    fun update(id: String, transform: (ModuleInstance) -> ModuleInstance) =
+        copy(modules = modules.map { if (it.id == id) transform(it) else it })
+
+    fun move(id: String, delta: Int): HomeLayout {
+        val from = modules.indexOfFirst { it.id == id }
+        val to = from + delta
+        if (from < 0 || to !in modules.indices) return this
+        return copy(modules = modules.toMutableList().apply { add(to, removeAt(from)) })
+    }
+
+    fun remove(id: String) = copy(modules = modules.filterNot { it.id == id })
+
+    /** Types that can still be added (one instance per type). */
+    fun addableTypes(): List<ModuleType> = ModuleType.entries.filter { t -> modules.none { it.type == t.key } }
+
+    fun add(type: ModuleType) =
+        if (type !in addableTypes()) this else copy(modules = modules + ModuleInstance(id = type.key, type = type.key))
+
+    companion object {
+        fun defaultModules() = listOf(
+            ModuleInstance(id = "clock", type = ModuleType.CLOCK.key),
+            ModuleInstance(id = "focus", type = ModuleType.FOCUS.key, visible = false),
+            ModuleInstance(id = "assistant", type = ModuleType.ASSISTANT.key),
+        )
+    }
+}

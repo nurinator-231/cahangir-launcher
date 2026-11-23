@@ -1,0 +1,195 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Cahangir</string>
+
+    <!-- General -->
+    <string name="back">Back</string>
+    <string name="close">Close</string>
+    <string name="move_up">Move up</string>
+    <string name="move_down">Move down</string>
+
+    <!-- Home -->
+    <string name="open_app_drawer">All apps</string>
+    <string name="dock_empty_hint">Long-press an app in All apps to add it to the dock.</string>
+
+    <!-- Drawer -->
+    <string name="search_apps">Search apps</string>
+    <string name="clear_search">Clear search</string>
+    <string name="apps_loading">Loading apps…</string>
+    <string name="no_matching_apps">No matching apps</string>
+    <string name="no_apps">No apps to show</string>
+
+    <!-- App actions -->
+    <string name="action_add_to_dock">Add to dock</string>
+    <string name="action_remove_from_dock">Remove from dock</string>
+    <string name="action_mark_distracting">Mark as distracting</string>
+    <string name="action_unmark_distracting">Unmark as distracting</string>
+    <string name="action_app_info">App info</string>
+    <string name="message_app_unavailable">%1$s is not available</string>
+    <string name="message_dock_full">The dock is full. Remove an app or raise the maximum in Customize, Dock.</string>
+
+    <!-- Settings -->
+    <string name="settings_home_app">Home app</string>
+    <string name="settings_is_default">Cahangir is your default home app.</string>
+    <string name="settings_not_default">Cahangir is not your default home app. You can choose it in system settings.</string>
+    <string name="settings_choose_home">Choose home app</string>
+    <string name="settings_wallpaper">Wallpaper</string>
+    <string name="settings_open_focus">Open Focus</string>
+    <string name="settings_version">Cahangir Launcher %1$s</string>
+    <string name="module_clock">Time and date</string>
+    <string name="module_focus">Focus card</string>
+    <string name="module_assistant">Assistant shortcut</string>
+
+    <!-- Focus -->
+    <string name="focus_title">Focus</string>
+    <string name="focus_inactive_hint">Not active · tap to start a session</string>
+    <string name="focus_minutes_left">Focus on · %1$d min left</string>
+    <string name="focus_minutes_short">%1$d min</string>
+    <string name="focus_choose_length">Start a focus session</string>
+    <string name="focus_start">Start focus</string>
+    <string name="focus_stop">End session</string>
+    <string name="focus_distracting_apps">Distracting apps</string>
+    <string name="focus_limitation">Focus does not block apps. During a session, Cahangir asks before opening apps you marked as distracting from this launcher. Other ways of opening apps are not affected.</string>
+    <string name="focus_confirm_title">Focus is on</string>
+    <string name="focus_confirm_body">You marked %1$s as distracting. Open it anyway?</string>
+    <string name="focus_open_anyway">Open anyway</string>
+    <string name="focus_stay_focused">Stay focused</string>
+
+    <!-- Assistant -->
+    <string name="assistant_shortcut">Ask Cahangir</string>
+    <string name="assistant_title">Cahangir</string>
+    <string name="assistant_status_offline">The assistant is not connected yet. Voice and AI features arrive in a later phase.</string>
+    <string name="assistant_placeholder">Ask anything</string>
+    <string name="assistant_send">Send</string>
+    <string name="assistant_not_connected_reply">Not sent: the assistant is not connected yet.</string>
+    <string name="assistant_reply_received">Reply received.</string>
+
+    <!-- Home Editor -->
+    <string name="open_editor">Customize home</string>
+    <string name="action_add">Add</string>
+    <string name="align_start">Start</string>
+    <string name="align_center">Center</string>
+    <string name="align_end">End</string>
+    <string name="align_spread">Spread</string>
+    <string name="size_small">Small</string>
+    <string name="size_medium">Medium</string>
+    <string name="size_large">Large</string>
+    <string name="surface_glass">Glass</string>
+    <string name="surface_solid">Solid</string>
+    <string name="surface_none">None</string>
+    <string name="editor_title">Customize</string>
+    <string name="editor_cancel">Cancel editing</string>
+    <string name="editor_save">Save</string>
+    <string name="editor_undo">Undo</string>
+    <string name="editor_redo">Redo</string>
+    <string name="editor_collapse">Hide editor controls to preview</string>
+    <string name="editor_expand">Show editor controls</string>
+    <string name="editor_collapsed_hint">Previewing. Tap a home element or a category to keep editing.</string>
+    <string name="editor_clock">Clock</string>
+    <string name="editor_dock">Dock</string>
+    <string name="editor_modules">Modules</string>
+    <string name="editor_theme">Theme</string>
+    <string name="editor_general">General</string>
+    <string name="editor_presets">Presets</string>
+    <string name="editor_typography">Typography</string>
+    <string name="editor_format">Format</string>
+    <string name="editor_appearance">Appearance</string>
+    <string name="editor_position">Position</string>
+    <string name="editor_size">Size</string>
+    <string name="editor_layout">Layout</string>
+    <string name="editor_alignment">Alignment</string>
+    <string name="editor_width">Width</string>
+    <string name="editor_opacity">Opacity</string>
+    <string name="editor_background">Background</string>
+    <string name="editor_corner_radius">Corner radius</string>
+    <string name="editor_elevation">Shadow depth</string>
+    <string name="editor_visible">Visible on home</string>
+    <string name="editor_color_default">Theme default</string>
+    <string name="editor_color_swatch">Color %1$s</string>
+    <string name="editor_dock_apps">Dock apps</string>
+    <string name="editor_modules_on_home">Home modules</string>
+    <string name="editor_no_modules">No modules on the home screen.</string>
+    <string name="editor_add_module">Add module</string>
+    <string name="editor_remove_module">Remove %1$s from home</string>
+    <string name="editor_reset_clock">Reset clock</string>
+    <string name="editor_reset_dock">Reset dock appearance</string>
+    <string name="editor_reset_layout">Restore default layout</string>
+    <string name="editor_reset_theme">Reset theme</string>
+    <string name="editor_restore">Restore defaults</string>
+    <string name="editor_restore_all">Restore all defaults</string>
+    <string name="editor_restore_hint">Resets clock, dock appearance, modules, layout and theme. Your dock apps are kept. You can still undo or cancel before saving.</string>
+    <string name="editor_discard_title">Discard changes?</string>
+    <string name="editor_discard_body">Your unsaved customization changes will be lost.</string>
+    <string name="editor_discard">Discard</string>
+    <string name="editor_keep_editing">Keep editing</string>
+    <string name="clock_preset_minimal">Minimal</string>
+    <string name="clock_preset_elegant">Elegant</string>
+    <string name="clock_preset_digital">Digital</string>
+    <string name="clock_preset_editorial">Editorial</string>
+    <string name="clock_preset_futuristic">Futuristic</string>
+    <string name="clock_preset_classic">Classic</string>
+    <string name="clock_preset_monospaced">Monospaced</string>
+    <string name="clock_preset_custom">Custom</string>
+    <string name="clock_font">Font</string>
+    <string name="font_sans">Sans</string>
+    <string name="font_condensed">Condensed</string>
+    <string name="font_serif">Serif</string>
+    <string name="font_mono">Mono</string>
+    <string name="font_serif_mono">Typewriter</string>
+    <string name="clock_size">Time size</string>
+    <string name="clock_weight">Weight</string>
+    <string name="clock_letter_spacing">Letter spacing</string>
+    <string name="clock_line_height">Line height</string>
+    <string name="clock_date_size">Date size</string>
+    <string name="clock_hour_format">Hour format</string>
+    <string name="hour_system">System</string>
+    <string name="hour_12">12-hour</string>
+    <string name="hour_24">24-hour</string>
+    <string name="clock_seconds">Show seconds</string>
+    <string name="clock_seconds_hint">Updates every second while the home screen is visible. Uses slightly more battery.</string>
+    <string name="clock_show_date">Show date</string>
+    <string name="clock_weekday">Show weekday</string>
+    <string name="clock_date_style">Date format</string>
+    <string name="date_long">Long</string>
+    <string name="date_medium">Medium</string>
+    <string name="date_short">Short</string>
+    <string name="date_numeric">Numeric</string>
+    <string name="clock_compact">Compact</string>
+    <string name="clock_compact_hint">Time and date on one line</string>
+    <string name="clock_color">Text color</string>
+    <string name="clock_accent_date">Accent-colored date</string>
+    <string name="clock_shadow">Text shadow</string>
+    <string name="clock_shadow_hint">Keeps the clock readable on bright wallpapers</string>
+    <string name="clock_top_offset">Distance from top</string>
+    <string name="dock_visible">Show dock</string>
+    <string name="dock_visible_hint">When hidden, an All apps button stays available.</string>
+    <string name="dock_max_apps">Maximum apps</string>
+    <string name="dock_count">%1$d of %2$d slots used</string>
+    <string name="dock_add_apps">Add apps</string>
+    <string name="dock_icon_size">Icon size</string>
+    <string name="dock_spacing">Spacing</string>
+    <string name="dock_height">Vertical padding</string>
+    <string name="dock_labels">Show app names</string>
+    <string name="dock_label_size">Name size</string>
+    <string name="layout_module_spacing">Space between modules</string>
+    <string name="layout_side_margin">Side margins</string>
+    <string name="theme_midnight_navy">Midnight Navy</string>
+    <string name="theme_deep_graphite">Deep Graphite</string>
+    <string name="theme_ocean_blue">Ocean Blue</string>
+    <string name="theme_frosted_glass">Frosted Glass</string>
+    <string name="theme_minimal_dark">Minimal Dark</string>
+    <string name="theme_light_mist">Light Mist</string>
+    <string name="theme_adaptive">Adaptive Wallpaper</string>
+    <string name="theme_adaptive_unavailable">Wallpaper colors are not available yet, so Midnight Navy colors are used.</string>
+    <string name="theme_accent">Accent color</string>
+    <string name="theme_surface_opacity">Surface opacity</string>
+    <string name="theme_shadow">Shadows</string>
+    <string name="theme_density">Density</string>
+    <string name="density_compact">Compact</string>
+    <string name="density_comfortable">Comfortable</string>
+    <string name="density_spacious">Spacious</string>
+    <string name="theme_strong_contrast">Stronger text contrast</string>
+    <string name="settings_change_wallpaper">Change wallpaper</string>
+    <string name="wallpaper_dim">Wallpaper dimming</string>
+    <string name="wallpaper_dim_hint">Shading behind the clock and dock. Higher is easier to read, lower shows more wallpaper.</string>
+</resources>

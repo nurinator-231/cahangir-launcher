@@ -1,0 +1,40 @@
+# Gradle / build outputs
+.gradle/
+.kotlin/
+build/
+**/build/
+captures/
+*.apk
+*.aab
+*.ap_
+*.dex
+output-metadata.json
+
+# Local machine configuration (contains SDK paths) - never commit
+local.properties
+
+# Secrets - never commit
+*.jks
+*.keystore
+keystore.properties
+secrets.properties
+*.env
+.env*
+google-services.json
+
+# IDE / OS
+.idea/
+*.iml
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db
+
+# Logs / profiling
+*.log
+*.hprof
+.externalNativeBuild/
+.cxx/
+
+# Claude Code machine-local settings
+.claude/settings.local.json

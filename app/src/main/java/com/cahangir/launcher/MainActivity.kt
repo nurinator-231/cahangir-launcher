@@ -1,0 +1,41 @@
+package com.cahangir.launcher
+
+import android.content.Intent
+import android.graphics.Color
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
+import androidx.compose.runtime.CompositionLocalProvider
+import com.cahangir.launcher.ui.LauncherApp
+import com.cahangir.launcher.ui.LauncherViewModel
+import com.cahangir.launcher.ui.LocalIconCache
+
+/** The single HOME activity. All screens are Compose overlays on top of the live wallpaper. */
+class MainActivity : ComponentActivity() {
+    private val container get() = (application as CahangirApplication).container
+    private val viewModel: LauncherViewModel by viewModels { LauncherViewModel.factory(container) }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+        )
+        super.onCreate(savedInstanceState)
+        setContent {
+            CompositionLocalProvider(LocalIconCache provides container.iconCache) {
+                LauncherApp(viewModel) // applies the user's theme
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        // Pressing Home while the launcher is already in front returns to a clean home screen.
+        if (intent.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_HOME)) {
+            viewModel.goHome()
+        }
+    }
+}

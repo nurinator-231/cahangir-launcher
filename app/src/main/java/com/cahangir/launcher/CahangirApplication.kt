@@ -1,0 +1,39 @@
+package com.cahangir.launcher
+
+import android.app.Application
+import android.content.pm.LauncherApps
+import com.cahangir.launcher.assistant.AssistantClient
+import com.cahangir.launcher.assistant.OfflineAssistantClient
+import com.cahangir.launcher.core.system.WallpaperPalette
+import com.cahangir.launcher.data.apps.AppRepository
+import com.cahangir.launcher.data.config.ConfigRepository
+import com.cahangir.launcher.data.apps.DefaultAppResolver
+import com.cahangir.launcher.data.apps.IconCache
+import com.cahangir.launcher.data.prefs.LauncherPreferences
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+
+class CahangirApplication : Application() {
+    lateinit var container: AppContainer
+        private set
+
+    override fun onCreate() {
+        super.onCreate()
+        container = AppContainer(this)
+    }
+}
+
+/** Manual dependency wiring. Small enough that a DI framework is not justified yet. */
+class AppContainer(app: Application) {
+    private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val launcherApps: LauncherApps = app.getSystemService(LauncherApps::class.java)
+
+    val iconCache: IconCache = IconCache(app) { appRepository }
+    val appRepository: AppRepository = AppRepository(app, launcherApps, appScope, iconCache::evictPackage)
+    val preferences = LauncherPreferences(app)
+    val configRepository = ConfigRepository(app, preferences)
+    val wallpaperPalette = WallpaperPalette(app, appScope).also { it.start() }
+    val defaultApps = DefaultAppResolver(app.packageManager)
+    val assistant: AssistantClient = OfflineAssistantClient
+}
