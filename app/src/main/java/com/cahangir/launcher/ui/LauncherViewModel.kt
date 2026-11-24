@@ -212,6 +212,22 @@ class LauncherViewModel(
         if (!appRepository.openAppInfo(entry)) _messages.tryEmit(UiMessage(R.string.message_app_unavailable, entry.label))
     }
 
+    /** Called off the main thread by the app menu. Empty unless Cahangir is the default home app. */
+    fun loadShortcuts(entry: AppEntry): List<android.content.pm.ShortcutInfo> = appRepository.shortcuts(entry)
+
+    fun shortcutIcon(info: android.content.pm.ShortcutInfo, densityDpi: Int) = appRepository.shortcutIcon(info, densityDpi)
+
+    fun startShortcut(info: android.content.pm.ShortcutInfo) {
+        if (_editor.value != null) return
+        if (!appRepository.startShortcut(info)) _messages.tryEmit(UiMessage(R.string.message_shortcut_unavailable))
+    }
+
+    fun canUninstall(entry: AppEntry): Boolean = appRepository.canUninstall(entry)
+
+    fun requestUninstall(entry: AppEntry) {
+        if (!appRepository.requestUninstall(entry)) _messages.tryEmit(UiMessage(R.string.message_app_unavailable, entry.label))
+    }
+
     // --- Dock (quick actions from app menus; applied directly, not via the editor) ----------
 
     private val installedKeys get() = apps.value.mapTo(HashSet()) { it.key }

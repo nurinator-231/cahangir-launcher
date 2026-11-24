@@ -215,6 +215,22 @@ fun ApplicationsScreen(
                     modifier = Modifier.weight(1f),
                 )
             }
+            // Search sits at the bottom, within thumb reach (as on One UI), and rides above the keyboard.
+            if (!arranging) {
+                CahangirTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    placeholder = stringResource(R.string.search_apps),
+                    leadingIcon = CahangirIcons.Search,
+                    imeAction = ImeAction.Go,
+                    onImeAction = { (cells.firstOrNull() as? GridCell.App)?.let { actions.launch(it.item) } },
+                    clearDescription = stringResource(R.string.clear_search),
+                    modifier = Modifier.fillMaxWidth().navigationBarsPadding().imePadding()
+                        .padding(start = Spacing.l, end = Spacing.l, top = Spacing.xs, bottom = Spacing.m),
+                )
+            } else {
+                Spacer(Modifier.navigationBarsPadding())
+            }
         }
 
         AnimatedVisibility(
@@ -242,16 +258,6 @@ private fun SearchAndFilters(
     actions: AppActions,
     context: android.content.Context,
 ) {
-    CahangirTextField(
-        value = query,
-        onValueChange = onQuery,
-        placeholder = stringResource(R.string.search_apps),
-        leadingIcon = CahangirIcons.Search,
-        imeAction = ImeAction.Go,
-        onImeAction = { (cells.firstOrNull() as? GridCell.App)?.let { actions.launch(it.item) } },
-        clearDescription = stringResource(R.string.clear_search),
-        modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.l, vertical = Spacing.s),
-    )
     Row(
         Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = Spacing.l, vertical = Spacing.xs),
         horizontalArrangement = Arrangement.spacedBy(Spacing.s),
@@ -303,7 +309,8 @@ private fun PagedGrid(
     modifier: Modifier = Modifier,
 ) {
     val density = LocalDensity.current
-    BoxWithConstraints(modifier.fillMaxWidth().navigationBarsPadding().imePadding()) {
+    // Insets are handled by the search field below the grid.
+    BoxWithConstraints(modifier.fillMaxWidth()) {
         val iconSize = config.iconSizeDp.dp
         val labelHeight = if (config.showLabels) with(density) { 18.sp.toDp() } + 6.dp else 0.dp
         val cellHeight = iconSize + 16.dp + labelHeight + Spacing.s

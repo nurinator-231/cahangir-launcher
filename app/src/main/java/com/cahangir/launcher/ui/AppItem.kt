@@ -1,18 +1,28 @@
 package com.cahangir.launcher.ui
 
+import android.content.pm.ShortcutInfo
+import android.graphics.drawable.Drawable
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,11 +40,20 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.core.graphics.drawable.toBitmap
+import com.cahangir.launcher.designsystem.CahangirIcons
+import com.cahangir.launcher.designsystem.IconAction
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -69,6 +88,14 @@ class AppActions(
     val arrange: () -> Unit,
     val toggleDistracting: (AppEntry) -> Unit,
     val openInfo: (AppEntry) -> Unit,
+    /** The app's own shortcuts; called off the main thread. Empty unless Cahangir is the default home app. */
+    val loadShortcuts: (AppEntry) -> List<ShortcutInfo> = { emptyList() },
+    val shortcutIcon: (ShortcutInfo, Int) -> Drawable? = { _, _ -> null },
+    val startShortcut: (ShortcutInfo) -> Unit = {},
+    /** Called off the main thread. False for system apps. */
+    val canUninstall: (AppEntry) -> Boolean = { false },
+    /** Opens the system uninstall confirmation. */
+    val uninstall: (AppEntry) -> Unit = {},
 )
 
 /** Where an app currently is, so its long-press menu offers the right actions. */
@@ -153,9 +180,63 @@ fun AppItem(
     }
 }
 
+/** What the menu loads in the background when it opens. */
+private data class MenuExtras(
+    val shortcuts: List<Pair<ShortcutInfo, ImageBitmap?>> = emptyList(),
+    val canUninstall: Boolean = false,
+)
+
+/**
+ * Long-press menu, modelled on the observed One UI 9 card (device audit 2026-11-24):
+ * a header with the app name and ⓘ, the app's own shortcuts first, then placement actions,
+ * and a bottom icon row (Hide, Uninstall). Anchored to the pressed icon.
+ */
 @Composable
 private fun AppMenu(entry: AppEntry, m: AppMembership, actions: AppActions, open: Boolean, onDismiss: () -> Unit) {
-    DropdownMenu(expanded = open, onDismissRequest = onDismiss, containerColor = CahangirColors.SurfaceRaised) {
+    val dpi = LocalDensity.current.density * 160
+    val iconPx = with(LocalDensity.current) { 24.dp.roundToPx() }
+    val extras by produceState(MenuExtras(), open, entry.key) {
+        if (!open) return@produceState
+        value = withContext(Dispatchers.IO) {
+            MenuExtras(
+                shortcuts = actions.loadShortcuts(entry).map { info ->
+                    info to actions.shortcutIcon(info, dpi.toInt())?.let { runCatching { it.toBitmap(iconPx, iconPx).asImageBitmap() }.getOrNull() }
+                },
+                canUninstall = actions.canUninstall(entry),
+            )
+        }
+    }
+    DropdownMenu(
+        expanded = open,
+        onDismissRequest = onDismiss,
+        shape = RoundedCornerShape(Radii.card),
+        containerColor = CahangirColors.SurfaceRaised,
+        border = BorderStroke(0.5.dp, CahangirColors.Hairline),
+        modifier = Modifier.widthIn(min = 240.dp, max = 300.dp),
+    ) {
+        // Header: name + app info.
+        Row(Modifier.padding(start = Spacing.l, end = Spacing.xs), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                entry.label, style = MaterialTheme.typography.titleMedium, color = CahangirColors.TextPrimary,
+                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).semantics { heading() },
+            )
+            IconAction(CahangirIcons.Info, stringResource(R.string.action_app_info), { onDismiss(); actions.openInfo(entry) }, size = 44.dp)
+        }
+        // The app's own shortcuts (only available while Cahangir is the default home app).
+        if (extras.shortcuts.isNotEmpty()) {
+            HorizontalDivider(color = CahangirColors.Hairline)
+            extras.shortcuts.forEach { (info, icon) ->
+                DropdownMenuItem(
+                    text = { Text((info.shortLabel ?: info.longLabel ?: "").toString(), color = CahangirColors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    leadingIcon = {
+                        if (icon != null) Image(icon, contentDescription = null, modifier = Modifier.size(24.dp))
+                        else Box(Modifier.size(24.dp).clip(RoundedCornerShape(8.dp)).background(CahangirColors.SurfaceMuted))
+                    },
+                    onClick = { onDismiss(); actions.startShortcut(info) },
+                )
+            }
+        }
+        HorizontalDivider(color = CahangirColors.Hairline)
         @Composable
         fun item(text: Int, action: (AppEntry) -> Unit) = DropdownMenuItem(
             text = { Text(stringResource(text), color = CahangirColors.TextPrimary) },
@@ -172,11 +253,33 @@ private fun AppMenu(entry: AppEntry, m: AppMembership, actions: AppActions, open
             if (m.hasFolders) item(R.string.action_add_to_folder, actions.chooseFolder)
         }
         item(R.string.action_arrange) { actions.arrange() }
-        item(if (entry.key in m.hidden) R.string.action_unhide else R.string.action_hide, actions.toggleHidden)
         item(
             if (entry.key.packageName in m.distracting) R.string.action_unmark_distracting else R.string.action_mark_distracting,
             actions.toggleDistracting,
         )
-        item(R.string.action_app_info, actions.openInfo)
+        // Bottom icon row, as on One UI: quick, labelled, thumb-sized.
+        HorizontalDivider(color = CahangirColors.Hairline)
+        Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.s, vertical = Spacing.xs), horizontalArrangement = Arrangement.SpaceEvenly) {
+            val hidden = entry.key in m.hidden
+            MenuIconButton(
+                if (hidden) CahangirIcons.Eye else CahangirIcons.EyeOff,
+                stringResource(if (hidden) R.string.action_unhide_short else R.string.action_hide_short),
+            ) { onDismiss(); actions.toggleHidden(entry) }
+            if (extras.canUninstall) {
+                MenuIconButton(CahangirIcons.Trash, stringResource(R.string.action_uninstall)) { onDismiss(); actions.uninstall(entry) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MenuIconButton(icon: ImageVector, label: String, onClick: () -> Unit) {
+    Column(
+        Modifier.clip(RoundedCornerShape(Radii.small)).clickable(onClick = onClick).padding(horizontal = Spacing.m, vertical = Spacing.s),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Icon(icon, contentDescription = null, tint = CahangirColors.TextPrimary, modifier = Modifier.size(22.dp))
+        Spacer(Modifier.height(4.dp))
+        Text(label, style = MaterialTheme.typography.labelSmall, color = CahangirColors.TextSecondary)
     }
 }

@@ -3,8 +3,13 @@ package com.cahangir.launcher.data.apps
 import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
+import android.content.pm.ApplicationInfo
 import android.content.pm.LauncherActivityInfo
 import android.content.pm.LauncherApps
+import android.content.pm.ShortcutInfo
+import android.graphics.drawable.Drawable
+import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.os.UserHandle
@@ -31,6 +36,7 @@ class AppRepository(
     private val scope: CoroutineScope,
     private val onPackageChanged: (String) -> Unit,
 ) {
+    private val appContext = context.applicationContext
     private val selfPackage = context.packageName
     private val userManager = context.getSystemService(UserManager::class.java)
     private val _apps = MutableStateFlow<List<AppEntry>>(emptyList())
@@ -115,6 +121,59 @@ class AppRepository(
         true
     } catch (e: RuntimeException) {
         Log.w(TAG, "App info failed for ${entry.key}", e)
+        false
+    }
+
+    /**
+     * The app's own shortcuts (manifest + dynamic), as shown in the long-press menu.
+     * Android only allows this for the **default home app** ([LauncherApps.hasShortcutHostPermission]);
+     * otherwise the list is empty and the menu simply shows no shortcuts.
+     */
+    fun shortcuts(entry: AppEntry, max: Int = 4): List<ShortcutInfo> = try {
+        if (!launcherApps.hasShortcutHostPermission()) emptyList()
+        else {
+            val query = LauncherApps.ShortcutQuery()
+                .setPackage(entry.key.packageName)
+                .setActivity(entry.component())
+                .setQueryFlags(LauncherApps.ShortcutQuery.FLAG_MATCH_MANIFEST or LauncherApps.ShortcutQuery.FLAG_MATCH_DYNAMIC)
+            launcherApps.getShortcuts(query, entry.user).orEmpty()
+                .filter { it.isEnabled }
+                .sortedWith(compareBy({ !it.isDeclaredInManifest }, { it.rank }))
+                .take(max)
+        }
+    } catch (e: SecurityException) {
+        emptyList()
+    } catch (e: IllegalStateException) { // user locked / profile paused
+        emptyList()
+    }
+
+    fun shortcutIcon(info: ShortcutInfo, densityDpi: Int): Drawable? =
+        runCatching { launcherApps.getShortcutIconDrawable(info, densityDpi) }.getOrNull()
+
+    fun startShortcut(info: ShortcutInfo): Boolean = try {
+        launcherApps.startShortcut(info, null, null)
+        true
+    } catch (e: RuntimeException) { // ActivityNotFoundException, IllegalStateException, SecurityException
+        Log.w(TAG, "Shortcut failed: ${info.`package`}/${info.id}", e)
+        false
+    }
+
+    /** True for apps the user can uninstall (not a non-updated system app). */
+    fun canUninstall(entry: AppEntry): Boolean {
+        val flags = resolve(entry)?.applicationInfo?.flags ?: return false
+        return flags and ApplicationInfo.FLAG_SYSTEM == 0 || flags and ApplicationInfo.FLAG_UPDATED_SYSTEM_APP != 0
+    }
+
+    /** Opens the system's uninstall confirmation. The launcher never uninstalls anything itself. */
+    fun requestUninstall(entry: AppEntry): Boolean = try {
+        appContext.startActivity(
+            Intent(Intent.ACTION_DELETE, Uri.fromParts("package", entry.key.packageName, null))
+                .putExtra(Intent.EXTRA_USER, entry.user)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        )
+        true
+    } catch (e: RuntimeException) {
+        Log.w(TAG, "Uninstall request failed for ${entry.key}", e)
         false
     }
 

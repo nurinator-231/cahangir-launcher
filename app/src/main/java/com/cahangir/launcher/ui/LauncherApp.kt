@@ -121,6 +121,11 @@ private fun LauncherContent(vm: LauncherViewModel, wallpaperPrimary: Int?) {
             },
             toggleDistracting = { vm.toggleDistracting(it.key.packageName) },
             openInfo = vm::openAppInfo,
+            loadShortcuts = vm::loadShortcuts,
+            shortcutIcon = vm::shortcutIcon,
+            startShortcut = vm::startShortcut,
+            canUninstall = vm::canUninstall,
+            uninstall = vm::requestUninstall,
         )
     }
     val homeCallbacks = remember(vm, expansion) {

@@ -286,7 +286,15 @@ VS Code: `.vscode/settings.json` (git-ignored, machine-local) points the Java ex
   and there are no crash-buffer entries. Debug-build memory ≈ 190–200 MB PSS, of which Graphics ≈ 90 MB (main optimization
   target; re-measure on release). Six columns in Applications truncate many labels. Device audit notes are outside the repo,
   in `C:\Users\User\CahangirDeviceAudit` (privacy-guarded `snap.ps1`; ADB works only outside the Claude Code sandbox).
+- 2026-11-24 (device-audit improvements, tested on the S25 as a normal app): One UI-style long-press card
+  (name + ⓘ, the app's own shortcuts via `LauncherApps.getShortcuts` (only shown while Cahangir is the default home app),
+  placement actions, Hide/Uninstall icon row; Uninstall opens the **system** confirmation via `ACTION_DELETE` +
+  `REQUEST_DELETE_PACKAGES` (normal permission) and is hidden for non-updated system apps); Applications search moved
+  to the bottom (thumb reach, rides above the keyboard). 66/66 tests pass. On device: cold start 273 ms (debug), All apps
+  shows 4 auto columns, the card renders, Uninstall showed "Uninstall this app?" and was cancelled, no crash-buffer entries.
+  Note: CI and local builds use different debug keys, so switching between them needs an uninstall (settings reset).
 - **Device checklist (still pending):**
+  - app shortcuts in the long-press card once Cahangir is the default home app
   - the panel tile expands into Applications and Back collapses into the panel; swipe up still works
   - first-run panel suggestion picks sensible default apps on One UI
   - category chips show One UI's category names; hide/unhide works; Newest sort

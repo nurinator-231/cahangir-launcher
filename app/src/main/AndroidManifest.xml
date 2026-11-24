@@ -2,6 +2,12 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <!--
+      Needed (API 28+) to open the SYSTEM uninstall confirmation from the app menu (ACTION_DELETE).
+      Normal-level permission: no user grant, and the launcher can never uninstall silently.
+    -->
+    <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
+
+    <!--
       Package visibility (Android 11+): a launcher only needs to see apps that expose a
       launcher activity, plus the default handlers used to suggest an initial dock.
       QUERY_ALL_PACKAGES is intentionally NOT requested.
