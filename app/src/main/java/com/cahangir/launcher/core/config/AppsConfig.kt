@@ -1,0 +1,272 @@
+package com.cahangir.launcher.core.config
+
+import com.cahangir.launcher.core.model.AppKey
+import kotlinx.serialization.Serializable
+
+// ---------------------------------------------------------------------------------------------
+// Applications Panel (the app grid on the home screen)
+// ---------------------------------------------------------------------------------------------
+
+/**
+ * The signature app grid on home. It always ends with the All apps tile, which is a real grid
+ * item: a panel of `columns × rows` positions holds `columns × rows − 1` chosen apps plus the tile.
+ * The tile is always the last item, so it cannot be lost by removing shortcuts.
+ */
+@Serializable
+data class AppsPanelConfig(
+    /** Ordered. Uninstalled apps are hidden, not deleted (they return when reinstalled). */
+    val apps: List<AppKey> = emptyList(),
+    /** Whether the first-run suggestion has happened. */
+    val initialized: Boolean = false,
+    val columns: Int = 4,
+    val rows: Int = 2,
+    val iconSizeDp: Float = 52f,
+    val rowSpacingDp: Float = 8f,
+    val showLabels: Boolean = true,
+    val labelSizeSp: Float = 12f,
+    val showHeader: Boolean = true,
+    val background: SurfaceStyle = SurfaceStyle.GLASS,
+    val backgroundOpacity: Float = 1f,
+    val cornerRadiusDp: Float = 28f,
+    val elevationDp: Float = 0f,
+    /** Where the All apps tile sits: the first or (default) the last grid cell. Always a fixed, predictable place. */
+    val tileFirst: Boolean = false,
+) {
+    /** Total grid positions, including the All apps tile. */
+    val capacity: Int get() = columns * rows
+
+    /** Positions available for chosen apps. */
+    val appSlots: Int get() = capacity - 1
+
+    fun sanitized() = copy(
+        apps = apps.distinct().take(MAX_STORED_APPS),
+        columns = columns.coerceIn(MIN_COLUMNS, MAX_COLUMNS),
+        rows = rows.coerceIn(MIN_ROWS, MAX_ROWS),
+        iconSizeDp = iconSizeDp.clampTo(36f, 68f, 52f),
+        rowSpacingDp = rowSpacingDp.clampTo(0f, 24f, 8f),
+        labelSizeSp = labelSizeSp.clampTo(9f, 14f, 12f),
+        backgroundOpacity = backgroundOpacity.clampTo(0f, 1f, 1f),
+        cornerRadiusDp = cornerRadiusDp.clampTo(0f, 40f, 28f),
+        elevationDp = elevationDp.clampTo(0f, 16f, 0f),
+    )
+
+    /** Chosen apps that resolve to installed apps, in order, limited to [appSlots]. */
+    fun visibleApps(installed: Set<AppKey>): List<AppKey> = apps.filter { it in installed }.take(appSlots)
+
+    fun add(key: AppKey, installed: Set<AppKey>): ListEdit<AppsPanelConfig> = when {
+        key in apps -> ListEdit.AlreadyPresent
+        visibleApps(installed).size >= appSlots -> ListEdit.Full
+        else -> ListEdit.Changed(copy(apps = apps + key, initialized = true))
+    }
+
+    fun remove(key: AppKey) = copy(apps = apps - key, initialized = true)
+
+    fun move(key: AppKey, delta: Int, installed: Set<AppKey>) =
+        copy(apps = apps.movedAmongVisible(key, delta, visibleApps(installed)))
+
+    companion object {
+        const val MIN_COLUMNS = 3
+        const val MAX_COLUMNS = 6
+        const val MIN_ROWS = 1
+        const val MAX_ROWS = 4
+        private const val MAX_STORED_APPS = 40
+    }
+}
+
+/** Result of adding to a bounded app list. */
+sealed interface ListEdit<out T> {
+    data class Changed<T>(val value: T) : ListEdit<T>
+    data object AlreadyPresent : ListEdit<Nothing>
+    data object Full : ListEdit<Nothing>
+}
+
+/** Moves [key] by [delta] among the [visible] entries; hidden entries keep their slots. */
+internal fun List<AppKey>.movedAmongVisible(key: AppKey, delta: Int, visible: List<AppKey>): List<AppKey> {
+    val target = visible.getOrNull(visible.indexOf(key) + delta) ?: return this
+    val from = indexOf(key)
+    val to = indexOf(target)
+    if (from < 0 || to < 0 || visible.indexOf(key) < 0) return this
+    return toMutableList().apply { add(to, removeAt(from)) }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Full-screen Applications
+// ---------------------------------------------------------------------------------------------
+
+/** Persisted by name: never rename constants. CUSTOM = the user's own arrangement ([AppsScreenConfig.order]). */
+@Serializable
+enum class AppSort { ALPHABETICAL, RECENTLY_INSTALLED, CUSTOM }
+
+/** A named group of apps in All apps. Apps that are uninstalled stay listed (hidden) and return on reinstall. */
+@Serializable
+data class AppFolder(val id: String, val name: String, val apps: List<AppKey> = emptyList())
+
+@Serializable
+data class AppsScreenConfig(
+    /** 0 = automatic (as many as fit at the icon size). */
+    val columns: Int = 0,
+    val iconSizeDp: Float = 52f,
+    val showLabels: Boolean = true,
+    val sort: AppSort = AppSort.ALPHABETICAL,
+    /** Category chips from the system's app categories (Games, Social, ...). */
+    val showCategories: Boolean = true,
+    /** Hidden from All apps and search; still installed and still launchable from elsewhere. */
+    val hiddenApps: List<AppKey> = emptyList(),
+    /** 0 = as many rows per page as fit the screen. */
+    val rows: Int = 0,
+    val folders: List<AppFolder> = emptyList(),
+    /** The user's arrangement (used when [sort] is CUSTOM): item ids, see [appId] and [folderId]. */
+    val order: List<String> = emptyList(),
+) {
+    fun sanitized(): AppsScreenConfig {
+        val seen = HashSet<AppKey>()
+        val cleanFolders = folders.distinctBy { it.id }.take(MAX_FOLDERS).map { f ->
+            // An app belongs to at most one folder (the first one that lists it).
+            f.copy(name = f.name.replace('\n', ' ').trim().take(MAX_FOLDER_NAME).ifEmpty { DEFAULT_FOLDER_NAME }, apps = f.apps.filter { seen.add(it) })
+        }
+        return copy(
+            columns = if (columns == 0) 0 else columns.coerceIn(MIN_COLUMNS, MAX_COLUMNS),
+            rows = if (rows == 0) 0 else rows.coerceIn(MIN_ROWS, MAX_ROWS),
+            iconSizeDp = iconSizeDp.clampTo(40f, 64f, 52f),
+            hiddenApps = hiddenApps.distinct().take(MAX_HIDDEN),
+            folders = cleanFolders,
+            order = order.distinct().take(MAX_ORDER),
+        )
+    }
+
+    fun toggleHidden(key: AppKey) = copy(hiddenApps = if (key in hiddenApps) hiddenApps - key else hiddenApps + key)
+
+    fun folderOf(key: AppKey): AppFolder? = folders.firstOrNull { key in it.apps }
+
+    /**
+     * Moves the item [id] to [toIndex] within [displayed] (the ids in the order currently shown)
+     * and switches to the custom arrangement, so what the user sees is exactly what is kept.
+     */
+    fun moveItem(displayed: List<String>, id: String, toIndex: Int): AppsScreenConfig {
+        val from = displayed.indexOf(id)
+        if (from < 0) return this
+        val list = displayed.toMutableList().apply { removeAt(from) }
+        list.add(toIndex.coerceIn(0, list.size), id)
+        return copy(order = list, sort = AppSort.CUSTOM)
+    }
+
+    /** Creates folder [id] named [name] holding [first], placed where [first] was. */
+    fun createFolder(id: String, name: String, first: AppKey, displayed: List<String>): AppsScreenConfig {
+        val base = withoutInFolders(first)
+        val position = displayed.indexOf(appId(first)).takeIf { it >= 0 } ?: displayed.size
+        val newOrder = displayed.toMutableList().apply {
+            remove(appId(first))
+            add(position.coerceAtMost(size), folderId(id))
+        }
+        return base.copy(folders = base.folders + AppFolder(id, name, listOf(first)), order = newOrder)
+    }
+
+    fun addToFolder(id: String, key: AppKey): AppsScreenConfig {
+        if (folders.none { it.id == id }) return this
+        val base = withoutInFolders(key)
+        return base.copy(
+            folders = base.folders.map { if (it.id == id) it.copy(apps = it.apps + key) else it },
+            order = base.order - appId(key),
+        )
+    }
+
+    /** Takes [key] out of its folder and places it right after the folder. An emptied folder is deleted. */
+    fun removeFromFolder(key: AppKey): AppsScreenConfig {
+        val folder = folderOf(key) ?: return this
+        val rest = folder.apps - key
+        val at = order.indexOf(folderId(folder.id))
+        val newOrder = order.toMutableList().apply { if (at >= 0) add(at + 1, appId(key)) else add(appId(key)) }
+        return if (rest.isEmpty()) {
+            copy(folders = folders - folder, order = newOrder - folderId(folder.id))
+        } else {
+            copy(folders = folders.map { if (it.id == folder.id) it.copy(apps = rest) else it }, order = newOrder)
+        }
+    }
+
+    fun renameFolder(id: String, name: String) = copy(folders = folders.map { if (it.id == id) it.copy(name = name) else it })
+
+    /** Deletes the folder; its apps return to the grid in its place. Nothing is uninstalled. */
+    fun deleteFolder(id: String): AppsScreenConfig {
+        val folder = folders.firstOrNull { it.id == id } ?: return this
+        val at = order.indexOf(folderId(id))
+        val newOrder = order.toMutableList().apply {
+            if (at >= 0) { removeAt(at); addAll(at, folder.apps.map(::appId)) }
+        }
+        return copy(folders = folders - folder, order = newOrder)
+    }
+
+    private fun withoutInFolders(key: AppKey) = copy(
+        folders = folders.mapNotNull { f -> if (key !in f.apps) f else f.copy(apps = f.apps - key).takeIf { it.apps.isNotEmpty() } },
+    ).let { c -> c.copy(order = c.order.filter { !it.startsWith(FOLDER_PREFIX) || c.folders.any { f -> folderId(f.id) == it } }) }
+
+    companion object {
+        const val MIN_COLUMNS = 3
+        const val MAX_COLUMNS = 6
+        const val MIN_ROWS = 3
+        const val MAX_ROWS = 8
+        const val MAX_FOLDER_NAME = 40
+        const val DEFAULT_FOLDER_NAME = "Folder"
+        private const val MAX_HIDDEN = 300
+        private const val MAX_FOLDERS = 100
+        private const val MAX_ORDER = 2000
+        private const val APP_PREFIX = "a:"
+        private const val FOLDER_PREFIX = "f:"
+
+        fun appId(key: AppKey) = APP_PREFIX + key.encode()
+        fun folderId(id: String) = FOLDER_PREFIX + id
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Row distribution (dock and any wrapping row of items)
+// ---------------------------------------------------------------------------------------------
+
+/**
+ * Distributes items into balanced rows. Item size is never part of the calculation's output:
+ * the caller keeps the configured icon size, and when items don't fit, rows are added.
+ *
+ * Preferred distribution in [DockRowMode.AUTO] (when the width allows):
+ * 1–5 → one row, 6 → 3+3, 7 → 4+3, 8 → 4+4, 9 → 5+4, 10 → 5+5.
+ */
+object DockRows {
+    const val PREFERRED_PER_ROW = 5
+
+    /** How many cells of [cellWidthDp] fit in [availableWidthDp] (at least 1). */
+    fun perRow(availableWidthDp: Float, cellWidthDp: Float): Int =
+        if (cellWidthDp <= 0f || availableWidthDp.isNaN()) 1 else (availableWidthDp / cellWidthDp).toInt().coerceAtLeast(1)
+
+    /** Number of rows for [itemCount] items when at most [maxFit] fit on one row. */
+    fun rowCount(itemCount: Int, maxFit: Int, mode: DockRowMode): Int {
+        if (itemCount <= 0) return 0
+        val fit = maxFit.coerceAtLeast(1)
+        val minimum = ceilDiv(itemCount, fit)
+        val wanted = when (mode) {
+            DockRowMode.AUTO -> ceilDiv(itemCount, minOf(PREFERRED_PER_ROW, fit))
+            DockRowMode.ONE_ROW -> 1
+            DockRowMode.TWO_ROWS -> minOf(2, itemCount)
+        }
+        return maxOf(wanted, minimum)
+    }
+
+    /** Splits [itemCount] items into [rows] rows whose sizes differ by at most one (larger rows first). */
+    fun balanced(itemCount: Int, rows: Int): List<IntRange> {
+        if (itemCount <= 0 || rows <= 0) return emptyList()
+        val r = minOf(rows, itemCount)
+        val base = itemCount / r
+        val extra = itemCount % r
+        var start = 0
+        return List(r) { i ->
+            val size = base + if (i < extra) 1 else 0
+            (start until start + size).also { start += size }
+        }
+    }
+
+    /** Balanced rows of at most [perRow] items (e.g. 10 items, 7 per row → 5 + 5). */
+    fun split(itemCount: Int, perRow: Int): List<IntRange> =
+        balanced(itemCount, ceilDiv(itemCount, perRow.coerceAtLeast(1)))
+
+    fun layout(itemCount: Int, availableWidthDp: Float, cellWidthDp: Float, mode: DockRowMode): List<IntRange> =
+        balanced(itemCount, rowCount(itemCount, perRow(availableWidthDp, cellWidthDp), mode))
+
+    private fun ceilDiv(a: Int, b: Int) = (a + b - 1) / b
+}

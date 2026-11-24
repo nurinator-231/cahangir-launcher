@@ -93,6 +93,50 @@ object CahangirIcons {
         }
     }
 
+    /** Two diagonal arrows: "expand to full screen". */
+    val Expand by lazy {
+        icon("expand") {
+            moveTo(14f, 4f); lineTo(20f, 4f); lineTo(20f, 10f)
+            moveTo(20f, 4f); lineTo(13.5f, 10.5f)
+            moveTo(10f, 20f); lineTo(4f, 20f); lineTo(4f, 14f)
+            moveTo(4f, 20f); lineTo(10.5f, 13.5f)
+        }
+    }
+    val ArrowUpRight by lazy { icon("open") { moveTo(7f, 17f); lineTo(17f, 7f); moveTo(9f, 7f); lineTo(17f, 7f); lineTo(17f, 15f) } }
+    val Play by lazy { icon("play") { moveTo(8f, 5.5f); lineTo(18.5f, 12f); lineTo(8f, 18.5f); close() } }
+    val Pause by lazy { icon("pause") { moveTo(9f, 6f); lineTo(9f, 18f); moveTo(15f, 6f); lineTo(15f, 18f) } }
+    val Stop by lazy { icon("stop") { roundSquare(6.5f, 6.5f, size = 11f, r = 2f) } }
+    val Timer by lazy { icon("timer") { circle(12f, 13f, 8f); moveTo(12f, 9f); lineTo(12f, 13f); lineTo(14.5f, 15f); moveTo(10f, 2.8f); lineTo(14f, 2.8f) } }
+    val Eye by lazy {
+        icon("eye") {
+            moveTo(2.5f, 12f); quadTo(12f, 2f, 21.5f, 12f); quadTo(12f, 22f, 2.5f, 12f); close()
+            circle(12f, 12f, 3f)
+        }
+    }
+    val EyeOff by lazy {
+        icon("eye_off") {
+            moveTo(2.5f, 12f); quadTo(12f, 2f, 21.5f, 12f); quadTo(12f, 22f, 2.5f, 12f); close()
+            moveTo(4f, 4f); lineTo(20f, 20f)
+        }
+    }
+    val Sort by lazy { icon("sort") { moveTo(4f, 7f); lineTo(20f, 7f); moveTo(7f, 12f); lineTo(17f, 12f); moveTo(10f, 17f); lineTo(14f, 17f) } }
+    val Pin by lazy { icon("pin") { roundSquare(4f, 4f); roundSquare(14f, 4f); roundSquare(4f, 14f); moveTo(17f, 14f); lineTo(17f, 20f); moveTo(14f, 17f); lineTo(20f, 17f) } }
+
+    val Edit by lazy { icon("edit") { moveTo(4f, 20f); lineTo(8f, 19f); lineTo(19f, 8f); lineTo(16f, 5f); lineTo(5f, 16f); close(); moveTo(14f, 7f); lineTo(17f, 10f) } }
+    val Trash by lazy {
+        icon("trash") {
+            moveTo(4f, 7f); lineTo(20f, 7f); moveTo(9f, 7f); lineTo(9f, 4.5f); lineTo(15f, 4.5f); lineTo(15f, 7f)
+            moveTo(6f, 7f); lineTo(7f, 20f); lineTo(17f, 20f); lineTo(18f, 7f); moveTo(10f, 11f); lineTo(10f, 16f); moveTo(14f, 11f); lineTo(14f, 16f)
+        }
+    }
+    val Move by lazy {
+        icon("move") {
+            moveTo(12f, 3f); lineTo(12f, 21f); moveTo(3f, 12f); lineTo(21f, 12f)
+            moveTo(9f, 6f); lineTo(12f, 3f); lineTo(15f, 6f); moveTo(9f, 18f); lineTo(12f, 21f); lineTo(15f, 18f)
+            moveTo(6f, 9f); lineTo(3f, 12f); lineTo(6f, 15f); moveTo(18f, 9f); lineTo(21f, 12f); lineTo(18f, 15f)
+        }
+    }
+
     private fun icon(name: String, block: PathBuilder.() -> Unit): ImageVector =
         ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f)
             .path(

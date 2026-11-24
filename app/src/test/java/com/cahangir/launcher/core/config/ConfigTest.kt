@@ -65,7 +65,8 @@ class LegacyImportTest {
         )
         val c = LegacyImport.apply(LauncherConfig(), legacy)
         assertTrue(c.legacyImported)
-        assertEquals(listOf("assistant", "clock", "focus"), c.home.modules.map { it.type })
+        // Modules missing from the legacy list are appended from the defaults (incl. the Applications Panel).
+        assertEquals(listOf("assistant", "clock", "focus", "apps_panel"), c.home.modules.map { it.type })
         assertFalse(c.home.modules[1].visible)
         assertEquals(listOf(key(1), key(2)), c.dock.apps)
         assertEquals(6, c.dock.maxApps)

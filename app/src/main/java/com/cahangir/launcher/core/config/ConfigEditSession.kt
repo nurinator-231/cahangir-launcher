@@ -39,16 +39,3 @@ data class ConfigEditSession(
         fun start(config: LauncherConfig) = ConfigEditSession(original = config, draft = config)
     }
 }
-
-/** Splits [itemCount] items into balanced rows of at most [perRow] (e.g. 10 items, 7 per row → 5 + 5). */
-object DockRows {
-    fun perRow(availableWidthDp: Float, cellWidthDp: Float): Int =
-        if (cellWidthDp <= 0f) 1 else (availableWidthDp / cellWidthDp).toInt().coerceAtLeast(1)
-
-    fun split(itemCount: Int, perRow: Int): List<IntRange> {
-        if (itemCount <= 0) return emptyList()
-        val rows = (itemCount + perRow - 1) / perRow
-        val size = (itemCount + rows - 1) / rows
-        return (0 until itemCount step size).map { it until minOf(it + size, itemCount) }
-    }
-}

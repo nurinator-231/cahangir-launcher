@@ -4,13 +4,15 @@ A calm, modular, lightweight Android home screen. It's built natively with Kotli
 
 You decide what appears on your home screen. Your wallpaper stays visible, and the interface stays quiet.
 
-> Status: **Phase 1 (foundation), version 0.1.0.** It's an early private development build.
+> Status: **version 0.1.0, Milestones 1–3.** It's an early private development build that hasn't been tested on a device yet.
 
 ## What it can do today
 
 - **A real Android home app.** Android offers it as a choice of default home app. It never makes itself the default, and system navigation gestures are unchanged.
 - **Your real wallpaper,** including live wallpapers. The launcher uses the system wallpaper window instead of copying an image.
-- **App drawer.** Swipe up on the home screen or tap the grid button. You get a lazy-loaded icon grid, search that ignores accents and capital letters, and launching. Apps in a work profile appear too, and the list updates automatically when apps are installed or removed.
+- **Applications Panel.** Your chosen apps in a grid on the home screen (3–6 columns, 1–4 rows). The last grid cell is always the **All apps** tile, which expands smoothly into the full Applications screen. Back collapses it again.
+- **Folders and your own order.** Long-press an app → *New folder* (you name it) or *Add to folder…*. Open a folder to rename or delete it (deleting never uninstalls). Tap the arrange button in All apps, tap an app, then tap where it should go, across pages too.
+- **Applications.** Swipe left and right through pages of apps. Search that ignores accents and capital letters, filters by the categories apps declare to Android, A–Z or Newest sorting, and hidden apps (still installed, findable under "Hidden"). Long-press any app to add it to the panel or dock, hide it, mark it distracting, or open App info. Work-profile apps are included, and the list updates when apps are installed or removed.
 - **Home Editor.** Tap the sliders icon at the top right, or long-press the home screen. Every change previews live on your real home screen. You get Undo/Redo, Save and Cancel (Cancel asks before discarding), per-section resets and "restore all defaults". Tapping an element on the home screen jumps to its settings.
 - **Clock engine.**
   - Presets: Minimal, Elegant, Digital, Editorial, Futuristic, Classic, Monospaced.
@@ -18,15 +20,16 @@ You decide what appears on your home screen. Your wallpaper stays visible, and t
   - Format: 12/24-hour, seconds, date style, weekday, compact layout.
   - Appearance and position: color, accent date, opacity, shadow, glass background, alignment, width, vertical position.
 - **Dock.**
-  - Holds 1–10 apps and wraps into balanced rows when they don't fit, instead of shrinking the icons.
+  - Holds 1–10 apps. Automatic mode balances rows (7 apps → 4 + 3, 10 → 5 + 5); one-row and two-row modes are available too. Icons never shrink to fit: a row that is too wide wraps.
   - Apps are added from the editor or by long-pressing an app, and can be reordered and removed.
   - You can change icon size, spacing, height, width, corners, background (glass/solid/none), opacity, shadow, labels and alignment.
+- **3D glass.** Every card, tile and the dock are glass slabs with a soft contact shadow, a light reflection and bevelled edges, drawn cheaply without blur. Adjust it with *Glass depth* (0 % = flat).
 - **Themes.**
   - Seven presets: Midnight Navy, Deep Graphite, Ocean Blue, Frosted Glass, Minimal Dark, Light Mist, and Adaptive Wallpaper (colors taken from your wallpaper).
   - Adjustable on top of any preset: accent color, surface opacity, corner radius, shadows, density, text contrast and wallpaper dimming.
 - **Modular home.** The clock, Focus card and assistant shortcut can be shown, hidden, removed, re-added and reordered, with size and alignment where it makes sense. Module spacing and side margins are adjustable.
 - **General settings.** The system's default-home-app chooser and the wallpaper picker are available from the editor.
-- **Focus Mode (foundation).** You can run timed sessions and mark apps as *distracting*. During a session the launcher asks for confirmation before opening those apps.
+- **Focus Mode.** Start a 25-minute session from the home card, then pause, resume or end it in place. Mark apps as *distracting*. During a session the launcher asks for confirmation before opening those apps.
   **It does not block apps.** Android doesn't let normal apps do that.
 - **Cahangir assistant shortcut.** The panel and the integration boundary exist, but the assistant isn't connected yet. The app has no internet permission.
 

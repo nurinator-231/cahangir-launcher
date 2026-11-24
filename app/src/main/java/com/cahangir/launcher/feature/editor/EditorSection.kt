@@ -4,13 +4,15 @@ import androidx.annotation.StringRes
 import com.cahangir.launcher.R
 
 /**
- * Home Editor categories. Only categories with working controls are listed; Applications Panel,
- * Applications, Gestures and Layout profiles are added in their milestones (see docs/ROADMAP.md).
+ * Home Editor categories. Only categories with working controls are listed; Gestures and
+ * Layout profiles are added in their milestones (see docs/ROADMAP.md).
  */
 enum class EditorSection(@StringRes val label: Int) {
     CLOCK(R.string.editor_clock),
+    APPS_PANEL(R.string.editor_apps_panel),
     DOCK(R.string.editor_dock),
     MODULES(R.string.editor_modules),
+    APPLICATIONS(R.string.editor_applications),
     THEME(R.string.editor_theme),
     GENERAL(R.string.editor_general),
 }

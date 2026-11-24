@@ -12,6 +12,11 @@ import com.cahangir.launcher.assistant.AssistantReply
 import com.cahangir.launcher.core.config.ConfigEditSession
 import com.cahangir.launcher.core.config.DockConfig
 import com.cahangir.launcher.core.config.LauncherConfig
+import com.cahangir.launcher.core.config.AppSort
+import com.cahangir.launcher.core.config.ListEdit
+import com.cahangir.launcher.core.config.AppsScreenConfig
+import com.cahangir.launcher.core.model.AppGrid
+import com.cahangir.launcher.feature.apps.FolderPrompt
 import com.cahangir.launcher.core.model.AppKey
 import com.cahangir.launcher.core.model.FocusState
 import com.cahangir.launcher.data.apps.AppEntry
@@ -35,7 +40,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-enum class Screen { Home, Drawer, Focus }
+enum class Screen { Home, Apps, Focus }
 
 data class UiMessage(@StringRes val text: Int, val arg: String? = null)
 
@@ -53,6 +58,7 @@ class LauncherViewModel(
     private val defaultApps: DefaultAppResolver,
     private val assistant: AssistantClient,
     val wallpaperPrimary: StateFlow<Int?>,
+    val wallpaperDarkText: StateFlow<Boolean?>,
 ) : ViewModel() {
 
     val apps: StateFlow<List<AppEntry>> = appRepository.apps
@@ -78,6 +84,32 @@ class LauncherViewModel(
             val byKey = apps.associateBy { it.key }
             c.dock.visibleApps(byKey.keys).mapNotNull { byKey[it] }
         }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    val panelApps: StateFlow<List<AppEntry>> =
+        combine(apps, config.filterNotNull()) { apps, c ->
+            val byKey = apps.associateBy { it.key }
+            c.appsPanel.visibleApps(byKey.keys).mapNotNull { byKey[it] }
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    /** Where each app is (dock, panel, hidden, distracting), for long-press menus. */
+    val membership: StateFlow<AppMembership> =
+        combine(config.filterNotNull(), preferences.focus) { c, f ->
+            AppMembership(
+                dock = c.dock.apps.toSet(),
+                panel = c.appsPanel.apps.toSet(),
+                hidden = c.applications.hiddenApps.toSet(),
+                distracting = f.distractingPackages,
+                folderOf = c.applications.folders.flatMap { folder -> folder.apps.map { it to folder.name } }.toMap(),
+                hasFolders = c.applications.folders.isNotEmpty(),
+            )
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, AppMembership())
+
+    private val _arranging = MutableStateFlow(false)
+    /** All apps is in arrange mode (tap an item, then tap where it goes). */
+    val arranging: StateFlow<Boolean> = _arranging.asStateFlow()
+
+    private val _folderPrompt = MutableStateFlow<FolderPrompt?>(null)
+    val folderPrompt: StateFlow<FolderPrompt?> = _folderPrompt.asStateFlow()
 
     private val backStack = MutableStateFlow(listOf(Screen.Home))
     val screen: StateFlow<Screen> = backStack.map { it.last() }
@@ -107,11 +139,27 @@ class LauncherViewModel(
                 else it.copy(dock = it.dock.copy(apps = defaultApps.suggestDock(apps.value, it.dock.maxApps), initialized = true))
             }
         }
+        // First run: suggest panel apps from the user's own default apps (calendar, maps, ...), exactly once.
+        viewModelScope.launch {
+            val c = savedConfig.filterNotNull().first()
+            if (c.appsPanel.initialized) return@launch
+            appsLoaded.first { it }
+            configRepository.update {
+                if (it.appsPanel.initialized) it
+                else it.copy(
+                    appsPanel = it.appsPanel.copy(
+                        apps = defaultApps.suggestPanel(apps.value, exclude = it.dock.apps.toSet(), max = it.appsPanel.appSlots),
+                        initialized = true,
+                    ),
+                )
+            }
+        }
     }
 
     // --- Navigation ---------------------------------------------------------
 
     fun navigate(target: Screen) {
+        if (target != Screen.Apps) _arranging.value = false
         if (backStack.value.last() != target) backStack.value = backStack.value + target
         _assistantOpen.value = false
     }
@@ -120,6 +168,7 @@ class LauncherViewModel(
         val editorUi = _editor.value
         when {
             _assistantOpen.value -> _assistantOpen.value = false
+            _arranging.value -> _arranging.value = false
             backStack.value.size > 1 -> backStack.value = backStack.value.dropLast(1)
             editorUi != null -> cancelEditor()
             else -> Unit // Home is the root: never finish the launcher.
@@ -131,6 +180,8 @@ class LauncherViewModel(
         backStack.value = listOf(Screen.Home)
         _assistantOpen.value = false
         _pendingLaunch.value = null
+        _arranging.value = false
+        _folderPrompt.value = null
     }
 
     // --- Apps ---------------------------------------------------------------
@@ -163,6 +214,90 @@ class LauncherViewModel(
 
     // --- Dock (quick actions from app menus; applied directly, not via the editor) ----------
 
+    private val installedKeys get() = apps.value.mapTo(HashSet()) { it.key }
+
+    fun addToPanel(entry: AppEntry) {
+        val c = savedConfig.value ?: return
+        val installed = installedKeys
+        when (c.appsPanel.add(entry.key, installed)) {
+            is ListEdit.Changed -> viewModelScope.launch {
+                configRepository.update { cfg -> (cfg.appsPanel.add(entry.key, installed) as? ListEdit.Changed)?.let { cfg.copy(appsPanel = it.value) } ?: cfg }
+            }
+            ListEdit.Full -> _messages.tryEmit(UiMessage(R.string.message_panel_full))
+            ListEdit.AlreadyPresent -> Unit
+        }
+    }
+
+    fun removeFromPanel(key: AppKey) {
+        viewModelScope.launch { configRepository.update { it.copy(appsPanel = it.appsPanel.remove(key)) } }
+    }
+
+    fun toggleHidden(entry: AppEntry) {
+        val hiding = savedConfig.value?.applications?.hiddenApps?.contains(entry.key) == false
+        viewModelScope.launch { configRepository.update { it.copy(applications = it.applications.toggleHidden(entry.key)) } }
+        if (hiding) _messages.tryEmit(UiMessage(R.string.message_app_hidden, entry.label))
+    }
+
+    fun setAppSort(sort: AppSort) {
+        viewModelScope.launch { configRepository.update { it.copy(applications = it.applications.copy(sort = sort)) } }
+    }
+
+    // --- Arrange and folders (applied directly and persisted; each is reversible) ---------------
+
+    fun setArranging(on: Boolean) {
+        if (on && screen.value != Screen.Apps) navigate(Screen.Apps)
+        _arranging.value = on
+    }
+
+    /** The grid's current item ids, exactly as the Applications screen shows them. */
+    private fun displayedIds(c: AppsScreenConfig): List<String> =
+        AppGrid.build(apps.value, c, { it.key }, { it.label }, { it.installedAt }).map { it.id }
+
+    private fun updateApps(transform: (AppsScreenConfig) -> AppsScreenConfig) {
+        viewModelScope.launch { configRepository.update { it.copy(applications = transform(it.applications)) } }
+    }
+
+    fun moveGridItem(id: String, targetId: String) = updateApps { a ->
+        val ids = displayedIds(a)
+        val to = ids.indexOf(targetId)
+        if (to < 0) a else a.moveItem(ids, id, to)
+    }
+
+    fun requestCreateFolder(entry: AppEntry) { _folderPrompt.value = FolderPrompt.Create(entry) }
+    fun requestChooseFolder(entry: AppEntry) { _folderPrompt.value = FolderPrompt.Choose(entry) }
+    fun requestRenameFolder(id: String) {
+        val f = savedConfig.value?.applications?.folders?.firstOrNull { it.id == id } ?: return
+        _folderPrompt.value = FolderPrompt.Rename(id, f.name)
+    }
+    fun requestDeleteFolder(id: String) {
+        val f = savedConfig.value?.applications?.folders?.firstOrNull { it.id == id } ?: return
+        _folderPrompt.value = FolderPrompt.Delete(id, f.name)
+    }
+    fun dismissFolderPrompt() { _folderPrompt.value = null }
+
+    fun createFolder(entry: AppEntry, name: String) {
+        _folderPrompt.value = null
+        val id = "f" + System.currentTimeMillis().toString(36)
+        updateApps { it.createFolder(id, name, entry.key, displayedIds(it)) }
+    }
+
+    fun addToFolder(entry: AppEntry, folderId: String) {
+        _folderPrompt.value = null
+        updateApps { it.addToFolder(folderId, entry.key) }
+    }
+
+    fun removeFromFolder(entry: AppEntry) = updateApps { it.removeFromFolder(entry.key) }
+
+    fun renameFolder(id: String, name: String) {
+        _folderPrompt.value = null
+        updateApps { it.renameFolder(id, name) }
+    }
+
+    fun deleteFolder(id: String) {
+        _folderPrompt.value = null
+        updateApps { it.deleteFolder(id) }
+    }
+
     fun addToDock(entry: AppEntry) {
         val c = savedConfig.value ?: return
         val installed = apps.value.mapTo(HashSet()) { it.key }
@@ -187,7 +322,7 @@ class LauncherViewModel(
         val c = savedConfig.value ?: return
         backStack.value = listOf(Screen.Home)
         _assistantOpen.value = false
-        if (_editor.value == null) _editor.value = EditorUi(ConfigEditSession.start(c), section)
+        if (_editor.value == null) _editor.value = EditorUi(ConfigEditSession.start(c), section) else selectEditorSection(section)
     }
 
     fun selectEditorSection(section: EditorSection) {
@@ -226,13 +361,17 @@ class LauncherViewModel(
 
     // --- Focus --------------------------------------------------------------
 
-    fun startFocus(minutes: Int) {
-        viewModelScope.launch { preferences.setFocusUntil(System.currentTimeMillis() + minutes * 60_000L) }
+    private fun updateFocus(transform: (FocusState, Long) -> FocusState) {
+        viewModelScope.launch { preferences.updateFocus { transform(it, System.currentTimeMillis()) } }
     }
 
-    fun stopFocus() {
-        viewModelScope.launch { preferences.setFocusUntil(0L) }
-    }
+    fun startFocus(minutes: Int) = updateFocus { f, now -> f.started(now, minutes) }
+
+    fun pauseFocus() = updateFocus { f, now -> f.paused(now) }
+
+    fun resumeFocus() = updateFocus { f, now -> f.resumed(now) }
+
+    fun stopFocus() = updateFocus { f, _ -> f.ended() }
 
     fun toggleDistracting(packageName: String) {
         viewModelScope.launch { preferences.toggleDistracting(packageName) }
@@ -270,6 +409,7 @@ class LauncherViewModel(
                     container.defaultApps,
                     container.assistant,
                     container.wallpaperPalette.primaryColor,
+                    container.wallpaperPalette.supportsDarkText,
                 )
             }
         }

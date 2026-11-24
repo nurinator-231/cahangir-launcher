@@ -3,6 +3,8 @@ package com.cahangir.launcher.core.config
 import com.cahangir.launcher.core.model.AppKey
 import com.cahangir.launcher.core.model.LegacyDockCodec
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.intOrNull
@@ -29,8 +31,20 @@ object ConfigCodec {
 
 /** Step-wise JSON migrations: `steps[n]` upgrades a version-n document to version n+1. */
 object ConfigMigrations {
-    private val steps: Map<Int, (JsonObject) -> JsonObject> = emptyMap()
-    // Example for the future:  2 to { doc -> JsonObject(doc + ("newField" to JsonPrimitive(...))) }
+    private val steps: Map<Int, (JsonObject) -> JsonObject> = mapOf(
+        // 2 → 3: existing home layouts get the new Applications Panel module (visible, at the end),
+        // because it now carries the All apps tile. Layouts without a module list get the defaults.
+        2 to { doc ->
+            val home = doc["home"] as? JsonObject
+            val modules = home?.get("modules") as? JsonArray
+            if (home == null || modules == null || modules.any { (it as? JsonObject)?.get("type")?.jsonPrimitive?.contentOrNull == PANEL }) doc
+            else {
+                val panel = JsonObject(mapOf("id" to JsonPrimitive(PANEL), "type" to JsonPrimitive(PANEL)))
+                JsonObject(doc + ("home" to JsonObject(home + ("modules" to JsonArray(modules + panel)))))
+            }
+        },
+    )
+    private val PANEL = ModuleType.APPS_PANEL.key
 
     fun migrate(document: JsonObject): JsonObject {
         var version = document["schemaVersion"]?.jsonPrimitive?.intOrNull ?: CURRENT_SCHEMA_VERSION

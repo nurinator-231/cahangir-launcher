@@ -33,6 +33,7 @@ class LauncherPreferences(context: Context) {
     private object Keys {
         val focusUntil = longPreferencesKey("focus_active_until")
         val distracting = stringSetPreferencesKey("focus_distracting_packages")
+        val focusPaused = longPreferencesKey("focus_paused_remaining")
 
         // 0.1.0 layout keys (imported into launcher_config.json, then removed).
         val legacyModules = stringPreferencesKey("home_modules")
@@ -44,11 +45,16 @@ class LauncherPreferences(context: Context) {
     private val data = store.data.catch { if (it is IOException) emit(emptyPreferences()) else throw it }
 
     val focus: Flow<FocusState> = data
-        .map { p -> FocusState(p[Keys.focusUntil] ?: 0L, p[Keys.distracting] ?: emptySet()) }
+        .map { p -> FocusState(p[Keys.focusUntil] ?: 0L, p[Keys.distracting] ?: emptySet(), p[Keys.focusPaused] ?: 0L) }
         .distinctUntilChanged()
 
-    suspend fun setFocusUntil(untilMillis: Long) {
-        store.edit { it[Keys.focusUntil] = untilMillis }
+    /** Atomically applies a session change (start, pause, resume, end) to the stored state. */
+    suspend fun updateFocus(transform: (FocusState) -> FocusState) {
+        store.edit {
+            val next = transform(FocusState(it[Keys.focusUntil] ?: 0L, emptySet(), it[Keys.focusPaused] ?: 0L))
+            it[Keys.focusUntil] = next.activeUntilMillis
+            it[Keys.focusPaused] = next.pausedRemainingMillis
+        }
     }
 
     suspend fun toggleDistracting(packageName: String) {

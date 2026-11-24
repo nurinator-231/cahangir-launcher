@@ -29,6 +29,15 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.cahangir.launcher.R
+import androidx.compose.ui.text.input.ImeAction
+import com.cahangir.launcher.core.config.AppSort
+import com.cahangir.launcher.core.config.AppsPanelConfig
+import com.cahangir.launcher.core.config.AppsScreenConfig
+import com.cahangir.launcher.core.config.DatePosition
+import com.cahangir.launcher.core.config.DockRowMode
+import com.cahangir.launcher.core.config.ListEdit
+import com.cahangir.launcher.designsystem.CahangirTextField
+import com.cahangir.launcher.designsystem.SectionLabel
 import com.cahangir.launcher.core.config.ClockBackground
 import com.cahangir.launcher.core.config.ClockConfig
 import com.cahangir.launcher.core.config.ClockFont
@@ -103,6 +112,10 @@ fun LazyListScope.clockSection(c: ClockConfig, edit: ConfigEdit) {
             SwitchRow(stringResource(R.string.clock_seconds), c.showSeconds, { v -> e(null) { it.copy(showSeconds = v) } }, stringResource(R.string.clock_seconds_hint))
             SwitchRow(stringResource(R.string.clock_show_date), c.showDate, { v -> e(null) { it.copy(showDate = v) } })
             if (c.showDate) {
+                ChoiceRow(stringResource(R.string.clock_date_position), DatePosition.entries, c.datePosition, {
+                    stringResource(if (it == DatePosition.ABOVE) R.string.date_above else R.string.date_below)
+                }) { pos -> e(null) { it.copy(datePosition = pos) } }
+                SwitchRow(stringResource(R.string.clock_date_caps), c.dateAllCaps, { v -> e(null) { it.copy(dateAllCaps = v) } })
                 SwitchRow(stringResource(R.string.clock_weekday), c.showWeekday, { v -> e(null) { it.copy(showWeekday = v) } })
                 ChoiceRow(stringResource(R.string.clock_date_style), DateStyle.entries, c.dateStyle, {
                     stringResource(when (it) { DateStyle.LONG -> R.string.date_long; DateStyle.MEDIUM -> R.string.date_medium; DateStyle.SHORT -> R.string.date_short; DateStyle.NUMERIC -> R.string.date_numeric })
@@ -115,6 +128,20 @@ fun LazyListScope.clockSection(c: ClockConfig, edit: ConfigEdit) {
         EditorGroup(stringResource(R.string.editor_appearance)) {
             ColorRow(stringResource(R.string.clock_color), c.color, { v -> e(null) { it.copy(color = v) } }, CahangirColors.WallpaperText)
             SwitchRow(stringResource(R.string.clock_accent_date), c.accentDate, { v -> e(null) { it.copy(accentDate = v) } })
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                Text(stringResource(R.string.clock_caption), style = MaterialTheme.typography.bodyLarge, color = CahangirColors.TextPrimary)
+                CahangirTextField(
+                    value = c.caption,
+                    onValueChange = { v -> e("clock.caption") { it.copy(caption = v) } },
+                    placeholder = stringResource(R.string.clock_caption_placeholder),
+                    leadingIcon = CahangirIcons.Sparkle,
+                    imeAction = ImeAction.Done,
+                    onImeAction = {},
+                    clearDescription = stringResource(R.string.clear_text),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                HintText(stringResource(R.string.clock_caption_hint, ClockConfig.MAX_CAPTION))
+            }
             SettingSlider(stringResource(R.string.editor_opacity), c.opacity, 0.3f..1f, pct(c.opacity), { v -> e("clock.op") { it.copy(opacity = v) } })
             SwitchRow(stringResource(R.string.clock_shadow), c.shadow, { v -> e(null) { it.copy(shadow = v) } }, stringResource(R.string.clock_shadow_hint))
             ChoiceRow(stringResource(R.string.editor_background), ClockBackground.entries, c.background, {
@@ -209,6 +236,16 @@ fun LazyListScope.dockSection(d: DockConfig, apps: List<AppEntry>, edit: ConfigE
         item { Spacer(Modifier.padding(bottom = Spacing.l)) }
     }
     item {
+        EditorGroup(stringResource(R.string.editor_layout)) {
+            ChoiceRow(stringResource(R.string.dock_rows), DockRowMode.entries, d.rowMode, {
+                stringResource(when (it) { DockRowMode.AUTO -> R.string.dock_rows_auto; DockRowMode.ONE_ROW -> R.string.dock_rows_one; DockRowMode.TWO_ROWS -> R.string.dock_rows_two })
+            }) { m -> e(null) { it.copy(rowMode = m) } }
+            HintText(stringResource(R.string.dock_rows_hint))
+            SettingSlider(stringResource(R.string.dock_row_spacing), d.rowSpacingDp, 0f..24f, dp(d.rowSpacingDp), { v -> e("dock.rs") { it.copy(rowSpacingDp = v) } })
+            SwitchRow(stringResource(R.string.dock_all_apps_button), d.showAllAppsButton, { v -> e(null) { it.copy(showAllAppsButton = v) } }, stringResource(R.string.dock_all_apps_button_hint))
+        }
+    }
+    item {
         EditorGroup(stringResource(R.string.editor_size)) {
             SettingSlider(stringResource(R.string.dock_icon_size), d.iconSizeDp, 36f..68f, dp(d.iconSizeDp), { v -> e("dock.icon") { it.copy(iconSizeDp = v) } })
             SettingSlider(stringResource(R.string.dock_spacing), d.itemSpacingDp, 0f..24f, dp(d.itemSpacingDp), { v -> e("dock.sp") { it.copy(itemSpacingDp = v) } })
@@ -235,7 +272,7 @@ fun LazyListScope.dockSection(d: DockConfig, apps: List<AppEntry>, edit: ConfigE
     }
     item {
         PillButton(stringResource(R.string.editor_reset_dock), {
-            e(null) { DockConfig(apps = it.apps, initialized = true, maxApps = it.maxApps) }
+            e(null) { DockConfig(apps = it.apps, initialized = true, maxApps = it.maxApps, visible = it.visible) }
         }, primary = false)
     }
 }
@@ -246,7 +283,12 @@ fun LazyListScope.dockSection(d: DockConfig, apps: List<AppEntry>, edit: ConfigE
 
 @Composable
 private fun moduleLabel(t: ModuleType) = stringResource(
-    when (t) { ModuleType.CLOCK -> R.string.module_clock; ModuleType.FOCUS -> R.string.module_focus; ModuleType.ASSISTANT -> R.string.module_assistant },
+    when (t) {
+        ModuleType.CLOCK -> R.string.module_clock
+        ModuleType.FOCUS -> R.string.module_focus
+        ModuleType.ASSISTANT -> R.string.module_assistant
+        ModuleType.APPS_PANEL -> R.string.module_apps_panel
+    },
 )
 
 fun LazyListScope.modulesSection(home: HomeLayout, edit: ConfigEdit) {
@@ -263,7 +305,10 @@ fun LazyListScope.modulesSection(home: HomeLayout, edit: ConfigEdit) {
                         IconAction(CahangirIcons.ChevronDown, stringResource(R.string.move_down), { e(null) { it.move(module.id, 1) } }, enabled = index < known.lastIndex, size = 40.dp)
                         IconAction(CahangirIcons.Close, stringResource(R.string.editor_remove_module, moduleLabel(type)), { e(null) { it.remove(module.id) } }, size = 40.dp)
                     }
-                    SwitchRow(stringResource(R.string.editor_visible), module.visible, { v -> e(null) { it.update(module.id) { m -> m.copy(visible = v) } } })
+                    SwitchRow(
+                        stringResource(R.string.editor_visible), module.visible, { v -> e(null) { it.update(module.id) { m -> m.copy(visible = v) } } },
+                        stringResource(R.string.module_apps_panel_hint).takeIf { type == ModuleType.APPS_PANEL },
+                    )
                     if (type.sizeable) {
                         ChoiceRow(stringResource(R.string.editor_size), ModuleSize.entries, module.size, {
                             stringResource(when (it) { ModuleSize.SMALL -> R.string.size_small; ModuleSize.MEDIUM -> R.string.size_medium; ModuleSize.LARGE -> R.string.size_large })
@@ -293,6 +338,7 @@ fun LazyListScope.modulesSection(home: HomeLayout, edit: ConfigEdit) {
         EditorGroup(stringResource(R.string.editor_layout)) {
             SettingSlider(stringResource(R.string.layout_module_spacing), home.moduleSpacingDp, 0f..48f, dp(home.moduleSpacingDp), { v -> e("home.sp") { it.copy(moduleSpacingDp = v) } })
             SettingSlider(stringResource(R.string.layout_side_margin), home.horizontalPaddingDp, 0f..48f, dp(home.horizontalPaddingDp), { v -> e("home.pad") { it.copy(horizontalPaddingDp = v) } })
+            SwitchRow(stringResource(R.string.layout_section_labels), home.showSectionLabels, { v -> e(null) { it.copy(showSectionLabels = v) } })
         }
     }
     item { PillButton(stringResource(R.string.editor_reset_layout), { e(null) { HomeLayout() } }, primary = false) }
@@ -352,6 +398,8 @@ fun LazyListScope.themeSection(theme: ThemeConfig, wallpaperPrimary: Int?, edit:
             ColorRow(stringResource(R.string.theme_accent), theme.accent, { v -> e(null) { it.copy(accent = v) } }, ThemeResolver.previewColors(theme.preset, wallpaperPrimary)[2])
             SettingSlider(stringResource(R.string.theme_surface_opacity), theme.surfaceOpacity, 0.4f..1.4f, pct(theme.surfaceOpacity), { v -> e("theme.op") { it.copy(surfaceOpacity = v) } })
             SettingSlider(stringResource(R.string.editor_corner_radius), theme.cornerScale, 0f..1.6f, pct(theme.cornerScale), { v -> e("theme.r") { it.copy(cornerScale = v) } })
+            SettingSlider(stringResource(R.string.theme_glass_depth), theme.glassDepth, 0f..1.5f, pct(theme.glassDepth), { v -> e("theme.glass") { it.copy(glassDepth = v) } })
+            HintText(stringResource(R.string.theme_glass_depth_hint))
             SettingSlider(stringResource(R.string.theme_shadow), theme.shadowStrength, 0f..2f, pct(theme.shadowStrength), { v -> e("theme.sh") { it.copy(shadowStrength = v) } })
             ChoiceRow(stringResource(R.string.theme_density), UiDensity.entries, theme.density, {
                 stringResource(when (it) { UiDensity.COMPACT -> R.string.density_compact; UiDensity.COMFORTABLE -> R.string.density_comfortable; UiDensity.SPACIOUS -> R.string.density_spacious })
@@ -409,4 +457,146 @@ fun LazyListScope.generalSection(
 
 /** Every customization back to defaults; the user's dock apps are kept. Undoable until Save. */
 fun LauncherConfig.restoredDefaults(): LauncherConfig =
-    LauncherConfig(legacyImported = true, dock = DockConfig(apps = dock.apps, initialized = true))
+    LauncherConfig(
+        legacyImported = true,
+        dock = DockConfig(apps = dock.apps, initialized = true),
+        appsPanel = AppsPanelConfig(apps = appsPanel.apps, initialized = true),
+        applications = AppsScreenConfig(hiddenApps = applications.hiddenApps, folders = applications.folders, order = applications.order),
+    )
+
+// ---------------------------------------------------------------------------------------------
+// Applications Panel
+// ---------------------------------------------------------------------------------------------
+
+/** Ordered app list with move/remove controls, shared by the panel and dock sections. */
+@Composable
+private fun OrderedApps(visible: List<AppEntry>, onMove: (AppEntry, Int) -> Unit, onRemove: (AppEntry) -> Unit, removeLabel: Int) {
+    visible.forEachIndexed { index, entry ->
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            AppIcon(entry, 36.dp)
+            Spacer(Modifier.width(Spacing.m))
+            Text(entry.label, style = MaterialTheme.typography.bodyLarge, color = CahangirColors.TextPrimary, maxLines = 1, modifier = Modifier.weight(1f))
+            IconAction(CahangirIcons.ChevronUp, stringResource(R.string.move_up_app, entry.label), { onMove(entry, -1) }, enabled = index > 0, size = 40.dp)
+            IconAction(CahangirIcons.ChevronDown, stringResource(R.string.move_down_app, entry.label), { onMove(entry, 1) }, enabled = index < visible.lastIndex, size = 40.dp)
+            IconAction(CahangirIcons.Close, stringResource(removeLabel) + ": " + entry.label, { onRemove(entry) }, size = 40.dp)
+        }
+    }
+}
+
+fun LazyListScope.appsPanelSection(p: AppsPanelConfig, apps: List<AppEntry>, edit: ConfigEdit) {
+    val installed = apps.mapTo(HashSet()) { it.key }
+    val byKey = apps.associateBy { it.key }
+    val visible = p.visibleApps(installed).mapNotNull { byKey[it] }
+    val e: (String?, (AppsPanelConfig) -> AppsPanelConfig) -> Unit = { key, f -> edit(key) { it.copy(appsPanel = f(it.appsPanel)) } }
+
+    item {
+        EditorGroup(stringResource(R.string.panel_apps)) {
+            HintText(stringResource(R.string.panel_tile_explainer, p.appSlots, p.capacity))
+            if (visible.isEmpty()) HintText(stringResource(R.string.panel_empty_hint))
+            OrderedApps(visible, { entry, d -> e(null) { it.move(entry.key, d, installed) } }, { entry -> e(null) { it.remove(entry.key) } }, R.string.action_remove_from_panel)
+            HintText(stringResource(R.string.dock_count, visible.size, p.appSlots))
+        }
+    }
+    item { SectionLabel(stringResource(R.string.dock_add_apps)) }
+    if (visible.size >= p.appSlots) {
+        item { Box(Modifier.padding(bottom = Spacing.l)) { HintText(stringResource(R.string.message_panel_full)) } }
+    } else {
+        items(apps.filter { it.key !in p.apps }, key = { "panel-add-" + it.key.encode() }) { entry ->
+            AddAppRow(entry) { e(null) { cfg -> (cfg.add(entry.key, installed) as? ListEdit.Changed)?.value ?: cfg } }
+        }
+        item { Spacer(Modifier.padding(bottom = Spacing.l)) }
+    }
+    item {
+        EditorGroup(stringResource(R.string.panel_grid)) {
+            SettingSlider(
+                stringResource(R.string.panel_columns), p.columns.toFloat(), AppsPanelConfig.MIN_COLUMNS.toFloat()..AppsPanelConfig.MAX_COLUMNS.toFloat(), "${p.columns}",
+                { v -> e("panel.cols") { it.copy(columns = v.roundToInt()) } }, steps = AppsPanelConfig.MAX_COLUMNS - AppsPanelConfig.MIN_COLUMNS - 1,
+            )
+            SettingSlider(
+                stringResource(R.string.panel_rows), p.rows.toFloat(), AppsPanelConfig.MIN_ROWS.toFloat()..AppsPanelConfig.MAX_ROWS.toFloat(), "${p.rows}",
+                { v -> e("panel.rows") { it.copy(rows = v.roundToInt()) } }, steps = AppsPanelConfig.MAX_ROWS - AppsPanelConfig.MIN_ROWS - 1,
+            )
+            SettingSlider(stringResource(R.string.dock_icon_size), p.iconSizeDp, 36f..68f, dp(p.iconSizeDp), { v -> e("panel.icon") { it.copy(iconSizeDp = v) } })
+            SettingSlider(stringResource(R.string.dock_row_spacing), p.rowSpacingDp, 0f..24f, dp(p.rowSpacingDp), { v -> e("panel.rs") { it.copy(rowSpacingDp = v) } })
+            SwitchRow(stringResource(R.string.dock_labels), p.showLabels, { v -> e(null) { it.copy(showLabels = v) } })
+            if (p.showLabels) {
+                SettingSlider(stringResource(R.string.dock_label_size), p.labelSizeSp, 9f..14f, sp(p.labelSizeSp), { v -> e("panel.ls") { it.copy(labelSizeSp = v) } })
+            }
+            SwitchRow(stringResource(R.string.panel_show_header), p.showHeader, { v -> e(null) { it.copy(showHeader = v) } })
+            ChoiceRow(stringResource(R.string.panel_tile_position), listOf(false, true), p.tileFirst, {
+                stringResource(if (it) R.string.panel_tile_first else R.string.panel_tile_last)
+            }) { v -> e(null) { it.copy(tileFirst = v) } }
+        }
+    }
+    item {
+        EditorGroup(stringResource(R.string.editor_appearance)) {
+            ChoiceRow(stringResource(R.string.editor_background), SurfaceStyle.entries, p.background, { surfaceLabel(it) }) { s -> e(null) { it.copy(background = s) } }
+            if (p.background != SurfaceStyle.NONE) {
+                SettingSlider(stringResource(R.string.editor_opacity), p.backgroundOpacity, 0f..1f, pct(p.backgroundOpacity), { v -> e("panel.op") { it.copy(backgroundOpacity = v) } })
+                SettingSlider(stringResource(R.string.editor_elevation), p.elevationDp, 0f..16f, dp(p.elevationDp), { v -> e("panel.el") { it.copy(elevationDp = v) } })
+            }
+            SettingSlider(stringResource(R.string.editor_corner_radius), p.cornerRadiusDp, 0f..40f, dp(p.cornerRadiusDp), { v -> e("panel.r") { it.copy(cornerRadiusDp = v) } })
+        }
+    }
+    item { PillButton(stringResource(R.string.editor_reset_panel), { e(null) { AppsPanelConfig(apps = it.apps, initialized = true) } }, primary = false) }
+}
+
+@Composable
+private fun AddAppRow(entry: AppEntry, onAdd: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable(onClick = onAdd).padding(horizontal = Spacing.xs, vertical = Spacing.xs),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        AppIcon(entry, 32.dp)
+        Spacer(Modifier.width(Spacing.m))
+        Text(entry.label, style = MaterialTheme.typography.bodyLarge, color = CahangirColors.TextPrimary, maxLines = 1, modifier = Modifier.weight(1f))
+        Text(stringResource(R.string.action_add), style = MaterialTheme.typography.labelLarge, color = CahangirColors.Accent)
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Applications (full screen)
+// ---------------------------------------------------------------------------------------------
+
+fun LazyListScope.applicationsSection(a: AppsScreenConfig, apps: List<AppEntry>, edit: ConfigEdit) {
+    val e: (String?, (AppsScreenConfig) -> AppsScreenConfig) -> Unit = { key, f -> edit(key) { it.copy(applications = f(it.applications)) } }
+    val byKey = apps.associateBy { it.key }
+    item {
+        EditorGroup(stringResource(R.string.panel_grid)) {
+            ChoiceRow(stringResource(R.string.panel_columns), listOf(0, 3, 4, 5, 6), a.columns, {
+                if (it == 0) stringResource(R.string.apps_columns_auto) else "$it"
+            }) { n -> e(null) { it.copy(columns = n) } }
+            ChoiceRow(stringResource(R.string.panel_rows), listOf(0, 3, 4, 5, 6, 7, 8), a.rows, {
+                if (it == 0) stringResource(R.string.apps_columns_auto) else "$it"
+            }) { n -> e(null) { it.copy(rows = n) } }
+            HintText(stringResource(R.string.apps_pages_hint))
+            SettingSlider(stringResource(R.string.dock_icon_size), a.iconSizeDp, 40f..64f, dp(a.iconSizeDp), { v -> e("apps.icon") { it.copy(iconSizeDp = v) } })
+            SwitchRow(stringResource(R.string.dock_labels), a.showLabels, { v -> e(null) { it.copy(showLabels = v) } })
+        }
+    }
+    item {
+        EditorGroup(stringResource(R.string.apps_organize)) {
+            ChoiceRow(stringResource(R.string.apps_sort), AppSort.entries, a.sort, {
+                stringResource(com.cahangir.launcher.feature.apps.sortLabel(it))
+            }) { v -> e(null) { it.copy(sort = v) } }
+            HintText(stringResource(R.string.apps_arrange_explainer))
+            SwitchRow(stringResource(R.string.apps_categories), a.showCategories, { v -> e(null) { it.copy(showCategories = v) } }, stringResource(R.string.apps_categories_hint))
+        }
+    }
+    item {
+        EditorGroup(stringResource(R.string.apps_hidden_title)) {
+            HintText(stringResource(R.string.apps_hidden_explainer))
+            val hidden = a.hiddenApps.mapNotNull { byKey[it] }
+            if (hidden.isEmpty()) HintText(stringResource(R.string.apps_hidden_none))
+            hidden.forEach { entry ->
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    AppIcon(entry, 36.dp)
+                    Spacer(Modifier.width(Spacing.m))
+                    Text(entry.label, style = MaterialTheme.typography.bodyLarge, color = CahangirColors.TextPrimary, maxLines = 1, modifier = Modifier.weight(1f))
+                    IconAction(CahangirIcons.Eye, stringResource(R.string.action_unhide) + ": " + entry.label, { e(null) { it.toggleHidden(entry.key) } }, size = 40.dp)
+                }
+            }
+        }
+    }
+    item { PillButton(stringResource(R.string.editor_reset_apps), { e(null) { AppsScreenConfig(hiddenApps = it.hiddenApps, folders = it.folders, order = it.order) } }, primary = false) }
+}

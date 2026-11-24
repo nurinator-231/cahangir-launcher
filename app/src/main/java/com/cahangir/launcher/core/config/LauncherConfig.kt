@@ -7,10 +7,11 @@ import kotlinx.serialization.Serializable
  * Schema history:
  *  - 1: 0.1.0 flat Preferences keys (`home_modules`, `dock_apps`, ...). Imported by [LegacyImport].
  *  - 2: first structured JSON document (this file).
+ *  - 3: Applications Panel module added to existing home layouts (see [ConfigMigrations]).
  * Bump when a change needs a data transformation, and add a step to [ConfigMigrations].
  * Adding a field with a default value does NOT need a version bump.
  */
-const val CURRENT_SCHEMA_VERSION = 2
+const val CURRENT_SCHEMA_VERSION = 3
 
 /**
  * The complete user customization of the launcher, as one versioned document.
@@ -26,6 +27,8 @@ data class LauncherConfig(
     val clock: ClockConfig = ClockConfig(),
     val dock: DockConfig = DockConfig(),
     val home: HomeLayout = HomeLayout(),
+    val appsPanel: AppsPanelConfig = AppsPanelConfig(),
+    val applications: AppsScreenConfig = AppsScreenConfig(),
 ) {
     /** Clamps every value into its valid range and repairs structural problems. Idempotent. */
     fun sanitized(): LauncherConfig = copy(
@@ -34,7 +37,18 @@ data class LauncherConfig(
         clock = clock.sanitized(),
         dock = dock.sanitized(),
         home = home.sanitized(),
+        appsPanel = appsPanel.sanitized(),
+        applications = applications.sanitized(),
     )
+
+    /**
+     * Whether a visible control on home opens All apps (the panel's tile or the dock button).
+     * When false the home screen shows a fallback All apps button: access to installed apps
+     * must never depend on a gesture or on the dock being visible.
+     */
+    fun hasVisibleAllAppsEntry(): Boolean =
+        home.modules.any { it.type == ModuleType.APPS_PANEL.key && it.visible } ||
+            (dock.visible && dock.showAllAppsButton)
 }
 
 internal fun Float.clampTo(min: Float, max: Float, fallback: Float): Float =
@@ -72,6 +86,8 @@ data class ThemeConfig(
     val strongTextContrast: Boolean = false,
     /** Multiplier on the wallpaper scrims behind the clock and dock (readability vs. wallpaper visibility). */
     val wallpaperDim: Float = 1f,
+    /** Strength of the 3D glass material: specular sheen, bevelled rim and contact shadow. 0 = flat. */
+    val glassDepth: Float = 1f,
 ) {
     fun sanitized() = copy(
         accent = accent.opaqueColor(),
@@ -79,6 +95,7 @@ data class ThemeConfig(
         cornerScale = cornerScale.clampTo(0f, 1.6f, 1f),
         shadowStrength = shadowStrength.clampTo(0f, 2f, 1f),
         wallpaperDim = wallpaperDim.clampTo(0f, 2.5f, 1f),
+        glassDepth = glassDepth.clampTo(0f, 1.5f, 1f),
     )
 }
 
@@ -103,6 +120,9 @@ enum class DateStyle { LONG, MEDIUM, SHORT, NUMERIC }
 enum class ClockBackground { NONE, GLASS }
 
 @Serializable
+enum class DatePosition { ABOVE, BELOW }
+
+@Serializable
 data class ClockConfig(
     val preset: ClockStylePreset = ClockStylePreset.MINIMAL,
     val font: ClockFont = ClockFont.SANS,
@@ -113,7 +133,7 @@ data class ClockConfig(
     val align: HorizontalAlign = HorizontalAlign.START,
     /** ARGB; null = theme text color. */
     val color: Long? = null,
-    val accentDate: Boolean = false,
+    val accentDate: Boolean = true,
     val opacity: Float = 1f,
     val shadow: Boolean = true,
     val background: ClockBackground = ClockBackground.NONE,
@@ -123,7 +143,12 @@ data class ClockConfig(
     val showDate: Boolean = true,
     val showWeekday: Boolean = true,
     val dateStyle: DateStyle = DateStyle.LONG,
-    val dateSizeSp: Float = 16f,
+    val dateSizeSp: Float = 14f,
+    /** The date as a small label above the time (signature layout) or as a line below it. */
+    val datePosition: DatePosition = DatePosition.ABOVE,
+    val dateAllCaps: Boolean = true,
+    /** Optional short line of the user's own text under the clock. Empty = hidden. */
+    val caption: String = "",
     /** Time and date on one line. */
     val compact: Boolean = false,
     val widthFraction: Float = 1f,
@@ -137,7 +162,8 @@ data class ClockConfig(
         lineHeightScale = lineHeightScale.clampTo(0.8f, 1.6f, 1.05f),
         color = color.opaqueColor(),
         opacity = opacity.clampTo(0.3f, 1f, 1f),
-        dateSizeSp = dateSizeSp.clampTo(11f, 32f, 16f),
+        dateSizeSp = dateSizeSp.clampTo(11f, 32f, 14f),
+        caption = caption.replace('\n', ' ').take(MAX_CAPTION),
         widthFraction = widthFraction.clampTo(0.4f, 1f, 1f),
         topOffsetDp = topOffsetDp.clampTo(0f, 240f, 24f),
     )
@@ -153,6 +179,10 @@ data class ClockConfig(
         ClockStylePreset.MONOSPACED -> copy(font = ClockFont.SERIF_MONO, sizeSp = 60f, weight = 400, letterSpacingEm = 0f, lineHeightScale = 1f)
         ClockStylePreset.CUSTOM -> this
     }.copy(preset = preset)
+
+    companion object {
+        const val MAX_CAPTION = 60
+    }
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -164,6 +194,13 @@ enum class SurfaceStyle { GLASS, SOLID, NONE }
 
 @Serializable
 enum class DockAlign { SPREAD, CENTER, START, END }
+
+/**
+ * How the dock distributes its items. Icons never shrink to make items fit: when the chosen
+ * mode does not fit the available width, more rows are added (see [DockRows]).
+ */
+@Serializable
+enum class DockRowMode { AUTO, ONE_ROW, TWO_ROWS }
 
 @Serializable
 data class DockConfig(
@@ -184,9 +221,14 @@ data class DockConfig(
     val showLabels: Boolean = false,
     val labelSizeSp: Float = 11f,
     val align: DockAlign = DockAlign.SPREAD,
+    val rowMode: DockRowMode = DockRowMode.AUTO,
+    val rowSpacingDp: Float = 4f,
+    /** An All apps button inside the dock. Off by default: the Applications Panel has the All apps tile. */
+    val showAllAppsButton: Boolean = false,
 ) {
     fun sanitized() = copy(
         apps = apps.distinct().take(MAX_STORED_APPS),
+        rowSpacingDp = rowSpacingDp.clampTo(0f, 24f, 4f),
         maxApps = maxApps.coerceIn(MIN_APPS, MAX_APPS),
         iconSizeDp = iconSizeDp.clampTo(36f, 68f, 50f),
         itemSpacingDp = itemSpacingDp.clampTo(0f, 24f, 8f),
@@ -216,14 +258,8 @@ data class DockConfig(
     fun remove(key: AppKey) = copy(apps = apps - key, initialized = true)
 
     /** Moves [key] by [delta] positions among the *visible* entries; hidden entries keep their slots. */
-    fun move(key: AppKey, delta: Int, installed: Set<AppKey>): DockConfig {
-        val visible = visibleApps(installed)
-        val target = visible.getOrNull(visible.indexOf(key) + delta) ?: return this
-        val from = apps.indexOf(key)
-        val to = apps.indexOf(target)
-        if (from < 0 || to < 0) return this
-        return copy(apps = apps.toMutableList().apply { add(to, removeAt(from)) })
-    }
+    fun move(key: AppKey, delta: Int, installed: Set<AppKey>): DockConfig =
+        copy(apps = apps.movedAmongVisible(key, delta, visibleApps(installed)))
 
     companion object {
         const val MIN_APPS = 1
@@ -244,7 +280,8 @@ data class DockConfig(
 enum class ModuleType(val key: String, val sizeable: Boolean, val alignable: Boolean) {
     CLOCK("clock", sizeable = false, alignable = false), // has its own detailed config
     FOCUS("focus", sizeable = true, alignable = true),
-    ASSISTANT("assistant", sizeable = true, alignable = true);
+    ASSISTANT("assistant", sizeable = true, alignable = true),
+    APPS_PANEL("apps_panel", sizeable = false, alignable = false); // has its own detailed config
 
     companion object {
         fun fromKey(key: String): ModuleType? = entries.firstOrNull { it.key == key }
@@ -271,6 +308,8 @@ data class HomeLayout(
     val modules: List<ModuleInstance> = defaultModules(),
     val moduleSpacingDp: Float = 16f,
     val horizontalPaddingDp: Float = 16f,
+    /** Small uppercase labels ("Your applications", "Dock") above home sections. */
+    val showSectionLabels: Boolean = true,
 ) {
     fun sanitized() = copy(
         // One instance per type for now (each type has a single config); unknown types are kept
@@ -301,8 +340,9 @@ data class HomeLayout(
     companion object {
         fun defaultModules() = listOf(
             ModuleInstance(id = "clock", type = ModuleType.CLOCK.key),
-            ModuleInstance(id = "focus", type = ModuleType.FOCUS.key, visible = false),
-            ModuleInstance(id = "assistant", type = ModuleType.ASSISTANT.key),
+            ModuleInstance(id = "focus", type = ModuleType.FOCUS.key, size = ModuleSize.LARGE),
+            ModuleInstance(id = "assistant", type = ModuleType.ASSISTANT.key, size = ModuleSize.LARGE),
+            ModuleInstance(id = ModuleType.APPS_PANEL.key, type = ModuleType.APPS_PANEL.key),
         )
     }
 }

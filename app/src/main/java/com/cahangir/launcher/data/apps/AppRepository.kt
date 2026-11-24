@@ -83,6 +83,8 @@ class AppRepository(
                         key = AppKey(info.componentName.packageName, info.componentName.className, serial),
                         label = info.label?.toString().orEmpty().ifBlank { info.componentName.packageName },
                         user = user,
+                        category = info.applicationInfo.category,
+                        installedAt = info.firstInstallTime,
                     )
                 }
         }.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.label })

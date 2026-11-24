@@ -3,7 +3,10 @@ package com.cahangir.launcher.ui
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.ui.graphics.graphicsLayer
+import com.cahangir.launcher.designsystem.Motion
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -28,7 +31,13 @@ import com.cahangir.launcher.core.system.rememberMinuteClock
 import com.cahangir.launcher.designsystem.CahangirColors
 import com.cahangir.launcher.designsystem.CahangirTheme
 import com.cahangir.launcher.designsystem.ThemeResolver
-import com.cahangir.launcher.feature.drawer.AppDrawer
+import com.cahangir.launcher.feature.apps.AppsExpansion
+import com.cahangir.launcher.feature.apps.ApplicationsScreen
+import com.cahangir.launcher.feature.apps.AppsScreenCallbacks
+import com.cahangir.launcher.feature.apps.FolderPromptDialog
+import com.cahangir.launcher.feature.editor.EditorPreview
+import com.cahangir.launcher.feature.editor.EditorSection
+import com.cahangir.launcher.feature.home.HomeCallbacks
 import com.cahangir.launcher.feature.editor.EditorActions
 import com.cahangir.launcher.feature.editor.HomeEditorPanel
 import com.cahangir.launcher.feature.focus.FocusScreen
@@ -44,8 +53,9 @@ private val exitSheet = fadeOut(tween(120)) + slideOutVertically(tween(180)) { i
 fun LauncherApp(vm: LauncherViewModel) {
     val config by vm.config.collectAsStateWithLifecycle()
     val wallpaperPrimary by vm.wallpaperPrimary.collectAsStateWithLifecycle()
+    val wallpaperDarkText by vm.wallpaperDarkText.collectAsStateWithLifecycle()
     val themeConfig = config?.theme ?: ThemeConfig()
-    val tokens = remember(themeConfig, wallpaperPrimary) { ThemeResolver.resolve(themeConfig, wallpaperPrimary) }
+    val tokens = remember(themeConfig, wallpaperPrimary, wallpaperDarkText) { ThemeResolver.resolve(themeConfig, wallpaperPrimary, wallpaperDarkText) }
     CahangirTheme(tokens) { LauncherContent(vm, wallpaperPrimary) }
 }
 
@@ -75,14 +85,57 @@ private fun LauncherContent(vm: LauncherViewModel, wallpaperPrimary: Int?) {
     BackHandler { vm.back() }
 
     val c = config ?: return // Config loads in a few ms; the wallpaper shows meanwhile.
-    val dockKeys = remember(dockApps) { dockApps.mapTo(HashSet()) { it.key } }
-    val actions = remember(vm) {
+    val panelApps by vm.panelApps.collectAsStateWithLifecycle()
+    val membership by vm.membership.collectAsStateWithLifecycle()
+    val expansion = remember { AppsExpansion() }
+    val appsOpen = screen == Screen.Apps
+    LaunchedEffect(appsOpen) { expansion.animateTo(appsOpen) }
+
+    val arranging by vm.arranging.collectAsStateWithLifecycle()
+    val folderPrompt by vm.folderPrompt.collectAsStateWithLifecycle()
+    val appsCallbacks = remember(vm) {
+        AppsScreenCallbacks(
+            close = vm::back,
+            sort = vm::setAppSort,
+            settings = { vm.openEditor(EditorSection.APPLICATIONS) },
+            setArranging = vm::setArranging,
+            move = vm::moveGridItem,
+            renameFolder = vm::requestRenameFolder,
+            deleteFolder = vm::requestDeleteFolder,
+        )
+    }
+    val actions = remember(vm, expansion) {
         AppActions(
             launch = vm::requestLaunch,
             addToDock = vm::addToDock,
             removeFromDock = { vm.removeFromDock(it.key) },
+            addToPanel = vm::addToPanel,
+            removeFromPanel = { vm.removeFromPanel(it.key) },
+            toggleHidden = vm::toggleHidden,
+            createFolder = vm::requestCreateFolder,
+            chooseFolder = vm::requestChooseFolder,
+            removeFromFolder = vm::removeFromFolder,
+            arrange = {
+                if (!expansion.isVisible) expansion.prepare(false)
+                vm.setArranging(true)
+            },
             toggleDistracting = { vm.toggleDistracting(it.key.packageName) },
             openInfo = vm::openAppInfo,
+        )
+    }
+    val homeCallbacks = remember(vm, expansion) {
+        HomeCallbacks(
+            openApps = { fromPanel ->
+                expansion.prepare(fromPanel)
+                vm.navigate(Screen.Apps)
+            },
+            openEditor = vm::openEditor,
+            openFocus = { vm.navigate(Screen.Focus) },
+            openAssistant = vm::openAssistant,
+            startFocus = vm::startFocus,
+            pauseFocus = vm::pauseFocus,
+            resumeFocus = vm::resumeFocus,
+            endFocus = vm::stopFocus,
         )
     }
     val editorActions = remember(vm) {
@@ -98,33 +151,62 @@ private fun LauncherContent(vm: LauncherViewModel, wallpaperPrimary: Int?) {
     }
     val editing = editor?.let { e -> HomeEditing(selected = e.section, onSelect = vm::selectEditorSection) }
 
+    // Overlays are translucent so the wallpaper still shows; the home *content* fades out under
+    // them so its text never ghosts through Applications or Focus. Draw-phase only (no recomposition).
+    val focusCover by animateFloatAsState(if (screen == Screen.Focus) 1f else 0f, tween(Motion.MEDIUM), label = "focusCover")
     Box(Modifier.fillMaxSize()) {
+        Box(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - maxOf(expansion.progress.value, focusCover) }) {
         HomeScreen(
             config = c,
             focus = focus,
             dockApps = dockApps,
+            panelApps = panelApps,
+            membership = membership,
             nowMillis = now,
             actions = actions,
+            callbacks = homeCallbacks,
+            expansion = expansion,
             editing = editing,
-            onOpenDrawer = { vm.navigate(Screen.Drawer) },
-            onOpenEditor = { vm.openEditor() },
-            onOpenFocus = { vm.navigate(Screen.Focus) },
-            onOpenAssistant = vm::openAssistant,
         )
+        }
 
         AnimatedVisibility(visible = editor != null, enter = enterSheet, exit = exitSheet) {
             val e = editor
-            if (e != null) HomeEditorPanel(e.session, e.section, apps, wallpaperPrimary, editorActions)
+            if (e != null) {
+                HomeEditorPanel(
+                    session = e.session,
+                    section = e.section,
+                    apps = apps,
+                    wallpaperPrimary = wallpaperPrimary,
+                    actions = editorActions,
+                    preview = EditorPreview(dockApps, panelApps, membership, actions),
+                )
+            }
         }
 
-        AnimatedVisibility(visible = screen == Screen.Drawer, enter = enterPanel, exit = exitPanel) {
-            AppDrawer(
+        if (expansion.isVisible || appsOpen) {
+            ApplicationsScreen(
                 apps = apps,
                 loaded = appsLoaded,
-                dockKeys = dockKeys,
-                distracting = focus.distractingPackages,
+                config = c.applications,
+                membership = membership,
                 actions = actions,
-                onClose = vm::back,
+                expansion = expansion,
+                open = appsOpen,
+                arranging = arranging,
+                callbacks = appsCallbacks,
+            )
+        }
+        folderPrompt?.let { prompt ->
+            FolderPromptDialog(
+                prompt = prompt,
+                folders = c.applications.folders,
+                onCreate = vm::createFolder,
+                onAddTo = vm::addToFolder,
+                onRename = vm::renameFolder,
+                onDelete = vm::deleteFolder,
+                onNewFolderFor = vm::requestCreateFolder,
+                onDismiss = vm::dismissFolderPrompt,
             )
         }
         AnimatedVisibility(visible = screen == Screen.Focus, enter = enterPanel, exit = exitPanel) {
@@ -133,6 +215,8 @@ private fun LauncherContent(vm: LauncherViewModel, wallpaperPrimary: Int?) {
                 nowMillis = now,
                 apps = apps,
                 onStart = vm::startFocus,
+                onPause = vm::pauseFocus,
+                onResume = vm::resumeFocus,
                 onStop = vm::stopFocus,
                 onToggleDistracting = vm::toggleDistracting,
                 onBack = vm::back,

@@ -36,6 +36,7 @@ import com.cahangir.launcher.R
 import com.cahangir.launcher.core.model.FocusState
 import com.cahangir.launcher.data.apps.AppEntry
 import com.cahangir.launcher.designsystem.CahangirColors
+import com.cahangir.launcher.designsystem.ChoiceChip
 import com.cahangir.launcher.designsystem.GlassCard
 import com.cahangir.launcher.designsystem.OverlaySurface
 import com.cahangir.launcher.designsystem.PanelHeader
@@ -50,12 +51,15 @@ fun FocusScreen(
     nowMillis: Long,
     apps: List<AppEntry>,
     onStart: (Int) -> Unit,
+    onPause: () -> Unit,
+    onResume: () -> Unit,
     onStop: () -> Unit,
     onToggleDistracting: (String) -> Unit,
     onBack: () -> Unit,
 ) {
     var minutes by rememberSaveable { mutableIntStateOf(25) }
     val active = focus.isActive(nowMillis)
+    val paused = focus.isPaused(nowMillis)
     // One row per package: distraction marks apply to the whole app.
     val packages = remember(apps) { apps.distinctBy { it.key.packageName } }
 
@@ -67,31 +71,27 @@ fun FocusScreen(
         ) {
             item {
                 GlassCard(Modifier.fillMaxWidth()) {
-                    if (active) {
+                    if (active || paused) {
                         Text(
-                            stringResource(R.string.focus_minutes_left, focus.remainingMinutes(nowMillis)),
+                            stringResource(if (active) R.string.focus_minutes_left else R.string.focus_paused_left, focus.remainingMinutes(nowMillis)),
                             style = MaterialTheme.typography.titleLarge, color = CahangirColors.TextPrimary,
                         )
                         Spacer(Modifier.height(Spacing.m))
-                        PillButton(stringResource(R.string.focus_stop), onStop, primary = false)
+                        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                            if (active) PillButton(stringResource(R.string.focus_pause), onPause)
+                            else PillButton(stringResource(R.string.focus_resume), onResume)
+                            PillButton(stringResource(R.string.focus_stop), onStop, primary = false)
+                        }
+                        if (paused) {
+                            Spacer(Modifier.height(Spacing.s))
+                            Text(stringResource(R.string.focus_paused_note), style = MaterialTheme.typography.bodyMedium, color = CahangirColors.TextMuted)
+                        }
                     } else {
                         Text(stringResource(R.string.focus_choose_length), style = MaterialTheme.typography.titleMedium, color = CahangirColors.TextPrimary)
                         Spacer(Modifier.height(Spacing.m))
                         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
                             FocusState.presetsMinutes.forEach { preset ->
-                                val selected = preset == minutes
-                                Box(
-                                    Modifier.clip(CircleShape)
-                                        .background(if (selected) CahangirColors.AccentContainer else CahangirColors.SurfaceMuted.copy(alpha = 0.5f))
-                                        .clickable { minutes = preset }
-                                        .padding(horizontal = Spacing.l, vertical = Spacing.m),
-                                ) {
-                                    Text(
-                                        stringResource(R.string.focus_minutes_short, preset),
-                                        style = MaterialTheme.typography.labelLarge,
-                                        color = if (selected) CahangirColors.Accent else CahangirColors.TextSecondary,
-                                    )
-                                }
+                                ChoiceChip(stringResource(R.string.focus_minutes_short, preset), preset == minutes, { minutes = preset })
                             }
                         }
                         Spacer(Modifier.height(Spacing.l))

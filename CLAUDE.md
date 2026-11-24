@@ -17,9 +17,12 @@ System navigation gestures must never be altered.
 ## 2. Current status
 
 - The master product spec (received 2026-11-23) is planned in **[docs/ROADMAP.md](docs/ROADMAP.md)**. Read it.
-- **Milestones 0, 1 and 2** (design system plus customization foundation, Home Editor, clock and dock engines) are
-  implemented, compile and pass 35 unit tests. The release (R8) build also succeeds.
-  **Nothing has been tested on a device or emulator yet** (see §11).
+- **Milestones 0–3** plus paged All apps, folders and custom order are implemented, compile and pass 66 unit tests; the release (R8) build succeeds.
+  Milestone 3 (2026-11-24): the Applications Panel with the All apps tile inside its grid, the full-screen
+  Applications screen that expands out of the panel, the "Cahangir design language" refresh (lit-edge surfaces,
+  section headers, redesigned clock/Focus/assistant cards), dock row modes, and Focus pause/resume.
+  **Nothing has been tested on a device or emulator yet** (see §11). The UI was rendered off-device with Robolectric
+  native graphics for a visual check only.
 - **Version:** 0.1.0 (versionCode 1); not bumped yet.
 
 ### Completed milestones
@@ -30,11 +33,12 @@ System navigation gestures must never be altered.
 
 - Spec Milestones 1 and 2: `LauncherConfig` document, theme presets and tokens, Home Editor
   (live preview, undo/redo, save/cancel), clock customization engine, dock with 1–10 apps.
+- Spec Milestone 3 (+ design refresh): see docs/ROADMAP.md §3.
 
 ### Next tasks (in order)
 1. Verify on the physical Galaxy S25 (or the emulator on a PC with enough disk space): the checklist in §11.
-2. **Milestone 3: Applications Panel** with the expand-to-full-screen transition. The plan is in docs/ROADMAP.md §3.
-3. Milestones 4–8 as listed in docs/ROADMAP.md (full Applications and folders, drag-and-drop and profiles,
+2. **Milestone 4:** folders (drag onto an app + accessible menu alternative), app reordering, favorites/recent apps.
+3. Milestones 5–8 as listed in docs/ROADMAP.md (full Applications and folders, drag-and-drop and profiles,
    gestures and Quick Panel, Focus and assistant, performance and accessibility on the S25).
    Focus enforcement stays honest: **no AccessibilityService blocking, no Device Owner**.
 
@@ -68,18 +72,22 @@ only when a package grows a real reuse or build-time reason.
 com.cahangir.launcher
 ├── CahangirApplication.kt   AppContainer: manual DI (no DI framework yet)
 ├── MainActivity.kt          the single HOME activity; handles Home intent → goHome()
-├── core/config/             pure Kotlin, unit-tested: LauncherConfig (theme/clock/dock/home), ConfigCodec,
-│                            ConfigMigrations, LegacyImport, ConfigEditSession (undo/redo), DockRows
-├── core/model/              pure Kotlin, unit-tested: AppKey, FocusState, AppSearch
+├── core/config/             pure Kotlin, unit-tested: LauncherConfig (theme/clock/dock/home), AppsConfig
+│                            (AppsPanelConfig, AppsScreenConfig, DockRows), ConfigCodec, ConfigMigrations,
+│                            LegacyImport, ConfigEditSession (undo/redo)
+├── core/model/              pure Kotlin, unit-tested: AppKey, FocusState (pause/resume), AppSearch, AppList
 ├── core/system/             Android helpers: SystemActions, MinuteClock (TIME_TICK), WallpaperPalette
 ├── data/apps/               AppRepository (LauncherApps), IconCache (LRU, byte budget), DefaultAppResolver
 ├── data/config/             ConfigRepository: typed DataStore of the JSON config + one-time legacy import
 ├── data/prefs/              LauncherPreferences: runtime Focus state (+ reads the 0.1.0 keys once)
 ├── designsystem/            ThemeTokens + ThemeResolver (presets); Theme.kt (CahangirColors/Spacing/Radii read
 │                            the tokens); GlassCard & components; hand-drawn CahangirIcons
-├── feature/home/            HomeScreen (config-driven modules + responsive dock), ClockModule
-├── feature/editor/          HomeEditorPanel, EditorSections (Clock/Dock/Modules/Theme/General), EditorControls
-├── feature/drawer|focus/    Compose screens
+├── feature/home/            HomeScreen (layout, gestures), HomeModules (Focus, Assistant cards), AppSurfaces
+│                            (AppsPanel + All apps tile, Dock, fallback All apps), ClockModule
+├── feature/apps/            ApplicationsScreen (search, categories, sort, hidden), AppsExpansion (reveal transition)
+├── feature/editor/          HomeEditorPanel (+ live preview of the real Dock/AppsPanel), EditorSections
+│                            (Clock/Apps panel/Dock/Modules/Applications/Theme/General), EditorControls
+├── feature/focus/           FocusScreen
 ├── assistant/               AssistantClient boundary (Offline impl) + AssistantPanel UI
 └── ui/                      LauncherViewModel (state, back stack, editor session), LauncherApp root, AppItem
 ```
@@ -89,7 +97,7 @@ The ViewModel's **`config` is the editor draft while editing, otherwise the save
 `LauncherApp` resolves `ThemeTokens` from `config.theme` (+ wallpaper color) and provides them through
 `LocalThemeTokens`, so theme changes repaint immediately. Screens are stateless except for local UI state.
 
-Navigation: a tiny back stack in the ViewModel (`Home → Drawer | Focus`), plus the Home Editor (`EditorUi`)
+Navigation: a tiny back stack in the ViewModel (`Home → Apps | Focus`), plus the Home Editor (`EditorUi`)
 as a bottom sheet over the live home. All screens are Compose overlays in one Activity.
 Back order: assistant → back stack → editor (asks before discarding) → swallowed on Home.
 The system Home action resets the overlays but keeps an open editor, so unsaved work is never lost.
@@ -119,23 +127,44 @@ While editing, the home screen is inert (no launches, no gestures), and tapping 
 - **Icons:** loaded lazily per item off the main thread (IO, parallelism 4), rasterised to 56 dp,
   cached in a 12 MB byte-bounded LRU, evicted per package on change.
 - **Clock:** `ACTION_TIME_TICK` broadcast plus refresh on resume. No timers, coroutine loops or wake locks.
-- **Customization config:** one JSON document (`launcher_config.json`, schema v2), described in docs/ROADMAP.md §4.
+- **Customization config:** one JSON document (`launcher_config.json`, schema v3), described in docs/ROADMAP.md §4.
+  v2 → v3 appends the `apps_panel` module to existing home layouts (it carries the All apps tile).
   Rules:
   - Add new fields with defaults; no version bump is needed.
   - A data *transformation* needs a version bump plus a `ConfigMigrations` step plus a test.
   - Never rename `@Serializable` properties or enum constants. Never put secrets in the config.
   - Every new numeric field gets a clamp in `sanitized()`.
-- **Runtime prefs** (DataStore Preferences): `focus_active_until`, `focus_distracting_packages`. The 0.1.0 keys
+- **Runtime prefs** (DataStore Preferences): `focus_active_until`, `focus_paused_remaining`, `focus_distracting_packages`. The 0.1.0 keys
   `home_modules`, `dock_apps`, `dock_size` and `dock_initialized` are imported once by `LegacyImport` and then deleted.
-- **Home modules:** `ModuleType` (`clock`, `focus`, `assistant`) is persisted as a string. One instance per type for now.
+- **Home modules:** `ModuleType` (`clock`, `focus`, `assistant`, `apps_panel`) is persisted as a string. One instance per type for now.
   To add a module: add a `ModuleType` → render it in `HomeScreen` → add a label and controls in `EditorSections`.
 - **Editor rule:** only list controls and categories that actually work. No decorative settings.
 - **Theme:** `ThemeResolver.resolve(ThemeConfig, wallpaperPrimary)` → `ThemeTokens`. The 7 presets are only starting
   points; accent, surface opacity, corners, shadow, density, contrast and wallpaper dimming apply on top.
   Components must read `CahangirColors`, `Spacing` and `Radii` (all token-backed), never hardcoded colors.
 - **Clock:** system font families only. Seconds tick only while enabled AND resumed.
-- **Dock:** 1–10 apps (`DockConfig`). When the apps don't fit, it wraps into balanced rows instead of shrinking.
-  "All apps" is always visible, even when the dock is hidden.
+- **Dock:** 1–10 apps (`DockConfig`). `DockRows` picks balanced rows (Auto: ≤ 5 per row, so 6 → 3+3, 7 → 4+3,
+  10 → 5+5; One row; Two rows) and adds rows when the width is too small. Icon size is never reduced to fit.
+- **Applications Panel:** `columns × rows` positions = chosen apps + the All apps tile, which is always the last
+  grid cell. First run fills it from the user's default calendar/maps/gallery/email/music/contacts/clock/settings apps.
+- **All apps is always reachable by a visible control:** the panel tile, an optional dock button, or a fallback
+  button that appears when both are hidden (`LauncherConfig.hasVisibleAllAppsEntry()`). Swipe up is only a shortcut.
+- **Expansion transition:** `AppsExpansion` reveals the full-screen Applications surface with a rounded clip growing
+  from the panel's window bounds (300 ms, one-shot, draw-phase only). The home content fades out under overlays so it
+  never ghosts through translucent surfaces; the wallpaper still shows.
+- **Text on the wallpaper follows the wallpaper** (`WallpaperColors.HINT_SUPPORTS_DARK_TEXT`), not the theme:
+  `wallpaperText`, `wallpaperAccent` and the scrims. Cards follow the theme.
+- **Hidden apps** are excluded from Applications and search, listed under the "Hidden" filter and in the editor.
+- **All apps is paged horizontally** (`HorizontalPager`, `beyondViewportPageCount = 0`: only the visible page is composed).
+  Rows per page: auto-fit or 3–8; columns: auto or 3–6. Search and filters show a flat paged result list.
+- **Folders** (`AppsScreenConfig.folders`): create from an app's menu (named in a dialog), add via "Add to folder…",
+  remove via the folder sheet; an app is in at most one folder; an emptied folder is deleted; deleting a folder puts its
+  apps back in its place. Folder ids are stable strings; names are user text (max 40, never empty).
+- **Custom order** (`AppSort.CUSTOM` + `order`, item ids `a:<appKey>` / `f:<folderId>`): arrange mode = tap to pick,
+  tap the destination (works across pages; a top layer takes the taps so nothing launches). Any move switches to CUSTOM
+  and stores exactly the displayed order; new installs are appended at the end. Pure logic: `AppGrid`, tested.
+- **Panel tile position:** `AppsPanelConfig.tileFirst` (first or last cell). Folder dialogs are ViewModel state (`FolderPrompt`).
+- **Categories** come from `ApplicationInfo.category` (declared by apps), never invented.
 - **Icons in UI:** a small hand-drawn vector set (`CahangirIcons`) instead of material-icons-extended.
 - **No INTERNET permission** yet. Add it only together with the Phase 4 assistant client.
 - `allowBackup=false` for now (dock keys contain per-device user serials).
@@ -146,8 +175,17 @@ While editing, the home screen is inert (no launches, no gestures), and tapping 
 
 Default preset **Midnight Navy**: navy base `#111B2E`, blue-grey layer `#1B2638`, **one** soft blue accent `#9CC3F0`.
 The other presets are Deep Graphite, Ocean Blue, Frosted Glass, Minimal Dark, Light Mist and Adaptive Wallpaper.
-Tokens: `CahangirColors` (semantic, token-backed), `Spacing` (4/8/12/16/24/32 × density), `Radii` (14/24/30/28 × corner scale).
-Surfaces: `GlassCard` = vertical translucent gradient + 0.5 dp 7 % white hairline, no blur.
+Tokens: `CahangirColors` (semantic, token-backed), `Spacing` (4/8/12/16/24/32 × density), `Radii` (14/24/30/28 × corner scale),
+`Sizes` (48 dp touch targets), `Motion` (140/220/300 ms, emphasized easing), `CahangirType.eyebrow` (uppercase section labels).
+**3D glass material** (`designsystem/Glass.kt`, `Modifier.glass(shape, opacity, level)`; no blur, no 3D engine), drawn in five
+cached layers: a stepped contact shadow drawn only *outside* the shape (so translucent glass never goes muddy), a body gradient,
+a specular sheen from a top-left light, an inner top glow, and a bevelled rim (light top edge → dark lower rim = thickness).
+Levels: `Card`, `Raised` (tiles, All apps, chips), `Solid`. Apply `glass()` *before* `clip(shape)`. Strength = `ThemeConfig.glassDepth`
+(0–1.5, editor "Glass depth (3D)"). Pressed cards/tiles sink slightly (`pressDepth`, 140 ms one-shot, draw phase only).
+Dark-glass presets become denser (≥ 80 %) on wallpapers that report themselves bright, so light text keeps its contrast.
+Components: `GlassCard`, `IconTile`, `SectionHeader`, `ChoiceChip`, `OutlinePill`, `PillButton`, `Monogram`, `EmptyState`,
+`CahangirTextField`. The layout reference is the Figma Make mockup the user supplied on 2026-11-24 (not in the repo).
+**The user's own system wallpaper is the background. Never ship or use the mockup's background photo.**
 Overlays (drawer, settings, focus) are 84–93 % navy so the wallpaper still shows faintly.
 Text on the wallpaper gets a soft shadow (`onWallpaper`). Avoid neon, cyan glow, heavy blur,
 many accents, continuous animations. Panel transitions are short one-shot fades and slides (≤ 220 ms).
@@ -192,7 +230,7 @@ $env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"   # per terminal 
 APK: `app/build/outputs/apk/debug/app-debug.apk`. Unit tests: `app/src/test/` (pure `core/config` and `core/model` logic, including theme resolution).
 Release check: `.\gradlew.bat assembleRelease` (R8). Check that there are at least 500 MB free first.
 CI: `.github/workflows/android-build.yml` builds the debug APK and runs tests on push to `main`,
-on PRs and on manual dispatch. It skips Markdown-only changes and keeps artifacts for 7 days.
+on PRs and on manual dispatch. It also runs on `claude/**` branches, skips Markdown-only changes and keeps artifacts (`cahangir-launcher-debug-<run>`) for 14 days. Optional secret `DEBUG_KEYSTORE_BASE64` (a base64 debug keystore) gives every build the same signature so APKs install as updates.
 
 VS Code: `.vscode/settings.json` (git-ignored, machine-local) points the Java extension at the JBR.
 
@@ -214,7 +252,13 @@ VS Code: `.vscode/settings.json` (git-ignored, machine-local) points the Java ex
 - Compose pinned at 1.12.1 because Compose 1.13 needs compileSdk 37.1 (see §3).
 - Debug APK is about 32 MB (unminified, includes Compose tooling). Release uses R8 and resource shrinking.
 - Focus sessions end silently: there's no notification or alarm at the end yet (Phase 3).
-- Dock and module reordering uses up/down buttons in the Home Editor. Drag-and-drop is Milestone 5.
+- Dock, panel and module reordering uses up/down buttons in the Home Editor. Drag-and-drop is Milestone 5.
+- Moving apps is tap-to-place (arrange mode), not drag-and-drop yet. Folders can't be put on the home panel or dock yet.
+- No favorites or recent apps yet.
+- Robolectric screenshots don't redraw after a simulated tap; interactive states were verified via the semantics tree.
+- The home module column scrolls when it is taller than the screen; swipe-up detection uses the unconsumed nested
+  scroll. This must be checked on the S25 (it can't be verified off-device).
+- Focus has no session history yet, and no end-of-session notification.
 - One instance per module type. Multiple instances need per-instance configs (Milestone 5).
 - The adaptive theme falls back to Midnight Navy when the wallpaper provides no colors.
 - The swipe-up drawer is still the "All apps" screen until the Applications Panel (Milestone 3) replaces it as the primary entry point.
@@ -230,7 +274,17 @@ VS Code: `.vscode/settings.json` (git-ignored, machine-local) points the Java ex
   performance numbers.
 - 2026-11-23 (Milestones 1 and 2): `assembleDebug testDebugUnitTest` **succeeded**. 35/35 unit tests pass (re-run with `--rerun` before the first commit).
   `assembleRelease` (R8 + kotlinx-serialization) **succeeded**: the unsigned release APK is 2.67 MB; the debug APK is 31.9 MB.
+- 2026-11-24 (cloud session, Milestone 3): `assembleDebug testDebugUnitTest assembleRelease` **succeeded** with
+  `--rerun-tasks`. 57/57 unit tests pass (59 after the 3D glass pass the same day). Release APK (unsigned) is 2.91 MB. Home, Applications (open and halfway through the
+  transition), the editor with a 10-app dock, and Light Mist on a dark wallpaper were rendered with Robolectric native
+  graphics (a temporary harness, not committed). Icons were placeholders because Robolectric has no installed apps. That pass found and
+  fixed: home text ghosting through overlays, the editor title wrapping, and dark wallpaper text on Light Mist.
 - **Device checklist (still pending):**
+  - the panel tile expands into Applications and Back collapses into the panel; swipe up still works
+  - first-run panel suggestion picks sensible default apps on One UI
+  - category chips show One UI's category names; hide/unhide works; Newest sort
+  - All apps pages swipe smoothly; folders create/rename/delete; arrange mode across pages; memory with many apps
+  - the 3D glass (sheen, rim, contact shadow) looks right on the real wallpaper at Glass depth 0 %, 100 % and 150 %
   - launcher starts; the HOME chooser lists Cahangir; the wallpaper is visible
   - the drawer opens and apps launch
   - the editor opens from the top-right button and from a long-press on home

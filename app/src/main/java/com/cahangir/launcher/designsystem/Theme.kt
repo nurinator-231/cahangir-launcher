@@ -35,11 +35,16 @@ object CahangirColors {
     val TextMuted: Color @Composable @ReadOnlyComposable get() = t.textMuted
     val Danger: Color @Composable @ReadOnlyComposable get() = t.danger
     val WallpaperText: Color @Composable @ReadOnlyComposable get() = t.wallpaperText
+    val WallpaperAccent: Color @Composable @ReadOnlyComposable get() = t.wallpaperAccent
     val SurfaceRaised: Color @Composable @ReadOnlyComposable get() = t.surfaceRaised
     val SurfaceMuted: Color @Composable @ReadOnlyComposable get() = t.surfaceMuted
     val GlassTop: Color @Composable @ReadOnlyComposable get() = t.glassTop
     val GlassBottom: Color @Composable @ReadOnlyComposable get() = t.glassBottom
     val Hairline: Color @Composable @ReadOnlyComposable get() = t.hairline
+    val EdgeLight: Color @Composable @ReadOnlyComposable get() = t.edgeLight
+    val RaisedTop: Color @Composable @ReadOnlyComposable get() = t.raisedTop
+    val RaisedBottom: Color @Composable @ReadOnlyComposable get() = t.raisedBottom
+    val Shadow: Color @Composable @ReadOnlyComposable get() = t.shadow
     val OverlayTop: Color @Composable @ReadOnlyComposable get() = t.overlayTop
     val OverlayBottom: Color @Composable @ReadOnlyComposable get() = t.overlayBottom
     val Scrim: Color @Composable @ReadOnlyComposable get() = t.scrim
@@ -66,6 +71,28 @@ object Radii {
     fun scaled(base: Dp, scale: Float): Dp = base * scale
 }
 
+/** Component sizes shared across screens (touch targets stay >= 48 dp). */
+object Sizes {
+    val touch = 48.dp
+    val iconSmall = 18.dp
+    val icon = 22.dp
+    val tile = 48.dp
+    val avatar = 52.dp
+}
+
+/**
+ * Motion tokens. Transitions are short and one-shot; nothing animates continuously.
+ * Compose scales these with the system animator duration scale ("Remove animations").
+ */
+object Motion {
+    const val SHORT = 140
+    const val MEDIUM = 220
+    const val EXPAND = 300
+    /** Decelerating curve for surfaces that grow toward the user. */
+    val Emphasized = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0f, 0f, 1f)
+    val Standard = androidx.compose.animation.core.FastOutSlowInEasing
+}
+
 /** Soft shadow so text stays legible on bright wallpapers without an opaque backdrop. */
 val WallpaperTextShadow = Shadow(Color.Black.copy(alpha = 0.35f), Offset(0f, 2f), 10f)
 
@@ -74,8 +101,17 @@ val TextStyle.onWallpaper: TextStyle get() = copy(shadow = WallpaperTextShadow)
 
 private val base = Typography()
 
+/** Typography roles beyond Material's scale. */
+object CahangirType {
+    /** Small uppercase section labels ("YOUR APPLICATIONS"). Apply `.uppercase()` to the text. */
+    val eyebrow = TextStyle(fontWeight = FontWeight.SemiBold, fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 1.2.sp)
+    /** Numeric readouts (timers): tabular figures so digits don't jump. */
+    val numeric = TextStyle(fontWeight = FontWeight.Medium, fontSize = 20.sp, fontFeatureSettings = "tnum")
+}
+
 val CahangirTypography = Typography(
-    titleLarge = base.titleLarge.copy(fontWeight = FontWeight.Medium, letterSpacing = 0.sp),
+    headlineSmall = base.headlineSmall.copy(fontWeight = FontWeight.SemiBold, letterSpacing = (-0.2).sp),
+    titleLarge = base.titleLarge.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 0.sp),
     titleMedium = base.titleMedium.copy(fontWeight = FontWeight.Medium),
     bodyLarge = base.bodyLarge,
     bodyMedium = base.bodyMedium,

@@ -35,6 +35,7 @@ import com.cahangir.launcher.core.config.ClockBackground
 import com.cahangir.launcher.core.config.ClockConfig
 import com.cahangir.launcher.core.config.ClockFont
 import com.cahangir.launcher.core.config.DateStyle
+import com.cahangir.launcher.core.config.DatePosition
 import com.cahangir.launcher.core.config.HorizontalAlign
 import com.cahangir.launcher.core.config.HourFormat
 import com.cahangir.launcher.designsystem.CahangirColors
@@ -119,7 +120,7 @@ fun ClockModule(config: ClockConfig, minuteMillis: Long, modifier: Modifier = Mo
     val dateStyle = MaterialTheme.typography.titleMedium.copy(
         fontFamily = config.font.family(),
         fontSize = config.dateSizeSp.sp,
-        color = (if (config.accentDate) CahangirColors.Accent else baseColor.copy(alpha = 0.8f)).copy(alpha = config.opacity),
+        color = (if (config.accentDate) CahangirColors.WallpaperAccent else baseColor.copy(alpha = 0.8f)).copy(alpha = config.opacity),
         textAlign = textAlign,
         shadow = shadow,
     )
@@ -129,20 +130,40 @@ fun ClockModule(config: ClockConfig, minuteMillis: Long, modifier: Modifier = Mo
         HorizontalAlign.END -> Alignment.End
     }
 
+    val dateText = dateFormat.format(date).let { if (config.dateAllCaps) it.uppercase(locale) else it }
+    // Above the time, the date is a small spaced label (the signature layout); below, a regular line.
+    val dateAboveStyle = dateStyle.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 0.1.em)
+    val captionStyle = MaterialTheme.typography.bodyLarge.copy(
+        color = baseColor.copy(alpha = 0.78f * config.opacity),
+        textAlign = textAlign,
+        shadow = shadow,
+    )
+
     val content: @Composable () -> Unit = {
         if (config.compact) {
-            Row(
-                verticalAlignment = Alignment.Bottom,
-                horizontalArrangement = Arrangement.spacedBy(Spacing.m, horizontal),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(timeFormat.format(date), style = timeStyle, maxLines = 1)
-                if (config.showDate) Text(dateFormat.format(date), style = dateStyle, maxLines = 1, modifier = Modifier.padding(bottom = 10.dp))
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = horizontal) {
+                Row(
+                    verticalAlignment = Alignment.Bottom,
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.m, horizontal),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(timeFormat.format(date), style = timeStyle, maxLines = 1)
+                    if (config.showDate) Text(dateText, style = dateStyle, maxLines = 1, modifier = Modifier.padding(bottom = 10.dp))
+                }
+                if (config.caption.isNotBlank()) Text(config.caption, style = captionStyle)
             }
         } else {
             Column(Modifier.fillMaxWidth(), horizontalAlignment = horizontal) {
+                if (config.showDate && config.datePosition == DatePosition.ABOVE) {
+                    Text(dateText, style = dateAboveStyle, maxLines = 1, modifier = Modifier.padding(horizontal = 2.dp))
+                }
                 Text(timeFormat.format(date), style = timeStyle, maxLines = 1, softWrap = false)
-                if (config.showDate) Text(dateFormat.format(date), style = dateStyle, modifier = Modifier.padding(horizontal = 2.dp))
+                if (config.showDate && config.datePosition == DatePosition.BELOW) {
+                    Text(dateText, style = dateStyle, modifier = Modifier.padding(horizontal = 2.dp))
+                }
+                if (config.caption.isNotBlank()) {
+                    Text(config.caption, style = captionStyle, modifier = Modifier.padding(horizontal = 2.dp, vertical = 2.dp))
+                }
             }
         }
     }

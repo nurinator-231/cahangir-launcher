@@ -1,7 +1,7 @@
 # Cahangir Launcher roadmap
 
 This document turns the master product specification into a plan. It covers the audit of what exists, the parts of the spec that conflict with each other or with Android, the milestones and the main risks.
-Status: **2026-11-23 — Milestones 1 and 2 are implemented and build; device verification is still pending.**
+Status: **2026-11-24: Milestones 1–3 are implemented and build (57 unit tests). Device verification is still pending.**
 
 ## 1. Audit (Milestone 0, done)
 
@@ -50,23 +50,35 @@ All three are fixed.
 | 0 | Repository audit | ✅ |
 | 1 | Design tokens and themes, structured config and persistence, schema migration, Home Editor with live preview, undo/redo, save/cancel | ✅ builds; device verification pending |
 | 2 | Clock customization engine; dock with 1–10 apps, responsive rows and full appearance controls | ✅ builds; device verification pending. Drag-to-reorder for the dock is planned for Milestone 5 |
-| 3 | **Applications Panel** on home: chosen apps, grid, appearance, bottom-right expand button with a continuous expansion into full screen (shared-bounds transition) | next |
-| 4 | Full-screen Applications: grid density, sorting, favorites, hidden apps, folders (drag onto an app), folder styles, search | |
+| 3 | **Applications Panel** on home (All apps tile inside the grid), full-screen Applications with the expand-from-panel transition, design-language refresh | ✅ builds; device verification pending |
+| 4 | Folders, app reordering, paged All apps; then drag-and-drop, folder styles, favorites, recent apps | folders, custom order (tap-to-place) and horizontal paging ✅ (2026-11-24); the rest is next |
 | 5 | Advanced editor: drag-and-drop (dock, panel, modules), resizing, saved layout profiles (Daily, University, Focus, custom) | |
 | 6 | Gesture assignments, Quick Panel, animation refinement, reduced motion | |
 | 7 | Focus: pause, history, focus layout profile. Assistant: boundary, connection status (no network yet) | |
 | 8 | Profiling on the S25 (cold/warm start, memory, jank, battery), accessibility audit, bug fixing | |
 
-### Milestone 3 plan (next)
-- Model: `AppsPanelConfig` (apps, columns, rows, icon size, labels, surface, position, size preset compact/medium/expanded), added to `LauncherConfig` with a default and no schema bump. It is a new `ModuleType.APPS_PANEL` so it takes part in module ordering.
-- UI: `feature/home/AppsPanel.kt`, which reuses `AppItem` and `GlassCard`. The expand button sits at the bottom right.
-- Transition: `SharedTransitionLayout` with `sharedBounds` between the panel surface and the full-screen surface, plus a single short animation (≤ 300 ms, nothing continuous). Back collapses into the panel.
-- Editor: a new `EditorSection.APPS_PANEL` with a visible-app picker and up/down reordering (drag comes in Milestone 5).
-- Tests: panel limits, ordering, missing-app handling.
+### Milestone 3 (done 2026-11-24)
+- **Model:** `AppsPanelConfig` (apps, columns 3–6, rows 1–4, icon size, row spacing, labels, header, surface) and
+  `AppsScreenConfig` (columns auto/3–6, icon size, labels, sort, category filters, hidden apps), plus `ModuleType.APPS_PANEL`.
+  **Schema 3:** existing layouts get the panel module appended (migration + tests).
+- **Placement rule:** the All apps tile is a real grid item, always last (`capacity − 1` app slots). All apps stays reachable
+  by a visible control whatever is hidden (`hasVisibleAllAppsEntry()` plus a fallback button).
+- **Transition:** a draw-phase clip reveal that grows from the panel's bounds (`AppsExpansion`). This replaces the planned
+  `SharedTransitionLayout`, which would have required both sides inside `AnimatedVisibility` (the panel would leave the
+  home layout) and an experimental API.
+- **Applications:** search, system categories, A–Z/Newest sort, hidden apps (with a Hidden filter), empty states, and
+  long-press actions (panel, dock, hide, distracting, info).
+- **Dock:** row modes Auto/One row/Two rows, row spacing, optional All apps button. `DockRows` tests cover all counts 1–10, narrow widths and balance.
+- **Design refresh:** lit-edge surfaces, raised tiles, eyebrow section headers, a signature clock (date label above,
+  caption), Focus card with inline start/pause/resume/end, assistant card with an honest "not connected" state.
+- **Editor:** Apps panel and Applications sections. Dock and panel sections show a live preview using the real components.
+- **Focus:** pause/resume (paused sessions don't ask before launches).
+- **3D glass material:** contact shadow, sheen, inner glow and bevelled rim on every surface, user-adjustable "Glass depth";
+  dark glass becomes denser on bright wallpapers for contrast.
 
 ## 4. Customization data architecture
 
-- `core/config/LauncherConfig` is one `@Serializable` document. It holds `theme`, `clock`, `dock` and `home` (modules with stable string IDs, visibility, size and alignment), and has a `schemaVersion` (currently 2).
+- `core/config/LauncherConfig` is one `@Serializable` document. It holds `theme`, `clock`, `dock`, `home` (modules with stable string IDs, visibility, size and alignment), `appsPanel` and `applications`, and has a `schemaVersion` (currently 3).
 - It is persisted in `files/datastore/launcher_config.json` through a typed DataStore (`data/config/ConfigRepository`). Writes are atomic.
 - **Robustness:**
   - Unknown keys and unknown enum values are ignored or defaulted.

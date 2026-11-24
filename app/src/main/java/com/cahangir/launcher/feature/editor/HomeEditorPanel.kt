@@ -38,11 +38,20 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.cahangir.launcher.R
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Stable
+import androidx.compose.ui.semantics.contentDescription
+import com.cahangir.launcher.core.config.LauncherConfig
+import com.cahangir.launcher.designsystem.CahangirType
+import com.cahangir.launcher.feature.home.AppsPanel
+import com.cahangir.launcher.feature.home.Dock
+import com.cahangir.launcher.ui.AppActions
+import com.cahangir.launcher.ui.AppMembership
 import com.cahangir.launcher.core.config.ConfigEditSession
 import com.cahangir.launcher.core.system.SystemActions
 import com.cahangir.launcher.data.apps.AppEntry
@@ -63,6 +72,18 @@ class EditorActions(
     val openFocus: () -> Unit,
 )
 
+/**
+ * What the editor needs to render live previews with the *real* home components. The app lists
+ * are derived from the draft config, so the preview runs the exact same layout logic as home.
+ */
+@Stable
+class EditorPreview(
+    val dockApps: List<AppEntry>,
+    val panelApps: List<AppEntry>,
+    val membership: AppMembership,
+    val actions: AppActions,
+)
+
 @Composable
 fun HomeEditorPanel(
     session: ConfigEditSession,
@@ -70,6 +91,7 @@ fun HomeEditorPanel(
     apps: List<AppEntry>,
     wallpaperPrimary: Int?,
     actions: EditorActions,
+    preview: EditorPreview,
 ) {
     val context = LocalContext.current
     var collapsed by remember { mutableStateOf(false) }
@@ -85,6 +107,7 @@ fun HomeEditorPanel(
     LaunchedEffect(section) { listState.scrollToItem(0) }
     val draft = session.draft
     val sheetShape = RoundedCornerShape(topStart = Radii.sheet, topEnd = Radii.sheet)
+    val title = stringResource(R.string.editor_title)
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val contentHeight = maxHeight * 0.46f
@@ -93,24 +116,22 @@ fun HomeEditorPanel(
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
                 .clip(sheetShape)
-                .background(Brush.verticalGradient(listOf(CahangirColors.OverlayTop, CahangirColors.OverlayBottom)))
+                // Near-opaque: the home above the sheet is the preview; content must not ghost through the controls.
+                .background(Brush.verticalGradient(listOf(CahangirColors.OverlayTop.copy(alpha = 0.97f), CahangirColors.OverlayBottom.copy(alpha = 0.98f))))
                 .border(0.5.dp, CahangirColors.Hairline, sheetShape)
-                .navigationBarsPadding(),
+                .navigationBarsPadding()
+                .semantics { paneTitle = title },
         ) {
             // Top bar
             Row(
                 Modifier.fillMaxWidth().padding(start = Spacing.xs, end = Spacing.m, top = Spacing.s),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                // No visible title: on a phone it would squeeze the actions. The pane title names the sheet for TalkBack.
                 IconAction(CahangirIcons.Close, stringResource(R.string.editor_cancel), actions.cancel, tint = CahangirColors.TextPrimary)
-                Text(
-                    stringResource(R.string.editor_title),
-                    style = MaterialTheme.typography.titleLarge,
-                    color = CahangirColors.TextPrimary,
-                    modifier = Modifier.weight(1f).semantics { heading() },
-                )
                 IconAction(CahangirIcons.Undo, stringResource(R.string.editor_undo), actions.undo, enabled = session.canUndo, tint = CahangirColors.TextPrimary)
                 IconAction(CahangirIcons.Redo, stringResource(R.string.editor_redo), actions.redo, enabled = session.canRedo, tint = CahangirColors.TextPrimary)
+                Spacer(Modifier.weight(1f))
                 IconAction(
                     if (collapsed) CahangirIcons.ChevronUp else CahangirIcons.ChevronDown,
                     stringResource(if (collapsed) R.string.editor_expand else R.string.editor_collapse),
@@ -147,6 +168,9 @@ fun HomeEditorPanel(
                     }
                 }
             }
+            if (!collapsed && (section == EditorSection.DOCK || section == EditorSection.APPS_PANEL)) {
+                LivePreview(section, draft, preview)
+            }
             if (!collapsed) {
                 LazyColumn(
                     state = listState,
@@ -156,6 +180,8 @@ fun HomeEditorPanel(
                     when (section) {
                         EditorSection.CLOCK -> clockSection(draft.clock, actions.edit)
                         EditorSection.DOCK -> dockSection(draft.dock, apps, actions.edit)
+                        EditorSection.APPS_PANEL -> appsPanelSection(draft.appsPanel, apps, actions.edit)
+                        EditorSection.APPLICATIONS -> applicationsSection(draft.applications, apps, actions.edit)
                         EditorSection.MODULES -> modulesSection(draft.home, actions.edit)
                         EditorSection.THEME -> themeSection(draft.theme, wallpaperPrimary, actions.edit)
                         EditorSection.GENERAL -> generalSection(
@@ -178,6 +204,37 @@ fun HomeEditorPanel(
                     modifier = Modifier.padding(start = Spacing.l, end = Spacing.l, bottom = Spacing.l),
                 )
             }
+        }
+    }
+}
+
+/**
+ * The dock and the panel sit low on the home screen, under this sheet, so their sections show a
+ * live preview here. It is the real component at the real home width, not an illustration:
+ * row wrapping, icon sizes and the All apps tile behave exactly as on home.
+ */
+@Composable
+private fun LivePreview(section: EditorSection, draft: LauncherConfig, preview: EditorPreview) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(max = 260.dp)
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = draft.home.horizontalPaddingDp.dp, vertical = Spacing.xs)
+    ) {
+        Text(
+            stringResource(R.string.editor_live_preview).uppercase(),
+            style = CahangirType.eyebrow,
+            color = CahangirColors.TextMuted,
+            modifier = Modifier.padding(start = Spacing.xs, bottom = Spacing.xs),
+        )
+        when (section) {
+            EditorSection.DOCK -> Dock(draft.dock, preview.dockApps, preview.membership, preview.actions, enabled = false, onOpenAll = {})
+            EditorSection.APPS_PANEL -> AppsPanel(
+                config = draft.appsPanel, apps = preview.panelApps, membership = preview.membership,
+                actions = preview.actions, enabled = false, onOpenAll = {}, onEdit = null,
+            )
+            else -> Unit
         }
     }
 }

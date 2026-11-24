@@ -4,13 +4,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,109 +16,156 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.cahangir.launcher.R
-import com.cahangir.launcher.core.config.DockAlign
-import com.cahangir.launcher.core.config.DockConfig
-import com.cahangir.launcher.core.config.DockRows
-import com.cahangir.launcher.core.config.HorizontalAlign
 import com.cahangir.launcher.core.config.LauncherConfig
 import com.cahangir.launcher.core.config.ModuleInstance
-import com.cahangir.launcher.core.config.ModuleSize
 import com.cahangir.launcher.core.config.ModuleType
 import com.cahangir.launcher.core.model.FocusState
 import com.cahangir.launcher.data.apps.AppEntry
 import com.cahangir.launcher.designsystem.CahangirColors
 import com.cahangir.launcher.designsystem.CahangirIcons
-import com.cahangir.launcher.designsystem.GlassCard
-import com.cahangir.launcher.designsystem.IconAction
+import com.cahangir.launcher.designsystem.IconTile
 import com.cahangir.launcher.designsystem.Radii
+import com.cahangir.launcher.designsystem.SectionHeader
 import com.cahangir.launcher.designsystem.Spacing
-import com.cahangir.launcher.designsystem.onWallpaper
+import com.cahangir.launcher.feature.apps.AppsExpansion
+import com.cahangir.launcher.feature.apps.panelHandOff
 import com.cahangir.launcher.feature.editor.EditorSection
 import com.cahangir.launcher.ui.AppActions
-import com.cahangir.launcher.ui.AppItem
+import com.cahangir.launcher.ui.AppMembership
 
 /** Editing state passed to the home screen while the Home Editor is open. */
 data class HomeEditing(val selected: EditorSection?, val onSelect: (EditorSection) -> Unit)
+
+/** Home-level navigation and Focus controls, passed down once. */
+@Stable
+class HomeCallbacks(
+    val openApps: (fromPanel: Boolean) -> Unit,
+    val openEditor: (EditorSection) -> Unit,
+    val openFocus: () -> Unit,
+    val openAssistant: () -> Unit,
+    val startFocus: (Int) -> Unit,
+    val pauseFocus: () -> Unit,
+    val resumeFocus: () -> Unit,
+    val endFocus: () -> Unit,
+)
 
 @Composable
 fun HomeScreen(
     config: LauncherConfig,
     focus: FocusState,
     dockApps: List<AppEntry>,
+    panelApps: List<AppEntry>,
+    membership: AppMembership,
     nowMillis: Long,
     actions: AppActions,
+    callbacks: HomeCallbacks,
+    expansion: AppsExpansion,
     editing: HomeEditing?,
-    onOpenDrawer: () -> Unit,
-    onOpenEditor: () -> Unit,
-    onOpenFocus: () -> Unit,
-    onOpenAssistant: () -> Unit,
 ) {
-    val swipeThresholdPx = with(LocalDensity.current) { 56.dp.toPx() }
-    val gestures = if (editing != null) Modifier else Modifier
-        .pointerInput(Unit) {
-            var total = 0f
-            detectVerticalDragGestures(
-                onDragStart = { total = 0f },
-                onDragEnd = { if (total < -swipeThresholdPx) onOpenDrawer() },
-            ) { _, dy -> total += dy }
+    val interactive = editing == null
+    val swipeThresholdPx = with(LocalDensity.current) { 72.dp.toPx() }
+    val openApps by rememberUpdatedState(callbacks.openApps)
+    // Swipe up → All apps. The module column scrolls when it is taller than the screen; an upward
+    // drag that the column does not consume (it is at its end, or not scrollable) opens All apps.
+    val swipeUp = remember(swipeThresholdPx) {
+        object : NestedScrollConnection {
+            var pulled = 0f
+            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                if (source == NestedScrollSource.UserInput && available.y < 0f) {
+                    pulled -= available.y
+                    if (pulled > swipeThresholdPx) {
+                        pulled = Float.NEGATIVE_INFINITY // once per gesture
+                        openApps(true)
+                    }
+                } else if (available.y > 0f) pulled = 0f
+                return Offset.Zero
+            }
+
+            override suspend fun onPreFling(available: Velocity): Velocity {
+                pulled = 0f
+                return Velocity.Zero
+            }
         }
-        .pointerInput(Unit) { detectTapGestures(onLongPress = { onOpenEditor() }) }
+    }
+    val gestures = if (!interactive) Modifier else Modifier
+        .nestedScroll(swipeUp)
+        .pointerInput(Unit) { detectTapGestures(onLongPress = { callbacks.openEditor(EditorSection.CLOCK) }) }
 
     Box(Modifier.fillMaxSize().then(gestures)) {
         // Gentle scrims only where text and the dock sit; the middle stays pure wallpaper.
         val scrim = CahangirColors.Scrim
-        Box(Modifier.fillMaxWidth().height(200.dp).background(Brush.verticalGradient(listOf(scrim, Color.Transparent))))
+        Box(Modifier.fillMaxWidth().height(220.dp).background(Brush.verticalGradient(listOf(scrim, Color.Transparent))))
         Box(
-            Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(200.dp)
+            Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(240.dp)
                 .background(Brush.verticalGradient(listOf(Color.Transparent, scrim))),
         )
 
         Column(Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = config.home.horizontalPaddingDp.dp)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                if (editing == null) {
-                    IconAction(CahangirIcons.Tune, stringResource(R.string.open_editor), onOpenEditor, tint = CahangirColors.WallpaperText)
-                } else {
-                    Spacer(Modifier.size(48.dp))
-                }
-            }
-            config.home.modules.filter { it.visible && it.moduleType != null }.forEach { module ->
-                Editable(editing, sectionFor(module)) {
-                    when (module.moduleType) {
-                        ModuleType.CLOCK -> ClockModule(config.clock, nowMillis)
-                        ModuleType.FOCUS -> FocusModule(module, focus, nowMillis, onOpenFocus.takeIf { editing == null })
-                        ModuleType.ASSISTANT -> AssistantShortcut(module, onOpenAssistant.takeIf { editing == null })
-                        null -> Unit
+            val modules = config.home.modules.filter { it.visible && it.moduleType != null }
+            val clockFirst = modules.firstOrNull()?.moduleType == ModuleType.CLOCK
+            Column(
+                Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
+            ) {
+                // The editor control shares the first row with the clock (top-right), as in the design.
+                Box(Modifier.fillMaxWidth()) {
+                    if (clockFirst) {
+                        Editable(editing, EditorSection.CLOCK) {
+                            Box(Modifier.padding(end = 56.dp)) { ClockModule(config.clock, nowMillis) }
+                        }
+                    }
+                    Box(Modifier.align(Alignment.TopEnd).padding(top = Spacing.s)) {
+                        if (interactive) {
+                            IconTile(CahangirIcons.Tune, stringResource(R.string.open_editor), { callbacks.openEditor(EditorSection.CLOCK) })
+                        } else {
+                            Spacer(Modifier.size(48.dp))
+                        }
                     }
                 }
-                Spacer(Modifier.height(config.home.moduleSpacingDp.dp))
+                if (clockFirst) Spacer(Modifier.height(config.home.moduleSpacingDp.dp + Spacing.s))
+                (if (clockFirst) modules.drop(1) else modules).forEach { module ->
+                    Module(module, config, focus, panelApps, membership, nowMillis, actions, callbacks, expansion, editing)
+                    Spacer(Modifier.height(config.home.moduleSpacingDp.dp))
+                }
             }
-            Spacer(Modifier.weight(1f))
-            Editable(editing, EditorSection.DOCK) {
-                if (config.dock.visible) {
-                    Dock(config.dock, dockApps, focus.distractingPackages, actions, enabled = editing == null, onOpenDrawer)
-                } else {
-                    // The dock can be hidden, but "All apps" must never be reachable only by a gesture.
-                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                        AllAppsButton(onOpenDrawer, enabled = editing == null, size = 48.dp)
+            Spacer(Modifier.height(Spacing.s))
+            if (!config.hasVisibleAllAppsEntry()) {
+                // The dock and panel can both be hidden, but All apps must stay reachable by a visible control.
+                FallbackAllApps({ callbacks.openApps(false) }, enabled = interactive)
+                Spacer(Modifier.height(Spacing.m))
+            }
+            if (config.dock.visible) {
+                Editable(editing, EditorSection.DOCK) {
+                    Column {
+                        if (config.home.showSectionLabels) {
+                            SectionHeader(stringResource(R.string.dock_title), onWallpaper = true)
+                            Spacer(Modifier.height(Spacing.xs))
+                        }
+                        Dock(config.dock, dockApps, membership, actions, enabled = interactive, onOpenAll = { callbacks.openApps(false) })
                     }
                 }
             }
@@ -130,8 +174,41 @@ fun HomeScreen(
     }
 }
 
-private fun sectionFor(module: ModuleInstance): EditorSection =
-    if (module.moduleType == ModuleType.CLOCK) EditorSection.CLOCK else EditorSection.MODULES
+@Composable
+private fun Module(
+    module: ModuleInstance,
+    config: LauncherConfig,
+    focus: FocusState,
+    panelApps: List<AppEntry>,
+    membership: AppMembership,
+    nowMillis: Long,
+    actions: AppActions,
+    callbacks: HomeCallbacks,
+    expansion: AppsExpansion,
+    editing: HomeEditing?,
+) {
+    val interactive = editing == null
+    when (module.moduleType) {
+        ModuleType.CLOCK -> Editable(editing, EditorSection.CLOCK) { ClockModule(config.clock, nowMillis) }
+        ModuleType.FOCUS -> Editable(editing, EditorSection.MODULES) { FocusModule(module, focus, nowMillis, callbacks, interactive) }
+        ModuleType.ASSISTANT -> Editable(editing, EditorSection.MODULES) { AssistantModule(module, callbacks.openAssistant.takeIf { interactive }) }
+        ModuleType.APPS_PANEL -> Editable(editing, EditorSection.APPS_PANEL) {
+            AppsPanel(
+                config = config.appsPanel,
+                apps = panelApps,
+                membership = membership,
+                actions = actions,
+                enabled = interactive,
+                onOpenAll = { callbacks.openApps(true) },
+                onEdit = { callbacks.openEditor(EditorSection.APPS_PANEL) }.takeIf { interactive },
+                surfaceModifier = Modifier
+                    .onGloballyPositioned { expansion.panelBounds = it.boundsInWindow() }
+                    .panelHandOff(expansion),
+            )
+        }
+        null -> Unit
+    }
+}
 
 /** In edit mode: a tap selects the component's editor section, with a clear selection outline. */
 @Composable
@@ -149,150 +226,4 @@ private fun Editable(editing: HomeEditing?, section: EditorSection, content: @Co
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { editing.onSelect(section) }
             .padding(Spacing.xs),
     ) { content() }
-}
-
-private fun HorizontalAlign.toAlignment() = when (this) {
-    HorizontalAlign.START -> Alignment.CenterStart
-    HorizontalAlign.CENTER -> Alignment.Center
-    HorizontalAlign.END -> Alignment.CenterEnd
-}
-
-@Composable
-private fun FocusModule(module: ModuleInstance, focus: FocusState, nowMillis: Long, onOpen: (() -> Unit)?) {
-    val active = focus.isActive(nowMillis)
-    val status = if (active) stringResource(R.string.focus_minutes_left, focus.remainingMinutes(nowMillis))
-    else stringResource(R.string.focus_inactive_hint)
-    Box(Modifier.fillMaxWidth(), contentAlignment = module.align.toAlignment()) {
-        GlassCard(
-            modifier = if (module.size == ModuleSize.LARGE) Modifier.fillMaxWidth() else Modifier,
-            contentPadding = PaddingValues(if (module.size == ModuleSize.SMALL) Spacing.m else Spacing.l),
-            onClick = onOpen,
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(CahangirIcons.Focus, null, tint = if (active) CahangirColors.Accent else CahangirColors.TextMuted, modifier = Modifier.size(22.dp))
-                Spacer(Modifier.width(Spacing.m))
-                if (module.size == ModuleSize.SMALL) {
-                    Text(status, style = MaterialTheme.typography.labelLarge, color = CahangirColors.TextPrimary)
-                } else {
-                    Column {
-                        Text(stringResource(R.string.focus_title), style = MaterialTheme.typography.titleMedium, color = CahangirColors.TextPrimary)
-                        Text(status, style = MaterialTheme.typography.bodyMedium, color = CahangirColors.TextSecondary)
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun AssistantShortcut(module: ModuleInstance, onOpen: (() -> Unit)?) {
-    val label = stringResource(R.string.assistant_shortcut)
-    Box(Modifier.fillMaxWidth(), contentAlignment = module.align.toAlignment()) {
-        when (module.size) {
-            ModuleSize.SMALL -> IconAction(
-                CahangirIcons.Sparkle, label, onOpen ?: {}, enabled = onOpen != null,
-                tint = CahangirColors.Accent, background = CahangirColors.GlassTop, size = 52.dp,
-            )
-            else -> GlassCard(
-                modifier = if (module.size == ModuleSize.LARGE) Modifier.fillMaxWidth() else Modifier,
-                shape = CircleShape,
-                contentPadding = PaddingValues(start = Spacing.l, end = Spacing.s, top = Spacing.s, bottom = Spacing.s),
-                onClick = onOpen,
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(CahangirIcons.Sparkle, null, tint = CahangirColors.Accent, modifier = Modifier.size(20.dp))
-                    Spacer(Modifier.width(Spacing.m))
-                    Text(
-                        label, style = MaterialTheme.typography.labelLarge, color = CahangirColors.TextPrimary,
-                        modifier = if (module.size == ModuleSize.LARGE) Modifier.weight(1f) else Modifier,
-                    )
-                    Spacer(Modifier.width(Spacing.l))
-                    Box(Modifier.size(36.dp).background(CahangirColors.AccentContainer, CircleShape), contentAlignment = Alignment.Center) {
-                        Icon(CahangirIcons.Mic, null, tint = CahangirColors.Accent, modifier = Modifier.size(18.dp))
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun AllAppsButton(onClick: () -> Unit, enabled: Boolean, size: androidx.compose.ui.unit.Dp) {
-    IconAction(
-        CahangirIcons.Apps, stringResource(R.string.open_app_drawer), onClick,
-        tint = CahangirColors.TextPrimary, background = CahangirColors.SurfaceMuted, size = size, enabled = enabled,
-    )
-}
-
-/**
- * Responsive dock: items keep their configured size; when they don't fit on one line the dock
- * wraps into balanced rows (e.g. 10 apps on a narrow phone → 2 rows of 5–6) instead of shrinking.
- */
-@Composable
-private fun Dock(
-    dock: DockConfig,
-    apps: List<AppEntry>,
-    distracting: Set<String>,
-    actions: AppActions,
-    enabled: Boolean,
-    onOpenDrawer: () -> Unit,
-) {
-    val labelWidth = if (dock.showLabels) 64f else 0f
-    val cellDp = maxOf(dock.iconSizeDp + 8f, labelWidth) + dock.itemSpacingDp
-    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-        GlassCard(
-            modifier = Modifier.fillMaxWidth(dock.widthFraction),
-            shape = RoundedCornerShape(Radii.scaled(dock.cornerRadiusDp.dp, 1f)),
-            contentPadding = PaddingValues(horizontal = Spacing.s, vertical = dock.verticalPaddingDp.dp),
-            style = dock.background,
-            opacity = dock.backgroundOpacity,
-            elevation = dock.elevationDp.dp,
-        ) {
-            BoxWithConstraints(Modifier.fillMaxWidth()) {
-                val itemCount = apps.size + 1 // + All apps button
-                val perRow = DockRows.perRow(maxWidth.value, cellDp)
-                val rows = DockRows.split(itemCount, perRow)
-                val arrangement = when (dock.align) {
-                    DockAlign.SPREAD -> Arrangement.SpaceEvenly
-                    DockAlign.CENTER -> Arrangement.spacedBy(dock.itemSpacingDp.dp, Alignment.CenterHorizontally)
-                    DockAlign.START -> Arrangement.spacedBy(dock.itemSpacingDp.dp, Alignment.Start)
-                    DockAlign.END -> Arrangement.spacedBy(dock.itemSpacingDp.dp, Alignment.End)
-                }
-                Column {
-                    if (apps.isEmpty()) {
-                        Text(
-                            stringResource(R.string.dock_empty_hint),
-                            style = MaterialTheme.typography.bodyMedium.onWallpaper,
-                            color = CahangirColors.TextSecondary,
-                            modifier = Modifier.padding(horizontal = Spacing.m, vertical = Spacing.xs),
-                        )
-                    }
-                    rows.forEach { range ->
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = arrangement, verticalAlignment = Alignment.CenterVertically) {
-                            range.forEach { index ->
-                                if (index < apps.size) {
-                                    val entry = apps[index]
-                                    AppItem(
-                                        entry = entry,
-                                        iconSize = dock.iconSizeDp.dp,
-                                        showLabel = dock.showLabels,
-                                        inDock = true,
-                                        distracting = entry.key.packageName in distracting,
-                                        actions = actions,
-                                        enabled = enabled,
-                                        labelSize = dock.labelSizeSp.sp,
-                                        modifier = if (dock.showLabels) Modifier.width(labelWidth.dp) else Modifier,
-                                    )
-                                } else {
-                                    Box(Modifier.padding(vertical = Spacing.s)) {
-                                        AllAppsButton(onOpenDrawer, enabled, dock.iconSizeDp.dp)
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
 }

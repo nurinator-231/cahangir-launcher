@@ -3,6 +3,9 @@ package com.cahangir.launcher.designsystem
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.material3.ripple
+import androidx.compose.runtime.remember
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,6 +14,15 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -51,25 +63,184 @@ fun GlassCard(
     elevation: Dp = LocalThemeTokens.current.elevation,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val top = CahangirColors.GlassTop
-    val bottom = CahangirColors.GlassBottom
-    val raised = CahangirColors.SurfaceRaised
     val surface: Modifier = when (style) {
-        SurfaceStyle.GLASS -> Modifier
-            .background(Brush.verticalGradient(listOf(top.copy(alpha = top.alpha * opacity), bottom.copy(alpha = bottom.alpha * opacity))))
-            .border(0.5.dp, CahangirColors.Hairline.copy(alpha = CahangirColors.Hairline.alpha * opacity.coerceAtMost(1f)), shape)
-        SurfaceStyle.SOLID -> Modifier.background(raised.copy(alpha = raised.alpha * opacity))
+        SurfaceStyle.GLASS -> Modifier.glass(shape, opacity, GlassLevel.Card)
+        SurfaceStyle.SOLID -> Modifier.glass(shape, opacity, GlassLevel.Solid)
         SurfaceStyle.NONE -> Modifier
     }
+    val shadowColor = CahangirColors.Shadow
+    val interaction = remember { MutableInteractionSource() }
     Column(
         modifier = modifier
-            .then(if (elevation > 0.dp && style != SurfaceStyle.NONE) Modifier.shadow(elevation, shape, clip = false) else Modifier)
-            .clip(shape)
+            .then(if (onClick != null) Modifier.pressDepth(interaction) else Modifier)
+            .then(
+                // Extra lift chosen by the user (dock/panel "Shadow depth"); the glass material already has its own contact shadow.
+                if (elevation > 0.dp && style != SurfaceStyle.NONE) {
+                    Modifier.shadow(elevation, shape, clip = false, ambientColor = shadowColor, spotColor = shadowColor)
+                } else Modifier,
+            )
             .then(surface)
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .clip(shape)
+            .then(if (onClick != null) Modifier.clickable(interactionSource = interaction, indication = ripple(), onClick = onClick) else Modifier)
             .padding(contentPadding),
         content = content,
     )
+}
+
+/**
+ * The edge of every Cahangir surface: light catches the top edge and fades toward the bottom.
+ * This (not blur, not glow) is what gives surfaces their layered, slightly raised look.
+ */
+@Composable
+fun litEdge(strength: Float = 1f): Brush {
+    val light = CahangirColors.EdgeLight
+    val hair = CahangirColors.Hairline
+    return Brush.verticalGradient(
+        0f to light.copy(alpha = light.alpha * strength),
+        0.45f to hair.copy(alpha = hair.alpha * strength),
+        1f to hair.copy(alpha = hair.alpha * 0.5f * strength),
+    )
+}
+
+/** Fill of raised items inside a surface (tiles, the All apps tile, emphasized buttons). */
+@Composable
+fun raisedFill(): Brush = Brush.verticalGradient(listOf(CahangirColors.RaisedTop, CahangirColors.RaisedBottom))
+
+/**
+ * Rounded-square icon button on a raised glass tile (the top-right editor control, card actions).
+ * Always a 48 dp touch target.
+ */
+@Composable
+fun IconTile(
+    icon: ImageVector,
+    contentDescription: String?,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    size: Dp = Sizes.tile,
+    tint: Color = CahangirColors.TextPrimary,
+    enabled: Boolean = true,
+) {
+    val shape = RoundedCornerShape(Radii.small)
+    val interaction = remember { MutableInteractionSource() }
+    Box(
+        modifier = modifier
+            .size(maxOf(size, Sizes.touch))
+            .pressDepth(interaction)
+            .clickable(interactionSource = interaction, indication = null, enabled = enabled, onClick = onClick, role = Role.Button)
+            .semantics { if (contentDescription != null) this.contentDescription = contentDescription },
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            Modifier.size(size).glass(shape, level = GlassLevel.Raised).clip(shape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(icon, null, tint = if (enabled) tint else tint.copy(alpha = 0.35f), modifier = Modifier.size(Sizes.icon))
+        }
+    }
+}
+
+/** Uppercase accent label for a home or screen section, with an optional trailing text action. */
+@Composable
+fun SectionHeader(
+    title: String,
+    modifier: Modifier = Modifier,
+    action: String? = null,
+    onAction: (() -> Unit)? = null,
+    onWallpaper: Boolean = false,
+) {
+    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            title.uppercase(),
+            style = if (onWallpaper) CahangirType.eyebrow.onWallpaper else CahangirType.eyebrow,
+            color = if (onWallpaper) CahangirColors.WallpaperAccent else CahangirColors.Accent,
+            modifier = Modifier.weight(1f).padding(start = Spacing.xs).semantics { heading() },
+        )
+        if (action != null && onAction != null) {
+            Box(
+                Modifier.heightIn(min = Sizes.touch).clip(RoundedCornerShape(Radii.small))
+                    .clickable(onClick = onAction, role = Role.Button).padding(horizontal = Spacing.m),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    action.uppercase(),
+                    style = if (onWallpaper) CahangirType.eyebrow.onWallpaper else CahangirType.eyebrow,
+                    color = if (onWallpaper) CahangirColors.WallpaperText else CahangirColors.TextPrimary,
+                )
+            }
+        }
+    }
+}
+
+/** Selectable chip used for filters, presets and option rows. */
+@Composable
+fun ChoiceChip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, role: Role = Role.RadioButton) {
+    val shape = RoundedCornerShape(Radii.small)
+    Box(
+        modifier
+            .heightIn(min = 40.dp)
+            .then(
+                if (selected) Modifier.clip(shape).background(CahangirColors.AccentContainer).border(1.dp, CahangirColors.Accent.copy(alpha = 0.7f), shape)
+                else Modifier.glass(shape, opacity = 0.85f, level = GlassLevel.Raised).clip(shape),
+            )
+            .selectable(selected = selected, role = role, onClick = onClick)
+            .padding(horizontal = Spacing.l, vertical = Spacing.s),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(text, style = MaterialTheme.typography.labelLarge, color = if (selected) CahangirColors.Accent else CahangirColors.TextSecondary, maxLines = 1)
+    }
+}
+
+/** Secondary, outlined action ("Start"): accent text on a faint accent container. */
+@Composable
+fun OutlinePill(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, icon: ImageVector? = null, enabled: Boolean = true) {
+    Row(
+        modifier
+            .heightIn(min = 44.dp)
+            .clip(CircleShape)
+            .background(CahangirColors.AccentContainer.copy(alpha = 0.75f))
+            .border(1.dp, CahangirColors.Accent.copy(alpha = 0.55f), CircleShape)
+            .clickable(enabled = enabled, onClick = onClick, role = Role.Button)
+            .padding(horizontal = Spacing.l),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
+    ) {
+        if (icon != null) Icon(icon, null, tint = CahangirColors.Accent, modifier = Modifier.size(Sizes.iconSmall))
+        Text(text.uppercase(), style = CahangirType.eyebrow, color = CahangirColors.Accent)
+    }
+}
+
+/** Circular avatar with a letter, on an accent container (the assistant's identity mark). */
+@Composable
+fun Monogram(letter: String, modifier: Modifier = Modifier, size: Dp = Sizes.avatar) {
+    Box(
+        modifier.size(size).clip(CircleShape)
+            .background(Brush.verticalGradient(listOf(CahangirColors.AccentContainer, CahangirColors.RaisedBottom)))
+            .border(1.dp, CahangirColors.Accent.copy(alpha = 0.6f), CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(letter, style = MaterialTheme.typography.titleLarge, color = CahangirColors.TextPrimary)
+    }
+}
+
+/** Empty, loading and error states: what happened, and the one thing to do about it. */
+@Composable
+fun EmptyState(icon: ImageVector, title: String, body: String?, modifier: Modifier = Modifier, action: String? = null, onAction: (() -> Unit)? = null) {
+    Column(modifier.fillMaxWidth().padding(Spacing.xxl), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(
+            Modifier.size(56.dp).glass(RoundedCornerShape(Radii.small), level = GlassLevel.Raised),
+            contentAlignment = Alignment.Center,
+        ) { Icon(icon, null, tint = CahangirColors.Accent, modifier = Modifier.size(26.dp)) }
+        Spacer(Modifier.height(Spacing.l))
+        Text(title, style = MaterialTheme.typography.titleMedium, color = CahangirColors.TextPrimary, textAlign = TextAlign.Center)
+        if (body != null) {
+            Spacer(Modifier.height(Spacing.xs))
+            Text(body, style = MaterialTheme.typography.bodyMedium, color = CahangirColors.TextSecondary, textAlign = TextAlign.Center)
+        }
+        if (action != null && onAction != null) {
+            Spacer(Modifier.height(Spacing.l))
+            OutlinePill(action, onAction)
+        }
+    }
 }
 
 /** Full-screen panel over the wallpaper (drawer, settings): dims it but keeps a hint visible. */
@@ -100,7 +271,7 @@ fun IconAction(
             .size(size)
             .clip(CircleShape)
             .background(background)
-            .clickable(enabled = enabled, onClick = onClick),
+            .clickable(enabled = enabled, onClick = onClick, role = Role.Button),
         contentAlignment = Alignment.Center,
     ) {
         Icon(icon, contentDescription, tint = if (enabled) tint else tint.copy(alpha = 0.3f), modifier = Modifier.size(22.dp))
@@ -117,8 +288,9 @@ fun PillButton(
     Box(
         modifier = modifier
             .clip(CircleShape)
+            .heightIn(min = 44.dp)
             .background(if (primary) CahangirColors.Accent else CahangirColors.SurfaceMuted.copy(alpha = 0.8f))
-            .clickable(onClick = onClick)
+            .clickable(onClick = onClick, role = Role.Button)
             .padding(horizontal = Spacing.xl, vertical = Spacing.m),
         contentAlignment = Alignment.Center,
     ) {
@@ -134,8 +306,8 @@ fun PillButton(
 fun SectionLabel(text: String, modifier: Modifier = Modifier) {
     Text(
         text.uppercase(),
-        style = MaterialTheme.typography.labelMedium,
-        color = CahangirColors.AccentMuted,
+        style = CahangirType.eyebrow,
+        color = CahangirColors.Accent,
         modifier = modifier.padding(start = Spacing.xs, bottom = Spacing.s),
     )
 }
@@ -177,8 +349,8 @@ fun CahangirTextField(
         decorationBox = { inner ->
             Row(
                 modifier = Modifier
-                    .clip(CircleShape)
-                    .background(CahangirColors.SurfaceRaised.copy(alpha = 0.85f))
+                    .glass(RoundedCornerShape(Radii.small + 2.dp), shadow = false)
+                    .clip(RoundedCornerShape(Radii.small + 2.dp))
                     .padding(start = Spacing.l, end = Spacing.xs),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Spacing.m),

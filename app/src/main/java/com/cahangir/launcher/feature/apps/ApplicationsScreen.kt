@@ -1,0 +1,494 @@
+package com.cahangir.launcher.feature.apps
+
+import android.content.pm.ApplicationInfo
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.cahangir.launcher.R
+import com.cahangir.launcher.core.config.AppSort
+import com.cahangir.launcher.core.config.AppsScreenConfig
+import com.cahangir.launcher.core.model.AppFilter
+import com.cahangir.launcher.core.model.AppGrid
+import com.cahangir.launcher.core.model.AppList
+import com.cahangir.launcher.core.model.GridCell
+import com.cahangir.launcher.data.apps.AppEntry
+import com.cahangir.launcher.designsystem.CahangirColors
+import com.cahangir.launcher.designsystem.CahangirIcons
+import com.cahangir.launcher.designsystem.CahangirTextField
+import com.cahangir.launcher.designsystem.ChoiceChip
+import com.cahangir.launcher.designsystem.EmptyState
+import com.cahangir.launcher.designsystem.GlassCard
+import com.cahangir.launcher.designsystem.GlassLevel
+import com.cahangir.launcher.designsystem.IconTile
+import com.cahangir.launcher.designsystem.Motion
+import com.cahangir.launcher.designsystem.OverlaySurface
+import com.cahangir.launcher.designsystem.PillButton
+import com.cahangir.launcher.designsystem.Radii
+import com.cahangir.launcher.designsystem.Spacing
+import com.cahangir.launcher.designsystem.glass
+import com.cahangir.launcher.ui.AppActions
+import com.cahangir.launcher.ui.AppIcon
+import com.cahangir.launcher.ui.AppItem
+import com.cahangir.launcher.ui.AppMembership
+
+/** Screen-level actions of the Applications screen. */
+@Stable
+class AppsScreenCallbacks(
+    val close: () -> Unit,
+    val sort: (AppSort) -> Unit,
+    val settings: () -> Unit,
+    val setArranging: (Boolean) -> Unit,
+    /** Moves item [id] to the position of item [targetId] in the current grid. */
+    val move: (id: String, targetId: String) -> Unit,
+    val renameFolder: (folderId: String) -> Unit,
+    val deleteFolder: (folderId: String) -> Unit,
+)
+
+/**
+ * Full-screen Applications, paged horizontally (swipe left/right), revealed by expanding from the
+ * home Applications Panel ([expandingReveal]). Only the visible page is composed, so memory stays
+ * flat however many apps are installed.
+ */
+@Composable
+fun ApplicationsScreen(
+    apps: List<AppEntry>,
+    loaded: Boolean,
+    config: AppsScreenConfig,
+    membership: AppMembership,
+    actions: AppActions,
+    expansion: AppsExpansion,
+    open: Boolean,
+    arranging: Boolean,
+    callbacks: AppsScreenCallbacks,
+) {
+    var query by rememberSaveable { mutableStateOf("") }
+    var filter by remember { mutableStateOf<AppFilter>(AppFilter.All) }
+    var openFolder by rememberSaveable { mutableStateOf<String?>(null) }
+    var picked by remember { mutableStateOf<String?>(null) }
+    // Each opening starts clean: no stale search, filter or folder from the last visit.
+    LaunchedEffect(open) {
+        if (open) {
+            query = ""
+            filter = AppFilter.All
+            openFolder = null
+        }
+    }
+    LaunchedEffect(arranging) {
+        picked = null
+        if (arranging) {
+            query = ""
+            filter = AppFilter.All
+        }
+    }
+    val hidden = membership.hidden
+    if (filter == AppFilter.Hidden && hidden.isEmpty()) filter = AppFilter.All
+    val browsing = query.isBlank() && filter == AppFilter.All
+    val cells: List<GridCell<AppEntry>> = remember(apps, query, filter, config, browsing) {
+        if (browsing) AppGrid.build(apps, config, { it.key }, { it.label }, { it.installedAt })
+        else AppList.build(apps, query, filter, config.sort, hidden, { it.key }, { it.label }, { it.category }, { it.installedAt })
+            .map { GridCell.App(it, AppsScreenConfig.appId(it.key)) }
+    }
+    val categories = remember(apps, hidden) { AppList.categories(apps, hidden, { it.key }, { it.category }) }
+    val visibleCount = remember(apps, hidden) { apps.count { it.key !in hidden } }
+    val context = LocalContext.current
+    val radiusPx = with(LocalDensity.current) { Radii.card.toPx() }
+    val folderCell = cells.firstOrNull { it is GridCell.Folder && it.folder.id == openFolder } as? GridCell.Folder
+    if (openFolder != null && folderCell == null && browsing) openFolder = null // deleted or emptied
+
+    BackHandler(enabled = open && openFolder != null) { openFolder = null }
+
+    OverlaySurface(Modifier.expandingReveal(expansion, radiusPx)) {
+        Column(Modifier.fillMaxSize().revealContent(expansion)) {
+            Row(
+                Modifier.statusBarsPadding().padding(start = Spacing.s, end = Spacing.s, top = Spacing.s),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                IconTile(CahangirIcons.Back, stringResource(R.string.back), callbacks.close, enabled = open)
+                Column(Modifier.weight(1f).padding(horizontal = Spacing.m)) {
+                    Text(
+                        stringResource(if (arranging) R.string.apps_arrange_title else R.string.apps_title),
+                        style = MaterialTheme.typography.headlineSmall, color = CahangirColors.TextPrimary,
+                        modifier = Modifier.semantics { heading() },
+                    )
+                    Text(pluralStringResource(R.plurals.apps_count, visibleCount, visibleCount), style = MaterialTheme.typography.bodyMedium, color = CahangirColors.TextMuted)
+                }
+                if (arranging) {
+                    PillButton(stringResource(R.string.apps_arrange_done), { callbacks.setArranging(false) })
+                } else {
+                    IconTile(CahangirIcons.Move, stringResource(R.string.action_arrange), { callbacks.setArranging(true) }, enabled = open)
+                    IconTile(CahangirIcons.Tune, stringResource(R.string.apps_settings), callbacks.settings, enabled = open)
+                }
+            }
+            if (arranging) {
+                Text(
+                    stringResource(if (picked == null) R.string.apps_arrange_hint else R.string.apps_arrange_hint_picked),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = CahangirColors.TextSecondary,
+                    modifier = Modifier.padding(horizontal = Spacing.xl, vertical = Spacing.m),
+                )
+            } else {
+                SearchAndFilters(query, { query = it }, filter, { filter = it }, categories, hidden.size, config, callbacks, cells, actions, context)
+            }
+
+            when {
+                !loaded -> EmptyState(CahangirIcons.Apps, stringResource(R.string.apps_loading), null)
+                cells.isEmpty() && query.isNotBlank() -> EmptyState(
+                    CahangirIcons.Search, stringResource(R.string.no_matching_apps), stringResource(R.string.no_matching_apps_body, query),
+                    action = stringResource(R.string.clear_search), onAction = { query = "" },
+                )
+                cells.isEmpty() -> EmptyState(CahangirIcons.Apps, stringResource(R.string.no_apps), null)
+                else -> PagedGrid(
+                    cells = cells,
+                    config = config,
+                    membership = membership,
+                    actions = actions,
+                    enabled = open && !arranging,
+                    arranging = arranging,
+                    picked = picked,
+                    resetKey = query to filter,
+                    onCellTap = { cell ->
+                        val p = picked
+                        when {
+                            !arranging -> if (cell is GridCell.Folder) openFolder = cell.folder.id
+                            p == null -> picked = cell.id
+                            p == cell.id -> picked = null
+                            else -> { callbacks.move(p, cell.id); picked = null }
+                        }
+                    },
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+
+        AnimatedVisibility(
+            visible = folderCell != null && !arranging,
+            enter = fadeIn(tween(Motion.SHORT)) + scaleIn(tween(Motion.MEDIUM, easing = Motion.Emphasized), initialScale = 0.9f),
+            exit = fadeOut(tween(Motion.SHORT)) + scaleOut(tween(Motion.SHORT), targetScale = 0.94f),
+        ) {
+            val f = folderCell
+            if (f != null) FolderSheet(f, config, membership, actions, callbacks, onDismiss = { openFolder = null })
+        }
+    }
+}
+
+@Composable
+private fun SearchAndFilters(
+    query: String,
+    onQuery: (String) -> Unit,
+    filter: AppFilter,
+    onFilter: (AppFilter) -> Unit,
+    categories: List<Int>,
+    hiddenCount: Int,
+    config: AppsScreenConfig,
+    callbacks: AppsScreenCallbacks,
+    cells: List<GridCell<AppEntry>>,
+    actions: AppActions,
+    context: android.content.Context,
+) {
+    CahangirTextField(
+        value = query,
+        onValueChange = onQuery,
+        placeholder = stringResource(R.string.search_apps),
+        leadingIcon = CahangirIcons.Search,
+        imeAction = ImeAction.Go,
+        onImeAction = { (cells.firstOrNull() as? GridCell.App)?.let { actions.launch(it.item) } },
+        clearDescription = stringResource(R.string.clear_search),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.l, vertical = Spacing.s),
+    )
+    Row(
+        Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = Spacing.l, vertical = Spacing.xs),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.s),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        val next = when (config.sort) {
+            AppSort.ALPHABETICAL -> AppSort.RECENTLY_INSTALLED
+            AppSort.RECENTLY_INSTALLED -> AppSort.CUSTOM
+            AppSort.CUSTOM -> AppSort.ALPHABETICAL
+        }
+        ChoiceChip(stringResource(sortLabel(config.sort)), selected = false, onClick = { callbacks.sort(next) })
+        ChoiceChip(stringResource(R.string.apps_filter_all), filter == AppFilter.All, { onFilter(AppFilter.All) })
+        if (config.showCategories) {
+            categories.forEach { id ->
+                val title = remember(id) { ApplicationInfo.getCategoryTitle(context, id)?.toString() }
+                if (title != null) ChoiceChip(title, filter == AppFilter.Category(id), { onFilter(AppFilter.Category(id)) })
+            }
+        }
+        if (hiddenCount > 0) ChoiceChip(stringResource(R.string.apps_filter_hidden, hiddenCount), filter == AppFilter.Hidden, { onFilter(AppFilter.Hidden) })
+    }
+    if (filter == AppFilter.Hidden) {
+        Text(
+            stringResource(R.string.apps_hidden_hint),
+            style = MaterialTheme.typography.bodyMedium,
+            color = CahangirColors.TextMuted,
+            modifier = Modifier.padding(horizontal = Spacing.xl, vertical = Spacing.xs),
+        )
+    }
+}
+
+fun sortLabel(sort: AppSort) = when (sort) {
+    AppSort.ALPHABETICAL -> R.string.apps_sort_alpha
+    AppSort.RECENTLY_INSTALLED -> R.string.apps_sort_newest
+    AppSort.CUSTOM -> R.string.apps_sort_custom
+}
+
+/** Pages of `columns × rows` cells, swiped left and right, with a page indicator. */
+@Composable
+private fun PagedGrid(
+    cells: List<GridCell<AppEntry>>,
+    config: AppsScreenConfig,
+    membership: AppMembership,
+    actions: AppActions,
+    enabled: Boolean,
+    arranging: Boolean,
+    picked: String?,
+    resetKey: Any,
+    onCellTap: (GridCell<AppEntry>) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val density = LocalDensity.current
+    BoxWithConstraints(modifier.fillMaxWidth().navigationBarsPadding().imePadding()) {
+        val iconSize = config.iconSizeDp.dp
+        val labelHeight = if (config.showLabels) with(density) { 18.sp.toDp() } + 6.dp else 0.dp
+        val cellHeight = iconSize + 16.dp + labelHeight + Spacing.s
+        val indicatorHeight = 28.dp
+        val columns = if (config.columns > 0) config.columns
+        else ((maxWidth - Spacing.l * 2) / (iconSize + 32.dp)).toInt().coerceIn(AppsScreenConfig.MIN_COLUMNS, AppsScreenConfig.MAX_COLUMNS)
+        val rows = if (config.rows > 0) config.rows
+        else ((maxHeight - indicatorHeight - Spacing.m) / cellHeight).toInt().coerceIn(1, AppsScreenConfig.MAX_ROWS)
+        val pages = remember(cells, columns, rows) { AppGrid.pages(cells, columns * rows) }
+        val pager = rememberPagerState { pages.size }
+        LaunchedEffect(resetKey) { pager.scrollToPage(0) }
+
+        Column(Modifier.fillMaxSize()) {
+            HorizontalPager(
+                state = pager,
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                key = { it },
+                beyondViewportPageCount = 0, // only the visible page is composed (low memory)
+            ) { index ->
+                Column(Modifier.fillMaxSize().padding(horizontal = Spacing.m, vertical = Spacing.s)) {
+                    pages.getOrNull(index).orEmpty().chunked(columns).forEach { row ->
+                        Row(Modifier.fillMaxWidth().height(cellHeight)) {
+                            row.forEach { cell ->
+                                Box(Modifier.weight(1f).height(cellHeight), contentAlignment = Alignment.TopCenter) {
+                                    Cell(cell, iconSize, config, membership, actions, enabled, arranging, picked == cell.id) { onCellTap(cell) }
+                                }
+                            }
+                            repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+                        }
+                    }
+                }
+            }
+            PageIndicator(pages.size, pager.currentPage, Modifier.fillMaxWidth().height(indicatorHeight))
+        }
+    }
+}
+
+@Composable
+private fun Cell(
+    cell: GridCell<AppEntry>,
+    iconSize: Dp,
+    config: AppsScreenConfig,
+    membership: AppMembership,
+    actions: AppActions,
+    enabled: Boolean,
+    arranging: Boolean,
+    isPicked: Boolean,
+    onTap: () -> Unit,
+) {
+    val shape = RoundedCornerShape(Radii.small)
+    Box(
+        Modifier
+            .then(if (isPicked) Modifier.border(2.dp, CahangirColors.Accent, shape).background(CahangirColors.AccentContainer.copy(alpha = 0.4f), shape) else Modifier)
+    ) {
+        when (cell) {
+            is GridCell.App -> AppItem(
+                entry = cell.item,
+                iconSize = iconSize,
+                showLabel = config.showLabels,
+                membership = membership,
+                actions = actions,
+                enabled = enabled,
+                onWallpaper = false,
+                labelColor = CahangirColors.TextPrimary,
+            )
+            is GridCell.Folder -> FolderTile(cell, iconSize, config.showLabels, enabled = !arranging, onOpen = onTap)
+        }
+        if (arranging) {
+            // Arrange mode: a layer on top takes every tap, so apps can't launch and the whole cell is the target.
+            val label = stringResource(if (isPicked) R.string.apps_arrange_put_back else R.string.apps_arrange_pick)
+            Box(Modifier.matchParentSize().clip(shape).clickable(onClickLabel = label, onClick = onTap))
+        }
+    }
+}
+
+/** A folder in the grid: a raised glass tile with up to four of its apps, plus its name. */
+@Composable
+private fun FolderTile(cell: GridCell.Folder<AppEntry>, iconSize: Dp, showLabel: Boolean, enabled: Boolean, onOpen: () -> Unit) {
+    val shape = RoundedCornerShape(iconSize * 0.28f)
+    val description = stringResource(R.string.folder_description, cell.folder.name, cell.apps.size)
+    Column(
+        Modifier
+            .clip(RoundedCornerShape(Radii.small))
+            .clickable(enabled = enabled, onClick = onOpen)
+            .semantics { contentDescription = description }
+            .padding(horizontal = Spacing.xs, vertical = Spacing.s),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(Modifier.size(iconSize).glass(shape, level = GlassLevel.Raised).clip(shape).padding(iconSize * 0.12f)) {
+            val mini = iconSize * 0.34f
+            Column(verticalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxSize()) {
+                cell.apps.take(4).chunked(2).forEach { pair ->
+                    Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                        pair.forEach { AppIcon(it, mini) }
+                        if (pair.size == 1) Spacer(Modifier.size(mini))
+                    }
+                }
+            }
+        }
+        if (showLabel) {
+            Spacer(Modifier.height(6.dp))
+            Text(
+                cell.folder.name,
+                style = MaterialTheme.typography.labelSmall,
+                color = CahangirColors.TextPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
+            )
+        }
+    }
+}
+
+@Composable
+private fun PageIndicator(count: Int, current: Int, modifier: Modifier = Modifier) {
+    if (count <= 1) {
+        Spacer(modifier)
+        return
+    }
+    val description = stringResource(R.string.apps_page, current + 1, count)
+    Row(
+        modifier.semantics { stateDescription = description },
+        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        repeat(count) { i ->
+            val active = i == current
+            Box(
+                Modifier.height(6.dp).width(if (active) 18.dp else 6.dp).clip(CircleShape)
+                    .background(if (active) CahangirColors.Accent else CahangirColors.TextMuted.copy(alpha = 0.45f)),
+            )
+        }
+    }
+}
+
+/** An open folder: its apps over a dimmed Applications screen, with rename and delete. */
+@Composable
+private fun FolderSheet(
+    cell: GridCell.Folder<AppEntry>,
+    config: AppsScreenConfig,
+    membership: AppMembership,
+    actions: AppActions,
+    callbacks: AppsScreenCallbacks,
+    onDismiss: () -> Unit,
+) {
+    Box(
+        Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.35f))
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onDismiss),
+        contentAlignment = Alignment.Center,
+    ) {
+        GlassCard(
+            modifier = Modifier.fillMaxWidth(0.9f)
+                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}, // keep taps inside
+            shape = RoundedCornerShape(Radii.sheet),
+            style = com.cahangir.launcher.core.config.SurfaceStyle.SOLID,
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    cell.folder.name,
+                    style = MaterialTheme.typography.titleLarge,
+                    color = CahangirColors.TextPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f).padding(start = Spacing.xs).semantics { heading() },
+                )
+                IconTile(CahangirIcons.Edit, stringResource(R.string.folder_rename), { callbacks.renameFolder(cell.folder.id) }, size = 40.dp)
+                IconTile(CahangirIcons.Trash, stringResource(R.string.folder_delete), { callbacks.deleteFolder(cell.folder.id) }, size = 40.dp)
+                IconTile(CahangirIcons.Close, stringResource(R.string.close), onDismiss, size = 40.dp)
+            }
+            Spacer(Modifier.height(Spacing.m))
+            cell.apps.chunked(4).forEach { row ->
+                Row(Modifier.fillMaxWidth()) {
+                    row.forEach { entry ->
+                        Box(Modifier.weight(1f), contentAlignment = Alignment.TopCenter) {
+                            AppItem(
+                                entry = entry, iconSize = config.iconSizeDp.dp, showLabel = true, membership = membership,
+                                actions = actions, onWallpaper = false, labelColor = CahangirColors.TextPrimary,
+                            )
+                        }
+                    }
+                    repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
+                }
+            }
+            Spacer(Modifier.height(Spacing.s))
+            Text(stringResource(R.string.folder_hint), style = MaterialTheme.typography.bodyMedium, color = CahangirColors.TextMuted)
+        }
+    }
+}

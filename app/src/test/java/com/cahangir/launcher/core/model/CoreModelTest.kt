@@ -68,3 +68,33 @@ class FocusStateTest {
         assertFalse(f.shouldConfirmLaunch("social", 6_000))
     }
 }
+
+class AppListTest {
+    private data class A(val key: AppKey, val label: String, val category: Int, val installed: Long)
+    private fun a(n: Int, label: String, category: Int = -1, installed: Long = 0) = A(AppKey("p$n", "c", 0), label, category, installed)
+    private val apps = listOf(a(1, "Camera", 6, 10), a(2, "Chess", 0, 30), a(3, "Maps", 6, 20), a(4, "Notes"))
+
+    private fun build(query: String = "", filter: AppFilter = AppFilter.All, sort: com.cahangir.launcher.core.config.AppSort = com.cahangir.launcher.core.config.AppSort.ALPHABETICAL, hidden: Set<AppKey> = emptySet()) =
+        AppList.build(apps, query, filter, sort, hidden, { it.key }, { it.label }, { it.category }, { it.installed }).map { it.label }
+
+    @Test fun hiddenAppsAreExcludedEverywhereButTheHiddenFilter() {
+        val hidden = setOf(apps[1].key)
+        assertEquals(listOf("Camera", "Maps", "Notes"), build(hidden = hidden))
+        assertEquals(listOf<String>(), build(query = "chess", hidden = hidden))
+        assertEquals(listOf("Chess"), build(filter = AppFilter.Hidden, hidden = hidden))
+    }
+
+    @Test fun categoryFilterAndNewestSort() {
+        assertEquals(listOf("Camera", "Maps"), build(filter = AppFilter.Category(6)))
+        assertEquals(listOf("Chess", "Maps", "Camera", "Notes"), build(sort = com.cahangir.launcher.core.config.AppSort.RECENTLY_INSTALLED))
+    }
+
+    @Test fun searchRanksPrefixFirst() {
+        assertEquals(listOf("Maps", "Camera"), build(query = "m")) // prefix match before substring match
+    }
+
+    @Test fun categoriesOnlyListPresentOnes() {
+        assertEquals(listOf(6, 0), AppList.categories(apps, emptySet(), { it.key }, { it.category }))
+        assertEquals(listOf(6), AppList.categories(apps, setOf(apps[1].key), { it.key }, { it.category }))
+    }
+}

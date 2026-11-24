@@ -7,10 +7,16 @@
     <string name="close">Close</string>
     <string name="move_up">Move up</string>
     <string name="move_down">Move down</string>
+    <string name="move_up_app">Move %1$s up</string>
+    <string name="move_down_app">Move %1$s down</string>
 
     <!-- Home -->
     <string name="open_app_drawer">All apps</string>
     <string name="dock_empty_hint">Long-press an app in All apps to add it to the dock.</string>
+    <string name="dock_title">Dock</string>
+    <string name="panel_title">Your applications</string>
+    <string name="panel_edit">Edit</string>
+    <string name="panel_empty_hint">Long-press any app in All apps and choose “Add to panel”, or tap Edit.</string>
 
     <!-- Drawer -->
     <string name="search_apps">Search apps</string>
@@ -18,6 +24,19 @@
     <string name="apps_loading">Loading apps…</string>
     <string name="no_matching_apps">No matching apps</string>
     <string name="no_apps">No apps to show</string>
+    <string name="no_matching_apps_body">Nothing matches “%1$s”. Try another name or clear the search.</string>
+    <string name="clear_text">Clear text</string>
+    <string name="apps_title">Applications</string>
+    <string name="apps_settings">Applications settings</string>
+    <plurals name="apps_count">
+        <item quantity="one">%1$d app</item>
+        <item quantity="other">%1$d apps</item>
+    </plurals>
+    <string name="apps_filter_all">All</string>
+    <string name="apps_filter_hidden">Hidden (%1$d)</string>
+    <string name="apps_hidden_hint">Hidden apps are still installed. Long-press one and choose “Show in All apps” to bring it back.</string>
+    <string name="apps_sort_alpha">A–Z</string>
+    <string name="apps_sort_newest">Newest</string>
 
     <!-- App actions -->
     <string name="action_add_to_dock">Add to dock</string>
@@ -25,6 +44,42 @@
     <string name="action_mark_distracting">Mark as distracting</string>
     <string name="action_unmark_distracting">Unmark as distracting</string>
     <string name="action_app_info">App info</string>
+    <string name="action_add_to_panel">Add to panel</string>
+    <string name="action_remove_from_panel">Remove from panel</string>
+    <string name="action_hide">Hide from All apps</string>
+    <string name="action_unhide">Show in All apps</string>
+    <string name="action_open">open</string>
+    <string name="action_create_folder">New folder</string>
+    <string name="action_add_to_folder">Add to folder…</string>
+    <string name="action_remove_from_folder">Remove from folder</string>
+    <string name="action_arrange">Arrange apps</string>
+    <string name="cancel">Cancel</string>
+    <string name="folder_default_name">Folder</string>
+    <string name="folder_create_title">Name the new folder</string>
+    <string name="folder_choose_title">Add %1$s to</string>
+    <string name="folder_rename">Rename folder</string>
+    <string name="folder_save">Save</string>
+    <string name="folder_delete">Delete folder</string>
+    <string name="folder_delete_title">Delete “%1$s”?</string>
+    <string name="folder_delete_body">The folder is removed and its apps go back to All apps in its place. No app is uninstalled.</string>
+    <string name="folder_description">Folder %1$s, %2$d apps</string>
+    <string name="folder_hint">Long-press an app to move it out of the folder.</string>
+    <string name="apps_arrange_title">Arrange</string>
+    <string name="apps_arrange_done">Done</string>
+    <string name="apps_arrange_pick">pick up or place here</string>
+    <string name="apps_arrange_put_back">put back</string>
+    <string name="apps_arrange_hint">Tap an app or folder to pick it up, then tap the place where it should go. Swipe for other pages.</string>
+    <string name="apps_arrange_hint_picked">Now tap the place where it should go (swipe to another page if needed). Tap it again to put it back.</string>
+    <string name="apps_arrange_explainer">Your own order: open All apps and tap the arrange button (or long-press an app, Arrange apps). Moving something switches to this order.</string>
+    <string name="apps_sort_custom">My order</string>
+    <string name="apps_page">Page %1$d of %2$d</string>
+    <string name="apps_pages_hint">All apps scrolls sideways in pages. Auto fits as many rows as your screen has room for.</string>
+    <string name="panel_tile_position">All apps tile</string>
+    <string name="panel_tile_first">First</string>
+    <string name="panel_tile_last">Last</string>
+    <string name="action_more">show options</string>
+    <string name="message_panel_full">The panel is full. Remove an app or add a row or column in Customize, Apps panel.</string>
+    <string name="message_app_hidden">%1$s is hidden. Find it under All apps, Hidden.</string>
     <string name="message_app_unavailable">%1$s is not available</string>
     <string name="message_dock_full">The dock is full. Remove an app or raise the maximum in Customize, Dock.</string>
 
@@ -38,16 +93,23 @@
     <string name="settings_version">Cahangir Launcher %1$s</string>
     <string name="module_clock">Time and date</string>
     <string name="module_focus">Focus card</string>
-    <string name="module_assistant">Assistant shortcut</string>
+    <string name="module_assistant">Assistant card</string>
+    <string name="module_apps_panel">Applications panel</string>
+    <string name="module_apps_panel_hint">Holds the All apps tile. When it is hidden, an All apps button appears instead.</string>
 
     <!-- Focus -->
     <string name="focus_title">Focus</string>
-    <string name="focus_inactive_hint">Not active · tap to start a session</string>
     <string name="focus_minutes_left">Focus on · %1$d min left</string>
     <string name="focus_minutes_short">%1$d min</string>
     <string name="focus_choose_length">Start a focus session</string>
     <string name="focus_start">Start focus</string>
     <string name="focus_stop">End session</string>
+    <string name="focus_pause">Pause</string>
+    <string name="focus_resume">Resume</string>
+    <string name="focus_start_short">Start</string>
+    <string name="focus_start_hint">Start a %1$d-minute session</string>
+    <string name="focus_paused_left">Paused · %1$d min left</string>
+    <string name="focus_paused_note">While paused, Cahangir does not ask before opening distracting apps.</string>
     <string name="focus_distracting_apps">Distracting apps</string>
     <string name="focus_limitation">Focus does not block apps. During a session, Cahangir asks before opening apps you marked as distracting from this launcher. Other ways of opening apps are not affected.</string>
     <string name="focus_confirm_title">Focus is on</string>
@@ -56,8 +118,10 @@
     <string name="focus_stay_focused">Stay focused</string>
 
     <!-- Assistant -->
-    <string name="assistant_shortcut">Ask Cahangir</string>
     <string name="assistant_title">Cahangir</string>
+    <string name="assistant_card_title">Cahangir Assistant</string>
+    <string name="assistant_card_subtitle">Not connected yet · tap for details</string>
+    <string name="assistant_monogram">C</string>
     <string name="assistant_status_offline">The assistant is not connected yet. Voice and AI features arrive in a later phase.</string>
     <string name="assistant_placeholder">Ask anything</string>
     <string name="assistant_send">Send</string>
@@ -90,6 +154,25 @@
     <string name="editor_modules">Modules</string>
     <string name="editor_theme">Theme</string>
     <string name="editor_general">General</string>
+    <string name="editor_apps_panel">Apps panel</string>
+    <string name="editor_applications">Applications</string>
+    <string name="editor_live_preview">Live preview</string>
+    <string name="editor_reset_panel">Reset panel appearance</string>
+    <string name="editor_reset_apps">Reset Applications settings</string>
+    <string name="panel_apps">Panel apps</string>
+    <string name="panel_tile_explainer">%1$d apps plus the All apps tile fill the %2$d positions. The tile always comes last, so it can\'t be removed by accident.</string>
+    <string name="panel_grid">Grid</string>
+    <string name="panel_columns">Columns</string>
+    <string name="panel_rows">Rows</string>
+    <string name="panel_show_header">Show “Your applications” title</string>
+    <string name="apps_columns_auto">Auto</string>
+    <string name="apps_organize">Organize</string>
+    <string name="apps_sort">Sort</string>
+    <string name="apps_categories">Category filters</string>
+    <string name="apps_categories_hint">Uses the categories apps declare to Android (Games, Social, Productivity…).</string>
+    <string name="apps_hidden_title">Hidden apps</string>
+    <string name="apps_hidden_explainer">Hidden apps don\'t appear in All apps or search. They stay installed and keep working.</string>
+    <string name="apps_hidden_none">No hidden apps. Long-press an app in All apps to hide it.</string>
     <string name="editor_presets">Presets</string>
     <string name="editor_typography">Typography</string>
     <string name="editor_format">Format</string>
@@ -117,7 +200,7 @@
     <string name="editor_reset_theme">Reset theme</string>
     <string name="editor_restore">Restore defaults</string>
     <string name="editor_restore_all">Restore all defaults</string>
-    <string name="editor_restore_hint">Resets clock, dock appearance, modules, layout and theme. Your dock apps are kept. You can still undo or cancel before saving.</string>
+    <string name="editor_restore_hint">Resets clock, dock and panel appearance, modules, layout, Applications settings and theme. Your dock apps, panel apps and hidden apps are kept. You can still undo or cancel before saving.</string>
     <string name="editor_discard_title">Discard changes?</string>
     <string name="editor_discard_body">Your unsaved customization changes will be lost.</string>
     <string name="editor_discard">Discard</string>
@@ -154,6 +237,13 @@
     <string name="date_medium">Medium</string>
     <string name="date_short">Short</string>
     <string name="date_numeric">Numeric</string>
+    <string name="clock_date_position">Date position</string>
+    <string name="date_above">Above time</string>
+    <string name="date_below">Below time</string>
+    <string name="clock_date_caps">Date in capitals</string>
+    <string name="clock_caption">Caption</string>
+    <string name="clock_caption_placeholder">e.g. A clear mind. A focused day.</string>
+    <string name="clock_caption_hint">A short line of your own under the clock, up to %1$d characters. Leave empty to hide it.</string>
     <string name="clock_compact">Compact</string>
     <string name="clock_compact_hint">Time and date on one line</string>
     <string name="clock_color">Text color</string>
@@ -170,9 +260,18 @@
     <string name="dock_spacing">Spacing</string>
     <string name="dock_height">Vertical padding</string>
     <string name="dock_labels">Show app names</string>
+    <string name="dock_rows">Rows</string>
+    <string name="dock_rows_auto">Automatic</string>
+    <string name="dock_rows_one">One row</string>
+    <string name="dock_rows_two">Two rows</string>
+    <string name="dock_rows_hint">Automatic balances up to five apps per row (7 apps → 4 + 3). Icons never shrink to fit: if a row is too wide for the screen, another row is added.</string>
+    <string name="dock_row_spacing">Row spacing</string>
+    <string name="dock_all_apps_button">All apps button</string>
+    <string name="dock_all_apps_button_hint">The Applications panel already has an All apps tile. Turn this on if you hide the panel or want it in the dock too.</string>
     <string name="dock_label_size">Name size</string>
     <string name="layout_module_spacing">Space between modules</string>
     <string name="layout_side_margin">Side margins</string>
+    <string name="layout_section_labels">Section titles on home</string>
     <string name="theme_midnight_navy">Midnight Navy</string>
     <string name="theme_deep_graphite">Deep Graphite</string>
     <string name="theme_ocean_blue">Ocean Blue</string>
@@ -184,6 +283,8 @@
     <string name="theme_accent">Accent color</string>
     <string name="theme_surface_opacity">Surface opacity</string>
     <string name="theme_shadow">Shadows</string>
+    <string name="theme_glass_depth">Glass depth (3D)</string>
+    <string name="theme_glass_depth_hint">Reflection, bevelled edges and the soft shadow under glass surfaces. 0% is flat.</string>
     <string name="theme_density">Density</string>
     <string name="density_compact">Compact</string>
     <string name="density_comfortable">Comfortable</string>

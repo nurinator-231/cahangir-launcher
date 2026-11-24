@@ -22,11 +22,25 @@ data class ThemeTokens(
     val textSecondary: Color,
     val textMuted: Color,
     val danger: Color,
-    /** Text drawn directly on the wallpaper (clock, labels). */
+    /** Text drawn directly on the wallpaper (clock, labels): follows the wallpaper, not the theme. */
     val wallpaperText: Color,
+    /** Accent for labels drawn directly on the wallpaper (section titles). */
+    val wallpaperAccent: Color,
     val glassTop: Color,
     val glassBottom: Color,
     val hairline: Color,
+    /** Light catching the top edge of a surface: the main depth cue of the material system. */
+    val edgeLight: Color,
+    /** Raised items inside a surface (tiles, chips, the All apps tile). */
+    val raisedTop: Color,
+    val raisedBottom: Color,
+    val shadow: Color,
+    /** Specular highlight of the glass material (light source: top-left). */
+    val sheen: Color,
+    /** Dark lower rim that gives glass its thickness. */
+    val rimShadow: Color,
+    /** 0..1.5: how strongly the 3D glass layers are drawn. */
+    val glassDepth: Float,
     val surfaceRaised: Color,
     val surfaceMuted: Color,
     val overlayTop: Color,
@@ -51,6 +65,9 @@ private data class PresetBase(
 )
 
 object ThemeResolver {
+    /** Minimum opacity of dark glass on wallpapers that report themselves as bright. */
+    const val BRIGHT_WALLPAPER_MIN_GLASS = 0.8f
+
     private val darkText = Triple(Color(0xFFF5F7FA), Color(0xFFB7C1CE), Color(0xFF7F8B9B))
     private val lightText = Triple(Color(0xFF101826), Color(0xFF3D4A5C), Color(0xFF6A7686))
 
@@ -74,11 +91,19 @@ object ThemeResolver {
         }
     }
 
-    fun resolve(config: ThemeConfig, wallpaperPrimary: Int?): ThemeTokens {
+    /**
+     * @param wallpaperDarkText the wallpaper's HINT_SUPPORTS_DARK_TEXT, when known. Text drawn on
+     *   the wallpaper (and the scrims behind it) follow it, so e.g. Light Mist on a dark wallpaper
+     *   keeps light, readable clock text while its cards stay light.
+     */
+    fun resolve(config: ThemeConfig, wallpaperPrimary: Int?, wallpaperDarkText: Boolean? = null): ThemeTokens {
         val p = base(config.preset, wallpaperPrimary)
         val accent = config.accent?.let { Color(it) } ?: p.accent
         val (text, secondary, muted) = if (p.isLight) lightText else darkText
-        val glass = (p.glassAlpha * config.surfaceOpacity).coerceIn(0.15f, 1f)
+        val darkOnWallpaper = wallpaperDarkText ?: p.isLight
+        // Dark glass over a bright wallpaper turns mid-grey and light text loses contrast, so it gets denser there.
+        val minGlass = if (!p.isLight && wallpaperDarkText == true) BRIGHT_WALLPAPER_MIN_GLASS else 0.15f
+        val glass = (p.glassAlpha * config.surfaceOpacity).coerceIn(minGlass, 1f)
         val hairline = if (p.isLight) Color.White.copy(alpha = p.hairlineAlpha) else Color.White.copy(alpha = p.hairlineAlpha)
         return ThemeTokens(
             isLight = p.isLight,
@@ -90,16 +115,24 @@ object ThemeResolver {
             textSecondary = if (config.strongTextContrast) text.copy(alpha = 0.92f) else secondary,
             textMuted = if (config.strongTextContrast) secondary else muted,
             danger = if (p.isLight) Color(0xFFB3261E) else Color(0xFFE6A3A3),
-            wallpaperText = if (p.isLight) Color(0xFF0E1622) else Color(0xFFF5F7FA),
+            wallpaperText = if (darkOnWallpaper) Color(0xFF0E1622) else Color(0xFFF5F7FA),
+            wallpaperAccent = if (darkOnWallpaper) lerp(accent, Color.Black, 0.35f) else lerp(accent, Color.White, if (p.isLight) 0.55f else 0f),
             glassTop = p.top.copy(alpha = glass),
             glassBottom = p.base.copy(alpha = (glass * 0.94f).coerceAtMost(1f)),
             hairline = hairline,
+            edgeLight = if (p.isLight) Color.White.copy(alpha = 0.85f) else Color.White.copy(alpha = (p.hairlineAlpha * 2.2f).coerceIn(0.10f, 0.30f)),
+            raisedTop = lerp(p.top, accent, if (p.isLight) 0.10f else 0.16f).copy(alpha = (glass + 0.12f).coerceAtMost(1f)),
+            raisedBottom = lerp(p.base, accent, if (p.isLight) 0.06f else 0.10f).copy(alpha = (glass + 0.08f).coerceAtMost(1f)),
+            shadow = if (p.isLight) Color(0xFF243A52) else Color.Black,
+            sheen = Color.White.copy(alpha = if (p.isLight) 0.55f else if (config.preset == ThemePreset.FROSTED_GLASS) 0.17f else 0.10f),
+            rimShadow = if (p.isLight) Color(0xFF243A52).copy(alpha = 0.16f) else Color.Black.copy(alpha = 0.38f),
+            glassDepth = config.glassDepth,
             surfaceRaised = p.top.copy(alpha = 0.97f),
             surfaceMuted = lerp(p.top, text, 0.10f).copy(alpha = 0.85f),
             overlayTop = p.base.copy(alpha = (0.84f * config.surfaceOpacity).coerceIn(0.6f, 0.98f)),
             overlayBottom = lerp(p.base, if (p.isLight) Color.White else Color.Black, 0.35f)
                 .copy(alpha = (0.93f * config.surfaceOpacity).coerceIn(0.7f, 0.99f)),
-            scrim = (if (p.isLight) Color.White else Color.Black).copy(alpha = (0.27f * config.wallpaperDim).coerceIn(0f, 0.8f)),
+            scrim = (if (darkOnWallpaper) Color.White else Color.Black).copy(alpha = (0.27f * config.wallpaperDim).coerceIn(0f, 0.8f)),
             cornerScale = config.cornerScale,
             spacingScale = config.density.scale,
             elevation = (p.elevationDp * config.shadowStrength + if (config.shadowStrength > 1f) 2f else 0f).dp,
