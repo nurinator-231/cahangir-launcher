@@ -279,6 +279,13 @@ VS Code: `.vscode/settings.json` (git-ignored, machine-local) points the Java ex
   transition), the editor with a 10-app dock, and Light Mist on a dark wallpaper were rendered with Robolectric native
   graphics (a temporary harness, not committed). Icons were placeholders because Robolectric has no installed apps. That pass found and
   fixed: home text ghosting through overlays, the editor title wrapping, and dark wallpaper text on Light Mist.
+- 2026-11-24 (university PC): commit `a058f8a` (from branch `claude/vibrant-cray-sljmq4`) fast-forwarded into `main`.
+  `assembleDebug testDebugUnitTest --rerun` **succeeded**. **66/66** unit tests pass.
+- 2026-11-24 (Galaxy S25, SM-S931B, Android 17 / One UI 9): the user's debug build of this code was installed and opened
+  as a normal app (One UI Home stays the default). It starts (hot start 70 ms), Applications and the Home Editor open,
+  and there are no crash-buffer entries. Debug-build memory ≈ 190–200 MB PSS, of which Graphics ≈ 90 MB (main optimization
+  target; re-measure on release). Six columns in Applications truncate many labels. Device audit notes are outside the repo,
+  in `C:\Users\User\CahangirDeviceAudit` (privacy-guarded `snap.ps1`; ADB works only outside the Claude Code sandbox).
 - **Device checklist (still pending):**
   - the panel tile expands into Applications and Back collapses into the panel; swipe up still works
   - first-run panel suggestion picks sensible default apps on One UI
