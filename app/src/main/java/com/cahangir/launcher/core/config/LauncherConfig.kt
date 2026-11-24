@@ -299,8 +299,15 @@ data class ModuleInstance(
     val visible: Boolean = true,
     val size: ModuleSize = ModuleSize.MEDIUM,
     val align: HorizontalAlign = HorizontalAlign.START,
+    /** Position and size on the home grid (cells). col < 0 = not placed yet ([HomeGrid.place] places it). */
+    val col: Int = -1,
+    val row: Int = -1,
+    val colSpan: Int = 0,
+    val rowSpan: Int = 0,
 ) {
     val moduleType: ModuleType? get() = ModuleType.fromKey(type)
+    val isPlaced: Boolean get() = col >= 0 && row >= 0 && colSpan > 0 && rowSpan > 0
+    val rect: GridRect get() = GridRect(col, row, colSpan, rowSpan)
 }
 
 @Serializable
@@ -310,14 +317,22 @@ data class HomeLayout(
     val horizontalPaddingDp: Float = 16f,
     /** Small uppercase labels ("Your applications", "Dock") above home sections. */
     val showSectionLabels: Boolean = true,
+    /** The free-layout home grid (modules are placed and resized on it, One UI style). */
+    val gridColumns: Int = HomeGrid.DEFAULT_COLUMNS,
+    val gridRows: Int = HomeGrid.DEFAULT_ROWS,
 ) {
-    fun sanitized() = copy(
-        // One instance per type for now (each type has a single config); unknown types are kept
-        // so a downgrade does not destroy them, but never rendered.
-        modules = modules.distinctBy { it.id }.distinctBy { it.type },
-        moduleSpacingDp = moduleSpacingDp.clampTo(0f, 48f, 16f),
-        horizontalPaddingDp = horizontalPaddingDp.clampTo(0f, 48f, 16f),
-    )
+    fun sanitized(): HomeLayout {
+        val base = copy(
+            // One instance per type for now (each type has a single config); unknown types are kept
+            // so a downgrade does not destroy them, but never rendered.
+            modules = modules.distinctBy { it.id }.distinctBy { it.type },
+            moduleSpacingDp = moduleSpacingDp.clampTo(0f, 48f, 16f),
+            horizontalPaddingDp = horizontalPaddingDp.clampTo(0f, 48f, 16f),
+            gridColumns = gridColumns.coerceIn(HomeGrid.MIN_COLUMNS, HomeGrid.MAX_COLUMNS),
+            gridRows = gridRows.coerceIn(HomeGrid.MIN_ROWS, HomeGrid.MAX_ROWS),
+        )
+        return HomeGrid.place(base)
+    }
 
     fun update(id: String, transform: (ModuleInstance) -> ModuleInstance) =
         copy(modules = modules.map { if (it.id == id) transform(it) else it })
@@ -334,8 +349,9 @@ data class HomeLayout(
     /** Types that can still be added (one instance per type). */
     fun addableTypes(): List<ModuleType> = ModuleType.entries.filter { t -> modules.none { it.type == t.key } }
 
+    /** Adds [type] in the first free grid space (or unplaced if the grid is full; it then waits for space). */
     fun add(type: ModuleType) =
-        if (type !in addableTypes()) this else copy(modules = modules + ModuleInstance(id = type.key, type = type.key))
+        if (type !in addableTypes()) this else HomeGrid.place(copy(modules = modules + ModuleInstance(id = type.key, type = type.key)))
 
     companion object {
         fun defaultModules() = listOf(

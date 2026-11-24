@@ -21,6 +21,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -79,7 +81,27 @@ private fun rememberDisplayTime(minuteMillis: Long, showSeconds: Boolean): Long 
 }
 
 @Composable
-fun ClockModule(config: ClockConfig, minuteMillis: Long, modifier: Modifier = Modifier) {
+fun ClockModule(
+    config: ClockConfig,
+    minuteMillis: Long,
+    modifier: Modifier = Modifier,
+    /** On the home grid: the cell area. The time shrinks to fit it (never grows past [ClockConfig.sizeSp]). */
+    fitInto: DpSize? = null,
+) {
+    val fontScale = LocalDensity.current.fontScale
+    val fitted = if (fitInto == null) config else {
+        val dateDp = if (config.showDate) config.dateSizeSp * fontScale * 1.6f else 0f
+        val captionDp = if (config.caption.isNotBlank()) 26f * fontScale else 0f
+        val byHeight = (fitInto.height.value - dateDp - captionDp - 8f) / (config.lineHeightScale * fontScale)
+        val chars = 5 + (if (config.showSeconds) 3 else 0)
+        val byWidth = fitInto.width.value / (chars * 0.58f * fontScale)
+        config.copy(sizeSp = minOf(config.sizeSp, byHeight, byWidth).coerceAtLeast(18f), topOffsetDp = 0f, widthFraction = 1f)
+    }
+    ClockContent(fitted, minuteMillis, modifier)
+}
+
+@Composable
+private fun ClockContent(config: ClockConfig, minuteMillis: Long, modifier: Modifier) {
     val context = LocalContext.current
     val locale = LocalConfiguration.current.locales[0]
     val is24h = when (config.hourFormat) {

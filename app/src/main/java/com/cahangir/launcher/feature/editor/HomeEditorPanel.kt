@@ -1,5 +1,7 @@
 package com.cahangir.launcher.feature.editor
 
+import androidx.compose.ui.semantics.heading
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
@@ -94,7 +96,8 @@ fun HomeEditorPanel(
     preview: EditorPreview,
 ) {
     val context = LocalContext.current
-    var collapsed by remember { mutableStateOf(false) }
+    // Layout editing happens on the home itself: the sheet starts folded so every module is reachable.
+    var collapsed by remember(section) { mutableStateOf(section == EditorSection.MODULES) }
     var isDefaultHome by remember { mutableStateOf(SystemActions.isDefaultHome(context)) }
     LifecycleResumeEffect(Unit) {
         isDefaultHome = SystemActions.isDefaultHome(context)
@@ -141,32 +144,19 @@ fun HomeEditorPanel(
                 Spacer(Modifier.width(Spacing.xs))
                 PillButton(stringResource(R.string.editor_save), actions.save)
             }
-            // Category tabs
-            Row(
-                Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = Spacing.l, vertical = Spacing.s),
-                horizontalArrangement = Arrangement.spacedBy(Spacing.s),
-            ) {
-                EditorSection.entries.forEach { s ->
-                    val selected = s == section
-                    Box(
-                        Modifier
-                            .heightIn(min = 40.dp)
-                            .clip(CircleShape)
-                            .background(if (selected) CahangirColors.Accent else CahangirColors.SurfaceMuted)
-                            .selectable(selected = selected, role = Role.Tab) {
-                                actions.select(s)
-                                collapsed = false
-                            }
-                            .padding(horizontal = Spacing.l, vertical = Spacing.s),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            stringResource(s.label),
-                            style = MaterialTheme.typography.labelLarge,
-                            color = if (selected) CahangirColors.OnAccent else CahangirColors.TextSecondary,
-                        )
-                    }
-                }
+            // One category at a time (chosen in Settings or by tapping an item on home): no tab maze.
+            Column(Modifier.padding(horizontal = Spacing.l, vertical = Spacing.xs)) {
+                Text(
+                    stringResource(section.label),
+                    style = MaterialTheme.typography.titleLarge,
+                    color = CahangirColors.TextPrimary,
+                    modifier = Modifier.semantics { heading() },
+                )
+                Text(
+                    stringResource(if (section == EditorSection.MODULES) R.string.layout_edit_hint else R.string.editor_tap_hint),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = CahangirColors.TextMuted,
+                )
             }
             if (!collapsed && (section == EditorSection.DOCK || section == EditorSection.APPS_PANEL)) {
                 LivePreview(section, draft, preview)
@@ -197,12 +187,7 @@ fun HomeEditorPanel(
                     }
                 }
             } else {
-                Text(
-                    stringResource(R.string.editor_collapsed_hint),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = CahangirColors.TextMuted,
-                    modifier = Modifier.padding(start = Spacing.l, end = Spacing.l, bottom = Spacing.l),
-                )
+                Spacer(Modifier.height(Spacing.m))
             }
         }
     }

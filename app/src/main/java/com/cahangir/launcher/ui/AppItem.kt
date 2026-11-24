@@ -49,7 +49,16 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.onLongClick
 import androidx.core.graphics.drawable.toBitmap
+import kotlin.coroutines.cancellation.CancellationException
 import com.cahangir.launcher.designsystem.CahangirIcons
 import com.cahangir.launcher.designsystem.IconAction
 import kotlinx.coroutines.Dispatchers
@@ -96,7 +105,70 @@ class AppActions(
     val canUninstall: (AppEntry) -> Boolean = { false },
     /** Opens the system uninstall confirmation. */
     val uninstall: (AppEntry) -> Unit = {},
+    /** Moves the app into / out of the separate Games place. */
+    val toggleGame: (AppEntry) -> Unit = {},
 )
+
+/**
+ * Drag-and-drop hooks. Positions are in window coordinates. A drag starts when the finger moves
+ * after a long-press (the menu that the long-press opened is then closed), as on One UI.
+ */
+@Stable
+class AppDrag(
+    val onStart: (windowPosition: Offset) -> Unit,
+    val onMove: (windowPosition: Offset) -> Unit,
+    val onEnd: () -> Unit,
+    val onCancel: () -> Unit,
+)
+
+/** Tap → [onTap]; long-press → [onLongPress]; long-press then move → drag via [drag]. */
+private fun Modifier.tapHoldDrag(
+    key: Any,
+    onTap: () -> Unit,
+    onLongPress: () -> Unit,
+    onDragBegins: () -> Unit,
+    drag: AppDrag,
+    coordinates: () -> LayoutCoordinates?,
+): Modifier = pointerInput(key, drag) {
+    awaitEachGesture {
+        val down = awaitFirstDown(requireUnconsumed = false)
+        val slop = viewConfiguration.touchSlop
+        var released = false
+        val result = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
+            while (true) {
+                val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: return@withTimeoutOrNull Unit
+                if (!change.pressed) { released = true; return@withTimeoutOrNull Unit }
+                if (change.isConsumed || (change.position - down.position).getDistance() > slop) return@withTimeoutOrNull Unit
+            }
+        }
+        if (result != null) { // finished before the long-press timeout
+            if (released) onTap()
+            return@awaitEachGesture // moved away: let the pager scroll
+        }
+        onLongPress()
+        var dragging = false
+        try {
+            while (true) {
+                val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                if (!change.pressed) break
+                val window = coordinates()?.takeIf { it.isAttached }?.localToWindow(change.position) ?: break
+                if (!dragging && (change.position - down.position).getDistance() > slop) {
+                    dragging = true
+                    onDragBegins()
+                    drag.onStart(window)
+                }
+                if (dragging) {
+                    change.consume()
+                    drag.onMove(window)
+                }
+            }
+        } catch (e: CancellationException) {
+            if (dragging) drag.onCancel()
+            throw e
+        }
+        if (dragging) drag.onEnd()
+    }
+}
 
 /** Where an app currently is, so its long-press menu offers the right actions. */
 @Immutable
@@ -108,6 +180,8 @@ data class AppMembership(
     /** App → name of the folder it is in. */
     val folderOf: Map<AppKey, String> = emptyMap(),
     val hasFolders: Boolean = false,
+    /** Apps that count as games (system category + the user's own marks). */
+    val games: Set<AppKey> = emptySet(),
 )
 
 @Composable
@@ -140,23 +214,40 @@ fun AppItem(
     /** Labels drawn on the wallpaper get a soft shadow; labels on opaque surfaces don't need it. */
     onWallpaper: Boolean = true,
     labelColor: Color = CahangirColors.WallpaperText,
+    /** When set (and [enabled]), long-press-and-move drags the app (All apps). */
+    drag: AppDrag? = null,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     val haptics = LocalHapticFeedback.current
+    var coords by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    val openLabel = stringResource(R.string.action_open)
+    val moreLabel = stringResource(R.string.action_more)
+    val openMenu = {
+        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+        menuOpen = true
+    }
+    val gesture = if (drag != null && enabled) {
+        Modifier
+            .onGloballyPositioned { coords = it }
+            .semantics {
+                onClick(openLabel) { actions.launch(entry); true }
+                onLongClick(moreLabel) { openMenu(); true }
+            }
+            .tapHoldDrag(entry.key, { actions.launch(entry) }, openMenu, { menuOpen = false }, drag) { coords }
+    } else {
+        Modifier.combinedClickable(
+            enabled = enabled,
+            onClickLabel = openLabel,
+            onLongClickLabel = moreLabel,
+            onClick = { actions.launch(entry) },
+            onLongClick = openMenu,
+        )
+    }
     Box(modifier, contentAlignment = Alignment.TopCenter) {
         Column(
             modifier = Modifier
                 .clip(RoundedCornerShape(Radii.small))
-                .combinedClickable(
-                    enabled = enabled,
-                    onClickLabel = stringResource(R.string.action_open),
-                    onLongClickLabel = stringResource(R.string.action_more),
-                    onClick = { actions.launch(entry) },
-                    onLongClick = {
-                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                        menuOpen = true
-                    },
-                )
+                .then(gesture)
                 .then(if (showLabel) Modifier else Modifier.semantics { contentDescription = entry.label })
                 .padding(horizontal = Spacing.xs, vertical = Spacing.s),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -253,6 +344,7 @@ private fun AppMenu(entry: AppEntry, m: AppMembership, actions: AppActions, open
             if (m.hasFolders) item(R.string.action_add_to_folder, actions.chooseFolder)
         }
         item(R.string.action_arrange) { actions.arrange() }
+        item(if (entry.key in m.games) R.string.action_remove_from_games else R.string.action_move_to_games, actions.toggleGame)
         item(
             if (entry.key.packageName in m.distracting) R.string.action_unmark_distracting else R.string.action_mark_distracting,
             actions.toggleDistracting,

@@ -10,6 +10,8 @@ import com.cahangir.launcher.R
 import com.cahangir.launcher.assistant.AssistantClient
 import com.cahangir.launcher.assistant.AssistantReply
 import com.cahangir.launcher.core.config.ConfigEditSession
+import com.cahangir.launcher.core.config.HomeGrid
+import com.cahangir.launcher.core.config.ModuleType
 import com.cahangir.launcher.core.config.DockConfig
 import com.cahangir.launcher.core.config.LauncherConfig
 import com.cahangir.launcher.core.config.AppSort
@@ -41,6 +43,9 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 enum class Screen { Home, Apps, Focus }
+
+/** Sheets over home: the Tools hub and the Settings category page. */
+enum class Hub { None, Tools, Settings }
 
 data class UiMessage(@StringRes val text: Int, val arg: String? = null)
 
@@ -93,8 +98,9 @@ class LauncherViewModel(
 
     /** Where each app is (dock, panel, hidden, distracting), for long-press menus. */
     val membership: StateFlow<AppMembership> =
-        combine(config.filterNotNull(), preferences.focus) { c, f ->
+        combine(config.filterNotNull(), preferences.focus, apps) { c, f, all ->
             AppMembership(
+                games = all.asSequence().filter { c.applications.isGame(it.key, it.category) }.mapTo(HashSet()) { it.key },
                 dock = c.dock.apps.toSet(),
                 panel = c.appsPanel.apps.toSet(),
                 hidden = c.applications.hiddenApps.toSet(),
@@ -164,12 +170,66 @@ class LauncherViewModel(
         _assistantOpen.value = false
     }
 
+    // --- Tools and Settings hubs ----------------------------------------------------------------
+
+    private val _hub = MutableStateFlow(Hub.None)
+    /** The Tools sheet (top-right button) or the Settings page, over home. */
+    val hub: StateFlow<Hub> = _hub.asStateFlow()
+
+    fun openTools() {
+        if (_editor.value != null) return
+        _assistantOpen.value = false
+        _hub.value = Hub.Tools
+    }
+
+    fun openSettings() {
+        if (_editor.value != null) return
+        _hub.value = Hub.Settings
+    }
+
+    fun closeHub() { _hub.value = Hub.None }
+
+    private val _appsInGames = MutableStateFlow(false)
+    /** All apps should open on the Games view (Tools → Games). Reset when All apps closes. */
+    val appsInGames: StateFlow<Boolean> = _appsInGames.asStateFlow()
+
+    fun requestGames() { _appsInGames.value = true }
+
+    /** Tools → "Add to home": shows [type] in the first free grid space (persisted directly). */
+    fun addModuleToHome(type: ModuleType) {
+        val c = savedConfig.value ?: return
+        val existing = c.home.modules.firstOrNull { it.type == type.key }
+        val next = if (existing != null) HomeGrid.place(c.home.update(existing.id) { it.copy(visible = true, col = -1, row = -1) }) else c.home.add(type)
+        val placed = next.modules.firstOrNull { it.type == type.key }?.isPlaced == true
+        if (!placed) {
+            _messages.tryEmit(UiMessage(R.string.message_no_space))
+            return
+        }
+        viewModelScope.launch { configRepository.update { it.copy(home = next) } }
+        _messages.tryEmit(UiMessage(R.string.message_added_to_home))
+    }
+
+    fun removeModuleFromHome(type: ModuleType) {
+        viewModelScope.launch {
+            configRepository.update { cfg ->
+                val m = cfg.home.modules.firstOrNull { it.type == type.key } ?: return@update cfg
+                cfg.copy(home = cfg.home.update(m.id) { it.copy(visible = false) })
+            }
+        }
+    }
+
+    /** Edit mode: move / resize a module on the grid (part of the undoable editor draft). */
+    fun moveModule(id: String, col: Int, row: Int) = editDraft(null) { it.copy(home = HomeGrid.move(it.home, id, col, row)) }
+
+    fun resizeModule(id: String, colSpan: Int, rowSpan: Int) = editDraft(null) { it.copy(home = HomeGrid.resize(it.home, id, colSpan, rowSpan)) }
+
     fun back() {
         val editorUi = _editor.value
         when {
+            _hub.value != Hub.None -> _hub.value = if (_hub.value == Hub.Settings) Hub.Tools else Hub.None
             _assistantOpen.value -> _assistantOpen.value = false
             _arranging.value -> _arranging.value = false
-            backStack.value.size > 1 -> backStack.value = backStack.value.dropLast(1)
+            backStack.value.size > 1 -> { backStack.value = backStack.value.dropLast(1); _appsInGames.value = false }
             editorUi != null -> cancelEditor()
             else -> Unit // Home is the root: never finish the launcher.
         }
@@ -177,6 +237,8 @@ class LauncherViewModel(
 
     /** System Home action: close overlays. An open editor is kept so unsaved work is never lost silently. */
     fun goHome() {
+        _hub.value = Hub.None
+        _appsInGames.value = false
         backStack.value = listOf(Screen.Home)
         _assistantOpen.value = false
         _pendingLaunch.value = null
@@ -267,10 +329,40 @@ class LauncherViewModel(
 
     /** The grid's current item ids, exactly as the Applications screen shows them. */
     private fun displayedIds(c: AppsScreenConfig): List<String> =
-        AppGrid.build(apps.value, c, { it.key }, { it.label }, { it.installedAt }).map { it.id }
+        AppGrid.build(apps.value, c, { it.key }, { it.label }, { it.installedAt }, { c.isGame(it.key, it.category) }).map { it.id }
 
     private fun updateApps(transform: (AppsScreenConfig) -> AppsScreenConfig) {
         viewModelScope.launch { configRepository.update { it.copy(applications = transform(it.applications)) } }
+    }
+
+    /**
+     * Drag-and-drop in All apps (One UI behaviour): an app dropped onto another app creates a
+     * folder ([folderName]) holding both; onto a folder it joins the folder; onto the Games tile it
+     * is marked as a game. Persisted immediately; every result can be undone from the menus.
+     */
+    fun dropOnGridItem(draggedId: String, targetId: String, folderName: String) {
+        if (draggedId == targetId) return
+        val byId = apps.value.associateBy { AppsScreenConfig.appId(it.key) }
+        val dragged = byId[draggedId] ?: return // folders and the Games tile can be moved, not merged
+        val target = byId[targetId]
+        updateApps { a ->
+            when {
+                targetId == AppsScreenConfig.GAMES_ID -> a.setGame(dragged.key, dragged.category, true)
+                AppsScreenConfig.isFolderId(targetId) -> a.addToFolder(AppsScreenConfig.folderIdOf(targetId), dragged.key)
+                target != null -> a.createFolderFrom("f" + System.currentTimeMillis().toString(36), folderName, dragged.key, target.key, displayedIds(a))
+                else -> a
+            }
+        }
+        when {
+            targetId == AppsScreenConfig.GAMES_ID -> _messages.tryEmit(UiMessage(R.string.message_moved_to_games, dragged.label))
+            target != null -> _messages.tryEmit(UiMessage(R.string.message_folder_created, folderName))
+        }
+    }
+
+    fun toggleGame(entry: AppEntry) {
+        val wasGame = savedConfig.value?.applications?.isGame(entry.key, entry.category) == true
+        updateApps { it.toggleGame(entry.key, entry.category) }
+        _messages.tryEmit(UiMessage(if (wasGame) R.string.message_removed_from_games else R.string.message_moved_to_games, entry.label))
     }
 
     fun moveGridItem(id: String, targetId: String) = updateApps { a ->
@@ -336,6 +428,7 @@ class LauncherViewModel(
 
     fun openEditor(section: EditorSection = EditorSection.CLOCK) {
         val c = savedConfig.value ?: return
+        _hub.value = Hub.None
         backStack.value = listOf(Screen.Home)
         _assistantOpen.value = false
         if (_editor.value == null) _editor.value = EditorUi(ConfigEditSession.start(c), section) else selectEditorSection(section)

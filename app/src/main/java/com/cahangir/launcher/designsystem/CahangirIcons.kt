@@ -75,6 +75,43 @@ object CahangirIcons {
             lineTo(13f, 20f)
         }
     }
+    /** Tools: three tiles and a plus (add things to home, open settings). */
+    val Tools by lazy {
+        icon("tools") {
+            roundSquare(4f, 4f); roundSquare(14f, 4f); roundSquare(4f, 14f)
+            moveTo(17f, 14.5f); lineTo(17f, 19.5f)
+            moveTo(14.5f, 17f); lineTo(19.5f, 17f)
+        }
+    }
+    val Settings by lazy {
+        icon("settings") {
+            circle(12f, 12f, 3f)
+            // a calm 8-tooth gear outline
+            moveTo(12f, 3f); lineTo(12f, 5.5f); moveTo(12f, 18.5f); lineTo(12f, 21f)
+            moveTo(3f, 12f); lineTo(5.5f, 12f); moveTo(18.5f, 12f); lineTo(21f, 12f)
+            moveTo(5.6f, 5.6f); lineTo(7.4f, 7.4f); moveTo(16.6f, 16.6f); lineTo(18.4f, 18.4f)
+            moveTo(5.6f, 18.4f); lineTo(7.4f, 16.6f); moveTo(16.6f, 7.4f); lineTo(18.4f, 5.6f)
+            circle(12f, 12f, 6.5f)
+        }
+    }
+    val ChevronRight by lazy { icon("right") { moveTo(9f, 6f); lineTo(15f, 12f); lineTo(9f, 18f) } }
+    val Resize by lazy {
+        icon("resize") {
+            moveTo(9f, 20f); lineTo(20f, 9f)
+            moveTo(14f, 20f); lineTo(20f, 14f)
+        }
+    }
+    val Gamepad by lazy {
+        icon("gamepad") {
+            moveTo(7f, 8f); lineTo(17f, 8f)
+            arcTo(4f, 4f, 0f, false, true, 21f, 12f); lineTo(21f, 14f)
+            arcTo(3f, 3f, 0f, false, true, 16f, 16f); lineTo(15f, 15f); lineTo(9f, 15f); lineTo(8f, 16f)
+            arcTo(3f, 3f, 0f, false, true, 3f, 14f); lineTo(3f, 12f)
+            arcTo(4f, 4f, 0f, false, true, 7f, 8f); close()
+            moveTo(7f, 10.5f); lineTo(7f, 13.5f); moveTo(5.5f, 12f); lineTo(8.5f, 12f)
+            moveTo(16f, 11f); lineTo(16f, 11.1f); moveTo(18f, 13f); lineTo(18f, 13.1f)
+        }
+    }
     val Info by lazy {
         icon("info") {
             circle(12f, 12f, 9f)

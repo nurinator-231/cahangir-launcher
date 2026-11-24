@@ -3,33 +3,43 @@ package com.cahangir.launcher.feature.home
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.systemGestureExclusion
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -37,12 +47,21 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import com.cahangir.launcher.R
+import com.cahangir.launcher.core.config.GridRect
+import com.cahangir.launcher.core.config.HomeGrid
 import com.cahangir.launcher.core.config.LauncherConfig
 import com.cahangir.launcher.core.config.ModuleInstance
+import com.cahangir.launcher.core.config.ModuleSize
 import com.cahangir.launcher.core.config.ModuleType
 import com.cahangir.launcher.core.model.FocusState
 import com.cahangir.launcher.data.apps.AppEntry
@@ -57,9 +76,18 @@ import com.cahangir.launcher.feature.apps.panelHandOff
 import com.cahangir.launcher.feature.editor.EditorSection
 import com.cahangir.launcher.ui.AppActions
 import com.cahangir.launcher.ui.AppMembership
+import kotlin.math.roundToInt
 
-/** Editing state passed to the home screen while the Home Editor is open. */
-data class HomeEditing(val selected: EditorSection?, val onSelect: (EditorSection) -> Unit)
+/**
+ * Editing state passed to the home screen while the Home Editor is open. In edit mode every
+ * module can be moved (drag its body) and resized (drag its corner handle) on the grid.
+ */
+data class HomeEditing(
+    val selected: EditorSection?,
+    val onSelect: (EditorSection) -> Unit,
+    val onMove: (id: String, col: Int, row: Int) -> Unit = { _, _, _ -> },
+    val onResize: (id: String, colSpan: Int, rowSpan: Int) -> Unit = { _, _, _ -> },
+)
 
 /** Home-level navigation and Focus controls, passed down once. */
 @Stable
@@ -72,6 +100,8 @@ class HomeCallbacks(
     val pauseFocus: () -> Unit,
     val resumeFocus: () -> Unit,
     val endFocus: () -> Unit,
+    /** The top-right Tools hub (add to home, edit layout, settings). */
+    val openTools: () -> Unit = {},
 )
 
 @Composable
@@ -90,8 +120,7 @@ fun HomeScreen(
     val interactive = editing == null
     val swipeThresholdPx = with(LocalDensity.current) { 72.dp.toPx() }
     val openApps by rememberUpdatedState(callbacks.openApps)
-    // Swipe up → All apps. The module column scrolls when it is taller than the screen; an upward
-    // drag that the column does not consume (it is at its end, or not scrollable) opens All apps.
+    // Swipe up → All apps (a nested-scroll connection, so it never fights a scrolling module).
     val swipeUp = remember(swipeThresholdPx) {
         object : NestedScrollConnection {
             var pulled = 0f
@@ -112,9 +141,17 @@ fun HomeScreen(
             }
         }
     }
+    var dragStart by remember { mutableStateOf(0f) }
     val gestures = if (!interactive) Modifier else Modifier
         .nestedScroll(swipeUp)
-        .pointerInput(Unit) { detectTapGestures(onLongPress = { callbacks.openEditor(EditorSection.CLOCK) }) }
+        // Long-press empty space → edit the home layout (as on One UI).
+        .pointerInput(Unit) { detectTapGestures(onLongPress = { callbacks.openEditor(EditorSection.MODULES) }) }
+        .pointerInput(Unit) {
+            detectDragGestures(
+                onDragStart = { dragStart = 0f },
+                onDrag = { change, amount -> dragStart += amount.y; if (dragStart < -swipeThresholdPx) { dragStart = Float.NEGATIVE_INFINITY; openApps(true) }; change.consume() },
+            )
+        }
 
     Box(Modifier.fillMaxSize().then(gestures)) {
         // Gentle scrims only where text and the dock sit; the middle stays pure wallpaper.
@@ -126,31 +163,19 @@ fun HomeScreen(
         )
 
         Column(Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = config.home.horizontalPaddingDp.dp)) {
-            val modules = config.home.modules.filter { it.visible && it.moduleType != null }
-            val clockFirst = modules.firstOrNull()?.moduleType == ModuleType.CLOCK
-            Column(
-                Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
-            ) {
-                // The editor control shares the first row with the clock (top-right), as in the design.
-                Box(Modifier.fillMaxWidth()) {
-                    if (clockFirst) {
-                        Editable(editing, EditorSection.CLOCK) {
-                            Box(Modifier.padding(end = 56.dp)) { ClockModule(config.clock, nowMillis) }
-                        }
-                    }
-                    Box(Modifier.align(Alignment.TopEnd).padding(top = Spacing.s)) {
-                        if (interactive) {
-                            IconTile(CahangirIcons.Tune, stringResource(R.string.open_editor), { callbacks.openEditor(EditorSection.CLOCK) })
-                        } else {
-                            Spacer(Modifier.size(48.dp))
-                        }
-                    }
+            Row(Modifier.fillMaxWidth().padding(top = Spacing.xs), horizontalArrangement = Arrangement.End) {
+                if (interactive) {
+                    IconTile(CahangirIcons.Tools, stringResource(R.string.tools_open), callbacks.openTools)
+                } else {
+                    Spacer(Modifier.size(48.dp))
                 }
-                if (clockFirst) Spacer(Modifier.height(config.home.moduleSpacingDp.dp + Spacing.s))
-                (if (clockFirst) modules.drop(1) else modules).forEach { module ->
-                    Module(module, config, focus, panelApps, membership, nowMillis, actions, callbacks, expansion, editing)
-                    Spacer(Modifier.height(config.home.moduleSpacingDp.dp))
-                }
+            }
+            HomeCanvas(
+                config = config,
+                editing = editing,
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+            ) { module, size ->
+                ModuleContent(module, size, config, focus, panelApps, membership, nowMillis, actions, callbacks, expansion, interactive)
             }
             Spacer(Modifier.height(Spacing.s))
             if (!config.hasVisibleAllAppsEntry()) {
@@ -159,7 +184,7 @@ fun HomeScreen(
                 Spacer(Modifier.height(Spacing.m))
             }
             if (config.dock.visible) {
-                Editable(editing, EditorSection.DOCK) {
+                DockEditable(editing) {
                     Column {
                         if (config.home.showSectionLabels) {
                             SectionHeader(stringResource(R.string.dock_title), onWallpaper = true)
@@ -174,9 +199,168 @@ fun HomeScreen(
     }
 }
 
+/** The free-layout grid: each visible module at its cell rectangle. */
 @Composable
-private fun Module(
+private fun HomeCanvas(
+    config: LauncherConfig,
+    editing: HomeEditing?,
+    modifier: Modifier,
+    content: @Composable (ModuleInstance, DpSize) -> Unit,
+) {
+    val layout = config.home
+    BoxWithConstraints(modifier) {
+        val cols = layout.gridColumns
+        val rows = layout.gridRows
+        val cellW = maxWidth / cols
+        val cellH = maxHeight / rows
+        if (editing != null) GridGuides(cols, rows, cellW, cellH)
+        layout.modules.filter { it.visible && it.moduleType != null && it.isPlaced }.forEach { m ->
+            key(m.id) {
+                PlacedModule(m, config, cellW, cellH, editing) { size -> content(m, size) }
+            }
+        }
+    }
+}
+
+/** Faint dots at the cell corners, so the grid is visible while arranging. */
+@Composable
+private fun GridGuides(cols: Int, rows: Int, cellW: Dp, cellH: Dp) {
+    val dot = CahangirColors.WallpaperText.copy(alpha = 0.35f)
+    for (r in 0..rows) for (c in 0..cols) {
+        Box(
+            Modifier.offset(cellW * c - 2.dp, cellH * r - 2.dp).size(4.dp).clip(CircleShape).background(dot),
+        )
+    }
+}
+
+/**
+ * One module on the grid. In edit mode: tap selects it, dragging the body moves it, dragging the
+ * corner handle resizes it. The snapped target is previewed live (accent = fits, red = blocked);
+ * an invalid drop simply snaps back.
+ */
+@Composable
+private fun PlacedModule(
+    m: ModuleInstance,
+    config: LauncherConfig,
+    cellW: Dp,
+    cellH: Dp,
+    editing: HomeEditing?,
+    content: @Composable (DpSize) -> Unit,
+) {
+    val density = LocalDensity.current
+    val haptics = LocalHapticFeedback.current
+    val cellWpx = with(density) { cellW.toPx() }
+    val cellHpx = with(density) { cellH.toPx() }
+    var moveBy by remember { mutableStateOf(Offset.Zero) }
+    var resizeBy by remember { mutableStateOf(Offset.Zero) }
+    var moving by remember { mutableStateOf(false) }
+    var resizing by remember { mutableStateOf(false) }
+    val spec = HomeGrid.spec(m.moduleType, config.home.gridColumns, config.home.gridRows)
+    // Gesture handlers outlive recompositions: they must read the *current* module and layout,
+    // not the ones captured when the gesture detector started (e.g. before a resize).
+    val currentM by rememberUpdatedState(m)
+    val currentLayout by rememberUpdatedState(config.home)
+    val currentSpec by rememberUpdatedState(spec)
+    val candidate = when {
+        moving -> m.rect.copy(col = (m.col + moveBy.x / cellWpx).roundToInt(), row = (m.row + moveBy.y / cellHpx).roundToInt())
+        resizing -> m.rect.copy(
+            colSpan = (m.colSpan + resizeBy.x / cellWpx).roundToInt().coerceIn(spec.minCols, spec.maxCols),
+            rowSpan = (m.rowSpan + resizeBy.y / cellHpx).roundToInt().coerceIn(spec.minRows, spec.maxRows),
+        )
+        else -> m.rect
+    }
+    val valid = !(moving || resizing) || HomeGrid.canPlace(config.home, m.id, candidate)
+    LaunchedEffect(candidate) { if (moving || resizing) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove) }
+
+    // While resizing, the module itself takes the new size (if it fits) so the content reflows live.
+    val shown: GridRect = if (resizing && valid) candidate else m.rect
+    val size = DpSize(cellW * shown.colSpan, cellH * shown.rowSpan)
+    val section = if (m.moduleType == ModuleType.CLOCK) EditorSection.CLOCK
+        else if (m.moduleType == ModuleType.APPS_PANEL) EditorSection.APPS_PANEL else EditorSection.MODULES
+
+    // Drop target preview (edit mode, while moving or resizing).
+    if (editing != null && (moving || resizing)) {
+        val color = if (valid) CahangirColors.Accent else CahangirColors.Danger
+        Box(
+            Modifier.offset(cellW * candidate.col, cellH * candidate.row)
+                .size(cellW * candidate.colSpan, cellH * candidate.rowSpan)
+                .padding(3.dp)
+                .clip(RoundedCornerShape(Radii.card))
+                .background(color.copy(alpha = 0.16f))
+                .border(1.5.dp, color.copy(alpha = 0.8f), RoundedCornerShape(Radii.card)),
+        )
+    }
+
+    val shape = RoundedCornerShape(Radii.card)
+    val selected = editing?.selected == section
+    Box(
+        Modifier
+            .offset { IntOffset((cellWpx * shown.col + if (moving) moveBy.x else 0f).roundToInt(), (cellHpx * shown.row + if (moving) moveBy.y else 0f).roundToInt()) }
+            .size(size)
+            .graphicsLayer { if (moving) { scaleX = 1.03f; scaleY = 1.03f; alpha = 0.92f } }
+            .then(
+                if (editing == null) Modifier else Modifier
+                    .padding(2.dp)
+                    .border(if (selected) 1.5.dp else 1.dp, if (selected) CahangirColors.Accent else CahangirColors.WallpaperText.copy(alpha = 0.3f), shape)
+                    .clip(shape)
+                    .pointerInput(m.id, cellWpx, cellHpx) {
+                        detectDragGestures(
+                            onDragStart = { moving = true; moveBy = Offset.Zero },
+                            onDragEnd = {
+                                val cm = currentM
+                                val target = cm.rect.copy(col = (cm.col + moveBy.x / cellWpx).roundToInt(), row = (cm.row + moveBy.y / cellHpx).roundToInt())
+                                if (target != cm.rect && HomeGrid.canPlace(currentLayout, cm.id, target)) editing.onMove(cm.id, target.col, target.row)
+                                moving = false; moveBy = Offset.Zero
+                            },
+                            onDragCancel = { moving = false; moveBy = Offset.Zero },
+                        ) { change, amount -> change.consume(); moveBy += amount }
+                    }
+                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { editing.onSelect(section) },
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        content(size)
+        if (editing != null) {
+            val handleLabel = stringResource(R.string.layout_resize_handle)
+            Box(
+                Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(end = 10.dp, bottom = 6.dp)
+                    // Near the screen edge, gesture navigation would read this drag as Back.
+                    .systemGestureExclusion()
+                    .size(32.dp)
+                    .clip(CircleShape)
+                    .background(CahangirColors.Accent)
+                    .semantics { contentDescription = handleLabel }
+                    .pointerInput(m.id, cellWpx, cellHpx) {
+                        detectDragGestures(
+                            onDragStart = { resizing = true; resizeBy = Offset.Zero },
+                            onDragEnd = {
+                                val cm = currentM
+                                val s = currentSpec
+                                val target = cm.rect.copy(
+                                    colSpan = (cm.colSpan + resizeBy.x / cellWpx).roundToInt().coerceIn(s.minCols, s.maxCols),
+                                    rowSpan = (cm.rowSpan + resizeBy.y / cellHpx).roundToInt().coerceIn(s.minRows, s.maxRows),
+                                )
+                                if (target != cm.rect && HomeGrid.canPlace(currentLayout, cm.id, target)) editing.onResize(cm.id, target.colSpan, target.rowSpan)
+                                resizing = false; resizeBy = Offset.Zero
+                            },
+                            onDragCancel = { resizing = false; resizeBy = Offset.Zero },
+                        ) { change, amount -> change.consume(); resizeBy += amount }
+                    },
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(CahangirIcons.Resize, null, tint = CahangirColors.OnAccent, modifier = Modifier.size(18.dp))
+            }
+        }
+    }
+}
+
+/** Renders a module's content for its cell area. */
+@Composable
+private fun ModuleContent(
     module: ModuleInstance,
+    size: DpSize,
     config: LauncherConfig,
     focus: FocusState,
     panelApps: List<AppEntry>,
@@ -185,45 +369,62 @@ private fun Module(
     actions: AppActions,
     callbacks: HomeCallbacks,
     expansion: AppsExpansion,
-    editing: HomeEditing?,
+    interactive: Boolean,
 ) {
-    val interactive = editing == null
+    // 1 column → icon form; 2 → compact card; 3+ → the full card filling its area.
+    val sized = module.copy(
+        size = when {
+            module.colSpan <= 1 -> ModuleSize.SMALL
+            module.colSpan == 2 -> ModuleSize.MEDIUM
+            else -> ModuleSize.LARGE
+        },
+        align = com.cahangir.launcher.core.config.HorizontalAlign.CENTER,
+    )
     when (module.moduleType) {
-        ModuleType.CLOCK -> Editable(editing, EditorSection.CLOCK) { ClockModule(config.clock, nowMillis) }
-        ModuleType.FOCUS -> Editable(editing, EditorSection.MODULES) { FocusModule(module, focus, nowMillis, callbacks, interactive) }
-        ModuleType.ASSISTANT -> Editable(editing, EditorSection.MODULES) { AssistantModule(module, callbacks.openAssistant.takeIf { interactive }) }
-        ModuleType.APPS_PANEL -> Editable(editing, EditorSection.APPS_PANEL) {
-            AppsPanel(
-                config = config.appsPanel,
-                apps = panelApps,
-                membership = membership,
-                actions = actions,
-                enabled = interactive,
-                onOpenAll = { callbacks.openApps(true) },
-                onEdit = { callbacks.openEditor(EditorSection.APPS_PANEL) }.takeIf { interactive },
-                surfaceModifier = Modifier
-                    .onGloballyPositioned { expansion.panelBounds = it.boundsInWindow() }
-                    .panelHandOff(expansion),
-            )
+        ModuleType.CLOCK -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) {
+            ClockModule(config.clock, nowMillis, fitInto = size)
+        }
+        ModuleType.FOCUS -> FocusModule(sized, focus, nowMillis, callbacks, interactive)
+        ModuleType.ASSISTANT -> AssistantModule(sized, callbacks.openAssistant.takeIf { interactive })
+        ModuleType.APPS_PANEL -> {
+            // The panel shows as many rows as its grid area holds.
+            val p = config.appsPanel
+            val header = if (p.showHeader) 30f else 0f
+            val cell = p.iconSizeDp + (if (p.showLabels) 24f else 0f) + 16f
+            val fitRows = ((size.height.value - header - 26f + p.rowSpacingDp) / (cell + p.rowSpacingDp)).toInt().coerceAtLeast(1)
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                AppsPanel(
+                    config = p.copy(rows = minOf(p.rows, fitRows)),
+                    apps = panelApps,
+                    membership = membership,
+                    actions = actions,
+                    enabled = interactive,
+                    onOpenAll = { callbacks.openApps(true) },
+                    onEdit = { callbacks.openEditor(EditorSection.APPS_PANEL) }.takeIf { interactive },
+                    surfaceModifier = Modifier
+                        .onGloballyPositioned { expansion.panelBounds = it.boundsInWindow() }
+                        .panelHandOff(expansion),
+                )
+            }
         }
         null -> Unit
     }
 }
 
-/** In edit mode: a tap selects the component's editor section, with a clear selection outline. */
+/** The dock in edit mode: a tap selects its settings (it isn't moved on the grid). */
 @Composable
-private fun Editable(editing: HomeEditing?, section: EditorSection, content: @Composable () -> Unit) {
+private fun DockEditable(editing: HomeEditing?, content: @Composable () -> Unit) {
     if (editing == null) {
         content()
         return
     }
     val shape = RoundedCornerShape(Radii.card)
-    val selected = editing.selected == section
+    val selected = editing.selected == EditorSection.DOCK
     Box(
         Modifier
             .clip(shape)
             .border(if (selected) 1.5.dp else 1.dp, if (selected) CahangirColors.Accent else CahangirColors.WallpaperText.copy(alpha = 0.25f), shape)
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { editing.onSelect(section) }
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { editing.onSelect(EditorSection.DOCK) }
             .padding(Spacing.xs),
     ) { content() }
 }

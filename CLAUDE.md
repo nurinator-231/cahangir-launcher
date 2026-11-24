@@ -21,8 +21,16 @@ System navigation gestures must never be altered.
   Milestone 3 (2026-11-24): the Applications Panel with the All apps tile inside its grid, the full-screen
   Applications screen that expands out of the panel, the "Cahangir design language" refresh (lit-edge surfaces,
   section headers, redesigned clock/Focus/assistant cards), dock row modes, and Focus pause/resume.
-  **Nothing has been tested on a device or emulator yet** (see §11). The UI was rendered off-device with Robolectric
-  native graphics for a visual check only.
+  **2026-11-24 (Galaxy S25 audit round 2, tested on the device):**
+  - **Free home layout:** modules sit on a grid (`HomeGrid`, 4×6 by default, 4–5 × 4–8), and are moved by dragging
+    and resized by a corner handle in edit mode, with a live snapped preview; invalid drops snap back; undoable.
+  - The top-right button is now **Tools** (add/remove home items, Edit layout, Theme, Wallpaper, Games, Focus, Settings).
+  - **Settings** is a category page; each category opens alone in the live-preview editor (no tab row).
+  - **Games** get their own place (Games tile + chip, system category + user marks) and leave All apps.
+  - **Drag one app onto another** in All apps to create a folder (named after a shared category); drop onto a
+    folder to join it, onto Games to mark it as a game, between apps to move.
+  - One UI-style long-press card with app shortcuts and Uninstall; search at the bottom of All apps.
+  - 82 unit tests pass.
 - **Version:** 0.1.0 (versionCode 1); not bumped yet.
 
 ### Completed milestones
@@ -36,8 +44,9 @@ System navigation gestures must never be altered.
 - Spec Milestone 3 (+ design refresh): see docs/ROADMAP.md §3.
 
 ### Next tasks (in order)
-1. Verify on the physical Galaxy S25 (or the emulator on a PC with enough disk space): the checklist in §11.
-2. **Milestone 4:** folders (drag onto an app + accessible menu alternative), app reordering, favorites/recent apps.
+1. Finish the S25 checklist in §11 (as the *default* home: app shortcuts, Home key behaviour).
+2. Next from the device audit: drag between dock / panel / All apps, drag inside open folders, notification
+   badges (opt-in NotificationListener), themed monochrome icons, Graphics-memory pass on a release build.
 3. Milestones 5–8 as listed in docs/ROADMAP.md (full Applications and folders, drag-and-drop and profiles,
    gestures and Quick Panel, Focus and assistant, performance and accessibility on the S25).
    Focus enforcement stays honest: **no AccessibilityService blocking, no Device Owner**.
@@ -136,6 +145,16 @@ While editing, the home screen is inert (no launches, no gestures), and tapping 
   - Every new numeric field gets a clamp in `sanitized()`.
 - **Runtime prefs** (DataStore Preferences): `focus_active_until`, `focus_paused_remaining`, `focus_distracting_packages`. The 0.1.0 keys
   `home_modules`, `dock_apps`, `dock_size` and `dock_initialized` are imported once by `LegacyImport` and then deleted.
+- **Home grid:** every module has `col/row/colSpan/rowSpan` (cells). `HomeGrid.place` (run by `sanitized()`) keeps
+  valid positions, repairs overlaps and places new/old-config modules in the first free space; per-type size limits
+  in `HomeGrid.spec`. Edit-mode gestures read the *current* module via `rememberUpdatedState` (stale captures broke
+  move-after-resize once). The resize handle uses `systemGestureExclusion()`: near the right edge, One UI's Back
+  gesture otherwise steals the drag (seen on the S25).
+- **Tools / Settings:** `Hub` state in the ViewModel (`None/Tools/Settings`); Back goes Settings → Tools → home.
+- **Games:** `AppsScreenConfig.isGame` = system `CATEGORY_GAME` (0) or `markedGames`, minus `unmarkedGames`.
+  `separateGames` (default on) moves them to a Games tile/chip; search still finds them.
+- **Drag-and-drop in All apps:** `AppItem` with an `AppDrag` uses a custom gesture (tap = launch, long-press = menu,
+  long-press + move = drag). One `AppDrag` per cell is cached; a new instance would restart the gesture mid-drag.
 - **Home modules:** `ModuleType` (`clock`, `focus`, `assistant`, `apps_panel`) is persisted as a string. One instance per type for now.
   To add a module: add a `ModuleType` → render it in `HomeScreen` → add a label and controls in `EditorSections`.
 - **Editor rule:** only list controls and categories that actually work. No decorative settings.
@@ -293,6 +312,10 @@ VS Code: `.vscode/settings.json` (git-ignored, machine-local) points the Java ex
   to the bottom (thumb reach, rides above the keyboard). 66/66 tests pass. On device: cold start 273 ms (debug), All apps
   shows 4 auto columns, the card renders, Uninstall showed "Uninstall this app?" and was cancelled, no crash-buffer entries.
   Note: CI and local builds use different debug keys, so switching between them needs an uninstall (settings reset).
+- 2026-11-24 (round 2, on the S25 as a normal app): home grid renders; Tools opens; Edit layout shows grid
+  dots, frames and handles; resizing the assistant to 2×1 and moving it right worked and persisted after Save;
+  All apps shows a Games tile (11 games) and a Games chip; dragging Aves onto Bakcell created "Folder" with both;
+  Settings page and single-category Clock editor open; no crash-buffer entries. 82/82 unit tests pass.
 - **Device checklist (still pending):**
   - app shortcuts in the long-press card once Cahangir is the default home app
   - the panel tile expands into Applications and Back collapses into the panel; swipe up still works

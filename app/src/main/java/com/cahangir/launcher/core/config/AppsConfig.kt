@@ -117,7 +117,40 @@ data class AppsScreenConfig(
     val folders: List<AppFolder> = emptyList(),
     /** The user's arrangement (used when [sort] is CUSTOM): item ids, see [appId] and [folderId]. */
     val order: List<String> = emptyList(),
+    /** Games get their own place (a Games tile and chip) and are left out of the main grid. */
+    val separateGames: Boolean = true,
+    /** Apps the user marked as games, and system "games" the user says are not games. */
+    val markedGames: List<AppKey> = emptyList(),
+    val unmarkedGames: List<AppKey> = emptyList(),
 ) {
+    /** A game by the system category (`ApplicationInfo.CATEGORY_GAME` = 0) unless the user overrode it. */
+    fun isGame(key: AppKey, category: Int): Boolean =
+        key in markedGames || (category == CATEGORY_GAME && key !in unmarkedGames)
+
+    fun toggleGame(key: AppKey, category: Int): AppsScreenConfig =
+        if (isGame(key, category)) copy(markedGames = markedGames - key, unmarkedGames = (unmarkedGames + key).distinct())
+        else copy(markedGames = (markedGames + key).distinct(), unmarkedGames = unmarkedGames - key)
+
+    fun setGame(key: AppKey, category: Int, game: Boolean): AppsScreenConfig =
+        if (isGame(key, category) == game) this else toggleGame(key, category)
+
+    /**
+     * Drag-and-drop: [dragged] dropped onto [target] (both apps) creates a folder named [name] in
+     * [target]'s place holding both, as on One UI. Switches to the custom arrangement.
+     */
+    fun createFolderFrom(id: String, name: String, dragged: AppKey, target: AppKey, displayed: List<String>): AppsScreenConfig {
+        if (dragged == target) return this
+        val base = withoutInFolders(dragged).let { it.withoutInFolders(target) }
+        val position = displayed.indexOf(appId(target)).takeIf { it >= 0 } ?: displayed.size
+        val newOrder = displayed.toMutableList().apply {
+            val draggedAt = indexOf(appId(dragged))
+            remove(appId(dragged))
+            remove(appId(target))
+            add((if (draggedAt in 0 until position) position - 1 else position).coerceIn(0, size), folderId(id))
+        }
+        return base.copy(folders = base.folders + AppFolder(id, name, listOf(target, dragged)), order = newOrder, sort = AppSort.CUSTOM)
+    }
+
     fun sanitized(): AppsScreenConfig {
         val seen = HashSet<AppKey>()
         val cleanFolders = folders.distinctBy { it.id }.take(MAX_FOLDERS).map { f ->
@@ -131,6 +164,8 @@ data class AppsScreenConfig(
             hiddenApps = hiddenApps.distinct().take(MAX_HIDDEN),
             folders = cleanFolders,
             order = order.distinct().take(MAX_ORDER),
+            markedGames = markedGames.distinct().take(MAX_HIDDEN),
+            unmarkedGames = unmarkedGames.distinct().take(MAX_HIDDEN),
         )
     }
 
@@ -195,7 +230,7 @@ data class AppsScreenConfig(
         return copy(folders = folders - folder, order = newOrder)
     }
 
-    private fun withoutInFolders(key: AppKey) = copy(
+    internal fun withoutInFolders(key: AppKey) = copy(
         folders = folders.mapNotNull { f -> if (key !in f.apps) f else f.copy(apps = f.apps - key).takeIf { it.apps.isNotEmpty() } },
     ).let { c -> c.copy(order = c.order.filter { !it.startsWith(FOLDER_PREFIX) || c.folders.any { f -> folderId(f.id) == it } }) }
 
@@ -211,9 +246,15 @@ data class AppsScreenConfig(
         private const val MAX_ORDER = 2000
         private const val APP_PREFIX = "a:"
         private const val FOLDER_PREFIX = "f:"
+        /** The Games tile's id in the grid and in [order]. */
+        const val GAMES_ID = "g:games"
+        /** `ApplicationInfo.CATEGORY_GAME` (kept here so this file stays pure Kotlin). */
+        const val CATEGORY_GAME = 0
 
         fun appId(key: AppKey) = APP_PREFIX + key.encode()
         fun folderId(id: String) = FOLDER_PREFIX + id
+        fun isFolderId(id: String) = id.startsWith(FOLDER_PREFIX)
+        fun folderIdOf(itemId: String) = itemId.removePrefix(FOLDER_PREFIX)
     }
 }
 

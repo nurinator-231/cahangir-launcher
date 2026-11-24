@@ -43,6 +43,10 @@ import com.cahangir.launcher.feature.editor.HomeEditorPanel
 import com.cahangir.launcher.feature.focus.FocusScreen
 import com.cahangir.launcher.feature.home.HomeEditing
 import com.cahangir.launcher.feature.home.HomeScreen
+import com.cahangir.launcher.feature.hub.HubActions
+import com.cahangir.launcher.feature.hub.SettingsPage
+import com.cahangir.launcher.feature.hub.ToolsSheet
+import com.cahangir.launcher.core.system.SystemActions
 
 private val enterPanel = fadeIn(tween(160)) + slideInVertically(tween(220)) { it / 12 }
 private val exitPanel = fadeOut(tween(120)) + slideOutVertically(tween(160)) { it / 12 }
@@ -102,6 +106,7 @@ private fun LauncherContent(vm: LauncherViewModel, wallpaperPrimary: Int?) {
             move = vm::moveGridItem,
             renameFolder = vm::requestRenameFolder,
             deleteFolder = vm::requestDeleteFolder,
+            drop = vm::dropOnGridItem,
         )
     }
     val actions = remember(vm, expansion) {
@@ -126,6 +131,7 @@ private fun LauncherContent(vm: LauncherViewModel, wallpaperPrimary: Int?) {
             startShortcut = vm::startShortcut,
             canUninstall = vm::canUninstall,
             uninstall = vm::requestUninstall,
+            toggleGame = vm::toggleGame,
         )
     }
     val homeCallbacks = remember(vm, expansion) {
@@ -141,8 +147,30 @@ private fun LauncherContent(vm: LauncherViewModel, wallpaperPrimary: Int?) {
             pauseFocus = vm::pauseFocus,
             resumeFocus = vm::resumeFocus,
             endFocus = vm::stopFocus,
+            openTools = vm::openTools,
         )
     }
+    val hubContext = LocalContext.current
+    val hubActions = remember(vm, expansion) {
+        HubActions(
+            close = vm::closeHub,
+            addModule = vm::addModuleToHome,
+            removeModule = vm::removeModuleFromHome,
+            editLayout = { vm.openEditor(EditorSection.MODULES) },
+            openSection = vm::openEditor,
+            openSettings = vm::openSettings,
+            openWallpaper = { vm.closeHub(); SystemActions.openWallpaperPicker(hubContext) },
+            openGames = {
+                vm.closeHub()
+                vm.requestGames()
+                expansion.prepare(false)
+                vm.navigate(Screen.Apps)
+            },
+            openFocus = { vm.closeHub(); vm.navigate(Screen.Focus) },
+        )
+    }
+    val hub by vm.hub.collectAsStateWithLifecycle()
+    val startInGames by vm.appsInGames.collectAsStateWithLifecycle()
     val editorActions = remember(vm) {
         EditorActions(
             edit = vm::editDraft,
@@ -154,11 +182,13 @@ private fun LauncherContent(vm: LauncherViewModel, wallpaperPrimary: Int?) {
             openFocus = { vm.navigate(Screen.Focus) },
         )
     }
-    val editing = editor?.let { e -> HomeEditing(selected = e.section, onSelect = vm::selectEditorSection) }
+    val editing = editor?.let { e ->
+        HomeEditing(selected = e.section, onSelect = vm::selectEditorSection, onMove = vm::moveModule, onResize = vm::resizeModule)
+    }
 
     // Overlays are translucent so the wallpaper still shows; the home *content* fades out under
     // them so its text never ghosts through Applications or Focus. Draw-phase only (no recomposition).
-    val focusCover by animateFloatAsState(if (screen == Screen.Focus) 1f else 0f, tween(Motion.MEDIUM), label = "focusCover")
+    val focusCover by animateFloatAsState(if (screen == Screen.Focus || hub == Hub.Settings) 1f else 0f, tween(Motion.MEDIUM), label = "focusCover")
     Box(Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - maxOf(expansion.progress.value, focusCover) }) {
         HomeScreen(
@@ -200,7 +230,14 @@ private fun LauncherContent(vm: LauncherViewModel, wallpaperPrimary: Int?) {
                 open = appsOpen,
                 arranging = arranging,
                 callbacks = appsCallbacks,
+                startInGames = startInGames,
             )
+        }
+        AnimatedVisibility(visible = hub == Hub.Tools, enter = enterSheet, exit = exitSheet) {
+            ToolsSheet(c, hubActions)
+        }
+        AnimatedVisibility(visible = hub == Hub.Settings, enter = enterPanel, exit = exitPanel) {
+            SettingsPage(hubActions, onBack = vm::back)
         }
         folderPrompt?.let { prompt ->
             FolderPromptDialog(

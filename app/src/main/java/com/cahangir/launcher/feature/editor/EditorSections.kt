@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import com.cahangir.launcher.R
 import androidx.compose.ui.text.input.ImeAction
 import com.cahangir.launcher.core.config.AppSort
+import com.cahangir.launcher.core.config.HomeGrid
 import com.cahangir.launcher.core.config.AppsPanelConfig
 import com.cahangir.launcher.core.config.AppsScreenConfig
 import com.cahangir.launcher.core.config.DatePosition
@@ -296,32 +297,39 @@ fun LazyListScope.modulesSection(home: HomeLayout, edit: ConfigEdit) {
     val known = home.modules.filter { it.moduleType != null }
     item {
         EditorGroup(stringResource(R.string.editor_modules_on_home)) {
-            known.forEachIndexed { index, module ->
-                val type = module.moduleType ?: return@forEachIndexed
-                Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(moduleLabel(type), style = MaterialTheme.typography.titleMedium, color = CahangirColors.TextPrimary, modifier = Modifier.weight(1f))
-                        IconAction(CahangirIcons.ChevronUp, stringResource(R.string.move_up), { e(null) { it.move(module.id, -1) } }, enabled = index > 0, size = 40.dp)
-                        IconAction(CahangirIcons.ChevronDown, stringResource(R.string.move_down), { e(null) { it.move(module.id, 1) } }, enabled = index < known.lastIndex, size = 40.dp)
-                        IconAction(CahangirIcons.Close, stringResource(R.string.editor_remove_module, moduleLabel(type)), { e(null) { it.remove(module.id) } }, size = 40.dp)
+            HintText(stringResource(R.string.layout_edit_hint))
+            known.forEach { module ->
+                val type = module.moduleType ?: return@forEach
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(moduleLabel(type), style = MaterialTheme.typography.titleMedium, color = CahangirColors.TextPrimary)
+                        Text(
+                            if (module.visible && module.isPlaced) stringResource(R.string.layout_module_size, module.colSpan, module.rowSpan)
+                            else stringResource(if (module.visible) R.string.layout_no_space else R.string.layout_hidden),
+                            style = MaterialTheme.typography.bodyMedium, color = CahangirColors.TextMuted,
+                        )
                     }
-                    SwitchRow(
-                        stringResource(R.string.editor_visible), module.visible, { v -> e(null) { it.update(module.id) { m -> m.copy(visible = v) } } },
-                        stringResource(R.string.module_apps_panel_hint).takeIf { type == ModuleType.APPS_PANEL },
+                    androidx.compose.material3.Switch(
+                        checked = module.visible,
+                        onCheckedChange = { v -> e(null) { it.update(module.id) { m -> m.copy(visible = v, col = if (v) -1 else m.col) } } },
                     )
-                    if (type.sizeable) {
-                        ChoiceRow(stringResource(R.string.editor_size), ModuleSize.entries, module.size, {
-                            stringResource(when (it) { ModuleSize.SMALL -> R.string.size_small; ModuleSize.MEDIUM -> R.string.size_medium; ModuleSize.LARGE -> R.string.size_large })
-                        }) { s -> e(null) { it.update(module.id) { m -> m.copy(size = s) } } }
-                    }
-                    if (type.alignable) {
-                        ChoiceRow(stringResource(R.string.editor_alignment), HorizontalAlign.entries, module.align, { alignLabel(it) }) { a ->
-                            e(null) { it.update(module.id) { m -> m.copy(align = a) } }
-                        }
-                    }
+                    IconAction(CahangirIcons.Close, stringResource(R.string.editor_remove_module, moduleLabel(type)), { e(null) { it.remove(module.id) } }, size = 40.dp)
                 }
             }
             if (known.isEmpty()) HintText(stringResource(R.string.editor_no_modules))
+        }
+    }
+    item {
+        EditorGroup(stringResource(R.string.layout_grid)) {
+            SettingSlider(
+                stringResource(R.string.layout_grid_rows), home.gridRows.toFloat(), HomeGrid.MIN_ROWS.toFloat()..HomeGrid.MAX_ROWS.toFloat(),
+                "${home.gridRows}", { v -> e("home.rows") { it.copy(gridRows = v.roundToInt()) } }, steps = HomeGrid.MAX_ROWS - HomeGrid.MIN_ROWS - 1,
+            )
+            SettingSlider(
+                stringResource(R.string.layout_grid_columns), home.gridColumns.toFloat(), HomeGrid.MIN_COLUMNS.toFloat()..HomeGrid.MAX_COLUMNS.toFloat(),
+                "${home.gridColumns}", { v -> e("home.cols") { it.copy(gridColumns = v.roundToInt()) } }, steps = HomeGrid.MAX_COLUMNS - HomeGrid.MIN_COLUMNS - 1,
+            )
+            PillButton(stringResource(R.string.layout_tidy), { e(null) { HomeGrid.reflow(it) } }, primary = false)
         }
     }
     val addable = home.addableTypes()
@@ -336,7 +344,6 @@ fun LazyListScope.modulesSection(home: HomeLayout, edit: ConfigEdit) {
     }
     item {
         EditorGroup(stringResource(R.string.editor_layout)) {
-            SettingSlider(stringResource(R.string.layout_module_spacing), home.moduleSpacingDp, 0f..48f, dp(home.moduleSpacingDp), { v -> e("home.sp") { it.copy(moduleSpacingDp = v) } })
             SettingSlider(stringResource(R.string.layout_side_margin), home.horizontalPaddingDp, 0f..48f, dp(home.horizontalPaddingDp), { v -> e("home.pad") { it.copy(horizontalPaddingDp = v) } })
             SwitchRow(stringResource(R.string.layout_section_labels), home.showSectionLabels, { v -> e(null) { it.copy(showSectionLabels = v) } })
         }
@@ -581,6 +588,13 @@ fun LazyListScope.applicationsSection(a: AppsScreenConfig, apps: List<AppEntry>,
             }) { v -> e(null) { it.copy(sort = v) } }
             HintText(stringResource(R.string.apps_arrange_explainer))
             SwitchRow(stringResource(R.string.apps_categories), a.showCategories, { v -> e(null) { it.copy(showCategories = v) } }, stringResource(R.string.apps_categories_hint))
+        }
+    }
+    item {
+        EditorGroup(stringResource(R.string.games_title)) {
+            SwitchRow(stringResource(R.string.games_separate), a.separateGames, { v -> e(null) { it.copy(separateGames = v) } }, stringResource(R.string.games_separate_hint))
+            val count = apps.count { a.isGame(it.key, it.category) }
+            HintText(stringResource(R.string.games_count_hint, count))
         }
     }
     item {

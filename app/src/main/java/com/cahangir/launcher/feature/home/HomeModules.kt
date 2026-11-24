@@ -44,7 +44,8 @@ internal fun HorizontalAlign.toAlignment() = when (this) {
 @Composable
 private fun ModuleBox(module: ModuleInstance, content: @Composable (Modifier) -> Unit) {
     Box(Modifier.fillMaxWidth(), contentAlignment = module.align.toAlignment()) {
-        content(if (module.size == ModuleSize.LARGE) Modifier.fillMaxWidth() else Modifier)
+        // On the home grid the card fills its cell area; only the icon form hugs its content.
+        content(if (module.size == ModuleSize.SMALL) Modifier else Modifier.fillMaxWidth())
     }
 }
 
@@ -70,20 +71,36 @@ internal fun FocusModule(module: ModuleInstance, focus: FocusState, nowMillis: L
     ModuleBox(module) { sizeModifier ->
         GlassCard(
             modifier = sizeModifier,
-            contentPadding = PaddingValues(if (module.size == ModuleSize.SMALL) Spacing.m else Spacing.l),
+            contentPadding = PaddingValues(if (module.size == ModuleSize.LARGE) Spacing.l else Spacing.m),
             onClick = callbacks.openFocus.takeIf { interactive },
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    Modifier.size(if (module.size == ModuleSize.SMALL) 36.dp else 44.dp)
-                        .border(1.5.dp, if (active) CahangirColors.Accent else CahangirColors.TextMuted.copy(alpha = 0.5f), CircleShape),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(CahangirIcons.Timer, null, tint = if (active || paused) CahangirColors.Accent else CahangirColors.TextSecondary, modifier = Modifier.size(Sizes.iconSmall))
+                if (module.size != ModuleSize.MEDIUM) { // the compact card has no room for the ring
+                    Box(
+                        Modifier.size(if (module.size == ModuleSize.SMALL) 36.dp else 44.dp)
+                            .border(1.5.dp, if (active) CahangirColors.Accent else CahangirColors.TextMuted.copy(alpha = 0.5f), CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(CahangirIcons.Timer, null, tint = if (active || paused) CahangirColors.Accent else CahangirColors.TextSecondary, modifier = Modifier.size(Sizes.iconSmall))
+                    }
+                    Spacer(Modifier.width(Spacing.m))
                 }
-                Spacer(Modifier.width(Spacing.m))
                 if (module.size == ModuleSize.SMALL) {
                     Text(status, style = MaterialTheme.typography.labelLarge, color = CahangirColors.TextPrimary)
+                } else if (module.size == ModuleSize.MEDIUM) {
+                    // Compact (2 cells wide): title, short status, one primary control.
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(R.string.focus_title), style = MaterialTheme.typography.titleMedium, color = CahangirColors.TextPrimary, maxLines = 1)
+                        Text(
+                            if (active || paused) stringResource(R.string.focus_minutes_short, minutes) else stringResource(R.string.focus_minutes_short, FocusState.DEFAULT_MINUTES),
+                            style = MaterialTheme.typography.bodyMedium, color = CahangirColors.TextSecondary, maxLines = 1,
+                        )
+                    }
+                    when {
+                        active -> IconTile(CahangirIcons.Pause, stringResource(R.string.focus_pause), callbacks.pauseFocus, size = 40.dp, tint = CahangirColors.Accent, enabled = interactive)
+                        paused -> IconTile(CahangirIcons.Play, stringResource(R.string.focus_resume), callbacks.resumeFocus, size = 40.dp, tint = CahangirColors.Accent, enabled = interactive)
+                        else -> IconTile(CahangirIcons.Play, stringResource(R.string.focus_start_short), { callbacks.startFocus(FocusState.DEFAULT_MINUTES) }, size = 40.dp, tint = CahangirColors.Accent, enabled = interactive)
+                    }
                 } else {
                     CardTitles(
                         stringResource(R.string.focus_title), status,
@@ -114,6 +131,15 @@ internal fun AssistantModule(module: ModuleInstance, onOpen: (() -> Unit)?) {
     ModuleBox(module) { sizeModifier ->
         if (module.size == ModuleSize.SMALL) {
             IconTile(CahangirIcons.Sparkle, label, onOpen ?: {}, enabled = onOpen != null, tint = CahangirColors.Accent, size = 52.dp)
+        } else if (module.size == ModuleSize.MEDIUM) {
+            // Compact (2 cells wide): monogram + name only.
+            GlassCard(modifier = sizeModifier, contentPadding = PaddingValues(Spacing.m), onClick = onOpen) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Monogram(stringResource(R.string.assistant_monogram))
+                    Spacer(Modifier.width(Spacing.m))
+                    Text(stringResource(R.string.assistant_short), style = MaterialTheme.typography.titleMedium, color = CahangirColors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
         } else {
             GlassCard(modifier = sizeModifier, contentPadding = PaddingValues(Spacing.l), onClick = onOpen) {
                 Row(verticalAlignment = Alignment.CenterVertically) {

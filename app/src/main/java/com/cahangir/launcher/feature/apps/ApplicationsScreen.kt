@@ -3,7 +3,23 @@ package com.cahangir.launcher.feature.apps
 import android.content.pm.ApplicationInfo
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.offset
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.unit.IntOffset
+import com.cahangir.launcher.ui.AppDrag
+import kotlin.math.roundToInt
+import kotlinx.coroutines.delay
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -99,6 +115,8 @@ class AppsScreenCallbacks(
     val move: (id: String, targetId: String) -> Unit,
     val renameFolder: (folderId: String) -> Unit,
     val deleteFolder: (folderId: String) -> Unit,
+    /** Drag-and-drop merge: app onto app → new folder named [folderName]; onto a folder → joins it; onto Games → marked as a game. */
+    val drop: (draggedId: String, targetId: String, folderName: String) -> Unit = { _, _, _ -> },
 )
 
 /**
@@ -117,16 +135,18 @@ fun ApplicationsScreen(
     open: Boolean,
     arranging: Boolean,
     callbacks: AppsScreenCallbacks,
+    /** Open directly on the Games view (Tools → Games). */
+    startInGames: Boolean = false,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     var filter by remember { mutableStateOf<AppFilter>(AppFilter.All) }
     var openFolder by rememberSaveable { mutableStateOf<String?>(null) }
     var picked by remember { mutableStateOf<String?>(null) }
     // Each opening starts clean: no stale search, filter or folder from the last visit.
-    LaunchedEffect(open) {
+    LaunchedEffect(open, startInGames) {
         if (open) {
             query = ""
-            filter = AppFilter.All
+            filter = if (startInGames) AppFilter.Games else AppFilter.All
             openFolder = null
         }
     }
@@ -138,14 +158,20 @@ fun ApplicationsScreen(
         }
     }
     val hidden = membership.hidden
+    val games = membership.games
     if (filter == AppFilter.Hidden && hidden.isEmpty()) filter = AppFilter.All
     val browsing = query.isBlank() && filter == AppFilter.All
-    val cells: List<GridCell<AppEntry>> = remember(apps, query, filter, config, browsing) {
-        if (browsing) AppGrid.build(apps, config, { it.key }, { it.label }, { it.installedAt })
-        else AppList.build(apps, query, filter, config.sort, hidden, { it.key }, { it.label }, { it.category }, { it.installedAt })
-            .map { GridCell.App(it, AppsScreenConfig.appId(it.key)) }
+    val cells: List<GridCell<AppEntry>> = remember(apps, query, filter, config, browsing, games) {
+        if (browsing) AppGrid.build(apps, config, { it.key }, { it.label }, { it.installedAt }, { it.key in games })
+        else AppList.build(
+            apps, query, filter, config.sort, hidden, { it.key }, { it.label }, { it.category }, { it.installedAt },
+            isGame = { it.key in games }, separateGames = config.separateGames,
+        ).map { GridCell.App(it, AppsScreenConfig.appId(it.key)) }
     }
-    val categories = remember(apps, hidden) { AppList.categories(apps, hidden, { it.key }, { it.category }) }
+    val categories = remember(apps, hidden, config.separateGames) {
+        AppList.categories(apps, hidden, { it.key }, { it.category }, excludeGames = config.separateGames)
+    }
+    val gameCount = remember(apps, hidden, games) { apps.count { it.key in games && it.key !in hidden } }
     val visibleCount = remember(apps, hidden) { apps.count { it.key !in hidden } }
     val context = LocalContext.current
     val radiusPx = with(LocalDensity.current) { Radii.card.toPx() }
@@ -184,7 +210,7 @@ fun ApplicationsScreen(
                     modifier = Modifier.padding(horizontal = Spacing.xl, vertical = Spacing.m),
                 )
             } else {
-                SearchAndFilters(query, { query = it }, filter, { filter = it }, categories, hidden.size, config, callbacks, cells, actions, context)
+                SearchAndFilters(query, { query = it }, filter, { filter = it }, categories, hidden.size, config, callbacks, cells, actions, context, gameCount)
             }
 
             when {
@@ -206,13 +232,28 @@ fun ApplicationsScreen(
                     onCellTap = { cell ->
                         val p = picked
                         when {
-                            !arranging -> if (cell is GridCell.Folder) openFolder = cell.folder.id
+                            !arranging -> when (cell) {
+                                is GridCell.Folder -> openFolder = cell.folder.id
+                                is GridCell.Games -> filter = AppFilter.Games
+                                is GridCell.App -> Unit
+                            }
                             p == null -> picked = cell.id
                             p == cell.id -> picked = null
                             else -> { callbacks.move(p, cell.id); picked = null }
                         }
                     },
                     modifier = Modifier.weight(1f),
+                    dragEnabled = browsing && open && !arranging,
+                    onDropMerge = { draggedId, targetId ->
+                        val a = (cells.firstOrNull { it.id == draggedId } as? GridCell.App)?.item
+                        val b = (cells.firstOrNull { it.id == targetId } as? GridCell.App)?.item
+                        // Name a new folder after the apps' shared system category, as One UI suggests.
+                        val shared = if (a != null && b != null && a.category >= 0 && a.category == b.category) {
+                            ApplicationInfo.getCategoryTitle(context, a.category)?.toString()
+                        } else null
+                        callbacks.drop(draggedId, targetId, shared ?: context.getString(R.string.folder_default_name))
+                    },
+                    onDropMove = { draggedId, targetId -> callbacks.move(draggedId, targetId) },
                 )
             }
             // Search sits at the bottom, within thumb reach (as on One UI), and rides above the keyboard.
@@ -257,6 +298,7 @@ private fun SearchAndFilters(
     cells: List<GridCell<AppEntry>>,
     actions: AppActions,
     context: android.content.Context,
+    gameCount: Int = 0,
 ) {
     Row(
         Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = Spacing.l, vertical = Spacing.xs),
@@ -270,6 +312,9 @@ private fun SearchAndFilters(
         }
         ChoiceChip(stringResource(sortLabel(config.sort)), selected = false, onClick = { callbacks.sort(next) })
         ChoiceChip(stringResource(R.string.apps_filter_all), filter == AppFilter.All, { onFilter(AppFilter.All) })
+        if (config.separateGames && gameCount > 0) {
+            ChoiceChip(stringResource(R.string.games_chip, gameCount), filter == AppFilter.Games, { onFilter(AppFilter.Games) })
+        }
         if (config.showCategories) {
             categories.forEach { id ->
                 val title = remember(id) { ApplicationInfo.getCategoryTitle(context, id)?.toString() }
@@ -294,6 +339,30 @@ fun sortLabel(sort: AppSort) = when (sort) {
     AppSort.CUSTOM -> R.string.apps_sort_custom
 }
 
+/** What dropping the dragged app here would do. */
+private enum class DropHint { NONE, MERGE, MOVE }
+
+/** Drag-and-drop state of the grid (window coordinates). */
+@Stable
+private class GridDrag {
+    var dragged by mutableStateOf<GridCell.App<AppEntry>?>(null)
+    var pointer by mutableStateOf(Offset.Unspecified)
+    /** Visible cells' bounds in window coordinates, by item id. */
+    val bounds = mutableMapOf<String, Rect>()
+
+    /** The cell under the finger, and whether the finger is over its centre (merge) or not (move). */
+    fun target(): Pair<String, DropHint>? {
+        val d = dragged ?: return null
+        if (pointer == Offset.Unspecified) return null
+        val (id, rect) = bounds.entries.firstOrNull { it.key != d.id && it.value.contains(pointer) } ?: return null
+        val inner = Rect(
+            rect.left + rect.width * 0.2f, rect.top + rect.height * 0.08f,
+            rect.right - rect.width * 0.2f, rect.top + rect.height * 0.72f,
+        )
+        return id to if (inner.contains(pointer)) DropHint.MERGE else DropHint.MOVE
+    }
+}
+
 /** Pages of `columns × rows` cells, swiped left and right, with a page indicator. */
 @Composable
 private fun PagedGrid(
@@ -307,10 +376,17 @@ private fun PagedGrid(
     resetKey: Any,
     onCellTap: (GridCell<AppEntry>) -> Unit,
     modifier: Modifier = Modifier,
+    /** Drag-and-drop (only while browsing the full grid). */
+    dragEnabled: Boolean = false,
+    onDropMerge: (draggedId: String, targetId: String) -> Unit = { _, _ -> },
+    onDropMove: (draggedId: String, targetId: String) -> Unit = { _, _ -> },
 ) {
     val density = LocalDensity.current
+    val haptics = LocalHapticFeedback.current
+    val drag = remember { GridDrag() }
+    var origin by remember { mutableStateOf(Offset.Zero) }
     // Insets are handled by the search field below the grid.
-    BoxWithConstraints(modifier.fillMaxWidth()) {
+    BoxWithConstraints(modifier.fillMaxWidth().onGloballyPositioned { origin = it.positionInWindow() }) {
         val iconSize = config.iconSizeDp.dp
         val labelHeight = if (config.showLabels) with(density) { 18.sp.toDp() } + 6.dp else 0.dp
         val cellHeight = iconSize + 16.dp + labelHeight + Spacing.s
@@ -323,19 +399,78 @@ private fun PagedGrid(
         val pager = rememberPagerState { pages.size }
         LaunchedEffect(resetKey) { pager.scrollToPage(0) }
 
+        val target = drag.target()
+        // Holding a dragged app at the left/right edge turns the page (repeats while held).
+        val widthPx = with(density) { maxWidth.toPx() }
+        val edgePx = with(density) { 28.dp.toPx() }
+        val edge = when {
+            drag.dragged == null || drag.pointer == Offset.Unspecified -> 0
+            drag.pointer.x - origin.x < edgePx -> -1
+            drag.pointer.x - origin.x > widthPx - edgePx -> 1
+            else -> 0
+        }
+        LaunchedEffect(edge) {
+            while (edge != 0) {
+                delay(550)
+                val next = (pager.currentPage + edge).coerceIn(0, pages.lastIndex)
+                if (next == pager.currentPage) break
+                pager.animateScrollToPage(next)
+            }
+        }
+        // A gentle tick when the drop target changes.
+        LaunchedEffect(target) { if (target != null) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove) }
+
+        // One stable AppDrag per cell: a new instance would restart the gesture mid-drag.
+        val merge by rememberUpdatedState(onDropMerge)
+        val move by rememberUpdatedState(onDropMove)
+        val dragCache = remember(dragEnabled) { HashMap<String, AppDrag>() }
+        val appDrag: ((GridCell.App<AppEntry>) -> AppDrag)? = if (!dragEnabled) null else { cell ->
+            dragCache.getOrPut(cell.id) {
+                AppDrag(
+                    onStart = { p -> drag.dragged = cell; drag.pointer = p },
+                    onMove = { p -> drag.pointer = p },
+                    onEnd = {
+                        val t = drag.target()
+                        if (t != null) {
+                            when (t.second) {
+                                DropHint.MERGE -> merge(cell.id, t.first)
+                                DropHint.MOVE -> move(cell.id, t.first)
+                                DropHint.NONE -> Unit
+                            }
+                        }
+                        drag.dragged = null
+                        drag.pointer = Offset.Unspecified
+                    },
+                    onCancel = { drag.dragged = null; drag.pointer = Offset.Unspecified },
+                )
+            }
+        }
+
         Column(Modifier.fillMaxSize()) {
             HorizontalPager(
                 state = pager,
                 modifier = Modifier.weight(1f).fillMaxWidth(),
                 key = { it },
                 beyondViewportPageCount = 0, // only the visible page is composed (low memory)
+                userScrollEnabled = drag.dragged == null,
             ) { index ->
                 Column(Modifier.fillMaxSize().padding(horizontal = Spacing.m, vertical = Spacing.s)) {
                     pages.getOrNull(index).orEmpty().chunked(columns).forEach { row ->
                         Row(Modifier.fillMaxWidth().height(cellHeight)) {
                             row.forEach { cell ->
-                                Box(Modifier.weight(1f).height(cellHeight), contentAlignment = Alignment.TopCenter) {
-                                    Cell(cell, iconSize, config, membership, actions, enabled, arranging, picked == cell.id) { onCellTap(cell) }
+                                Box(
+                                    Modifier.weight(1f).height(cellHeight)
+                                        .onGloballyPositioned { drag.bounds[cell.id] = it.boundsInWindow() },
+                                    contentAlignment = Alignment.TopCenter,
+                                ) {
+                                    DisposableEffect(cell.id) { onDispose { drag.bounds.remove(cell.id) } }
+                                    val hint = if (target?.first == cell.id) target.second else DropHint.NONE
+                                    Cell(
+                                        cell, iconSize, config, membership, actions, enabled, arranging, picked == cell.id,
+                                        drag = (cell as? GridCell.App)?.let { appDrag?.invoke(it) },
+                                        hint = hint,
+                                        isDragged = drag.dragged?.id == cell.id,
+                                    ) { onCellTap(cell) }
                                 }
                             }
                             repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
@@ -344,6 +479,17 @@ private fun PagedGrid(
                 }
             }
             PageIndicator(pages.size, pager.currentPage, Modifier.fillMaxWidth().height(indicatorHeight))
+        }
+
+        // The dragged app follows the finger, slightly lifted.
+        val dragged = drag.dragged
+        if (dragged != null && drag.pointer != Offset.Unspecified) {
+            val half = with(density) { (iconSize / 2).toPx() }
+            Box(
+                Modifier
+                    .offset { IntOffset((drag.pointer.x - origin.x - half).roundToInt(), (drag.pointer.y - origin.y - half * 1.4f).roundToInt()) }
+                    .graphicsLayer { scaleX = 1.12f; scaleY = 1.12f; shadowElevation = 18f; shape = RoundedCornerShape(iconSize * 0.3f); clip = false },
+            ) { AppIcon(dragged.item, iconSize) }
         }
     }
 }
@@ -358,12 +504,24 @@ private fun Cell(
     enabled: Boolean,
     arranging: Boolean,
     isPicked: Boolean,
+    drag: AppDrag? = null,
+    hint: DropHint = DropHint.NONE,
+    isDragged: Boolean = false,
     onTap: () -> Unit,
 ) {
     val shape = RoundedCornerShape(Radii.small)
+    val scale by animateFloatAsState(if (hint == DropHint.MERGE) 1.1f else 1f, tween(Motion.SHORT), label = "dropScale")
     Box(
         Modifier
+            .graphicsLayer { scaleX = scale; scaleY = scale; alpha = if (isDragged) 0.25f else 1f }
             .then(if (isPicked) Modifier.border(2.dp, CahangirColors.Accent, shape).background(CahangirColors.AccentContainer.copy(alpha = 0.4f), shape) else Modifier)
+            .then(
+                when (hint) {
+                    DropHint.MERGE -> Modifier.border(2.dp, CahangirColors.Accent, shape).background(CahangirColors.AccentContainer.copy(alpha = 0.5f), shape)
+                    DropHint.MOVE -> Modifier.border(1.dp, CahangirColors.Accent.copy(alpha = 0.6f), shape)
+                    DropHint.NONE -> Modifier
+                },
+            ),
     ) {
         when (cell) {
             is GridCell.App -> AppItem(
@@ -375,13 +533,55 @@ private fun Cell(
                 enabled = enabled,
                 onWallpaper = false,
                 labelColor = CahangirColors.TextPrimary,
+                drag = drag,
             )
             is GridCell.Folder -> FolderTile(cell, iconSize, config.showLabels, enabled = !arranging, onOpen = onTap)
+            is GridCell.Games -> GamesTile(cell, iconSize, config.showLabels, enabled = !arranging, onOpen = onTap)
         }
         if (arranging) {
             // Arrange mode: a layer on top takes every tap, so apps can't launch and the whole cell is the target.
             val label = stringResource(if (isPicked) R.string.apps_arrange_put_back else R.string.apps_arrange_pick)
             Box(Modifier.matchParentSize().clip(shape).clickable(onClickLabel = label, onClick = onTap))
+        }
+    }
+}
+
+/** The Games place: a tile with up to four games; opens the Games view. Apps can be dropped on it. */
+@Composable
+private fun GamesTile(cell: GridCell.Games<AppEntry>, iconSize: Dp, showLabel: Boolean, enabled: Boolean, onOpen: () -> Unit) {
+    val shape = RoundedCornerShape(iconSize * 0.28f)
+    val description = stringResource(R.string.games_description, cell.apps.size)
+    Column(
+        Modifier
+            .clip(RoundedCornerShape(Radii.small))
+            .clickable(enabled = enabled, onClick = onOpen)
+            .semantics { contentDescription = description }
+            .padding(horizontal = Spacing.xs, vertical = Spacing.s),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(
+            Modifier.size(iconSize).glass(shape, level = GlassLevel.Raised).clip(shape)
+                .background(CahangirColors.AccentContainer.copy(alpha = 0.45f)).padding(iconSize * 0.12f),
+        ) {
+            val mini = iconSize * 0.34f
+            Column(verticalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxSize()) {
+                cell.apps.take(4).chunked(2).forEach { pair ->
+                    Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                        pair.forEach { AppIcon(it, mini) }
+                        if (pair.size == 1) Spacer(Modifier.size(mini))
+                    }
+                }
+            }
+        }
+        if (showLabel) {
+            Spacer(Modifier.height(6.dp))
+            Text(
+                stringResource(R.string.games_title),
+                style = MaterialTheme.typography.labelSmall,
+                color = CahangirColors.Accent,
+                maxLines = 1,
+                textAlign = TextAlign.Center,
+            )
         }
     }
 }
