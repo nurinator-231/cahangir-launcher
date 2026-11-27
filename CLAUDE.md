@@ -17,7 +17,7 @@ System navigation gestures must never be altered.
 ## 2. Current status
 
 - The master product spec (received 2026-11-23) is planned in **[docs/ROADMAP.md](docs/ROADMAP.md)**. Read it.
-- **Milestones 0–3** plus paged All apps, folders and custom order are implemented, compile and pass 66 unit tests; the release (R8) build succeeds.
+- **Milestones 0–3** plus paged All apps, folders and custom order are implemented, compile and pass 82 unit tests; the release (R8) build succeeds.
   Milestone 3 (2026-11-24): the Applications Panel with the All apps tile inside its grid, the full-screen
   Applications screen that expands out of the panel, the "Cahangir design language" refresh (lit-edge surfaces,
   section headers, redesigned clock/Focus/assistant cards), dock row modes, and Focus pause/resume.
@@ -82,8 +82,8 @@ com.cahangir.launcher
 ├── CahangirApplication.kt   AppContainer: manual DI (no DI framework yet)
 ├── MainActivity.kt          the single HOME activity; handles Home intent → goHome()
 ├── core/config/             pure Kotlin, unit-tested: LauncherConfig (theme/clock/dock/home), AppsConfig
-│                            (AppsPanelConfig, AppsScreenConfig, DockRows), ConfigCodec, ConfigMigrations,
-│                            LegacyImport, ConfigEditSession (undo/redo)
+│                            (AppsPanelConfig, AppsScreenConfig, DockRows), HomeGrid (home module grid placement),
+│                            ConfigCodec, ConfigMigrations, LegacyImport, ConfigEditSession (undo/redo)
 ├── core/model/              pure Kotlin, unit-tested: AppKey, FocusState (pause/resume), AppSearch, AppList
 ├── core/system/             Android helpers: SystemActions, MinuteClock (TIME_TICK), WallpaperPalette
 ├── data/apps/               AppRepository (LauncherApps), IconCache (LRU, byte budget), DefaultAppResolver
@@ -97,6 +97,7 @@ com.cahangir.launcher
 ├── feature/editor/          HomeEditorPanel (+ live preview of the real Dock/AppsPanel), EditorSections
 │                            (Clock/Apps panel/Dock/Modules/Applications/Theme/General), EditorControls
 ├── feature/focus/           FocusScreen
+├── feature/hub/             Hubs.kt: ToolsSheet (top-right Tools hub) and SettingsPage (category list)
 ├── assistant/               AssistantClient boundary (Offline impl) + AssistantPanel UI
 └── ui/                      LauncherViewModel (state, back stack, editor session), LauncherApp root, AppItem
 ```
@@ -106,9 +107,10 @@ The ViewModel's **`config` is the editor draft while editing, otherwise the save
 `LauncherApp` resolves `ThemeTokens` from `config.theme` (+ wallpaper color) and provides them through
 `LocalThemeTokens`, so theme changes repaint immediately. Screens are stateless except for local UI state.
 
-Navigation: a tiny back stack in the ViewModel (`Home → Apps | Focus`), plus the Home Editor (`EditorUi`)
-as a bottom sheet over the live home. All screens are Compose overlays in one Activity.
-Back order: assistant → back stack → editor (asks before discarding) → swallowed on Home.
+Navigation: a tiny back stack in the ViewModel (`Home → Apps | Focus`), the Tools/Settings hubs (`Hub`), plus the
+Home Editor (`EditorUi`) as a bottom sheet over the live home. All screens are Compose overlays in one Activity.
+Back order (`LauncherViewModel.back()`): Tools/Settings hub (Settings → Tools → closed) → assistant → arrange mode →
+back stack → editor (asks before discarding) → swallowed on Home.
 The system Home action resets the overlays but keeps an open editor, so unsaved work is never lost.
 While editing, the home screen is inert (no launches, no gestures), and tapping an element selects its editor section.
 
@@ -164,8 +166,9 @@ While editing, the home screen is inert (no launches, no gestures), and tapping 
 - **Clock:** system font families only. Seconds tick only while enabled AND resumed.
 - **Dock:** 1–10 apps (`DockConfig`). `DockRows` picks balanced rows (Auto: ≤ 5 per row, so 6 → 3+3, 7 → 4+3,
   10 → 5+5; One row; Two rows) and adds rows when the width is too small. Icon size is never reduced to fit.
-- **Applications Panel:** `columns × rows` positions = chosen apps + the All apps tile, which is always the last
-  grid cell. First run fills it from the user's default calendar/maps/gallery/email/music/contacts/clock/settings apps.
+- **Applications Panel:** `columns × rows` positions = chosen apps + the All apps tile, which is always a fixed grid
+  cell: the last one by default, or the first one (`AppsPanelConfig.tileFirst`). First run fills it from the user's
+  default calendar/maps/gallery/email/music/contacts/clock/settings apps.
 - **All apps is always reachable by a visible control:** the panel tile, an optional dock button, or a fallback
   button that appears when both are hidden (`LauncherConfig.hasVisibleAllAppsEntry()`). Swipe up is only a shortcut.
 - **Expansion transition:** `AppsExpansion` reveals the full-screen Applications surface with a rounded clip growing
@@ -207,7 +210,8 @@ Components: `GlassCard`, `IconTile`, `SectionHeader`, `ChoiceChip`, `OutlinePill
 **The user's own system wallpaper is the background. Never ship or use the mockup's background photo.**
 Overlays (drawer, settings, focus) are 84–93 % navy so the wallpaper still shows faintly.
 Text on the wallpaper gets a soft shadow (`onWallpaper`). Avoid neon, cyan glow, heavy blur,
-many accents, continuous animations. Panel transitions are short one-shot fades and slides (≤ 220 ms).
+many accents, continuous animations. Panel transitions are short one-shot fades and slides (≤ 220 ms); the one
+longer transition is the 300 ms Applications expansion (`Motion.EXPAND`).
 
 ## 7. Android limitations (be honest)
 
@@ -269,18 +273,20 @@ VS Code: `.vscode/settings.json` (git-ignored, machine-local) points the Java ex
 ## 11. Known problems and verification log
 
 - Compose pinned at 1.12.1 because Compose 1.13 needs compileSdk 37.1 (see §3).
-- Debug APK is about 32 MB (unminified, includes Compose tooling). Release uses R8 and resource shrinking.
+- Debug APK is about 34 MB (unminified, includes Compose tooling). Release uses R8 and resource shrinking.
 - Focus sessions end silently: there's no notification or alarm at the end yet (Phase 3).
-- Dock, panel and module reordering uses up/down buttons in the Home Editor. Drag-and-drop is Milestone 5.
-- Moving apps is tap-to-place (arrange mode), not drag-and-drop yet. Folders can't be put on the home panel or dock yet.
+- Home modules are moved and resized by dragging in edit mode (`HomeGrid`). Dock and Applications Panel apps are still
+  reordered with up/down buttons in their editor sections.
+- In All apps, an app can be dragged onto another app (new folder), onto a folder, onto Games, or between apps; arrange
+  mode (tap-to-place) still works. There is no drag between dock, panel and All apps, and folders can't be put on the
+  home panel or dock.
 - No favorites or recent apps yet.
 - Robolectric screenshots don't redraw after a simulated tap; interactive states were verified via the semantics tree.
-- The home module column scrolls when it is taller than the screen; swipe-up detection uses the unconsumed nested
-  scroll. This must be checked on the S25 (it can't be verified off-device).
+- Swipe up → All apps is detected by a drag gesture on the home screen plus a nested-scroll connection (for modules
+  that scroll). It hasn't been recorded as verified on the S25 yet.
 - Focus has no session history yet, and no end-of-session notification.
 - One instance per module type. Multiple instances need per-instance configs (Milestone 5).
 - The adaptive theme falls back to Midnight Navy when the wallpaper provides no colors.
-- The swipe-up drawer is still the "All apps" screen until the Applications Panel (Milestone 3) replaces it as the primary entry point.
 - The AVD is named `Medium_Phone_API_37.0`, not `Medium_Phone`.
 - C: on the university PC is nearly full. A build uses about 170 MB (`app/build`), and the disk ran out once
   during `assembleRelease`. The emulator can't run there. Don't delete anything on that PC without asking.
@@ -316,6 +322,9 @@ VS Code: `.vscode/settings.json` (git-ignored, machine-local) points the Java ex
   dots, frames and handles; resizing the assistant to 2×1 and moving it right worked and persisted after Save;
   All apps shows a Games tile (11 games) and a Games chip; dragging Aves onto Bakcell created "Folder" with both;
   Settings page and single-category Clock editor open; no crash-buffer entries. 82/82 unit tests pass.
+- 2026-11-27 (cloud session, Phase 0 of the redesign): branch `feature/cahangir-launcher-redesign` created from
+  `origin/main` at `c5a70d8`. `testDebugUnitTest assembleDebug --rerun-tasks` **succeeded**: **82/82** unit tests pass
+  (22 classes, 0 skipped); debug APK 34.4 MB. No device or emulator was available in that environment.
 - **Device checklist (still pending):**
   - app shortcuts in the long-press card once Cahangir is the default home app
   - the panel tile expands into Applications and Back collapses into the panel; swipe up still works
