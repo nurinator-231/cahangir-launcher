@@ -26,6 +26,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.cahangir.launcher.R
 import com.cahangir.launcher.assistant.AssistantPanel
+import com.cahangir.launcher.assistant.VoicePanel
+import com.cahangir.launcher.feature.cahangir.CahangirInfoPage
+import com.cahangir.launcher.feature.cahangir.CahangirMenuSheet
 import com.cahangir.launcher.core.config.ThemeConfig
 import com.cahangir.launcher.core.system.rememberMinuteClock
 import com.cahangir.launcher.designsystem.CahangirColors
@@ -148,6 +151,8 @@ private fun LauncherContent(vm: LauncherViewModel, wallpaperPrimary: Int?) {
             resumeFocus = vm::resumeFocus,
             endFocus = vm::stopFocus,
             openTools = vm::openTools,
+            openCahangirMenu = vm::openCahangirMenu,
+            openVoice = vm::openVoice,
         )
     }
     val hubContext = LocalContext.current
@@ -170,6 +175,8 @@ private fun LauncherContent(vm: LauncherViewModel, wallpaperPrimary: Int?) {
         )
     }
     val hub by vm.hub.collectAsStateWithLifecycle()
+    val cahangirInfo by vm.cahangirInfo.collectAsStateWithLifecycle()
+    val voiceOpen by vm.voiceOpen.collectAsStateWithLifecycle()
     val startInGames by vm.appsInGames.collectAsStateWithLifecycle()
     val editorActions = remember(vm) {
         EditorActions(
@@ -188,7 +195,9 @@ private fun LauncherContent(vm: LauncherViewModel, wallpaperPrimary: Int?) {
 
     // Overlays are translucent so the wallpaper still shows; the home *content* fades out under
     // them so its text never ghosts through Applications or Focus. Draw-phase only (no recomposition).
-    val focusCover by animateFloatAsState(if (screen == Screen.Focus || hub == Hub.Settings) 1f else 0f, tween(Motion.MEDIUM), label = "focusCover")
+    val focusCover by animateFloatAsState(
+        if (screen == Screen.Focus || hub == Hub.Settings || hub == Hub.CahangirInfo) 1f else 0f, tween(Motion.MEDIUM), label = "focusCover",
+    )
     Box(Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - maxOf(expansion.progress.value, focusCover) }) {
         HomeScreen(
@@ -239,6 +248,13 @@ private fun LauncherContent(vm: LauncherViewModel, wallpaperPrimary: Int?) {
         AnimatedVisibility(visible = hub == Hub.Settings, enter = enterPanel, exit = exitPanel) {
             SettingsPage(hubActions, onBack = vm::back)
         }
+        // Cahangir menu (C logo) and the explanation page of an entry that has no screen yet.
+        AnimatedVisibility(visible = hub == Hub.Cahangir, enter = enterSheet, exit = exitSheet) {
+            CahangirMenuSheet(onDestination = vm::openCahangirDestination, onClose = vm::closeHub)
+        }
+        AnimatedVisibility(visible = hub == Hub.CahangirInfo, enter = enterPanel, exit = exitPanel) {
+            cahangirInfo?.let { CahangirInfoPage(it, onBack = vm::back) }
+        }
         folderPrompt?.let { prompt ->
             FolderPromptDialog(
                 prompt = prompt,
@@ -266,6 +282,9 @@ private fun LauncherContent(vm: LauncherViewModel, wallpaperPrimary: Int?) {
         }
         if (assistantOpen) {
             AssistantPanel(replyRes = assistantReply, onAsk = vm::askAssistant, onDismiss = vm::closeAssistant)
+        }
+        if (voiceOpen) {
+            VoicePanel(onDismiss = vm::closeVoice)
         }
 
         pendingLaunch?.let { entry ->

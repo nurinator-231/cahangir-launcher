@@ -1,6 +1,21 @@
 package com.cahangir.launcher.feature.home
 
 import androidx.compose.foundation.border
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
+import com.cahangir.launcher.core.model.AssistantCapsule
+import com.cahangir.launcher.designsystem.Radii
+import com.cahangir.launcher.designsystem.glass
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -124,30 +139,89 @@ internal fun FocusModule(module: ModuleInstance, focus: FocusState, nowMillis: L
     }
 }
 
-/** Assistant entry. Honest about its state: the assistant is not connected yet. */
+/** The three assistant actions. Null while the home screen is being edited (the capsule is inert then). */
+internal class AssistantActions(
+    /** C logo → the Cahangir menu. */
+    val openMenu: () -> Unit,
+    /** "Assistant" label → text chat. */
+    val openChat: () -> Unit,
+    /** Microphone → voice (until the voice phase: the honest voice-unavailable panel). */
+    val openVoice: () -> Unit,
+)
+
+/**
+ * The assistant capsule. From two grid columns: `[C logo]  Assistant  [mic]`, three separate targets of at least
+ * 48 dp (the capsule itself is not clickable, so the logo can never trigger the mic). At one column only the logo
+ * fits ([AssistantCapsule.Layout.LOGO_ONLY]); chat and voice are then reached through the Cahangir menu's quick
+ * actions, and directly through TalkBack actions on the logo. Grid resizing is unchanged.
+ */
 @Composable
-internal fun AssistantModule(module: ModuleInstance, onOpen: (() -> Unit)?) {
-    val label = stringResource(R.string.assistant_card_title)
-    ModuleBox(module) { sizeModifier ->
-        if (module.size == ModuleSize.SMALL) {
-            IconTile(CahangirIcons.Sparkle, label, onOpen ?: {}, enabled = onOpen != null, tint = CahangirColors.Accent, size = 52.dp)
-        } else if (module.size == ModuleSize.MEDIUM) {
-            // Compact (2 cells wide): monogram + name only.
-            GlassCard(modifier = sizeModifier, contentPadding = PaddingValues(Spacing.m), onClick = onOpen) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Monogram(stringResource(R.string.assistant_monogram))
-                    Spacer(Modifier.width(Spacing.m))
-                    Text(stringResource(R.string.assistant_short), style = MaterialTheme.typography.titleMedium, color = CahangirColors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+internal fun AssistantModule(module: ModuleInstance, actions: AssistantActions?) {
+    val menuLabel = stringResource(R.string.assistant_menu_label)
+    val chatLabel = stringResource(R.string.assistant_chat_action)
+    val voiceLabel = stringResource(R.string.assistant_voice_action)
+    val enabled = actions != null
+    when (AssistantCapsule.layoutFor(module.colSpan)) {
+        AssistantCapsule.Layout.LOGO_ONLY -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Box(
+                Modifier
+                    .size(56.dp)
+                    .clip(CircleShape)
+                    .clickable(enabled = enabled, role = Role.Button) { actions?.openMenu?.invoke() }
+                    .semantics {
+                        contentDescription = menuLabel
+                        if (actions != null) {
+                            customActions = listOf(
+                                CustomAccessibilityAction(chatLabel) { actions.openChat(); true },
+                                CustomAccessibilityAction(voiceLabel) { actions.openVoice(); true },
+                            )
+                        }
+                    },
+                contentAlignment = Alignment.Center,
+            ) { Monogram(stringResource(R.string.assistant_monogram), size = 48.dp) }
+        }
+        AssistantCapsule.Layout.FULL -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            val shape = RoundedCornerShape(percent = 50)
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 60.dp)
+                    .glass(shape)
+                    .clip(shape)
+                    .padding(horizontal = Spacing.xs),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                // 1. C logo → Cahangir menu
+                Box(
+                    Modifier.size(Sizes.touch).clip(CircleShape)
+                        .clickable(enabled = enabled, role = Role.Button) { actions?.openMenu?.invoke() }
+                        .semantics { contentDescription = menuLabel },
+                    contentAlignment = Alignment.Center,
+                ) { Monogram(stringResource(R.string.assistant_monogram), size = 42.dp) }
+                // 2. Label → text chat (at two columns the label gets a slightly smaller style so it fits)
+                Box(
+                    Modifier.weight(1f).heightIn(min = Sizes.touch).clip(RoundedCornerShape(Radii.small))
+                        .clickable(enabled = enabled, onClickLabel = chatLabel, role = Role.Button) { actions?.openChat?.invoke() }
+                        .padding(horizontal = Spacing.xs),
+                    contentAlignment = Alignment.CenterStart,
+                ) {
+                    Text(
+                        stringResource(R.string.assistant_short),
+                        style = if (module.colSpan <= 2) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium,
+                        color = CahangirColors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    )
                 }
-            }
-        } else {
-            GlassCard(modifier = sizeModifier, contentPadding = PaddingValues(Spacing.l), onClick = onOpen) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Monogram(stringResource(R.string.assistant_monogram))
-                    Spacer(Modifier.width(Spacing.l))
-                    CardTitles(label, stringResource(R.string.assistant_card_subtitle), if (module.size == ModuleSize.LARGE) Modifier.weight(1f) else Modifier)
-                    Spacer(Modifier.width(Spacing.m))
-                    Icon(CahangirIcons.ArrowUpRight, null, tint = CahangirColors.Accent, modifier = Modifier.size(Sizes.icon))
+                // 3. Microphone → voice
+                Box(
+                    Modifier.size(Sizes.touch).clip(CircleShape)
+                        .clickable(enabled = enabled, role = Role.Button) { actions?.openVoice?.invoke() }
+                        .semantics { contentDescription = voiceLabel },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Box(
+                        Modifier.size(38.dp).clip(CircleShape).background(CahangirColors.AccentContainer.copy(alpha = 0.7f)),
+                        contentAlignment = Alignment.Center,
+                    ) { Icon(CahangirIcons.Mic, null, tint = CahangirColors.Accent, modifier = Modifier.size(Sizes.icon)) }
                 }
             }
         }

@@ -132,9 +132,43 @@
 
     <!-- Assistant -->
     <string name="assistant_title">Cahangir</string>
-    <string name="assistant_card_title">Cahangir Assistant</string>
-    <string name="assistant_card_subtitle">Not connected yet · tap for details</string>
     <string name="assistant_monogram">C</string>
+    <!-- Assistant capsule: three separate targets (TalkBack names) -->
+    <string name="assistant_menu_label">Cahangir menu</string>
+    <string name="assistant_chat_action">Open chat</string>
+    <string name="assistant_voice_action">Voice</string>
+
+    <!-- Cahangir menu -->
+    <string name="cahangir_menu_title">Cahangir</string>
+    <string name="cahangir_quick_chat">Chat</string>
+    <string name="cahangir_quick_voice">Voice</string>
+    <string name="cahangir_status_offline">Offline</string>
+    <string name="cahangir_status_unavailable">Not available yet</string>
+    <string name="cahangir_flight">Flight Mode</string>
+    <string name="cahangir_flight_sub">Ground simulation and telemetry</string>
+    <string name="cahangir_flight_info">Flight Mode is a ground-based simulation and electronics monitor. It isn\'t built yet. It will need the Cahangir server, and the ESP32 device for live sensor data.</string>
+    <string name="cahangir_ai">AI Assistant</string>
+    <string name="cahangir_ai_sub">Text chat with Cahangir</string>
+    <string name="cahangir_memory">Memory</string>
+    <string name="cahangir_memory_sub">What Cahangir remembers for you</string>
+    <string name="cahangir_memory_info">Memory is kept on the Cahangir server. This launcher isn\'t connected to the server yet, so there is nothing to show.</string>
+    <string name="cahangir_tasks">Tasks &amp; Reminders</string>
+    <string name="cahangir_tasks_sub">Your tasks and reminders</string>
+    <string name="cahangir_tasks_info">Tasks and reminders are kept on the Cahangir server. This launcher isn\'t connected to the server yet, so there is nothing to show.</string>
+    <string name="cahangir_devices">Devices</string>
+    <string name="cahangir_devices_sub">Cahangir devices and their connection</string>
+    <string name="cahangir_devices_info">Devices register with the Cahangir server. This launcher isn\'t connected to the server yet, so no devices can be listed.</string>
+    <string name="cahangir_status">System Status</string>
+    <string name="cahangir_status_sub">Server and device health</string>
+    <string name="cahangir_status_info">System status comes from the Cahangir server. This launcher isn\'t connected to the server yet, so there is no status to report.</string>
+    <string name="cahangir_settings_sub">Home, dock, apps and theme</string>
+    <string name="cahangir_info_title">%1$s isn\'t available yet</string>
+    <string name="cahangir_info_note">Nothing on this page is simulated. It will show real information once this part of Cahangir is built and connected.</string>
+
+    <!-- Voice-unavailable panel -->
+    <string name="voice_title">Voice</string>
+    <string name="voice_status">Not connected</string>
+    <string name="voice_body">Voice interaction isn\'t connected yet. It needs the Cahangir server, which isn\'t connected to this launcher. Nothing is recorded, and Cahangir doesn\'t use the microphone.</string>
     <string name="assistant_status_offline">The assistant is not connected yet. Voice and AI features arrive in a later phase.</string>
     <string name="assistant_placeholder">Ask anything</string>
     <string name="assistant_send">Send</string>
@@ -312,7 +346,9 @@
     <string name="dock_add_apps">Add apps</string>
     <string name="dock_icon_size">Icon size</string>
     <string name="dock_spacing">Spacing</string>
-    <string name="dock_height">Vertical padding</string>
+    <string name="dock_height">Dock height</string>
+    <string name="dock_height_value">≈ %1$d dp</string>
+    <string name="dock_height_hint">Adds space above and below the dock icons. Icons keep their size; the value is the height of one dock row.</string>
     <string name="dock_labels">Show app names</string>
     <string name="dock_rows">Rows</string>
     <string name="dock_rows_auto">Automatic</string>

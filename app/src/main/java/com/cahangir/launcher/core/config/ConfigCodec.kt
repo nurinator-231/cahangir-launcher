@@ -43,6 +43,15 @@ object ConfigMigrations {
                 JsonObject(doc + ("home" to JsonObject(home + ("modules" to JsonArray(modules + panel)))))
             }
         },
+        // 3 → 4: the home section titles are hidden by default now. Existing documents always stored `true`
+        // (defaults are encoded), so a deliberate "on" can't be told apart: both are switched off once and
+        // stay switchable in Settings (Apps panel → title, Layout → section titles).
+        3 to { doc ->
+            var out = doc
+            (out["home"] as? JsonObject)?.let { out = JsonObject(out + ("home" to JsonObject(it + ("showSectionLabels" to JsonPrimitive(false))))) }
+            (out["appsPanel"] as? JsonObject)?.let { out = JsonObject(out + ("appsPanel" to JsonObject(it + ("showHeader" to JsonPrimitive(false))))) }
+            out
+        },
     )
     private val PANEL = ModuleType.APPS_PANEL.key
 

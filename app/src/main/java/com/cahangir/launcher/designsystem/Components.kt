@@ -23,6 +23,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -240,6 +241,70 @@ fun EmptyState(icon: ImageVector, title: String, body: String?, modifier: Modifi
             Spacer(Modifier.height(Spacing.l))
             OutlinePill(action, onAction)
         }
+    }
+}
+
+/** Small rounded status label ("Offline", "Not available yet"). Color is never the only signal: it always has text. */
+@Composable
+fun StatusChip(text: String, emphasized: Boolean = false, modifier: Modifier = Modifier) {
+    val shape = RoundedCornerShape(Radii.small)
+    Text(
+        text,
+        style = MaterialTheme.typography.labelSmall,
+        color = if (emphasized) CahangirColors.Accent else CahangirColors.TextMuted,
+        maxLines = 1,
+        modifier = modifier
+            .clip(shape)
+            .background(if (emphasized) CahangirColors.AccentContainer.copy(alpha = 0.6f) else CahangirColors.SurfaceMuted.copy(alpha = 0.45f))
+            .padding(horizontal = Spacing.s, vertical = 3.dp),
+    )
+}
+
+/**
+ * A row of a list-style menu (the Cahangir menu): icon tile, title, optional subtitle, optional status chip
+ * and a chevron. The whole row is one button of at least 64 dp height.
+ */
+@Composable
+fun MenuRow(
+    icon: ImageVector,
+    title: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    status: String? = null,
+    statusEmphasized: Boolean = false,
+) {
+    val shape = RoundedCornerShape(Radii.small)
+    val interaction = remember { MutableInteractionSource() }
+    Row(
+        modifier
+            .fillMaxWidth()
+            .heightIn(min = 64.dp)
+            .pressDepth(interaction)
+            .glass(shape, level = GlassLevel.Raised, shadow = false)
+            .clip(shape)
+            .clickable(interactionSource = interaction, indication = ripple(), onClick = onClick, role = Role.Button)
+            .padding(horizontal = Spacing.m, vertical = Spacing.s),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier.size(40.dp).clip(RoundedCornerShape(Radii.small)).background(CahangirColors.AccentContainer.copy(alpha = 0.55f)),
+            contentAlignment = Alignment.Center,
+        ) { Icon(icon, null, tint = CahangirColors.Accent, modifier = Modifier.size(Sizes.icon)) }
+        Spacer(Modifier.width(Spacing.m))
+        // The status sits under the text, so titles and subtitles get the full row width.
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleMedium, color = CahangirColors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (subtitle != null) {
+                Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = CahangirColors.TextSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+            if (status != null) {
+                Spacer(Modifier.height(Spacing.xs))
+                StatusChip(status, statusEmphasized)
+            }
+        }
+        Spacer(Modifier.width(Spacing.xs))
+        Icon(CahangirIcons.ChevronRight, null, tint = CahangirColors.TextMuted, modifier = Modifier.size(Sizes.iconSmall))
     }
 }
 

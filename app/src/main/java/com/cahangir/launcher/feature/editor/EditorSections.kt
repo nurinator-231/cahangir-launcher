@@ -62,6 +62,7 @@ import com.cahangir.launcher.designsystem.CahangirIcons
 import com.cahangir.launcher.designsystem.IconAction
 import com.cahangir.launcher.designsystem.PillButton
 import com.cahangir.launcher.designsystem.Spacing
+import com.cahangir.launcher.designsystem.LocalThemeTokens
 import com.cahangir.launcher.designsystem.ThemeResolver
 import com.cahangir.launcher.ui.AppIcon
 import kotlin.math.roundToInt
@@ -250,7 +251,10 @@ fun LazyListScope.dockSection(d: DockConfig, apps: List<AppEntry>, edit: ConfigE
         EditorGroup(stringResource(R.string.editor_size)) {
             SettingSlider(stringResource(R.string.dock_icon_size), d.iconSizeDp, 36f..68f, dp(d.iconSizeDp), { v -> e("dock.icon") { it.copy(iconSizeDp = v) } })
             SettingSlider(stringResource(R.string.dock_spacing), d.itemSpacingDp, 0f..24f, dp(d.itemSpacingDp), { v -> e("dock.sp") { it.copy(itemSpacingDp = v) } })
-            SettingSlider(stringResource(R.string.dock_height), d.verticalPaddingDp, 0f..24f, dp(d.verticalPaddingDp), { v -> e("dock.h") { it.copy(verticalPaddingDp = v) } })
+            // "Dock height" drives the dock's top/bottom padding; the value shown is the resulting row height.
+            val rowHeight = d.rowHeightDp(LocalThemeTokens.current.spacingScale)
+            SettingSlider(stringResource(R.string.dock_height), d.verticalPaddingDp, 0f..24f, stringResource(R.string.dock_height_value, rowHeight.roundToInt()), { v -> e("dock.h") { it.copy(verticalPaddingDp = v) } })
+            HintText(stringResource(R.string.dock_height_hint))
             SettingSlider(stringResource(R.string.editor_width), d.widthFraction, 0.5f..1f, pct(d.widthFraction), { v -> e("dock.w") { it.copy(widthFraction = v) } })
             SettingSlider(stringResource(R.string.editor_corner_radius), d.cornerRadiusDp, 0f..40f, dp(d.cornerRadiusDp), { v -> e("dock.r") { it.copy(cornerRadiusDp = v) } })
         }
