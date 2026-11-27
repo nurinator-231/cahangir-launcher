@@ -181,6 +181,45 @@ object CahangirIcons {
         }
     }
 
+    // Cahangir menu (24×24 line icons, same stroke as the rest of the set).
+    val Plane by lazy {
+        icon("plane") {
+            moveTo(12f, 3f); lineTo(13.5f, 9f); lineTo(21f, 13f); lineTo(21f, 14.5f); lineTo(13.5f, 12.5f)
+            lineTo(13f, 18f); lineTo(15.5f, 20f); lineTo(15.5f, 21f); lineTo(12f, 20f); lineTo(8.5f, 21f); lineTo(8.5f, 20f)
+            lineTo(11f, 18f); lineTo(10.5f, 12.5f); lineTo(3f, 14.5f); lineTo(3f, 13f); lineTo(10.5f, 9f); close()
+        }
+    }
+    val Memory by lazy {
+        icon("memory") {
+            roundSquare(5f, 4f, size = 14f, r = 2.5f)
+            moveTo(9f, 9f); lineTo(15f, 9f); moveTo(9f, 12f); lineTo(15f, 12f); moveTo(9f, 15f); lineTo(12.5f, 15f)
+        }
+    }
+    val Checklist by lazy {
+        icon("checklist") {
+            moveTo(4f, 7f); lineTo(5.5f, 8.5f); lineTo(8f, 6f); moveTo(11f, 7f); lineTo(20f, 7f)
+            moveTo(4f, 13f); lineTo(5.5f, 14.5f); lineTo(8f, 12f); moveTo(11f, 13f); lineTo(20f, 13f)
+            moveTo(11f, 19f); lineTo(20f, 19f); circle(6f, 19f, 1.3f)
+        }
+    }
+    val Devices by lazy {
+        icon("devices") {
+            roundSquare(7f, 7f, size = 10f, r = 2f)
+            moveTo(10f, 4f); lineTo(10f, 7f); moveTo(14f, 4f); lineTo(14f, 7f)
+            moveTo(10f, 17f); lineTo(10f, 20f); moveTo(14f, 17f); lineTo(14f, 20f)
+            moveTo(4f, 10f); lineTo(7f, 10f); moveTo(4f, 14f); lineTo(7f, 14f)
+            moveTo(17f, 10f); lineTo(20f, 10f); moveTo(17f, 14f); lineTo(20f, 14f)
+        }
+    }
+    val Pulse by lazy { icon("pulse") { moveTo(3f, 12f); lineTo(7.5f, 12f); lineTo(9.5f, 7f); lineTo(13.5f, 17f); lineTo(15.5f, 12f); lineTo(21f, 12f) } }
+    val Chat by lazy {
+        icon("chat") {
+            moveTo(5f, 5f); lineTo(19f, 5f); quadTo(20f, 5f, 20f, 6f); lineTo(20f, 15f); quadTo(20f, 16f, 19f, 16f)
+            lineTo(10f, 16f); lineTo(6f, 19.5f); lineTo(6f, 16f); lineTo(5f, 16f); quadTo(4f, 16f, 4f, 15f)
+            lineTo(4f, 6f); quadTo(4f, 5f, 5f, 5f); close()
+        }
+    }
+
     private fun icon(name: String, block: PathBuilder.() -> Unit): ImageVector =
         ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f)
             .path(

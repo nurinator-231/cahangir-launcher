@@ -20,6 +20,11 @@ import com.cahangir.launcher.core.config.AppsScreenConfig
 import com.cahangir.launcher.core.model.AppGrid
 import com.cahangir.launcher.feature.apps.FolderPrompt
 import com.cahangir.launcher.core.model.AppKey
+import com.cahangir.launcher.core.model.BackOrder
+import com.cahangir.launcher.core.model.BackStep
+import com.cahangir.launcher.core.model.CahangirDestination
+import com.cahangir.launcher.core.model.CahangirEntry
+import com.cahangir.launcher.core.model.HubStack
 import com.cahangir.launcher.core.model.FocusState
 import com.cahangir.launcher.data.apps.AppEntry
 import com.cahangir.launcher.data.apps.AppRepository
@@ -45,7 +50,8 @@ import kotlinx.coroutines.launch
 enum class Screen { Home, Apps, Focus }
 
 /** Sheets over home: the Tools hub and the Settings category page. */
-enum class Hub { None, Tools, Settings }
+/** Hub pages over home. [Cahangir] is the C-logo menu; [CahangirInfo] is an entry's explanation page. */
+enum class Hub { None, Tools, Settings, Cahangir, CahangirInfo }
 
 data class UiMessage(@StringRes val text: Int, val arg: String? = null)
 
@@ -168,26 +174,55 @@ class LauncherViewModel(
         if (target != Screen.Apps) _arranging.value = false
         if (backStack.value.last() != target) backStack.value = backStack.value + target
         _assistantOpen.value = false
+        _voiceOpen.value = false
     }
 
     // --- Tools and Settings hubs ----------------------------------------------------------------
 
-    private val _hub = MutableStateFlow(Hub.None)
-    /** The Tools sheet (top-right button) or the Settings page, over home. */
-    val hub: StateFlow<Hub> = _hub.asStateFlow()
+    /** Hub pages over home, bottom to top (see [HubStack]): Back pops the top page. */
+    private val _hubStack = MutableStateFlow<List<Hub>>(emptyList())
+    /** The visible hub page: Tools sheet, Settings page, Cahangir menu or an explanation page. */
+    val hub: StateFlow<Hub> = _hubStack.map { it.lastOrNull() ?: Hub.None }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, Hub.None)
+
+    private val _cahangirInfo = MutableStateFlow<CahangirEntry?>(null)
+    /** The menu entry whose explanation page is open. */
+    val cahangirInfo: StateFlow<CahangirEntry?> = _cahangirInfo.asStateFlow()
 
     fun openTools() {
         if (_editor.value != null) return
         _assistantOpen.value = false
-        _hub.value = Hub.Tools
+        _voiceOpen.value = false
+        _hubStack.value = HubStack.openRoot(Hub.Tools)
     }
 
     fun openSettings() {
         if (_editor.value != null) return
-        _hub.value = Hub.Settings
+        _hubStack.value = HubStack.push(_hubStack.value, Hub.Settings)
     }
 
-    fun closeHub() { _hub.value = Hub.None }
+    /** The C logo of the assistant capsule. */
+    fun openCahangirMenu() {
+        if (_editor.value != null) return
+        _assistantOpen.value = false
+        _voiceOpen.value = false
+        _hubStack.value = HubStack.openRoot(Hub.Cahangir)
+    }
+
+    /** A Cahangir menu row or quick action. Chat and voice replace the menu; Settings and info pages stack on it. */
+    fun openCahangirDestination(destination: CahangirDestination) {
+        when (destination) {
+            CahangirDestination.TextChat -> { closeHub(); openAssistant() }
+            CahangirDestination.VoiceUnavailable -> { closeHub(); openVoice() }
+            CahangirDestination.Settings -> openSettings()
+            is CahangirDestination.Info -> {
+                _cahangirInfo.value = destination.entry
+                _hubStack.value = HubStack.push(_hubStack.value, Hub.CahangirInfo)
+            }
+        }
+    }
+
+    fun closeHub() { _hubStack.value = emptyList() }
 
     private val _appsInGames = MutableStateFlow(false)
     /** All apps should open on the Games view (Tools → Games). Reset when All apps closes. */
@@ -223,24 +258,34 @@ class LauncherViewModel(
 
     fun resizeModule(id: String, colSpan: Int, rowSpan: Int) = editDraft(null) { it.copy(home = HomeGrid.resize(it.home, id, colSpan, rowSpan)) }
 
+    /** Back closes one layer, in the order defined (and unit-tested) in [BackOrder]. */
     fun back() {
-        val editorUi = _editor.value
-        when {
-            _hub.value != Hub.None -> _hub.value = if (_hub.value == Hub.Settings) Hub.Tools else Hub.None
-            _assistantOpen.value -> _assistantOpen.value = false
-            _arranging.value -> _arranging.value = false
-            backStack.value.size > 1 -> { backStack.value = backStack.value.dropLast(1); _appsInGames.value = false }
-            editorUi != null -> cancelEditor()
-            else -> Unit // Home is the root: never finish the launcher.
+        val step = BackOrder.next(
+            hubDepth = _hubStack.value.size,
+            voiceOpen = _voiceOpen.value,
+            chatOpen = _assistantOpen.value,
+            arranging = _arranging.value,
+            screenDepth = backStack.value.size,
+            editorOpen = _editor.value != null,
+        )
+        when (step) {
+            BackStep.POP_HUB -> _hubStack.value = HubStack.pop(_hubStack.value)
+            BackStep.CLOSE_VOICE -> _voiceOpen.value = false
+            BackStep.CLOSE_CHAT -> _assistantOpen.value = false
+            BackStep.EXIT_ARRANGE -> _arranging.value = false
+            BackStep.POP_SCREEN -> { backStack.value = backStack.value.dropLast(1); _appsInGames.value = false }
+            BackStep.CANCEL_EDITOR -> cancelEditor()
+            BackStep.NOTHING -> Unit // Home is the root: never finish the launcher.
         }
     }
 
     /** System Home action: close overlays. An open editor is kept so unsaved work is never lost silently. */
     fun goHome() {
-        _hub.value = Hub.None
+        closeHub()
         _appsInGames.value = false
         backStack.value = listOf(Screen.Home)
         _assistantOpen.value = false
+        _voiceOpen.value = false
         _pendingLaunch.value = null
         _arranging.value = false
         _folderPrompt.value = null
@@ -428,9 +473,10 @@ class LauncherViewModel(
 
     fun openEditor(section: EditorSection = EditorSection.CLOCK) {
         val c = savedConfig.value ?: return
-        _hub.value = Hub.None
+        closeHub()
         backStack.value = listOf(Screen.Home)
         _assistantOpen.value = false
+        _voiceOpen.value = false
         if (_editor.value == null) _editor.value = EditorUi(ConfigEditSession.start(c), section) else selectEditorSection(section)
     }
 
@@ -490,8 +536,26 @@ class LauncherViewModel(
 
     fun openAssistant() {
         if (_editor.value != null) return
+        _voiceOpen.value = false
         _assistantReply.value = null
         _assistantOpen.value = true
+    }
+
+    private val _voiceOpen = MutableStateFlow(false)
+    /**
+     * The voice panel is open. Voice is not connected yet: the panel only explains that. Nothing records
+     * audio and no microphone permission exists in this app.
+     */
+    val voiceOpen: StateFlow<Boolean> = _voiceOpen.asStateFlow()
+
+    fun openVoice() {
+        if (_editor.value != null) return
+        _assistantOpen.value = false
+        _voiceOpen.value = true
+    }
+
+    fun closeVoice() {
+        _voiceOpen.value = false
     }
 
     fun closeAssistant() {

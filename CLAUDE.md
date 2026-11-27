@@ -17,7 +17,7 @@ System navigation gestures must never be altered.
 ## 2. Current status
 
 - The master product spec (received 2026-11-23) is planned in **[docs/ROADMAP.md](docs/ROADMAP.md)**. Read it.
-- **Milestones 0–3** plus paged All apps, folders and custom order are implemented, compile and pass 82 unit tests; the release (R8) build succeeds.
+- **Milestones 0–3** plus paged All apps, folders and custom order are implemented, compile and pass 99 unit tests; the release (R8) build succeeds.
   Milestone 3 (2026-11-24): the Applications Panel with the All apps tile inside its grid, the full-screen
   Applications screen that expands out of the panel, the "Cahangir design language" refresh (lit-edge surfaces,
   section headers, redesigned clock/Focus/assistant cards), dock row modes, and Focus pause/resume.
@@ -31,6 +31,18 @@ System navigation gestures must never be altered.
     folder to join it, onto Games to mark it as a game, between apps to move.
   - One UI-style long-press card with app shortcuts and Uninstall; search at the bottom of All apps.
   - 82 unit tests pass.
+  **2026-11-27 (redesign Phase 2, branch `feature/cahangir-launcher-redesign`, not yet tested on a device):**
+  - **Assistant capsule** replaces the assistant card: `[C logo] Assistant [mic]`, three separate ≥ 48 dp targets
+    (logo → Cahangir menu, label → text chat, mic → voice). At one grid column only the logo fits; it opens the menu
+    and offers "Open chat" and "Voice" as TalkBack actions. Grid resizing is unchanged.
+  - **Cahangir menu** (`Hub.Cahangir`): quick Chat and Voice actions, then Flight Mode, AI Assistant, Memory,
+    Tasks & Reminders, Devices, System Status, Settings. AI Assistant opens the existing offline chat, Settings the
+    existing Settings page; the other five open honest "not available yet" pages (`Hub.CahangirInfo`).
+  - **Voice-unavailable panel:** explains that voice is not connected; no recording, no microphone permission.
+  - **Home section titles** ("Your applications" + Edit, "Dock") are off by default; schema 4 switches them off
+    once for existing configs; both remain switchable in Settings.
+  - **Dock height:** the dock's vertical-padding control is now labelled "Dock height" and shows the resulting row height.
+  - 99 unit tests pass.
 - **Version:** 0.1.0 (versionCode 1); not bumped yet.
 
 ### Completed milestones
@@ -84,7 +96,8 @@ com.cahangir.launcher
 ├── core/config/             pure Kotlin, unit-tested: LauncherConfig (theme/clock/dock/home), AppsConfig
 │                            (AppsPanelConfig, AppsScreenConfig, DockRows), HomeGrid (home module grid placement),
 │                            ConfigCodec, ConfigMigrations, LegacyImport, ConfigEditSession (undo/redo)
-├── core/model/              pure Kotlin, unit-tested: AppKey, FocusState (pause/resume), AppSearch, AppList
+├── core/model/              pure Kotlin, unit-tested: AppKey, FocusState (pause/resume), AppSearch, AppList,
+│                            CahangirMenu (menu entries/availability/destinations, capsule layout rule, HubStack, BackOrder)
 ├── core/system/             Android helpers: SystemActions, MinuteClock (TIME_TICK), WallpaperPalette
 ├── data/apps/               AppRepository (LauncherApps), IconCache (LRU, byte budget), DefaultAppResolver
 ├── data/config/             ConfigRepository: typed DataStore of the JSON config + one-time legacy import
@@ -98,7 +111,9 @@ com.cahangir.launcher
 │                            (Clock/Apps panel/Dock/Modules/Applications/Theme/General), EditorControls
 ├── feature/focus/           FocusScreen
 ├── feature/hub/             Hubs.kt: ToolsSheet (top-right Tools hub) and SettingsPage (category list)
-├── assistant/               AssistantClient boundary (Offline impl) + AssistantPanel UI
+├── feature/cahangir/        CahangirMenu.kt: CahangirMenuSheet (C-logo menu) and CahangirInfoPage (not-available pages)
+├── assistant/               AssistantClient boundary (Offline impl) + AssistantPanel UI (text chat) + VoicePanel
+│                            (voice-unavailable state)
 └── ui/                      LauncherViewModel (state, back stack, editor session), LauncherApp root, AppItem
 ```
 
@@ -107,10 +122,12 @@ The ViewModel's **`config` is the editor draft while editing, otherwise the save
 `LauncherApp` resolves `ThemeTokens` from `config.theme` (+ wallpaper color) and provides them through
 `LocalThemeTokens`, so theme changes repaint immediately. Screens are stateless except for local UI state.
 
-Navigation: a tiny back stack in the ViewModel (`Home → Apps | Focus`), the Tools/Settings hubs (`Hub`), plus the
-Home Editor (`EditorUi`) as a bottom sheet over the live home. All screens are Compose overlays in one Activity.
-Back order (`LauncherViewModel.back()`): Tools/Settings hub (Settings → Tools → closed) → assistant → arrange mode →
-back stack → editor (asks before discarding) → swallowed on Home.
+Navigation: a tiny back stack in the ViewModel (`Home → Apps | Focus`), a stack of hub pages (`Hub`: Tools, Settings,
+Cahangir menu, Cahangir info page; `HubStack`), plus the Home Editor (`EditorUi`) as a bottom sheet over the live home.
+All screens are Compose overlays in one Activity.
+Back order (`LauncherViewModel.back()` → `BackOrder.next`, unit-tested): top hub page (Settings returns to the hub that
+opened it: Tools or the Cahangir menu; an info page returns to the menu) → voice panel → text chat → arrange mode →
+back stack → editor (asks before discarding) → swallowed on Home. Chat and Voice opened from the menu replace it.
 The system Home action resets the overlays but keeps an open editor, so unsaved work is never lost.
 While editing, the home screen is inert (no launches, no gestures), and tapping an element selects its editor section.
 
@@ -138,8 +155,10 @@ While editing, the home screen is inert (no launches, no gestures), and tapping 
 - **Icons:** loaded lazily per item off the main thread (IO, parallelism 4), rasterised to 56 dp,
   cached in a 12 MB byte-bounded LRU, evicted per package on change.
 - **Clock:** `ACTION_TIME_TICK` broadcast plus refresh on resume. No timers, coroutine loops or wake locks.
-- **Customization config:** one JSON document (`launcher_config.json`, schema v3), described in docs/ROADMAP.md §4.
+- **Customization config:** one JSON document (`launcher_config.json`, schema v4), described in docs/ROADMAP.md §4.
   v2 → v3 appends the `apps_panel` module to existing home layouts (it carries the All apps tile).
+  v3 → v4 sets `home.showSectionLabels` and `appsPanel.showHeader` to `false` (the new defaults); a stored `true` can't be
+  told apart from a deliberate choice, so both are switched off once and stay switchable in Settings.
   Rules:
   - Add new fields with defaults; no version bump is needed.
   - A data *transformation* needs a version bump plus a `ConfigMigrations` step plus a test.
@@ -152,7 +171,13 @@ While editing, the home screen is inert (no launches, no gestures), and tapping 
   in `HomeGrid.spec`. Edit-mode gestures read the *current* module via `rememberUpdatedState` (stale captures broke
   move-after-resize once). The resize handle uses `systemGestureExclusion()`: near the right edge, One UI's Back
   gesture otherwise steals the drag (seen on the S25).
-- **Tools / Settings:** `Hub` state in the ViewModel (`None/Tools/Settings`); Back goes Settings → Tools → home.
+- **Tools / Settings / Cahangir menu:** `Hub` (`None/Tools/Settings/Cahangir/CahangirInfo`) is the top of a hub-page stack
+  in the ViewModel; Back pops one page (see Back order above).
+- **Assistant capsule:** `AssistantModule` in `HomeModules.kt`; `AssistantCapsule.layoutFor(colSpan)` = `LOGO_ONLY` at one
+  column, else `FULL`. The capsule container is not clickable; each target is its own ≥ 48 dp button, disabled in edit mode.
+- **Cahangir menu honesty:** `CahangirMenu.availability` — only AI Assistant (offline chat) and Settings lead to working
+  screens; every other entry opens its explanation page. Voice always leads to `VoicePanel` (unit-tested). No networking,
+  no microphone APIs, no `RECORD_AUDIO`.
 - **Games:** `AppsScreenConfig.isGame` = system `CATEGORY_GAME` (0) or `markedGames`, minus `unmarkedGames`.
   `separateGames` (default on) moves them to a Games tile/chip; search still finds them.
 - **Drag-and-drop in All apps:** `AppItem` with an `AppDrag` uses a custom gesture (tap = launch, long-press = menu,
@@ -166,6 +191,8 @@ While editing, the home screen is inert (no launches, no gestures), and tapping 
 - **Clock:** system font families only. Seconds tick only while enabled AND resumed.
 - **Dock:** 1–10 apps (`DockConfig`). `DockRows` picks balanced rows (Auto: ≤ 5 per row, so 6 → 3+3, 7 → 4+3,
   10 → 5+5; One row; Two rows) and adds rows when the width is too small. Icon size is never reduced to fit.
+  "Dock height" in the editor sets `verticalPaddingDp` (0–24 dp, field name unchanged); the value shown is
+  `DockConfig.rowHeightDp()` (icon + item padding + labels + 2 × padding), which can never be below the icon size.
 - **Applications Panel:** `columns × rows` positions = chosen apps + the All apps tile, which is always a fixed grid
   cell: the last one by default, or the first one (`AppsPanelConfig.tileFirst`). First run fills it from the user's
   default calendar/maps/gallery/email/music/contacts/clock/settings apps.
@@ -206,7 +233,7 @@ Levels: `Card`, `Raised` (tiles, All apps, chips), `Solid`. Apply `glass()` *bef
 (0–1.5, editor "Glass depth (3D)"). Pressed cards/tiles sink slightly (`pressDepth`, 140 ms one-shot, draw phase only).
 Dark-glass presets become denser (≥ 80 %) on wallpapers that report themselves bright, so light text keeps its contrast.
 Components: `GlassCard`, `IconTile`, `SectionHeader`, `ChoiceChip`, `OutlinePill`, `PillButton`, `Monogram`, `EmptyState`,
-`CahangirTextField`. The layout reference is the Figma Make mockup the user supplied on 2026-11-24 (not in the repo).
+`CahangirTextField`, `MenuRow` (icon tile, title, subtitle, status under the text, chevron), `StatusChip`. The layout reference is the Figma Make mockup the user supplied on 2026-11-24 (not in the repo).
 **The user's own system wallpaper is the background. Never ship or use the mockup's background photo.**
 Overlays (drawer, settings, focus) are 84–93 % navy so the wallpaper still shows faintly.
 Text on the wallpaper gets a soft shadow (`onWallpaper`). Avoid neon, cyan glow, heavy blur,
@@ -325,7 +352,17 @@ VS Code: `.vscode/settings.json` (git-ignored, machine-local) points the Java ex
 - 2026-11-27 (cloud session, Phase 0 of the redesign): branch `feature/cahangir-launcher-redesign` created from
   `origin/main` at `c5a70d8`. `testDebugUnitTest assembleDebug --rerun-tasks` **succeeded**: **82/82** unit tests pass
   (22 classes, 0 skipped); debug APK 34.4 MB. No device or emulator was available in that environment.
+- 2026-11-27 (cloud session, redesign Phase 2): `testDebugUnitTest assembleDebug --rerun-tasks` **succeeded**:
+  **99/99** unit tests pass (27 classes); debug APK 34.6 MB. The merged debug manifest has no `RECORD_AUDIO` and no
+  `INTERNET`; its permissions are `REQUEST_DELETE_PACKAGES` and AndroidX Core's app-private
+  `com.cahangir.launcher.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` (added by the library, not by this phase). The capsule (1, 2 and 4 columns), the home screen with the new defaults, the Cahangir menu, an info
+  page and the voice panel were rendered with a temporary Robolectric harness (not committed). Its semantics checks
+  found 7 separate click targets across the three capsule widths, the two TalkBack actions on the one-column logo,
+  and no enabled target in edit mode. The render found and fixed: "Assistant" truncated at 2 columns, and menu
+  titles squeezed by the status chip. No device was available.
 - **Device checklist (still pending):**
+  - Phase 2 on the S25: capsule taps (logo / label / mic never trigger each other), menu stagger, Back order through
+    menu → Settings/info pages, TalkBack actions on the one-column logo, labels hidden after the upgrade, Dock height
   - app shortcuts in the long-press card once Cahangir is the default home app
   - the panel tile expands into Applications and Back collapses into the panel; swipe up still works
   - first-run panel suggestion picks sensible default apps on One UI

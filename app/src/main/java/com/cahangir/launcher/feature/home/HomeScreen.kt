@@ -95,6 +95,7 @@ class HomeCallbacks(
     val openApps: (fromPanel: Boolean) -> Unit,
     val openEditor: (EditorSection) -> Unit,
     val openFocus: () -> Unit,
+    /** The assistant capsule's "Assistant" label: text chat. */
     val openAssistant: () -> Unit,
     val startFocus: (Int) -> Unit,
     val pauseFocus: () -> Unit,
@@ -102,6 +103,10 @@ class HomeCallbacks(
     val endFocus: () -> Unit,
     /** The top-right Tools hub (add to home, edit layout, settings). */
     val openTools: () -> Unit = {},
+    /** The assistant capsule's C logo: the Cahangir menu. */
+    val openCahangirMenu: () -> Unit = {},
+    /** The assistant capsule's microphone: the voice panel (voice-unavailable for now). */
+    val openVoice: () -> Unit = {},
 )
 
 @Composable
@@ -385,7 +390,10 @@ private fun ModuleContent(
             ClockModule(config.clock, nowMillis, fitInto = size)
         }
         ModuleType.FOCUS -> FocusModule(sized, focus, nowMillis, callbacks, interactive)
-        ModuleType.ASSISTANT -> AssistantModule(sized, callbacks.openAssistant.takeIf { interactive })
+        ModuleType.ASSISTANT -> AssistantModule(
+            sized,
+            AssistantActions(callbacks.openCahangirMenu, callbacks.openAssistant, callbacks.openVoice).takeIf { interactive },
+        )
         ModuleType.APPS_PANEL -> {
             // The panel shows as many rows as its grid area holds.
             val p = config.appsPanel

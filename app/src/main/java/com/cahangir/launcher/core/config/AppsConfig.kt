@@ -24,7 +24,8 @@ data class AppsPanelConfig(
     val rowSpacingDp: Float = 8f,
     val showLabels: Boolean = true,
     val labelSizeSp: Float = 12f,
-    val showHeader: Boolean = true,
+    /** "Your applications" title with its Edit link. Off by default (schema 4); switchable in Settings. */
+    val showHeader: Boolean = false,
     val background: SurfaceStyle = SurfaceStyle.GLASS,
     val backgroundOpacity: Float = 1f,
     val cornerRadiusDp: Float = 28f,

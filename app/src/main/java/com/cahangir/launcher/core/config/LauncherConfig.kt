@@ -8,10 +8,12 @@ import kotlinx.serialization.Serializable
  *  - 1: 0.1.0 flat Preferences keys (`home_modules`, `dock_apps`, ...). Imported by [LegacyImport].
  *  - 2: first structured JSON document (this file).
  *  - 3: Applications Panel module added to existing home layouts (see [ConfigMigrations]).
+ *  - 4: home section titles ("Your applications" + Edit, "Dock") hidden by default; existing documents are
+ *       switched off once. Both stay switchable in Settings.
  * Bump when a change needs a data transformation, and add a step to [ConfigMigrations].
  * Adding a field with a default value does NOT need a version bump.
  */
-const val CURRENT_SCHEMA_VERSION = 3
+const val CURRENT_SCHEMA_VERSION = 4
 
 /**
  * The complete user customization of the launcher, as one versioned document.
@@ -240,6 +242,17 @@ data class DockConfig(
         labelSizeSp = labelSizeSp.clampTo(9f, 14f, 11f),
     )
 
+    /**
+     * Height of one dock row, in dp: the icon, its 2 × 8 dp item padding (scaled by the UI density, [spacingScale]),
+     * the label line when labels are shown, and the dock's own top and bottom padding ([verticalPaddingDp], the
+     * "Dock height" control). It can never be smaller than the icon, so the control can't clip icons.
+     * Label height is an estimate (it also depends on the system font scale).
+     */
+    fun rowHeightDp(spacingScale: Float = 1f): Float {
+        val item = iconSizeDp + ITEM_PADDING_DP * spacingScale + if (showLabels) LABEL_GAP_DP + labelSizeSp * LABEL_LINE_FACTOR else 0f
+        return item + 2 * verticalPaddingDp
+    }
+
     /** Dock entries that resolve to installed apps, in order, limited to [maxApps]. */
     fun visibleApps(installed: Set<AppKey>): List<AppKey> = apps.filter { it in installed }.take(maxApps)
 
@@ -266,6 +279,9 @@ data class DockConfig(
         const val MAX_APPS = 10
         const val DEFAULT_MAX_APPS = 5
         private const val MAX_STORED_APPS = 20
+        private const val ITEM_PADDING_DP = 16f // AppItem: Spacing.s above and below the icon
+        private const val LABEL_GAP_DP = 6f
+        private const val LABEL_LINE_FACTOR = 4f / 3f
     }
 }
 
@@ -315,8 +331,8 @@ data class HomeLayout(
     val modules: List<ModuleInstance> = defaultModules(),
     val moduleSpacingDp: Float = 16f,
     val horizontalPaddingDp: Float = 16f,
-    /** Small uppercase labels ("Your applications", "Dock") above home sections. */
-    val showSectionLabels: Boolean = true,
+    /** Small uppercase "Dock" label above the dock. Off by default (schema 4); switchable in Settings. */
+    val showSectionLabels: Boolean = false,
     /** The free-layout home grid (modules are placed and resized on it, One UI style). */
     val gridColumns: Int = HomeGrid.DEFAULT_COLUMNS,
     val gridRows: Int = HomeGrid.DEFAULT_ROWS,
