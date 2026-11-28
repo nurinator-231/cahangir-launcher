@@ -9,6 +9,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.runtime.CompositionLocalProvider
+import com.cahangir.launcher.feature.cahangir.CahangirViewModel
 import com.cahangir.launcher.ui.LauncherApp
 import com.cahangir.launcher.ui.LauncherViewModel
 import com.cahangir.launcher.ui.LocalIconCache
@@ -17,6 +18,7 @@ import com.cahangir.launcher.ui.LocalIconCache
 class MainActivity : ComponentActivity() {
     private val container get() = (application as CahangirApplication).container
     private val viewModel: LauncherViewModel by viewModels { LauncherViewModel.factory(container) }
+    private val cahangir: CahangirViewModel by viewModels { CahangirViewModel.factory(container) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge(
@@ -26,9 +28,15 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             CompositionLocalProvider(LocalIconCache provides container.iconCache) {
-                LauncherApp(viewModel) // applies the user's theme
+                LauncherApp(viewModel, cahangir) // applies the user's theme
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Off the main thread: sync if the last successful sync is older than 15 minutes (no polling).
+        container.cahangir.onForeground()
     }
 
     override fun onNewIntent(intent: Intent) {

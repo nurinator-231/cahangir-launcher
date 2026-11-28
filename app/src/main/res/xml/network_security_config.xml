@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Certificate validation is the platform default (system CAs only; user-installed CAs are not trusted).
+  Cleartext cannot be limited to an IP range here (Tailscale is 100.64.0.0/10), so the platform allows it
+  and the app enforces the rule instead: core/cahangir/ServerAddress accepts http:// only for Tailscale
+  addresses/MagicDNS names (WireGuard-encrypted) and loopback, and for home-network addresses only after
+  the user explicitly accepts that traffic is unencrypted there. Public plain-HTTP servers are refused.
+  The only network code in the app is the Cahangir client, which uses only the validated address.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

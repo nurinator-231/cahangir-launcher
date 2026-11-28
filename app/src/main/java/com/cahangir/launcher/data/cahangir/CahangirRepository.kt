@@ -1,0 +1,384 @@
+package com.cahangir.launcher.data.cahangir
+
+import android.content.Context
+import android.util.Log
+import com.cahangir.launcher.core.cahangir.ApiError
+import com.cahangir.launcher.core.cahangir.CahangirApi
+import com.cahangir.launcher.core.cahangir.LocalStore
+import com.cahangir.launcher.core.cahangir.PlannerEngine
+import com.cahangir.launcher.core.cahangir.Proposals
+import com.cahangir.launcher.core.cahangir.ReminderRules
+import com.cahangir.launcher.core.cahangir.ServerAddress
+import com.cahangir.launcher.core.cahangir.StoredRow
+import com.cahangir.launcher.core.cahangir.SyncEngine
+import com.cahangir.launcher.core.cahangir.UrlConnectionTransport
+import com.cahangir.launcher.core.cahangir.flag
+import com.cahangir.launcher.core.cahangir.jsonObjectOf
+import com.cahangir.launcher.core.cahangir.long
+import com.cahangir.launcher.core.cahangir.str
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import java.util.UUID
+
+/** Connection to the user's CahangirAI server. */
+sealed interface Connection {
+    /** Never paired: everything works locally (tasks, reminders on this phone). */
+    data object Local : Connection
+    data class Paired(val serverUrl: String, val encryptedTransport: Boolean) : Connection
+    /** The server no longer accepts this device (revoked or unknown token): sync and this phone's alarms are stopped. */
+    data class AuthLost(val revoked: Boolean) : Connection
+}
+
+enum class SyncProblem { OFFLINE, SERVER_ERROR, RATE_LIMITED, OLD_SERVER, AUTH_LOST }
+
+data class SyncStatus(
+    val running: Boolean = false,
+    val lastSuccessAt: Long = 0,
+    val lastProblem: SyncProblem? = null,
+    val pending: Int = 0,
+    val parked: Int = 0,
+    val lastConflicts: Int = 0,
+)
+
+data class TaskItem(val id: String, val title: String, val priority: String, val deadline: Long?, val done: Boolean, val pending: Boolean, val error: String?)
+
+data class ReminderItem(val id: String, val text: String, val due: Long?, val repeat: String?, val done: Boolean, val notifyHere: Boolean, val otherOwners: Int, val pending: Boolean, val error: String?)
+
+data class MemoryItem(val id: String, val category: String, val text: String)
+
+/**
+ * Local-first data for the Cahangir menu pages: tasks, reminders (with per-device notification
+ * ownership), memories, pairing and sync. All disk and network work runs on [Dispatchers.IO]; the
+ * database and the JavaScript planner are created lazily on first use. No background service, no polling:
+ * sync runs after local edits (debounced JobScheduler job), when the launcher returns to the foreground
+ * after 15 minutes, on demand, and as a 6-hour network-constrained periodic job while paired.
+ */
+class CahangirRepository(private val context: Context, private val scope: CoroutineScope) {
+    private val vault = TokenVault(context)
+    private val dao by lazy { SqliteRowDao(context) }
+    val store by lazy { LocalStore(dao) }
+    private val syncLock = Mutex()
+    private val io = Dispatchers.IO
+
+    private val _connection = MutableStateFlow<Connection>(Connection.Local)
+    val connection: StateFlow<Connection> = _connection.asStateFlow()
+    private val _sync = MutableStateFlow(SyncStatus())
+    val sync: StateFlow<SyncStatus> = _sync.asStateFlow()
+    private val _tasks = MutableStateFlow<List<TaskItem>>(emptyList())
+    val tasks: StateFlow<List<TaskItem>> = _tasks.asStateFlow()
+    private val _reminders = MutableStateFlow<List<ReminderItem>>(emptyList())
+    val reminders: StateFlow<List<ReminderItem>> = _reminders.asStateFlow()
+    private val _memories = MutableStateFlow<List<MemoryItem>>(emptyList())
+    val memories: StateFlow<List<MemoryItem>> = _memories.asStateFlow()
+    private val _capabilities = MutableStateFlow<CahangirApi.Capabilities?>(null)
+    val capabilities: StateFlow<CahangirApi.Capabilities?> = _capabilities.asStateFlow()
+
+    val deviceId: String get() = vault.read().deviceId
+
+    @Volatile private var loaded = false
+
+    /** Reads the vault and the cache once, off the main thread. Cheap; called when Cahangir UI first needs data. */
+    fun ensureLoaded() {
+        if (loaded) return
+        loaded = true
+        scope.launch(io) {
+            val id = vault.read()
+            _connection.value = when {
+                id.paired -> Connection.Paired(id.serverUrl!!, id.encryptedTransport)
+                store.cursor == AUTH_LOST_MARK -> Connection.AuthLost(revoked = true)
+                else -> Connection.Local
+            }
+            _sync.update { it.copy(lastSuccessAt = dao.meta(META_LAST_SYNC)?.toLongOrNull() ?: 0) }
+            refreshLists()
+        }
+    }
+
+    private fun api(): CahangirApi? {
+        val id = vault.read()
+        return if (id.paired) CahangirApi(UrlConnectionTransport(), id.serverUrl!!) { vault.read().token } else null
+    }
+
+    // ---- Lists ---------------------------------------------------------------------------------
+
+    /** After changes made outside the repository's own calls (alarm receiver). */
+    fun refreshFromDisk() = refreshLists()
+
+    private fun refreshLists() {
+        val me = vault.read().deviceId
+        _tasks.value = store.list("tasks").map { r ->
+            TaskItem(r.id, r.data.str("title") ?: "", r.data.str("priority") ?: "medium", r.data.long("deadline"), r.data.str("status") == "done", r.pending, r.syncError)
+        }.sortedWith(compareBy<TaskItem> { it.done }.thenBy { it.deadline ?: Long.MAX_VALUE }.thenBy { it.title.lowercase() })
+        _reminders.value = store.list("reminders").map { r ->
+            val owners = ReminderRules.owners(r.data)
+            ReminderItem(r.id, r.data.str("text") ?: "", ReminderRules.effectiveTime(r.data), ReminderRules.parseRepeat(r.data)?.str("type"), r.data.flag("done"), me in owners, (owners - me).size, r.pending, r.syncError)
+        }.sortedWith(compareBy<ReminderItem> { it.done }.thenBy { it.due ?: Long.MAX_VALUE })
+        _memories.value = store.list("memories").map { MemoryItem(it.id, it.data.str("category") ?: "general", it.data.str("fact_text") ?: "") }.sortedBy { it.category }
+        _sync.update { it.copy(pending = store.pendingCount(), parked = store.parkedCount()) }
+    }
+
+    private suspend fun mutate(block: () -> Unit) = withContext(io) {
+        block()
+        refreshLists()
+        ReminderAlarms.reschedule(context)
+        if (_connection.value is Connection.Paired) SyncScheduler.requestSoon(context)
+    }
+
+    private fun newId(entity: String) = (LocalStore.ID_PREFIX[entity] ?: "itm") + "_" + UUID.randomUUID().toString().replace("-", "").take(16)
+
+    // ---- Tasks ---------------------------------------------------------------------------------
+
+    suspend fun createTask(title: String, deadline: Long? = null, priority: String = "medium", estimatedMinutes: Int? = null, category: String = "general") = mutate {
+        store.saveLocal("tasks", newId("tasks"), jsonObjectOf("title" to title.trim().take(500), "priority" to priority, "deadline" to deadline,
+            "estimated_minutes" to estimatedMinutes, "status" to "todo", "category" to category, "source" to "launcher", "description" to ""))
+    }
+
+    suspend fun setTaskDone(id: String, done: Boolean) = mutate {
+        store.saveLocal("tasks", id, jsonObjectOf("status" to if (done) "done" else "todo", "completed_at" to if (done) System.currentTimeMillis() else null))
+    }
+
+    suspend fun deleteTask(id: String) = mutate { store.deleteLocal("tasks", id) }
+
+    // ---- Reminders -----------------------------------------------------------------------------
+
+    /** [notifyHere]: this phone becomes the notifying device (callers check the notification permission first). */
+    suspend fun createReminder(text: String, due: Long, repeat: String? = null, notifyHere: Boolean) = mutate {
+        val me = vault.read().deviceId
+        store.saveLocal("reminders", newId("reminders"), jsonObjectOf("text" to text.trim().take(2000), "due" to due, "snooze" to null, "done" to 0, "timer" to 0,
+            "repeat" to repeat, "kind" to "custom", "notify_devices" to if (notifyHere) "[\"$me\"]" else null))
+    }
+
+    suspend fun setNotifyHere(id: String, on: Boolean) = mutate {
+        val row = store.get("reminders", id) ?: return@mutate
+        val owners = ReminderRules.withOwner(row.data, vault.read().deviceId, on)
+        store.saveLocal("reminders", id, jsonObjectOf("notify_devices" to owners?.let { list -> list.joinToString(",", "[", "]") { "\"" + it.replace("\"", "") + "\"" } }))
+    }
+
+    suspend fun completeReminder(id: String) = mutate {
+        val row = store.get("reminders", id) ?: return@mutate
+        if (ReminderRules.parseRepeat(row.data) != null) store.saveLocal("reminders", id, jsonObjectOf("snooze" to null))
+        else store.saveLocal("reminders", id, jsonObjectOf("done" to 1, "snooze" to null))
+        store.setFiredAt("reminders", id, System.currentTimeMillis())
+    }
+
+    suspend fun snoozeReminder(id: String, minutes: Int = 10) = mutate {
+        store.saveLocal("reminders", id, jsonObjectOf("snooze" to System.currentTimeMillis() + minutes * 60_000L))
+        store.setFiredAt("reminders", id, null)
+    }
+
+    suspend fun deleteReminder(id: String) = mutate { store.deleteLocal("reminders", id) }
+
+    // ---- Planner proposals (offline) ------------------------------------------------------------
+
+    private val planner by lazy {
+        PlannerEngine { listOf("planner.js" to context.assets.open("planner/planner.js").bufferedReader().use { it.readText() }) }
+    }
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val plannerThread = Dispatchers.IO.limitedParallelism(1)
+    private var releaseJob: Job? = null
+
+    /** Understands free text with the shared planner (offline). Nothing is saved: the user confirms proposals. */
+    suspend fun propose(text: String): Proposals.Result = withContext(plannerThread) {
+        releaseJob?.cancel()
+        val result = try {
+            Proposals.fromParse(planner.callJson("parse", text.take(4000), System.currentTimeMillis().toDouble()))
+        } catch (e: Exception) {
+            Log.w(TAG, "Planner failed: ${e.javaClass.simpleName}")
+            Proposals.Result(emptyList(), emptyList())
+        }
+        // The compiled planner is dropped after a minute without use, so it costs no memory while idle.
+        releaseJob = scope.launch(plannerThread) { delay(PLANNER_IDLE_MS); planner.release() }
+        result
+    }
+
+    // ---- Pairing -------------------------------------------------------------------------------
+
+    sealed interface PairResult {
+        data object Ok : PairResult
+        data class BadAddress(val problem: ServerAddress.Problem) : PairResult
+        data object WrongSecret : PairResult
+        data object Unreachable : PairResult
+        data object Throttled : PairResult
+        data object IncompatibleServer : PairResult
+    }
+
+    suspend fun pair(address: String, allowInsecureLan: Boolean, secret: String, deviceName: String): PairResult = withContext(io) {
+        val parsed = ServerAddress.parse(address, allowInsecureLan)
+        if (parsed is ServerAddress.Result.Rejected) return@withContext PairResult.BadAddress(parsed.problem)
+        parsed as ServerAddress.Result.Ok
+        val me = vault.read().deviceId
+        val api = CahangirApi(UrlConnectionTransport(), parsed.baseUrl) { null }
+        val paired = try {
+            api.pair(me, deviceName, secret)
+        } catch (e: ApiError) {
+            return@withContext when (e) {
+                is ApiError.Forbidden -> PairResult.WrongSecret
+                is ApiError.RateLimited -> PairResult.Throttled
+                is ApiError.Network -> PairResult.Unreachable
+                is ApiError.Rejected -> if (e.code == 404) PairResult.IncompatibleServer else PairResult.WrongSecret
+                else -> PairResult.IncompatibleServer
+            }
+        }
+        val authed = CahangirApi(UrlConnectionTransport(), parsed.baseUrl) { paired.token }
+        val caps = try { authed.capabilities() } catch (_: ApiError) { null }
+        if (caps == null || caps.syncProtocol < 2 || caps.apiContract < 1) return@withContext PairResult.IncompatibleServer
+        vault.write(vault.read().copy(serverUrl = parsed.baseUrl, token = paired.token, encryptedTransport = parsed.encrypted))
+        if (store.cursor == AUTH_LOST_MARK) store.cursor = 0
+        _capabilities.value = caps
+        _connection.value = Connection.Paired(parsed.baseUrl, parsed.encrypted)
+        SyncScheduler.schedulePeriodic(context)
+        SyncScheduler.requestSoon(context, delayMs = 0)
+        PairResult.Ok
+    }
+
+    /** Unpairs on the server (best effort) and forgets the credential. With [wipe], local data is deleted too. */
+    suspend fun unpair(wipe: Boolean) = withContext(io) {
+        try { api()?.unpair() } catch (e: ApiError) { Log.i(TAG, "Server unpair: ${e.message}") }
+        forgetCredential()
+        // This phone no longer owns any reminder: drop its id locally as the server did.
+        val me = vault.read().deviceId
+        for (r in store.list("reminders")) if (ReminderRules.notifiesHere(r.data, me)) {
+            dao.put(r.copy(data = JsonObject(r.data + ("notify_devices" to JsonNull))))
+        }
+        if (wipe) store.clearAll()
+        store.cursor = 0
+        _connection.value = Connection.Local
+        refreshLists()
+        ReminderAlarms.reschedule(context)
+    }
+
+    private fun forgetCredential() {
+        vault.clearCredentials()
+        SyncScheduler.cancelAll(context)
+        _capabilities.value = null
+    }
+
+    suspend fun rotateToken(): Boolean = withContext(io) {
+        val api = api() ?: return@withContext false
+        try {
+            val token = api.rotateToken()
+            vault.write(vault.read().copy(token = token))
+            api.whoami() // first use of the new token ends the old token's grace period
+            true
+        } catch (e: ApiError) {
+            if (e.authLost) onAuthLost(e is ApiError.Forbidden)
+            false
+        }
+    }
+
+    suspend fun devices(): List<CahangirApi.Device>? = withContext(io) {
+        try { api()?.devices() } catch (e: ApiError) { if (e.authLost) onAuthLost(e is ApiError.Forbidden); null }
+    }
+
+    suspend fun refreshCapabilities() = withContext(io) {
+        try { _capabilities.value = api()?.capabilities() } catch (e: ApiError) { if (e.authLost) onAuthLost(e is ApiError.Forbidden) }
+    }
+
+    private fun onAuthLost(revoked: Boolean) {
+        Log.w(TAG, "Server no longer accepts this device")
+        forgetCredential()
+        store.cursor = AUTH_LOST_MARK
+        _connection.value = Connection.AuthLost(revoked)
+        _sync.update { it.copy(lastProblem = SyncProblem.AUTH_LOST) }
+        // A removed device must not keep alerting: cancel its alarms and notifications.
+        ReminderAlarms.cancelAll(context)
+    }
+
+    // ---- Sync ----------------------------------------------------------------------------------
+
+    /** One full sync; returns true on success. Safe to call concurrently (one runs at a time). */
+    suspend fun syncNow(): Boolean = withContext(io) {
+        val api = api() ?: return@withContext false
+        syncLock.withLock {
+            _sync.update { it.copy(running = true) }
+            try {
+                val report = SyncEngine(store, api, vault.read().deviceId).run()
+                val now = System.currentTimeMillis()
+                dao.setMeta(META_LAST_SYNC, now.toString())
+                dao.setMeta(META_ATTEMPT, "0")
+                _sync.update { it.copy(lastSuccessAt = now, lastProblem = null, lastConflicts = report.conflicts) }
+                if (_capabilities.value == null) try { _capabilities.value = api.capabilities() } catch (_: ApiError) { }
+                true
+            } catch (e: ApiError) {
+                if (e.authLost) { onAuthLost(e is ApiError.Forbidden); return@withLock false }
+                val attempt = (dao.meta(META_ATTEMPT)?.toIntOrNull() ?: 0)
+                dao.setMeta(META_ATTEMPT, (attempt + 1).toString())
+                _sync.update { it.copy(lastProblem = when (e) {
+                    is ApiError.Network -> SyncProblem.OFFLINE
+                    is ApiError.RateLimited -> SyncProblem.RATE_LIMITED
+                    is ApiError.BadResponse -> SyncProblem.OLD_SERVER
+                    else -> SyncProblem.SERVER_ERROR
+                }) }
+                SyncScheduler.scheduleRetry(context, attempt, (e as? ApiError.RateLimited)?.retryAfterSeconds)
+                false
+            } finally {
+                _sync.update { it.copy(running = false) }
+                refreshLists()
+                ReminderAlarms.reschedule(context)
+            }
+        }
+    }
+
+    /** Launcher back in front: sync if the last successful sync is older than 15 minutes. */
+    fun onForeground() {
+        ensureLoaded()
+        scope.launch(io) {
+            if (_connection.value !is Connection.Paired) return@launch
+            val last = dao.meta(META_LAST_SYNC)?.toLongOrNull() ?: 0
+            if (System.currentTimeMillis() - last > FOREGROUND_STALE_MS) SyncScheduler.requestSoon(context, delayMs = 0)
+        }
+    }
+
+    // ---- Chat ----------------------------------------------------------------------------------
+
+    sealed interface ChatOutcome {
+        data class Reply(val text: String) : ChatOutcome
+        data object NotPaired : ChatOutcome
+        data object Offline : ChatOutcome
+        data class AiUnavailable(val message: String) : ChatOutcome
+        data object RateLimited : ChatOutcome
+        data object Failed : ChatOutcome
+    }
+
+    /** Sends the conversation (only what the user typed in this session) to the server's free-tier AI router. */
+    suspend fun chat(history: List<Pair<String, String>>): ChatOutcome = withContext(io) {
+        val api = api() ?: return@withContext ChatOutcome.NotPaired
+        try {
+            ChatOutcome.Reply(api.chat(history).text)
+        } catch (e: ApiError) {
+            when (e) {
+                is ApiError.Network -> ChatOutcome.Offline
+                is ApiError.AiUnavailable -> ChatOutcome.AiUnavailable(e.serverMessage)
+                is ApiError.RateLimited -> ChatOutcome.RateLimited
+                else -> { if (e.authLost) onAuthLost(e is ApiError.Forbidden); ChatOutcome.Failed }
+            }
+        }
+    }
+
+    /** Rows for the alarm engine (receivers run this off the main thread). */
+    fun reminderRows(): List<StoredRow> = dao.list("reminders").filter { !it.data.flag("deleted") }
+
+    fun isAuthLost(): Boolean = store.cursor == AUTH_LOST_MARK
+
+    companion object {
+        private const val TAG = "CahangirRepo"
+        private const val META_LAST_SYNC = "last_sync_at"
+        private const val META_ATTEMPT = "sync_attempt"
+        /** Cursor value marking "this device was removed": alarms stay off until it is paired again. */
+        const val AUTH_LOST_MARK = -1L
+        const val FOREGROUND_STALE_MS = 15 * 60_000L
+        const val PLANNER_IDLE_MS = 60_000L
+    }
+}

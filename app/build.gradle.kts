@@ -35,6 +35,14 @@ android {
     buildFeatures {
         compose = true
     }
+
+    testOptions {
+        unitTests.all {
+            // Live-backend integration test (CahangirAI scripts/integration-test.sh passes these).
+            it.systemProperty("cahangir.testServer", (project.findProperty("cahangir.testServer") ?: "").toString())
+            it.systemProperty("cahangir.testAdmin", (project.findProperty("cahangir.testAdmin") ?: "").toString())
+        }
+    }
 }
 
 dependencies {
@@ -45,6 +53,7 @@ dependencies {
     implementation(libs.androidx.datastore)
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.kotlinx.serialization.json)
+    implementation(libs.rhino)
 
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)

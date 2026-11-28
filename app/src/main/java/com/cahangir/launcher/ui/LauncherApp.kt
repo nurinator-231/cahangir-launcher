@@ -28,6 +28,12 @@ import com.cahangir.launcher.R
 import com.cahangir.launcher.assistant.AssistantPanel
 import com.cahangir.launcher.assistant.VoicePanel
 import com.cahangir.launcher.feature.cahangir.CahangirInfoPage
+import com.cahangir.launcher.feature.cahangir.CahangirViewModel
+import com.cahangir.launcher.feature.cahangir.DevicesPage
+import com.cahangir.launcher.feature.cahangir.MemoryPage
+import com.cahangir.launcher.feature.cahangir.StatusPage
+import com.cahangir.launcher.feature.cahangir.TasksPage
+import com.cahangir.launcher.data.cahangir.Connection
 import com.cahangir.launcher.feature.cahangir.CahangirMenuSheet
 import com.cahangir.launcher.core.config.ThemeConfig
 import com.cahangir.launcher.core.system.rememberMinuteClock
@@ -51,23 +57,26 @@ import com.cahangir.launcher.feature.hub.SettingsPage
 import com.cahangir.launcher.feature.hub.ToolsSheet
 import com.cahangir.launcher.core.system.SystemActions
 
+/** Hub pages that cover home completely (home content fades out under them). */
+private val FULL_PAGES = setOf(Hub.Settings, Hub.CahangirInfo, Hub.Tasks, Hub.Devices, Hub.Status, Hub.Memory)
+
 private val enterPanel = fadeIn(tween(160)) + slideInVertically(tween(220)) { it / 12 }
 private val exitPanel = fadeOut(tween(120)) + slideOutVertically(tween(160)) { it / 12 }
 private val enterSheet = fadeIn(tween(140)) + slideInVertically(tween(220)) { it / 3 }
 private val exitSheet = fadeOut(tween(120)) + slideOutVertically(tween(180)) { it / 3 }
 
 @Composable
-fun LauncherApp(vm: LauncherViewModel) {
+fun LauncherApp(vm: LauncherViewModel, cahangir: CahangirViewModel) {
     val config by vm.config.collectAsStateWithLifecycle()
     val wallpaperPrimary by vm.wallpaperPrimary.collectAsStateWithLifecycle()
     val wallpaperDarkText by vm.wallpaperDarkText.collectAsStateWithLifecycle()
     val themeConfig = config?.theme ?: ThemeConfig()
     val tokens = remember(themeConfig, wallpaperPrimary, wallpaperDarkText) { ThemeResolver.resolve(themeConfig, wallpaperPrimary, wallpaperDarkText) }
-    CahangirTheme(tokens) { LauncherContent(vm, wallpaperPrimary) }
+    CahangirTheme(tokens) { LauncherContent(vm, cahangir, wallpaperPrimary) }
 }
 
 @Composable
-private fun LauncherContent(vm: LauncherViewModel, wallpaperPrimary: Int?) {
+private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, wallpaperPrimary: Int?) {
     val config by vm.config.collectAsStateWithLifecycle()
     val focus by vm.focus.collectAsStateWithLifecycle()
     val apps by vm.apps.collectAsStateWithLifecycle()
@@ -76,7 +85,6 @@ private fun LauncherContent(vm: LauncherViewModel, wallpaperPrimary: Int?) {
     val screen by vm.screen.collectAsStateWithLifecycle()
     val editor by vm.editor.collectAsStateWithLifecycle()
     val assistantOpen by vm.assistantOpen.collectAsStateWithLifecycle()
-    val assistantReply by vm.assistantReply.collectAsStateWithLifecycle()
     val pendingLaunch by vm.pendingLaunch.collectAsStateWithLifecycle()
     val now by rememberMinuteClock()
     val context = LocalContext.current
@@ -196,7 +204,7 @@ private fun LauncherContent(vm: LauncherViewModel, wallpaperPrimary: Int?) {
     // Overlays are translucent so the wallpaper still shows; the home *content* fades out under
     // them so its text never ghosts through Applications or Focus. Draw-phase only (no recomposition).
     val focusCover by animateFloatAsState(
-        if (screen == Screen.Focus || hub == Hub.Settings || hub == Hub.CahangirInfo) 1f else 0f, tween(Motion.MEDIUM), label = "focusCover",
+        if (screen == Screen.Focus || hub in FULL_PAGES) 1f else 0f, tween(Motion.MEDIUM), label = "focusCover",
     )
     Box(Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - maxOf(expansion.progress.value, focusCover) }) {
@@ -250,11 +258,16 @@ private fun LauncherContent(vm: LauncherViewModel, wallpaperPrimary: Int?) {
         }
         // Cahangir menu (C logo) and the explanation page of an entry that has no screen yet.
         AnimatedVisibility(visible = hub == Hub.Cahangir, enter = enterSheet, exit = exitSheet) {
-            CahangirMenuSheet(onDestination = vm::openCahangirDestination, onClose = vm::closeHub)
+            val connection by cahangir.connection.collectAsStateWithLifecycle()
+            CahangirMenuSheet(connected = connection is Connection.Paired, onDestination = vm::openCahangirDestination, onClose = vm::closeHub)
         }
         AnimatedVisibility(visible = hub == Hub.CahangirInfo, enter = enterPanel, exit = exitPanel) {
             cahangirInfo?.let { CahangirInfoPage(it, onBack = vm::back) }
         }
+        AnimatedVisibility(visible = hub == Hub.Tasks, enter = enterPanel, exit = exitPanel) { TasksPage(cahangir, onBack = vm::back) }
+        AnimatedVisibility(visible = hub == Hub.Devices, enter = enterPanel, exit = exitPanel) { DevicesPage(cahangir, onBack = vm::back) }
+        AnimatedVisibility(visible = hub == Hub.Status, enter = enterPanel, exit = exitPanel) { StatusPage(cahangir, onBack = vm::back) }
+        AnimatedVisibility(visible = hub == Hub.Memory, enter = enterPanel, exit = exitPanel) { MemoryPage(cahangir, onBack = vm::back) }
         folderPrompt?.let { prompt ->
             FolderPromptDialog(
                 prompt = prompt,
@@ -281,7 +294,7 @@ private fun LauncherContent(vm: LauncherViewModel, wallpaperPrimary: Int?) {
             )
         }
         if (assistantOpen) {
-            AssistantPanel(replyRes = assistantReply, onAsk = vm::askAssistant, onDismiss = vm::closeAssistant)
+            AssistantPanel(cahangir, onDismiss = vm::closeAssistant)
         }
         if (voiceOpen) {
             VoicePanel(onDismiss = vm::closeVoice)

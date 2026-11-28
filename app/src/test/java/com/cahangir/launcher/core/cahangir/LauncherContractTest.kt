@@ -1,0 +1,93 @@
+package com.cahangir.launcher.core.cahangir
+
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * The Kotlin client must use exactly the endpoints and fields of the shared contract
+ * (copied from CahangirAI docs/contract/launcher-contract.json, where backend tests check the
+ * same file against the real FastAPI app). Drift on either side fails a test.
+ */
+class LauncherContractTest {
+    private val contract = CahangirJson.parseToJsonElement(Res.text("contract/launcher-contract.json")) as JsonObject
+    private val endpoints = (contract["endpoints"] as JsonArray).map { it as JsonObject }.associateBy { it.str("id")!! }
+
+    private fun fields(ep: String, key: String) = ((endpoints[ep]!![key] as? JsonArray) ?: JsonArray(emptyList())).map { (it as JsonPrimitive).content }.toSet()
+
+    @Test fun versionsAndRepositoryCopiesAgree() {
+        assertEquals(1L, contract.long("version"))
+        assertEquals(2L, contract.long("sync_protocol"))
+        val doc = java.io.File("../docs/contract/launcher-contract.json")
+        if (doc.exists()) assertEquals("docs copy differs from the test copy", Res.text("contract/launcher-contract.json"), doc.readText())
+    }
+
+    @Test fun clientPathsAreExactlyTheContractEndpoints() {
+        assertEquals(endpoints.keys, CahangirApi.Paths.ALL.keys)
+        for ((id, mp) in CahangirApi.Paths.ALL) {
+            assertEquals(id, endpoints[id]!!.str("method"), mp.first)
+            assertEquals(id, endpoints[id]!!.str("path"), mp.second)
+        }
+    }
+
+    /** Captures every request the client makes and checks the body fields against the contract. */
+    @Test fun requestBodiesUseOnlyContractFields() {
+        val seen = mutableMapOf<String, HttpRequest>()
+        val api = CahangirApi({ req ->
+            val path = req.url.removePrefix("http://100.64.0.1:8000")
+            seen[path] = req
+            HttpResponse(200, when (path) {
+                CahangirApi.Paths.PAIR -> """{"device_id":"d","api_token":"cg_x"}"""
+                CahangirApi.Paths.AI_CHAT -> """{"text":"hi","provider":"groq","model":"m"}"""
+                CahangirApi.Paths.DEVICES -> "[]"
+                CahangirApi.Paths.SYNC -> """{"protocol":2,"server_rev":0,"has_more":false}"""
+                else -> """{"device_id":"d","api_token":"cg_y","api_contract":1,"sync_protocol":2,"schema_version":3,"server_version":"4","features":{}}"""
+            })
+        }, "http://100.64.0.1:8000") { "cg_token" }
+        api.pair("d", "S25", "ABCD-EFGH")
+        api.chat(listOf("user" to "hi"))
+        api.devices(); api.whoami(); api.capabilities(); api.rotateToken(); api.unpair()
+        SyncEngine(LocalStore(MemoryDao()), api, "d").run()
+        for ((id, mp) in CahangirApi.Paths.ALL) {
+            if (id == "health") continue // used by the status page only through capabilities/whoami
+            val req = seen[mp.second] ?: error("client never called $id")
+            assertEquals(id, mp.first, req.method)
+            val body = req.body?.let { CahangirJson.parseToJsonElement(it) as JsonObject } ?: JsonObject(emptyMap())
+            assertTrue("$id sends ${body.keys - fields(id, "request")}", fields(id, "request").containsAll(body.keys))
+            val auth = endpoints[id]!!.str("auth")
+            assertEquals("$id auth", auth == "device", req.headers["Authorization"] == "Bearer cg_token")
+        }
+        assertTrue("pairing code is sent in the body, not as admin token", seen[CahangirApi.Paths.PAIR]!!.headers["X-Admin-Token"] == null)
+    }
+
+    @Test fun adminTokenFallbackUsesHeaderNeverBody() {
+        var req: HttpRequest? = null
+        CahangirApi({ r -> req = r; HttpResponse(200, """{"device_id":"d","api_token":"cg_x"}""") }, "https://x.ts.net") { null }
+            .pair("d", "S25", "a-long-admin-token-value")
+        assertEquals("a-long-admin-token-value", req!!.headers["X-Admin-Token"])
+        assertTrue(!req!!.body!!.contains("a-long-admin-token-value"))
+    }
+
+    @Test fun storedEntityFieldsAreInTheContract() {
+        val entities = contract["entities"] as JsonObject
+        assertEquals(setOf("tasks", "reminders", "memories"), entities.keys)
+        assertEquals(LocalStore.SYNCED + LocalStore.READ_ONLY, SyncEngine.PULLED)
+        val reminders = (entities["reminders"] as JsonArray).map { (it as JsonPrimitive).content }
+        assertTrue("notify_devices" in reminders)
+    }
+
+    @Test fun errorCodesMapToTheContract() {
+        fun err(code: Int, body: String): ApiError = try {
+            CahangirApi({ HttpResponse(code, body, 7) }, "https://x") { "t" }.whoami(); error("no error")
+        } catch (e: ApiError) { e }
+        assertTrue(err(401, "{}") is ApiError.Unauthorized)
+        assertTrue(err(403, """{"detail":"Device access has been revoked."}""") is ApiError.Forbidden)
+        assertEquals(7L, (err(429, "{}") as ApiError.RateLimited).retryAfterSeconds)
+        assertTrue(err(503, """{"detail":{"error":"ai_unavailable","message":"All enabled free AI providers are unavailable right now."}}""") is ApiError.AiUnavailable)
+        assertTrue(err(413, "{}") is ApiError.Rejected)
+        assertTrue(err(502, "") is ApiError.Server)
+    }
+}
