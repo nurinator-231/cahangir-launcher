@@ -1,5 +1,6 @@
 package com.cahangir.launcher.feature.cahangir
 
+import com.cahangir.launcher.core.cahangir.ReminderStyle
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -54,13 +55,15 @@ import java.util.Calendar
 
 /** Tasks & Reminders: works fully offline; synced when the launcher is paired. */
 @Composable
-fun TasksPage(vm: CahangirViewModel, onBack: () -> Unit) {
+fun TasksPage(vm: CahangirViewModel, onBack: () -> Unit, onOpenAlarms: () -> Unit = {}) {
     LaunchedEffect(Unit) { vm.onPageOpened() }
     val tasks by vm.tasks.collectAsStateWithLifecycle()
     val reminders by vm.reminders.collectAsStateWithLifecycle()
     val proposal by vm.proposal.collectAsStateWithLifecycle()
     val connection by vm.connection.collectAsStateWithLifecycle()
     val sync by vm.sync.collectAsStateWithLifecycle()
+    val alarmSettings by vm.alarmSettings.collectAsStateWithLifecycle()
+    val styles by vm.reminderStyles.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val gate = rememberNotificationGate()
     var input by rememberSaveable { mutableStateOf("") }
@@ -98,7 +101,10 @@ fun TasksPage(vm: CahangirViewModel, onBack: () -> Unit) {
                 }, onDiscard = vm::discardProposals) }
             }
             item {
-                SectionLabel(stringResource(R.string.reminders_section), Modifier.padding(top = Spacing.m))
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(top = Spacing.m)) {
+                    SectionLabel(stringResource(R.string.reminders_section), Modifier.weight(1f))
+                    OutlinePill(stringResource(R.string.alarm_settings_title), onOpenAlarms, icon = CahangirIcons.Timer)
+                }
                 CahangirField(reminderText, { reminderText = it }, stringResource(R.string.reminders_add_hint))
                 Spacer(Modifier.height(Spacing.s))
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
@@ -118,7 +124,7 @@ fun TasksPage(vm: CahangirViewModel, onBack: () -> Unit) {
             }
             if (reminders.isEmpty()) item { EmptyState(CahangirIcons.Timer, stringResource(R.string.reminders_empty), null) }
             items(reminders, key = { "r" + it.id }) { r ->
-                ReminderRow(r, onNotify = { on -> if (on) gate { allowed -> if (allowed) vm.setNotifyHere(r.id, true) else Toast.makeText(context, blockedMsg, Toast.LENGTH_LONG).show() } else vm.setNotifyHere(r.id, false) },
+                ReminderRow(r, styles[r.id] ?: ReminderStyle.DEFAULT, alarmSettings.defaultAlarm, onStyle = { vm.setReminderStyle(r.id, it) }, onNotify = { on -> if (on) gate { allowed -> if (allowed) vm.setNotifyHere(r.id, true) else Toast.makeText(context, blockedMsg, Toast.LENGTH_LONG).show() } else vm.setNotifyHere(r.id, false) },
                     onDone = { vm.completeReminder(r.id) }, onDelete = { vm.deleteReminder(r.id) })
             }
             item { SectionLabel(stringResource(R.string.tasks_section), Modifier.padding(top = Spacing.m)) }
@@ -157,7 +163,7 @@ private fun ProposalCard(result: Proposals.Result, onSave: () -> Unit, onDiscard
 }
 
 @Composable
-private fun ReminderRow(r: ReminderItem, onNotify: (Boolean) -> Unit, onDone: () -> Unit, onDelete: () -> Unit) {
+private fun ReminderRow(r: ReminderItem, style: ReminderStyle, defaultAlarm: Boolean, onStyle: (ReminderStyle) -> Unit, onNotify: (Boolean) -> Unit, onDone: () -> Unit, onDelete: () -> Unit) {
     val context = LocalContext.current
     GlassCard(contentPadding = androidx.compose.foundation.layout.PaddingValues(Spacing.m)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -180,7 +186,19 @@ private fun ReminderRow(r: ReminderItem, onNotify: (Boolean) -> Unit, onDone: ()
             Switch(r.notifyHere, onNotify, enabled = !r.done, modifier = Modifier.semantics { contentDescription = switchLabel },
                 colors = SwitchDefaults.colors(checkedTrackColor = CahangirColors.Accent))
         }
-        Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
+        Row(horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            // How THIS phone presents it (only meaningful when this phone notifies): tap to cycle Default → Alarm → Notification.
+            if (r.notifyHere && !r.done) {
+                val label = when (style) {
+                    ReminderStyle.ALARM -> stringResource(R.string.reminder_style_alarm)
+                    ReminderStyle.NOTIFICATION -> stringResource(R.string.reminder_style_notification)
+                    ReminderStyle.DEFAULT -> stringResource(R.string.reminder_style_default, stringResource(if (defaultAlarm) R.string.reminder_style_alarm else R.string.reminder_style_notification))
+                }
+                ChoiceChip(label, style != ReminderStyle.DEFAULT, {
+                    onStyle(when (style) { ReminderStyle.DEFAULT -> ReminderStyle.ALARM; ReminderStyle.ALARM -> ReminderStyle.NOTIFICATION; ReminderStyle.NOTIFICATION -> ReminderStyle.DEFAULT })
+                }, role = androidx.compose.ui.semantics.Role.Button)
+                Spacer(Modifier.weight(1f))
+            }
             if (!r.done) IconAction(CahangirIcons.Checklist, stringResource(R.string.reminder_done), onDone)
             IconAction(CahangirIcons.Trash, stringResource(R.string.delete), onDelete)
         }

@@ -13,7 +13,7 @@
          RECEIVE_BOOT_COMPLETED: re-arm reminder alarms after a restart; keep the persisted sync job.
          SCHEDULE_EXACT_ALARM: special access the user may grant ("Alarms & reminders") for on-time reminders;
            never requested automatically, reminders work (possibly a few minutes late) without it.
-         Not requested: RECORD_AUDIO (no speech feature exists), USE_EXACT_ALARM, QUERY_ALL_PACKAGES, foreground services. -->
+         Not requested: RECORD_AUDIO (no speech feature exists), USE_EXACT_ALARM, QUERY_ALL_PACKAGES. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Normal permission (granted at install). JobScheduler requires it for the sync jobs' network constraint;
          without it, scheduling throws a SecurityException (seen on the Galaxy S25 right after pairing). -->
@@ -21,6 +21,17 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <!-- Persistent alarm (Part 16). Only while an alarm-style reminder is ringing, never in the background otherwise:
+         FOREGROUND_SERVICE(_MEDIA_PLAYBACK): AlarmService loops the alarm sound until Stop/Snooze/Done, even if its
+           notification is dismissed or the screen is locked.
+         USE_FULL_SCREEN_INTENT: shows the alarm screen over the lock screen (Android 14+: user-grantable; without it
+           the alarm still rings and shows a heads-up notification).
+         WAKE_LOCK: keeps the CPU awake while the alarm sound plays. VIBRATE: alarm vibration. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.VIBRATE" />
 
     <!--
       Package visibility (Android 11+): a launcher only needs to see apps that expose a
@@ -85,6 +96,22 @@
             android:name=".data.cahangir.SyncJobService"
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
+
+        <service
+            android:name=".data.cahangir.AlarmService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
+
+        <!-- The ringing alarm, over the lock screen. Own task, not in Recents, never the HOME activity. -->
+        <activity
+            android:name=".feature.alarm.AlarmActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTask"
+            android:taskAffinity="com.cahangir.launcher.alarm"
+            android:showWhenLocked="true"
+            android:turnScreenOn="true"
+            android:theme="@style/Theme.Cahangir.Alarm" />
 
         <receiver android:name=".data.cahangir.ReminderAlarmReceiver" android:exported="false" />
         <receiver android:name=".data.cahangir.ReminderActionReceiver" android:exported="false" />

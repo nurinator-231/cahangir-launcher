@@ -14,6 +14,7 @@ import android.util.Log
 import com.cahangir.launcher.CahangirApplication
 import com.cahangir.launcher.MainActivity
 import com.cahangir.launcher.R
+import com.cahangir.launcher.core.cahangir.AlarmPolicy
 import com.cahangir.launcher.core.cahangir.ReminderRules
 import com.cahangir.launcher.core.cahangir.jsonObjectOf
 import com.cahangir.launcher.core.cahangir.str
@@ -22,6 +23,8 @@ import java.time.ZoneId
 
 /**
  * One AlarmManager alarm for the earliest reminder THIS phone owns (notify_devices contains its id).
+ * When it fires, each due reminder either RINGS (AlarmService, until Stop/Snooze/Done) or is NOTIFIED,
+ * per [AlarmPolicy] (per-reminder style wins over the global default and quiet hours).
  * Re-armed after every data change, sync, boot, app update, time change and time-zone change.
  * Exact timing is used only when the user granted "Alarms & reminders"; otherwise the alarm is
  * inexact-while-idle (Android may deliver it a few minutes late) and the status page says so.
@@ -47,17 +50,38 @@ object ReminderAlarms {
         val repo = (context.applicationContext as CahangirApplication).container.cahangir
         if (repo.isAuthLost()) { am.cancel(firePending(context)); return }
         val now = System.currentTimeMillis()
-        val trigger = ReminderRules.nextTrigger(repo.reminderRows().map { ReminderRules.Candidate(it.data, it.firedAt) }, repo.deviceId, now)
-        if (trigger == null) { am.cancel(firePending(context)); return }
+        val rows = repo.reminderRows()
+        // A ringing alarm whose reminder was completed, deleted or moved to another device stops ringing.
+        val activeHere = rows.filter { ReminderRules.isActive(it.data) && ReminderRules.notifiesHere(it.data, repo.deviceId) }.map { it.id }.toSet()
+        AlarmService.retainActive(context, activeHere)
+        AlarmPrefs.get(context).pruneStyles(rows.map { it.id }.toSet())
+        val next = ReminderRules.nextTriggerWithRow(rows.map { ReminderRules.Candidate(it.data, it.firedAt, it.id) }, repo.deviceId, now)
+        if (next == null) { am.cancel(firePending(context)); return }
+        val (trigger, candidate) = next
+        val rings = AlarmPolicy.ringsAsAlarm(
+            AlarmPrefs.get(context).style(candidate.id), AlarmPrefs.get(context).settings.value, minuteOfDay(trigger), missed = false,
+        )
         try {
-            if (canExact(context)) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger, firePending(context))
-            else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger, firePending(context))
+            when {
+                AlarmPolicy.useAlarmClock(rings, canExact(context)) ->
+                    am.setAlarmClock(AlarmManager.AlarmClockInfo(trigger, alarmScreenPending(context)), firePending(context))
+                canExact(context) -> am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger, firePending(context))
+                else -> am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger, firePending(context))
+            }
         } catch (e: SecurityException) {
             am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger, firePending(context))
         }
     }
 
+    private fun minuteOfDay(ms: Long): Int = java.time.Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault()).let { it.hour * 60 + it.minute }
+
+    /** Shown by the system for the next alarm (status bar / lock screen); opens the Tasks page via the launcher. */
+    private fun alarmScreenPending(context: Context) = PendingIntent.getActivity(
+        context, 2, Intent(context, MainActivity::class.java).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE,
+    )
+
     fun cancelAll(context: Context) {
+        AlarmService.stopAll(context)
         context.getSystemService(AlarmManager::class.java).cancel(firePending(context))
         context.getSystemService(NotificationManager::class.java).cancelAll()
     }
@@ -69,10 +93,16 @@ object ReminderAlarms {
         val now = System.currentTimeMillis()
         val zone = ZoneId.systemDefault()
         var changed = false
+        val prefs = AlarmPrefs.get(context)
         for (row in repo.reminderRows()) {
             if (!ReminderRules.notifiesHere(row.data, repo.deviceId) || !ReminderRules.isDue(row.data, row.firedAt, now)) continue
             val action = ReminderRules.decide(row.data, now, zone)
-            if (action.notify) notify(context, row.id, row.data.str("text") ?: "", action.missed)
+            if (action.notify) {
+                val text = row.data.str("text") ?: ""
+                val ring = AlarmPolicy.ringsAsAlarm(prefs.style(row.id), prefs.settings.value, minuteOfDay(now), action.missed)
+                // Ringing needs a foreground service; if Android refuses (no exact-alarm access), fall back to a notification.
+                if (!ring || !AlarmService.ring(context, row.id, text)) postNotification(context, row.id, text, action.missed)
+            }
             if (action.nextDue != null) {
                 repo.store.saveLocal("reminders", row.id, jsonObjectOf("due" to action.nextDue, "snooze" to null))
                 repo.store.setFiredAt("reminders", row.id, null)
@@ -86,7 +116,7 @@ object ReminderAlarms {
         if (changed && repo.connection.value is Connection.Paired) SyncScheduler.requestSoon(context)
     }
 
-    private fun notify(context: Context, id: String, text: String, missed: Boolean) {
+    fun postNotification(context: Context, id: String, text: String, missed: Boolean) {
         if (!notificationsAllowed(context)) { Log.w(TAG, "Reminder due but notifications are blocked"); return }
         val nm = context.getSystemService(NotificationManager::class.java)
         if (nm.getNotificationChannel(CHANNEL) == null) {
@@ -143,5 +173,9 @@ class ReminderActionReceiver : BroadcastReceiver() {
 
 /** Boot, app update, clock and time-zone changes, exact-alarm permission changes: re-arm the alarm. */
 class ReminderSystemReceiver : BroadcastReceiver() {
-    override fun onReceive(context: Context, intent: Intent) = async(context) { ReminderAlarms.processDue(context) }
+    override fun onReceive(context: Context, intent: Intent) = async(context) {
+        // Nothing can still be ringing after a reboot: alarms that were ringing become "missed" notifications.
+        if (intent.action == Intent.ACTION_BOOT_COMPLETED) AlarmService.recoverAfterBoot(context)
+        ReminderAlarms.processDue(context)
+    }
 }

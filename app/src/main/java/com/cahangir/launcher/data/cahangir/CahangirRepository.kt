@@ -116,6 +116,12 @@ class CahangirRepository(private val context: Context, private val scope: Corout
     /** After changes made outside the repository's own calls (alarm receiver). */
     fun refreshFromDisk() = refreshLists()
 
+    /** This phone's alarm presentation (local, not synced): settings, per-reminder style, ringing queue. */
+    val alarmPrefs: AlarmPrefs get() = AlarmPrefs.get(context)
+
+    /** Re-arms the reminder alarm after a presentation change (style, settings). Off the main thread. */
+    suspend fun rescheduleAlarms() = withContext(Dispatchers.IO) { ReminderAlarms.reschedule(context) }
+
     private fun refreshLists() {
         val me = vault.read().deviceId
         _tasks.value = store.list("tasks").map { r ->

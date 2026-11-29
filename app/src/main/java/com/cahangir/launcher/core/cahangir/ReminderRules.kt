@@ -88,16 +88,19 @@ object ReminderRules {
         return eff <= now && (firedAt == null || firedAt < eff)
     }
 
-    data class Candidate(val row: JsonObject, val firedAt: Long?)
+    data class Candidate(val row: JsonObject, val firedAt: Long?, val id: String = "")
 
     /** When the single alarm must fire next for the reminders this device owns (null = none). */
-    fun nextTrigger(rows: List<Candidate>, deviceId: String, now: Long): Long? = rows.asSequence()
+    fun nextTrigger(rows: List<Candidate>, deviceId: String, now: Long): Long? = nextTriggerWithRow(rows, deviceId, now)?.first
+
+    /** Like [nextTrigger], plus the reminder that triggers it (to decide alarm clock vs notification). */
+    fun nextTriggerWithRow(rows: List<Candidate>, deviceId: String, now: Long): Pair<Long, Candidate>? = rows.asSequence()
         .filter { isActive(it.row) && notifiesHere(it.row, deviceId) }
         .mapNotNull { c ->
             val eff = effectiveTime(c.row) ?: return@mapNotNull null
-            if (c.firedAt != null && c.firedAt >= eff) null else maxOf(eff, now)
+            if (c.firedAt != null && c.firedAt >= eff) null else maxOf(eff, now) to c
         }
-        .minOrNull()
+        .minByOrNull { it.first }
 
     data class Action(val notify: Boolean, val missed: Boolean, val nextDue: Long?)
 

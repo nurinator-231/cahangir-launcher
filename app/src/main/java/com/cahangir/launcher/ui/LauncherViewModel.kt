@@ -52,7 +52,7 @@ enum class Screen { Home, Apps, Focus }
  * Hub pages over home. [Cahangir] is the C-logo menu; [CahangirInfo] is an entry's explanation page;
  * [Tasks], [Devices], [Status] and [Memory] are the Cahangir pages (their data: CahangirViewModel).
  */
-enum class Hub { None, Tools, Settings, Cahangir, CahangirInfo, Tasks, Devices, Status, Memory }
+enum class Hub { None, Tools, Settings, Cahangir, CahangirInfo, Tasks, Devices, Status, Memory, Alarms }
 
 data class UiMessage(@StringRes val text: Int, val arg: String? = null)
 
@@ -261,6 +261,9 @@ class LauncherViewModel(
     fun resizeModule(id: String, colSpan: Int, rowSpan: Int) = editDraft(null) { it.copy(home = HomeGrid.resize(it.home, id, colSpan, rowSpan)) }
 
     /** Back closes one layer, in the order defined (and unit-tested) in [BackOrder]. */
+    /** Alarm setup and defaults, opened from Tasks & Reminders (Back returns there). */
+    fun openAlarms() { _hubStack.value = HubStack.push(_hubStack.value, Hub.Alarms) }
+
     fun back() {
         val step = BackOrder.next(
             hubDepth = _hubStack.value.size,
