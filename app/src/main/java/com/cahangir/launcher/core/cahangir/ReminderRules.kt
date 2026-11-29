@@ -35,11 +35,16 @@ object ReminderRules {
     }
 
     /**
-     * The launcher notifies only when the user chose this device (explicit ownership). Unassigned
-     * reminders are left to the devices that notified for them before ownership existed, so
-     * installing the launcher never doubles a notification.
+     * Whether this phone alerts for [r]. A reminder assigned to devices (notify_devices) alerts only on
+     * them. An unassigned one alerts here when [adoptUnassigned] is true: the launcher is the only
+     * Android app, so it is the default device. It is false only while the deprecated assistant app
+     * (com.cahangir.assistant) is still installed, because that app alerts for unassigned reminders and
+     * both would ring. See [com.cahangir.launcher.data.cahangir.LegacyApp].
      */
-    fun notifiesHere(r: JsonObject, deviceId: String): Boolean = deviceId in owners(r)
+    fun notifiesHere(r: JsonObject, deviceId: String, adoptUnassigned: Boolean = false): Boolean {
+        val owners = owners(r)
+        return deviceId in owners || (adoptUnassigned && owners.isEmpty())
+    }
 
     fun withOwner(r: JsonObject, deviceId: String, notify: Boolean): List<String>? {
         val current = owners(r)
@@ -91,11 +96,12 @@ object ReminderRules {
     data class Candidate(val row: JsonObject, val firedAt: Long?, val id: String = "")
 
     /** When the single alarm must fire next for the reminders this device owns (null = none). */
-    fun nextTrigger(rows: List<Candidate>, deviceId: String, now: Long): Long? = nextTriggerWithRow(rows, deviceId, now)?.first
+    fun nextTrigger(rows: List<Candidate>, deviceId: String, now: Long, adoptUnassigned: Boolean = false): Long? =
+        nextTriggerWithRow(rows, deviceId, now, adoptUnassigned)?.first
 
     /** Like [nextTrigger], plus the reminder that triggers it (to decide alarm clock vs notification). */
-    fun nextTriggerWithRow(rows: List<Candidate>, deviceId: String, now: Long): Pair<Long, Candidate>? = rows.asSequence()
-        .filter { isActive(it.row) && notifiesHere(it.row, deviceId) }
+    fun nextTriggerWithRow(rows: List<Candidate>, deviceId: String, now: Long, adoptUnassigned: Boolean = false): Pair<Long, Candidate>? = rows.asSequence()
+        .filter { isActive(it.row) && notifiesHere(it.row, deviceId, adoptUnassigned) }
         .mapNotNull { c ->
             val eff = effectiveTime(c.row) ?: return@mapNotNull null
             if (c.firedAt != null && c.firedAt >= eff) null else maxOf(eff, now) to c

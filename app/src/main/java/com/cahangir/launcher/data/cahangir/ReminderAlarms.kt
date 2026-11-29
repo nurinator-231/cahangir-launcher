@@ -22,7 +22,8 @@ import kotlinx.coroutines.launch
 import java.time.ZoneId
 
 /**
- * One AlarmManager alarm for the earliest reminder THIS phone owns (notify_devices contains its id).
+ * One AlarmManager alarm for the earliest reminder THIS phone alerts for: notify_devices contains its id, or the
+ * reminder is unassigned and the deprecated assistant app is gone ([LegacyApp]).
  * When it fires, each due reminder either RINGS (AlarmService, until Stop/Snooze/Done) or is NOTIFIED,
  * per [AlarmPolicy] (per-reminder style wins over the global default and quiet hours).
  * Re-armed after every data change, sync, boot, app update, time change and time-zone change.
@@ -51,11 +52,12 @@ object ReminderAlarms {
         if (repo.isAuthLost()) { am.cancel(firePending(context)); return }
         val now = System.currentTimeMillis()
         val rows = repo.reminderRows()
+        val adopt = LegacyApp.adoptsUnassigned(context)
         // A ringing alarm whose reminder was completed, deleted or moved to another device stops ringing.
-        val activeHere = rows.filter { ReminderRules.isActive(it.data) && ReminderRules.notifiesHere(it.data, repo.deviceId) }.map { it.id }.toSet()
+        val activeHere = rows.filter { ReminderRules.isActive(it.data) && ReminderRules.notifiesHere(it.data, repo.deviceId, adopt) }.map { it.id }.toSet()
         AlarmService.retainActive(context, activeHere)
         AlarmPrefs.get(context).pruneStyles(rows.map { it.id }.toSet())
-        val next = ReminderRules.nextTriggerWithRow(rows.map { ReminderRules.Candidate(it.data, it.firedAt, it.id) }, repo.deviceId, now)
+        val next = ReminderRules.nextTriggerWithRow(rows.map { ReminderRules.Candidate(it.data, it.firedAt, it.id) }, repo.deviceId, now, adopt)
         if (next == null) { am.cancel(firePending(context)); return }
         val (trigger, candidate) = next
         val rings = AlarmPolicy.ringsAsAlarm(
@@ -94,8 +96,9 @@ object ReminderAlarms {
         val zone = ZoneId.systemDefault()
         var changed = false
         val prefs = AlarmPrefs.get(context)
+        val adopt = LegacyApp.adoptsUnassigned(context)
         for (row in repo.reminderRows()) {
-            if (!ReminderRules.notifiesHere(row.data, repo.deviceId) || !ReminderRules.isDue(row.data, row.firedAt, now)) continue
+            if (!ReminderRules.notifiesHere(row.data, repo.deviceId, adopt) || !ReminderRules.isDue(row.data, row.firedAt, now)) continue
             val action = ReminderRules.decide(row.data, now, zone)
             if (action.notify) {
                 val text = row.data.str("text") ?: ""

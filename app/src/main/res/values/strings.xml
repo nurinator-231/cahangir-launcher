@@ -413,6 +413,7 @@
     <string name="reminder_owner_here">Notifies on this phone</string>
     <string name="reminder_owner_other">Notifies on another device</string>
     <string name="reminder_owner_none">No notifier chosen</string>
+    <string name="reminder_owner_default">Notifies on this phone (default)</string>
     <string name="reminder_notify_here">Notify on this phone</string>
     <string name="sync_waiting">Waiting to sync</string>
     <string name="sync_rejected">Not accepted by the server</string>

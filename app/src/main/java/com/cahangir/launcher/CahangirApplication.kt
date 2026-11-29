@@ -5,6 +5,7 @@ import android.content.pm.LauncherApps
 import com.cahangir.launcher.core.system.WallpaperPalette
 import com.cahangir.launcher.data.apps.AppRepository
 import com.cahangir.launcher.data.cahangir.CahangirRepository
+import com.cahangir.launcher.data.cahangir.LegacyApp
 import com.cahangir.launcher.data.config.ConfigRepository
 import com.cahangir.launcher.data.apps.DefaultAppResolver
 import com.cahangir.launcher.data.apps.IconCache
@@ -12,6 +13,7 @@ import com.cahangir.launcher.data.prefs.LauncherPreferences
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 class CahangirApplication : Application() {
     lateinit var container: AppContainer
@@ -31,7 +33,11 @@ class AppContainer(app: Application) {
     private val launcherApps: LauncherApps = app.getSystemService(LauncherApps::class.java)
 
     val iconCache: IconCache = IconCache(app) { appRepository }
-    val appRepository: AppRepository = AppRepository(app, launcherApps, appScope, iconCache::evictPackage)
+    val appRepository: AppRepository = AppRepository(app, launcherApps, appScope) { pkg ->
+        iconCache.evictPackage(pkg)
+        // The deprecated assistant app appeared or went away: who alerts for unassigned reminders changed.
+        if (pkg == LegacyApp.PACKAGE) appScope.launch { cahangir.rescheduleAlarms() }
+    }
     val preferences = LauncherPreferences(app)
     val configRepository = ConfigRepository(app, preferences)
     val wallpaperPalette = WallpaperPalette(app, appScope).also { it.start() }

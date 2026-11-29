@@ -44,6 +44,8 @@ class ReminderRulesTest {
 
     @Test fun launcherNotifiesOnlyForExplicitOwnership() {
         assertFalse("unassigned stays with legacy devices", ReminderRules.notifiesHere(rem("a", 1), "s25"))
+        assertTrue("unassigned alerts here once the old app is gone", ReminderRules.notifiesHere(rem("a", 1), "s25", adoptUnassigned = true))
+        assertFalse("assigned elsewhere is never adopted", ReminderRules.notifiesHere(rem("c", 1, listOf("pc")), "s25", adoptUnassigned = true))
         assertTrue(ReminderRules.notifiesHere(rem("b", 1, listOf("s25")), "s25"))
         assertFalse(ReminderRules.notifiesHere(rem("c", 1, listOf("pc")), "s25"))
         assertTrue(ReminderRules.notifiesHere(rem("d", 1).with("notify_devices" to JsonArray(listOf(JsonPrimitive("s25")))), "s25"))
@@ -66,6 +68,8 @@ class ReminderRulesTest {
         // Overdue and not fired yet: fire immediately (missed while the phone was off).
         assertEquals(now, ReminderRules.nextTrigger(rows + ReminderRules.Candidate(rem("missed", now - 60_000, listOf("me")), null), "me", now))
         assertNull(ReminderRules.nextTrigger(rows, "nobody", now))
+        assertEquals(now + 1_000, ReminderRules.nextTrigger(listOf(ReminderRules.Candidate(rem("u", now + 1_000), null)), "me", now, adoptUnassigned = true))
+        assertNull(ReminderRules.nextTrigger(listOf(ReminderRules.Candidate(rem("u", now + 1_000), null)), "me", now))
         // Snooze moves the effective time.
         assertEquals(now + 7_000, ReminderRules.nextTrigger(listOf(ReminderRules.Candidate(rem("s", now - 1, listOf("me"), "snooze" to now + 7_000), now - 1)), "me", now))
     }
