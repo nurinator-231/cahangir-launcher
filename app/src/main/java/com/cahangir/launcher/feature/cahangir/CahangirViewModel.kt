@@ -73,12 +73,16 @@ class CahangirViewModel(private val repo: CahangirRepository) : ViewModel() {
     val canUndoPlan: StateFlow<Boolean> = repo.canUndoPlan
     fun refreshAgenda() = viewModelScope.launch {
         val now = System.currentTimeMillis()
-        _plan.update { it.copy(today = repo.agenda(now), week = repo.week(now)) }
+        _plan.update { it.copy(today = repo.agenda(now), week = repo.week(now), plannedTasks = repo.plannedTaskIds(now)) }
     }
     fun proposePlan() {
         if (_plan.value.working) return
         _plan.update { it.copy(working = true) }
-        viewModelScope.launch { val p = repo.proposePlan(); _plan.update { it.copy(working = false, preview = p, failed = p == null) } }
+        viewModelScope.launch {
+            val p = repo.proposePlan()
+            if (p != null && p.isEmpty) repo.markPlanCurrent()
+            _plan.update { it.copy(working = false, preview = p, failed = p == null) }
+        }
     }
     fun proposeReplan(change: kotlinx.serialization.json.JsonObject) {
         if (_plan.value.working) return
@@ -168,4 +172,6 @@ data class PlanUi(
     val failed: Boolean = false,
     val today: kotlinx.serialization.json.JsonObject? = null,
     val week: kotlinx.serialization.json.JsonArray? = null,
+    /** Tasks with a session still ahead, in any week. */
+    val plannedTasks: Set<String> = emptySet(),
 )

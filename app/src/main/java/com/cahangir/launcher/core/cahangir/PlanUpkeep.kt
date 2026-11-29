@@ -35,6 +35,11 @@ object PlanUpkeep {
             }
         }
 
+    /** Tasks that still have a session ahead (not done/skipped/deleted, ending after [now]), in any week. */
+    fun tasksWithFutureSessions(blocks: List<JsonObject>, now: Long): Set<String> = blocks
+        .filter { !it.flag("deleted") && it.str("status") != "done" && it.str("status") != "skipped" && (it.long("end_at") ?: 0) > now }
+        .mapNotNull { it.str("task_id") }.toSet()
+
     /**
      * Whether the saved plan may be out of date: a task or event changed after the last confirmed plan
      * ([lastPlanAt], null = never planned) while there are open tasks to plan.

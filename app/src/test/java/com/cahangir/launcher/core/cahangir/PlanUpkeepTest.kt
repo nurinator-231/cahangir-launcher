@@ -41,6 +41,14 @@ class PlanUpkeepTest {
         assertTrue(PlanUpkeep.afterTaskClosed(blocks, "nope", now, completed = true).isEmpty())
     }
 
+    @Test fun plannedMeansASessionStillAheadInAnyWeek() {
+        // "future" ends in 2 h, "pinned" later; past, done, skipped and deleted sessions do not count.
+        assertEquals(setOf("t", "x"), PlanUpkeep.tasksWithFutureSessions(blocks, now))
+        assertEquals(setOf("x"), PlanUpkeep.tasksWithFutureSessions(blocks.filter { it.str("task_id") != "t" } + block("old", "t", now - 9 * min, now - 5 * min), now))
+        val nextWeek = block("nw", "y", now + 8 * 24 * 60 * min, now + 8 * 24 * 60 * min + 60 * min)
+        assertTrue("y" in PlanUpkeep.tasksWithFutureSessions(listOf(nextWeek), now))
+    }
+
     @Test fun staleOnlyWithOpenTasksChangedAfterTheLastPlan() {
         val open = jsonObjectOf("id" to "a", "status" to "todo", "updated_at" to now)
         val done = jsonObjectOf("id" to "b", "status" to "done", "updated_at" to now + 10)

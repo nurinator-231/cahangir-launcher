@@ -339,6 +339,15 @@ class CahangirRepository(private val context: Context, private val scope: Corout
     }
 
     /** Restores the sessions exactly as they were before the last applied plan or replan. */
+    /** Tasks with a session still ahead (the Plan page's "Not planned yet" excludes them). */
+    suspend fun plannedTaskIds(now: Long): Set<String> = withContext(io) { PlanUpkeep.tasksWithFutureSessions(liveRows("plan_blocks"), now) }
+
+    /** A fresh preview had nothing to change: the saved plan is current again (hides "Update plan"). */
+    suspend fun markPlanCurrent() = withContext(io) {
+        dao.setMeta(META_LAST_PLAN, System.currentTimeMillis().toString())
+        refreshLists()
+    }
+
     suspend fun undoLastPlan() = mutate {
         val u = lastUndo ?: return@mutate
         store.daoTransaction {

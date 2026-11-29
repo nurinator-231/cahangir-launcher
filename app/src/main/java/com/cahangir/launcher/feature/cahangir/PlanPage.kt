@@ -109,7 +109,8 @@ fun PlanPage(vm: CahangirViewModel, onBack: () -> Unit) {
             }
             if (mode == 0) {
                 val items = (ui.today?.get("items") as? JsonArray)?.mapNotNull { it as? JsonObject }.orEmpty()
-                ui.today?.long("free_minutes")?.let { free ->
+                // planner.js counts the whole day's free hours; on the Plan page only what is still ahead matters.
+                ui.today?.let { remainingFreeMinutes(it, now) }?.let { free ->
                     item { Text(stringResource(R.string.plan_free_today, minutesText(free)), style = MaterialTheme.typography.bodySmall, color = CahangirColors.TextSecondary) }
                 }
                 if (items.isEmpty()) item { EmptyState(CahangirIcons.Timer, stringResource(R.string.plan_empty_today), stringResource(R.string.plan_empty_today_body)) }
@@ -123,7 +124,7 @@ fun PlanPage(vm: CahangirViewModel, onBack: () -> Unit) {
                 items(days, key = { it.long("day") ?: 0 }) { d -> WeekRow(d, now) }
             }
             // What could not be planned: open tasks without any session this week, and overdue ones.
-            val plannedTasks = (ui.week?.flatMap { d -> ((d as? JsonObject)?.get("items") as? JsonArray).orEmpty().mapNotNull { (it as? JsonObject)?.takeIf { x -> x.str("type") == "block" }?.str("task_id") } } ?: emptyList()).toSet()
+            val plannedTasks = ui.plannedTasks
             val open = tasks.filter { !it.done }
             val overdue = open.filter { it.deadline != null && it.deadline < now }
             val unplanned = open.filter { it.id !in plannedTasks && it !in overdue }
@@ -232,12 +233,20 @@ private fun AgendaRow(item: JsonObject, now: Long, expanded: Boolean, onTap: () 
             val id = item.str("id") ?: ""
             val planned = (((item.long("end") ?: 0) - (item.long("start") ?: 0)) / 60_000).toInt()
             FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.s), verticalArrangement = Arrangement.spacedBy(Spacing.s), modifier = Modifier.padding(top = Spacing.s)) {
-                ChoiceChip(stringResource(R.string.plan_done_on_time), false, { vm.sessionOnTime(id) }, role = Role.Button)
-                for (extra in listOf(15, 30, 60)) ChoiceChip(stringResource(R.string.plan_took_longer, extra), false,
-                    { vm.proposeReplan(jsonObjectOf("type" to "overrun", "block_id" to id, "actual_minutes" to planned + extra)) }, role = Role.Button)
-                if (planned > 20) ChoiceChip(stringResource(R.string.plan_finished_early), false,
-                    { vm.proposeReplan(jsonObjectOf("type" to "early", "block_id" to id, "actual_minutes" to maxOf(5, planned - 15))) }, role = Role.Button)
-                ChoiceChip(stringResource(R.string.plan_missed), false, { vm.proposeReplan(jsonObjectOf("type" to "missed", "block_id" to id)) }, role = Role.Button)
+                val start = item.long("start") ?: 0
+                if (start <= now) {
+                    // What happened in a session that has started: recorded for learning, later sessions adapt.
+                    ChoiceChip(stringResource(R.string.plan_done_on_time), false, { vm.sessionOnTime(id) }, role = Role.Button)
+                    for (extra in listOf(15, 30, 60)) ChoiceChip(stringResource(R.string.plan_took_longer, extra), false,
+                        { vm.proposeReplan(jsonObjectOf("type" to "overrun", "block_id" to id, "actual_minutes" to planned + extra)) }, role = Role.Button)
+                    if (planned > 20) ChoiceChip(stringResource(R.string.plan_finished_early), false,
+                        { vm.proposeReplan(jsonObjectOf("type" to "early", "block_id" to id, "actual_minutes" to maxOf(5, planned - 15))) }, role = Role.Button)
+                    ChoiceChip(stringResource(R.string.plan_missed), false, { vm.proposeReplan(jsonObjectOf("type" to "missed", "block_id" to id)) }, role = Role.Button)
+                } else if (!item.flag("locked")) {
+                    // Not started yet: the user is busy then, so the planner proposes another time (shown as "Moved").
+                    ChoiceChip(stringResource(R.string.plan_cant_then), false, { vm.proposeReplan(jsonObjectOf("type" to "unavailable",
+                        "start" to start, "end" to (item.long("end") ?: start), "label" to (item.str("title") ?: ""))) }, role = Role.Button)
+                }
                 ChoiceChip(stringResource(if (item.flag("locked")) R.string.plan_unpin else R.string.plan_pin), item.flag("locked"),
                     { vm.sessionLocked(id, !item.flag("locked")) }, role = Role.Button)
                 item.str("task_id")?.let { taskId -> ChoiceChip(stringResource(R.string.task_edit_open), false, { onEditTask(taskId) }, role = Role.Button) }
@@ -301,4 +310,14 @@ internal fun priorityLabel(key: String): Int = when (key) {
     "high" -> R.string.priority_high
     "low" -> R.string.priority_low
     else -> R.string.priority_medium
+}
+
+/** Free minutes of [day] (planner.js dayAgenda) that are still ahead of [now]. */
+internal fun remainingFreeMinutes(day: JsonObject, now: Long): Long? {
+    val free = day["free"] as? JsonArray ?: return day.long("free_minutes")
+    return free.sumOf { f ->
+        val o = f as? JsonObject ?: return@sumOf 0L
+        val start = maxOf(o.long("start") ?: 0, now); val end = o.long("end") ?: 0
+        if (end > start) (end - start) / 60_000 else 0L
+    }
 }

@@ -531,6 +531,7 @@
     <string name="plan_took_longer">Took +%1$d min</string>
     <string name="plan_finished_early">Finished early</string>
     <string name="plan_missed">Missed</string>
+    <string name="plan_cant_then">Busy then, move it</string>
     <string name="plan_pin">Pin</string>
     <string name="plan_unpin">Unpin</string>
     <string name="plan_fixed">fixed</string>
