@@ -437,6 +437,21 @@ VS Code: `.vscode/settings.json` (git-ignored, machine-local) points the Java ex
   overlays inside a Box (`FolderOverlay`). Verified on the S25: create (drag Bixby onto Bolt), open, close, reopen, survives an
   app update/restart, delete puts the apps back; icons matched labels after every move. 142 unit tests pass.
   Rule: never add an overlay as a sibling inside `OverlaySurface`/a Column; wrap content and overlay in a Box.
+- 2026-11-29 (S25, launcher only; old app uninstalled): branch `feature/plan-complete` (alarm + schedule engine + launcher-only
+  reminders + Plan completion). 160 unit tests pass (1 skipped = live server). **Verified on the device:** reminder edit re-arms
+  AlarmManager to the exact new minute; the alarm rang on time with ONE notification and ONE `USAGE_ALARM` player (launcher only);
+  Snooze 10 min stopped sound/service and re-armed (+10 min), server `done=0`; Delete cancelled the pending alarm and synced
+  `deleted=1`; unassigned "Fokus" shows "Notifies on this phone (default)" and fired no stale alert; "Understand" created tasks
+  with duration/deadline/priority; Make plan → explained, split, deadline-respecting preview; Save, Undo, re-plan; completing a
+  task removed its session at once; "Update plan" banner; re-plan said "Nothing to change" (no duplicates; deterministic block ids
+  on the server); plan_blocks synced. Fixed after the device run: free time today, session actions by state, Sunday→Monday
+  sessions shown as unplanned.
+- **Device checklist for the next S25 session (resume here):** install `main` with `adb install -r` (never uninstall/clear);
+  Plan: "Busy then, move it" shows Moved old→new; Week tab; task edit (deadline change → Update plan → moved diff); Tasks/Plan
+  look on the real wallpaper. Alarm: lock-screen full-screen alarm; notification can't be swiped away / alarm keeps ringing;
+  two reminders one minute apart; reboot with a pending alarm (needs the user's OK to reboot); time-zone change re-arm;
+  notification permission denied → honest fallback; exact-alarm access revoked → inexact + status text. Delete server test
+  tasks "CGTEST essay"/"CGTEST read chapter" from the app afterwards.
 - **Device checklist (still pending):**
   - Cahangir: pair with a pairing code; tasks/reminders offline then sync; a reminder alert on time (with and without
     "Alarms & reminders"), after reboot and after a time-zone change; Done/Snooze from the notification; notification
