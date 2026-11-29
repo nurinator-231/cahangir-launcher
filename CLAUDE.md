@@ -16,6 +16,32 @@ System navigation gestures must never be altered.
 
 ## 2. Current status
 
+### Requirements status (audit 2026-11-29; "device" = verified on the S25, "unit" = automated tests only)
+| Area | Status | Notes |
+|---|---|---|
+| One Android app (old `com.cahangir.assistant` removed) | DONE (device) | unassigned reminders alert in the launcher (`LegacyApp` guard) |
+| Pairing, sync v2, offline queue, Keystore vault | DONE (device) | |
+| Tasks: create / edit / complete / delete | DONE (device) | edit dialog: title, deadline, priority, estimate |
+| Reminders: create / edit / delete / snooze, single alert, ownership | DONE (device) | |
+| Persistent alarm: ring, Stop, Snooze, over lock screen | PARTIAL | device: ring, Stop, Snooze, lock screen (17:25 run). Missing on device: notification swipe, 2 close alarms, reboot, time-zone, permission denial |
+| Task start / end / completion alerts | NOT STARTED | sessions have no start/end notification yet |
+| Yearly reminders, birthdays/anniversaries at 00:00 | DONE (device) | special-date manager page: NOT STARTED (low priority per user) |
+| Planner engine (priority, deadline, deps, breaks, capacity, replan, undo, no duplicates) | DONE (unit + device) | 41 planner tests, 47 fixtures |
+| Plan page (preview diff, undo, banner, session actions) | PARTIAL | device-tested except "Busy then, move it" and Week tab |
+| Planner NLU (az/en) | PARTIAL | rule-based parse works; no "what should I do today?" answers, no plan commands from text |
+| Timetable OCR + Timetable page + version diff + planner fixed events | NOT STARTED | user's timetable (group 636s) transcribed in Claude memory; events already block planner time |
+| Home ↔ Applications finger-driven | DONE (device) | PR #6; 99th pct frame 31-38 ms |
+| Full S25 UI/UX audit + redesign (fewer words, unified buttons) | NOT STARTED | |
+| Home + Tools customization (reorder, hide/restore, persistent) | PARTIAL | home modules: drag/resize/hide exist; Tools entries are not reorderable/hideable |
+| Native widgets (AppWidgetHost) | NOT STARTED | |
+| Daily Briefing, Knowledge Base, Automation, Analytics, File Search | NOT STARTED | Memory page is read-only |
+| Azerbaijani voice (STT/TTS) | NOT STARTED | voice panel is an honest "unavailable" page |
+| Windows companion | NOT STARTED | contract-first, after Android + backend |
+| Backend schema v4 in production | BLOCKED | needs the user's go-ahead + sudo restart (backup + rehearsal first) |
+
+**Next (in order):** S25 UI audit of every screen → Timetable (OCR + page + planner) → task start/end alerts → remaining alarm device tests →
+UI redesign/customization → widgets → Daily Briefing → Knowledge Base → Analytics → Automation → File Search → voice.
+
 - The master product spec (received 2026-11-23) is planned in **[docs/ROADMAP.md](docs/ROADMAP.md)**. Read it.
 - **Milestones 0–3** plus paged All apps, folders and custom order are implemented, compile and pass 99 unit tests; the release (R8) build succeeds.
   Milestone 3 (2026-11-24): the Applications Panel with the All apps tile inside its grid, the full-screen
