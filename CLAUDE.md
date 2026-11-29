@@ -415,6 +415,14 @@ VS Code: `.vscode/settings.json` (git-ignored, machine-local) points the Java ex
   reconnect, reminder alarm + notification (inexact without "Alarms & reminders": due 14:09, shown 14:13), Done from the
   notification, ownership switch (alarm + `notify_devices` follow it), unpair-keep-data and re-pair. AI chat: clean 503
   message (no free provider). Not tested: snooze, reboot/time-zone re-arm, "Understand", New token.
+- 2026-11-29 (S25, branch `fix/app-identity-folders`): two Applications defects reproduced and fixed on the device.
+  (1) Icons/names mixed up after moves: `AppIcon` used `produceState(cached, key) { if (value == null) ... }`, which keeps
+  the previous app's bitmap when a slot is reused; now `rememberLoadedFor` (state scoped to the key) plus `key(...)` on every
+  per-app cell. Guarded by `AppIdentityTest` (Robolectric + Compose UI test, test-only deps). (2) Folders "did not open":
+  `OverlaySurface` is a Column, so the folder sheet (a second child after a fillMaxSize Column) got 0 px height; it now
+  overlays inside a Box (`FolderOverlay`). Verified on the S25: create (drag Bixby onto Bolt), open, close, reopen, survives an
+  app update/restart, delete puts the apps back; icons matched labels after every move. 142 unit tests pass.
+  Rule: never add an overlay as a sibling inside `OverlaySurface`/a Column; wrap content and overlay in a Box.
 - **Device checklist (still pending):**
   - Cahangir: pair with a pairing code; tasks/reminders offline then sync; a reminder alert on time (with and without
     "Alarms & reminders"), after reboot and after a time-zone change; Done/Snooze from the notification; notification

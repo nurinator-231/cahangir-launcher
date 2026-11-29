@@ -28,6 +28,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -184,13 +185,25 @@ data class AppMembership(
     val games: Set<AppKey> = emptySet(),
 )
 
+/**
+ * The value that belongs to [key]: the cached one immediately (in the same frame), else null until [load] finishes.
+ *
+ * Regression guard for the "icon and name get mixed up after moving apps" bug: the old code used
+ * `produceState(initial, key) { if (value == null) value = load() }`. produceState keeps ONE state holder across key
+ * changes, so when a composition slot was reused for another app the previous app's icon stayed (it was not null, so
+ * the new one was never loaded). Here the state itself is scoped to the key.
+ */
+@Composable
+internal fun <K, V : Any> rememberLoadedFor(key: K, cached: (K) -> V?, load: suspend () -> V?): V? {
+    val state = remember(key) { mutableStateOf(cached(key)) }
+    LaunchedEffect(key) { if (state.value == null) state.value = load() }
+    return state.value
+}
+
 @Composable
 fun AppIcon(entry: AppEntry, size: Dp, modifier: Modifier = Modifier) {
     val cache = LocalIconCache.current
-    val bitmap: ImageBitmap? by produceState(cache.cached(entry.key), entry.key) {
-        if (value == null) value = cache.load(entry)
-    }
-    val icon = bitmap
+    val icon: ImageBitmap? = rememberLoadedFor(entry.key, cache::cached) { cache.load(entry) }
     if (icon != null) {
         Image(icon, contentDescription = null, modifier = modifier.size(size), filterQuality = FilterQuality.Medium)
     } else {
