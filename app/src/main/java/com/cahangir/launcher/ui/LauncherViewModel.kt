@@ -52,7 +52,7 @@ enum class Screen { Home, Apps, Focus }
  * Hub pages over home. [Cahangir] is the C-logo menu; [CahangirInfo] is an entry's explanation page;
  * [Tasks], [Devices], [Status] and [Memory] are the Cahangir pages (their data: CahangirViewModel).
  */
-enum class Hub { None, Tools, Settings, Cahangir, CahangirInfo, Tasks, Devices, Status, Memory, Plan }
+enum class Hub { None, Tools, Settings, Cahangir, CahangirInfo, Tasks, Devices, Status, Memory, Plan, Alarms }
 
 data class UiMessage(@StringRes val text: Int, val arg: String? = null)
 
@@ -263,6 +263,9 @@ class LauncherViewModel(
     /** Back closes one layer, in the order defined (and unit-tested) in [BackOrder]. */
     /** The plan (schedule engine), opened from Tasks & Reminders (Back returns there). */
     fun openPlan() { _hubStack.value = HubStack.push(_hubStack.value, Hub.Plan) }
+
+    /** Alarm setup and defaults, opened from Tasks & Reminders (Back returns there). */
+    fun openAlarms() { _hubStack.value = HubStack.push(_hubStack.value, Hub.Alarms) }
 
     fun back() {
         val step = BackOrder.next(

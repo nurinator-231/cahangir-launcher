@@ -15,6 +15,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import com.cahangir.launcher.core.cahangir.AlarmSettings
+import com.cahangir.launcher.core.cahangir.ReminderStyle
 
 /** One chat message shown in the panel. Kept in memory only (never written to disk), at most [MAX_CHAT] messages. */
 data class ChatMessage(val fromUser: Boolean, val text: String)
@@ -88,6 +90,11 @@ class CahangirViewModel(private val repo: CahangirRepository) : ViewModel() {
     fun undoPlan() = viewModelScope.launch { repo.undoLastPlan(); refreshAgenda() }
     fun sessionOnTime(id: String) = viewModelScope.launch { repo.completeSessionOnTime(id); refreshAgenda() }
     fun sessionLocked(id: String, locked: Boolean) = viewModelScope.launch { repo.setSessionLocked(id, locked); refreshAgenda() }
+    // Persistent alarms (Part 16): presentation on THIS phone only
+    val alarmSettings: StateFlow<AlarmSettings> = repo.alarmPrefs.settings
+    val reminderStyles: StateFlow<Map<String, ReminderStyle>> = repo.alarmPrefs.styles
+    fun setReminderStyle(id: String, style: ReminderStyle) { repo.alarmPrefs.setStyle(id, style); viewModelScope.launch { repo.rescheduleAlarms() } }
+    fun updateAlarmSettings(transform: (AlarmSettings) -> AlarmSettings) { repo.alarmPrefs.updateSettings(transform); viewModelScope.launch { repo.rescheduleAlarms() } }
 
     // Planner proposals (offline): understand → review → save
     fun propose(text: String) {
