@@ -30,7 +30,13 @@ object Proposals {
             val rec = e["recurrence"]?.takeIf { it is JsonObject }?.toString() ?: e.str("recurrence")
             ReminderProposal(title.take(2000), start, rec)
         }
+        // Birthdays / anniversaries: yearly reminders at 00:00 (planner.js "reminders", present only when found).
+        val yearly = (o["reminders"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonObject) }.mapNotNull { r ->
+            val text = r.str("text")?.trim()?.takeIf { it.isNotEmpty() } ?: return@mapNotNull null
+            val due = r.long("due") ?: return@mapNotNull null
+            ReminderProposal(text.take(2000), due, r["repeat"]?.takeIf { it is JsonObject }?.toString() ?: r.str("repeat"))
+        }
         val questions = (o["questions"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonObject)?.str("text") }
-        return Result(tasks + events, questions)
+        return Result(tasks + events + yearly, questions)
     }
 }

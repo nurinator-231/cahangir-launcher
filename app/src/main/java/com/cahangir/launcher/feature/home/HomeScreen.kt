@@ -1,5 +1,11 @@
 package com.cahangir.launcher.feature.home
 
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.CoroutineScope
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -123,40 +129,34 @@ fun HomeScreen(
     editing: HomeEditing?,
 ) {
     val interactive = editing == null
-    val swipeThresholdPx = with(LocalDensity.current) { 72.dp.toPx() }
+    // Swipe up → All apps, driven by the finger: the Applications surface grows with the drag, follows it back down,
+    // and on release opens or returns by distance and fling speed (SwipeRelease), settling with a spring.
+    val distancePx = with(LocalDensity.current) { SWIPE_DISTANCE.toPx() }
     val openApps by rememberUpdatedState(callbacks.openApps)
-    // Swipe up → All apps (a nested-scroll connection, so it never fights a scrolling module).
-    val swipeUp = remember(swipeThresholdPx) {
+    val scope = rememberCoroutineScope()
+    val swipe = remember(expansion, distancePx) { SwipeToApps(expansion, distancePx, scope) { openApps(true) } }
+    // Also from a scrolling module, once it can't scroll further (nested scroll, so it never fights the module).
+    val swipeUp = remember(swipe) {
         object : NestedScrollConnection {
-            var pulled = 0f
-            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
-                if (source == NestedScrollSource.UserInput && available.y < 0f) {
-                    pulled -= available.y
-                    if (pulled > swipeThresholdPx) {
-                        pulled = Float.NEGATIVE_INFINITY // once per gesture
-                        openApps(true)
-                    }
-                } else if (available.y > 0f) pulled = 0f
-                return Offset.Zero
-            }
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset =
+                // Pulling back down while tracking shrinks the surface before any module scrolls.
+                if (source == NestedScrollSource.UserInput && swipe.active && available.y > 0f) Offset(0f, swipe.drag(available.y)) else Offset.Zero
+
+            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset =
+                if (source == NestedScrollSource.UserInput && available.y < 0f) Offset(0f, swipe.drag(available.y)) else Offset.Zero
 
             override suspend fun onPreFling(available: Velocity): Velocity {
-                pulled = 0f
+                if (swipe.active) { swipe.release(available.y); return available }
                 return Velocity.Zero
             }
         }
     }
-    var dragStart by remember { mutableStateOf(0f) }
+    val dragState = rememberDraggableState { delta -> swipe.drag(delta) }
     val gestures = if (!interactive) Modifier else Modifier
         .nestedScroll(swipeUp)
         // Long-press empty space → edit the home layout (as on One UI).
         .pointerInput(Unit) { detectTapGestures(onLongPress = { callbacks.openEditor(EditorSection.MODULES) }) }
-        .pointerInput(Unit) {
-            detectDragGestures(
-                onDragStart = { dragStart = 0f },
-                onDrag = { change, amount -> dragStart += amount.y; if (dragStart < -swipeThresholdPx) { dragStart = Float.NEGATIVE_INFINITY; openApps(true) }; change.consume() },
-            )
-        }
+        .draggable(dragState, Orientation.Vertical, onDragStopped = { velocity -> swipe.release(velocity) })
 
     Box(Modifier.fillMaxSize().then(gestures)) {
         // Gentle scrims only where text and the dock sit; the middle stays pure wallpaper.
@@ -435,4 +435,40 @@ private fun DockEditable(editing: HomeEditing?, content: @Composable () -> Unit)
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { editing.onSelect(EditorSection.DOCK) }
             .padding(Spacing.xs),
     ) { content() }
+}
+
+/** Distance of a full swipe from home to Applications. */
+private val SWIPE_DISTANCE = 360.dp
+
+/** Finger-driven Home → Applications expansion. Only upward drags start it; it then follows the finger both ways. */
+private class SwipeToApps(
+    private val expansion: AppsExpansion,
+    private val distancePx: Float,
+    private val scope: CoroutineScope,
+    private val open: () -> Unit,
+) {
+    private var pulled = 0f
+    var active = false
+        private set
+
+    /** [deltaY] in px (negative = up). Returns the part it consumed. */
+    fun drag(deltaY: Float): Float {
+        if (!active) {
+            if (deltaY >= 0f) return 0f
+            active = true
+            pulled = 0f
+            expansion.beginTracking(fromPanel = true)
+        }
+        val before = pulled
+        pulled = (pulled - deltaY).coerceIn(0f, distancePx)
+        val value = pulled / distancePx
+        scope.launch { expansion.track(value) }
+        return -(pulled - before)
+    }
+
+    fun release(velocityY: Float) {
+        if (!active) return
+        active = false
+        if (expansion.shouldOpen(velocityY)) open() else scope.launch { expansion.animateTo(false) }
+    }
 }

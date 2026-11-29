@@ -1,6 +1,8 @@
 package com.cahangir.launcher.feature.apps
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
@@ -50,8 +52,52 @@ class AppsExpansion {
         origin = if (this.fromPanel) panelBounds else null
     }
 
+    /** True while a finger drives [progress] or the release is settling (the next animateTo then springs). */
+    var tracking: Boolean = false
+        private set
+
+    /** Starts a finger-driven expansion (swipe up on home). */
+    fun beginTracking(fromPanel: Boolean) {
+        prepare(fromPanel)
+        tracking = true
+    }
+
+    /** Starts a finger-driven collapse (swipe down in Applications); it shrinks back to where it opened from. */
+    fun beginClosing() {
+        tracking = true
+    }
+
+    /** Follows the finger: [value] is the fraction of the gesture distance (0 = home, 1 = open). */
+    suspend fun track(value: Float) {
+        if (tracking) progress.snapTo(value.coerceIn(0f, 1f))
+    }
+
+    /** Whether a released gesture opens. Velocity in px/s (negative = upwards). */
+    fun shouldOpen(velocityY: Float): Boolean = SwipeRelease.opens(progress.value, velocityY)
+
     suspend fun animateTo(open: Boolean) {
-        progress.animateTo(if (open) 1f else 0f, tween(Motion.EXPAND, easing = Motion.Emphasized))
+        val target = if (open) 1f else 0f
+        if (tracking) {
+            // Released mid-gesture: continue from the finger's position at a natural speed.
+            tracking = false
+            progress.animateTo(target, spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow))
+        } else {
+            progress.animateTo(target, tween(Motion.EXPAND, easing = Motion.Emphasized))
+        }
+    }
+}
+
+/** Release rule for the swipe-up gesture (pure, unit-tested). */
+object SwipeRelease {
+    /** Fling speed that decides on its own, in px/s. */
+    const val FLING = 1200f
+    /** Without a fling, the gesture opens past this fraction. */
+    const val HALFWAY = 0.4f
+
+    fun opens(progress: Float, velocityY: Float): Boolean = when {
+        velocityY <= -FLING -> true
+        velocityY >= FLING -> false
+        else -> progress >= HALFWAY
     }
 }
 
@@ -66,7 +112,7 @@ fun Modifier.expandingReveal(expansion: AppsExpansion, startRadiusPx: Float): Mo
 
 /** Fades content in during the second part of the reveal, so the surface leads and content follows. */
 fun Modifier.revealContent(expansion: AppsExpansion): Modifier = graphicsLayer {
-    alpha = ((expansion.progress.value - 0.35f) / 0.65f).coerceIn(0f, 1f)
+    alpha = ((expansion.progress.value - 0.5f) / 0.5f).coerceIn(0f, 1f)
 }
 
 /** Applied to the panel on home: it hands its place over to the expanding surface. */

@@ -1,5 +1,11 @@
 package com.cahangir.launcher.feature.apps
 
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.CoroutineScope
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.Orientation
 import android.content.pm.ApplicationInfo
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
@@ -181,7 +187,19 @@ fun ApplicationsScreen(
 
     BackHandler(enabled = open && openFolder != null) { openFolder = null }
 
-    OverlaySurface(Modifier.expandingReveal(expansion, radiusPx)) {
+    // Swipe down → Home, driven by the finger (the reverse of the swipe up on home, same release rule and spring).
+    // Every grid here pages horizontally, so vertical drags are free; off while a folder is open or apps are arranged.
+    val closeDistancePx = with(LocalDensity.current) { 360.dp.toPx() }
+    val scope = rememberCoroutineScope()
+    val close by rememberUpdatedState(callbacks.close)
+    val swipeDown = remember(expansion, closeDistancePx) { SwipeToHome(expansion, closeDistancePx, scope) { close() } }
+    val dragDown = rememberDraggableState { delta -> swipeDown.drag(delta) }
+
+    OverlaySurface(
+        Modifier.expandingReveal(expansion, radiusPx)
+            .draggable(dragDown, Orientation.Vertical, enabled = open && openFolder == null && !arranging,
+                onDragStopped = { velocity -> swipeDown.release(velocity) }),
+    ) {
       // A Box, not the surface's Column: the folder sheet must OVERLAY the full-size grid. As a second Column child
       // it was laid out below a fillMaxSize sibling, got 0 px height and folders "did not open" (seen on the S25).
       Box(Modifier.fillMaxSize()) {
@@ -718,5 +736,34 @@ private fun FolderSheet(
             Spacer(Modifier.height(Spacing.s))
             Text(stringResource(R.string.folder_hint), style = MaterialTheme.typography.bodyMedium, color = CahangirColors.TextMuted)
         }
+    }
+}
+
+/** Finger-driven Applications → Home collapse. Only downward drags start it; it then follows the finger both ways. */
+private class SwipeToHome(
+    private val expansion: AppsExpansion,
+    private val distancePx: Float,
+    private val scope: CoroutineScope,
+    private val close: () -> Unit,
+) {
+    private var pulled = 0f
+    private var active = false
+
+    fun drag(deltaY: Float) {
+        if (!active) {
+            if (deltaY <= 0f) return
+            active = true
+            pulled = 0f
+            expansion.beginClosing()
+        }
+        pulled = (pulled + deltaY).coerceIn(0f, distancePx)
+        val value = 1f - pulled / distancePx
+        scope.launch { expansion.track(value) }
+    }
+
+    fun release(velocityY: Float) {
+        if (!active) return
+        active = false
+        if (expansion.shouldOpen(velocityY)) scope.launch { expansion.animateTo(true) } else close()
     }
 }

@@ -33,6 +33,21 @@ class PlanBridgeTest {
         assertTrue(p.capacity!!.availableMinutes > 0)
     }
 
+    @Test fun birthdaysBecomeYearlyMidnightReminderProposalsOnRhino() {
+        TimeZone.setDefault(TimeZone.getTimeZone("Asia/Baku"))
+        val r = Proposals.fromParse(engine.callJson("parse", "Anamın ad günü iyunun 12-sidir. Toyumuzun ildönümü 20 avqust", at(29, 22).toDouble()))
+        val items = r.items.filterIsInstance<Proposals.ReminderProposal>()
+        assertEquals(listOf("Anamın ad günü", "Toyumuzun ildönümü"), items.map { it.title })
+        assertEquals(0, r.items.count { it is Proposals.TaskProposal })
+        val june12 = Calendar.getInstance().apply { clear(); set(2027, Calendar.JUNE, 12, 0, 0) }.timeInMillis
+        assertEquals(june12, items[0].due)
+        val repeat = CahangirJson.parseToJsonElement(items[0].repeat!!) as JsonObject
+        assertEquals("yearly", repeat.str("type"))
+        // The alarm side then moves it exactly one year on, at 00:00 again.
+        val next = ReminderRules.nextDue(june12, repeat, june12, java.time.ZoneId.of("Asia/Baku"))
+        assertEquals(Calendar.getInstance().apply { clear(); set(2028, Calendar.JUNE, 12, 0, 0) }.timeInMillis, next)
+    }
+
     @Test fun planningAgainAfterSavingNeverDuplicatesSessions() {
         TimeZone.setDefault(TimeZone.getTimeZone("Asia/Baku"))
         val tasks = listOf(task("essay", "estimated_minutes" to 120, "deadline" to at(16, 23, 59)), task("read", "estimated_minutes" to 45, "priority" to "high"))
