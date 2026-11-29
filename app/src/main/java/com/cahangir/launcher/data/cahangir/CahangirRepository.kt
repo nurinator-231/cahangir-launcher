@@ -58,7 +58,9 @@ data class SyncStatus(
 
 data class TaskItem(val id: String, val title: String, val priority: String, val deadline: Long?, val done: Boolean, val pending: Boolean, val error: String?)
 
-data class ReminderItem(val id: String, val text: String, val due: Long?, val repeat: String?, val done: Boolean, val notifyHere: Boolean, val otherOwners: Int, val pending: Boolean, val error: String?)
+data class ReminderItem(val id: String, val text: String, val due: Long?, val repeat: String?, val done: Boolean, val notifyHere: Boolean, val otherOwners: Int, val pending: Boolean, val error: String?,
+    /** Unassigned, so it alerts here because the launcher is the default device (see LegacyApp). */
+    val byDefault: Boolean = false)
 
 data class MemoryItem(val id: String, val category: String, val text: String)
 
@@ -131,9 +133,12 @@ class CahangirRepository(private val context: Context, private val scope: Corout
         _tasks.value = store.list("tasks").map { r ->
             TaskItem(r.id, r.data.str("title") ?: "", r.data.str("priority") ?: "medium", r.data.long("deadline"), r.data.str("status") == "done", r.pending, r.syncError)
         }.sortedWith(compareBy<TaskItem> { it.done }.thenBy { it.deadline ?: Long.MAX_VALUE }.thenBy { it.title.lowercase() })
+        val adopt = LegacyApp.adoptsUnassigned(context)
         _reminders.value = store.list("reminders").map { r ->
             val owners = ReminderRules.owners(r.data)
-            ReminderItem(r.id, r.data.str("text") ?: "", ReminderRules.effectiveTime(r.data), ReminderRules.parseRepeat(r.data)?.str("type"), r.data.flag("done"), me in owners, (owners - me).size, r.pending, r.syncError)
+            val byDefault = adopt && owners.isEmpty()
+            ReminderItem(r.id, r.data.str("text") ?: "", ReminderRules.effectiveTime(r.data), ReminderRules.parseRepeat(r.data)?.str("type"), r.data.flag("done"),
+                me in owners || byDefault, (owners - me).size, r.pending, r.syncError, byDefault)
         }.sortedWith(compareBy<ReminderItem> { it.done }.thenBy { it.due ?: Long.MAX_VALUE })
         _memories.value = store.list("memories").map { MemoryItem(it.id, it.data.str("category") ?: "general", it.data.str("fact_text") ?: "") }.sortedBy { it.category }
         _sync.update { it.copy(pending = store.pendingCount(), parked = store.parkedCount()) }

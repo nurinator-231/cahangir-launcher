@@ -176,6 +176,7 @@ private fun ReminderRow(r: ReminderItem, style: ReminderStyle, defaultAlarm: Boo
                     style = MaterialTheme.typography.bodySmall, color = CahangirColors.TextSecondary)
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xs), modifier = Modifier.padding(top = Spacing.xs)) {
                     StatusChip(stringResource(when {
+                        r.byDefault -> R.string.reminder_owner_default
                         r.notifyHere -> R.string.reminder_owner_here
                         r.otherOwners > 0 -> R.string.reminder_owner_other
                         else -> R.string.reminder_owner_none
@@ -184,9 +185,12 @@ private fun ReminderRow(r: ReminderItem, style: ReminderStyle, defaultAlarm: Boo
                     else if (r.pending) StatusChip(stringResource(R.string.sync_waiting))
                 }
             }
-            val switchLabel = stringResource(R.string.reminder_notify_here)
-            Switch(r.notifyHere, onNotify, enabled = !r.done, modifier = Modifier.semantics { contentDescription = switchLabel },
-                colors = SwitchDefaults.colors(checkedTrackColor = CahangirColors.Accent))
+            // An unassigned reminder always alerts here (the launcher is the default device), so there is nothing to switch.
+            if (!r.byDefault) {
+                val switchLabel = stringResource(R.string.reminder_notify_here)
+                Switch(r.notifyHere, onNotify, enabled = !r.done, modifier = Modifier.semantics { contentDescription = switchLabel },
+                    colors = SwitchDefaults.colors(checkedTrackColor = CahangirColors.Accent))
+            }
         }
         Row(horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             // How THIS phone presents it (only meaningful when this phone notifies): tap to cycle Default → Alarm → Notification.
