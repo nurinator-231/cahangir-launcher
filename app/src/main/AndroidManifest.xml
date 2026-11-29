@@ -7,6 +7,9 @@
     -->
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
 
+    <!-- Normal-level permission: swipe down on home opens the notification shade (SystemActions.expandNotifications). -->
+    <uses-permission android:name="android.permission.EXPAND_STATUS_BAR" />
+
     <!-- Cahangir integration (all used only after the user pairs or creates a reminder):
          INTERNET: talk to the user's own CahangirAI server (address chosen by the user).
          POST_NOTIFICATIONS: runtime permission, asked only when this phone is chosen to notify for a reminder.

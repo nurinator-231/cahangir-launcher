@@ -1,0 +1,185 @@
+package com.cahangir.launcher.core.cahangir
+
+/**
+ * Timetable from a photo (pure, unit-tested; OCR itself happens in data/cahangir/TimetableOcr).
+ *
+ * Input: OCR text lines with their boxes. The grid is found from the time-range headers ("9:00-10:20" → columns) and the
+ * weekday labels in the left column (rows). Every other line goes to the cell under it. A cell can hold several stacked
+ * entries (sub-groups or alternating weeks); those become [Cell.options] the user must choose from — nothing uncertain is
+ * accepted silently: [Flag]s mark cells that need a look.
+ *
+ * Saved lessons are ordinary synced `events` (source "timetable", weekly recurrence), so the planner already treats them as
+ * fixed time and every device sees them; no server change is needed.
+ */
+object Timetable {
+    data class OcrLine(val text: String, val left: Int, val top: Int, val right: Int, val bottom: Int) {
+        val cx get() = (left + right) / 2
+        val cy get() = (top + bottom) / 2
+    }
+
+    /** One class. [day]: 1 = Monday … 7 = Sunday. Times in minutes after midnight. */
+    data class Lesson(
+        val day: Int, val start: Int, val end: Int, val title: String,
+        val kind: String? = null, val room: String? = null, val teacher: String? = null,
+    )
+
+    enum class Flag { MULTIPLE_OPTIONS, UNCLEAR_LETTERS, NO_ROOM }
+
+    data class Cell(val day: Int, val start: Int, val end: Int, val options: List<Lesson>, val flags: Set<Flag>)
+
+    data class Draft(val cells: List<Cell>, val columns: Int, val days: List<Int>) {
+        val needsReview: Boolean get() = cells.any { it.flags.isNotEmpty() }
+    }
+
+    private val TIME_RANGE = Regex("""(\d{1,2})[:.](\d{2})\s*[-–—]\s*(\d{1,2})[:.](\d{2})""")
+    private val ROOM = Regex("""\b(\d{1,2}-k?\d{3})\b""", RegexOption.IGNORE_CASE)
+    private val KIND = Regex("""(?:^|\s)([MSL])$""")
+    private val PERSON = Regex("""^[\p{Lu}?][\p{L}?]+\s+[\p{Lu}?][\p{L}?]+$""")
+
+    /** Lower-case, Azerbaijani letters and their ASCII spellings folded (ç/ch→c, ş/sh→s, x/kh→x), '?' removed. */
+    fun fold(s: String): String = s.lowercase()
+        .replace('ə', 'e').replace('ı', 'i').replace('ö', 'o').replace('ü', 'u').replace('ğ', 'g').replace('ç', 'c').replace('ş', 's')
+        .replace("ch", "c").replace("sh", "s").replace("kh", "x").replace("?", "")
+        .replace(Regex("""\s+"""), " ").trim()
+
+    /** Weekday of a label (1 = Monday), tolerant to OCR and transliteration; null if it is not a weekday. */
+    fun dayOf(label: String): Int? {
+        val t = fold(label)
+        return when {
+            Regex("""^bazar ?ert""").containsMatchIn(t) || t.startsWith("monday") -> 1
+            Regex("""^c?er?s?enbe ?ax""").containsMatchIn(t) || Regex("""^cersenbe ?a""").containsMatchIn(t) || t.startsWith("tuesday") -> 2
+            Regex("""^c?er?s?enbe$""").containsMatchIn(t) || t.startsWith("wednesday") -> 3
+            Regex("""^cume ?ax""").containsMatchIn(t) || t.startsWith("thursday") -> 4
+            t == "cume" || t.startsWith("friday") -> 5
+            t == "senbe" || t.startsWith("saturday") -> 6
+            t == "bazar" || t.startsWith("sunday") -> 7
+            else -> null
+        }
+    }
+
+    private data class Col(val start: Int, val end: Int, val cx: Int)
+    private data class Row(val day: Int, val cy: Int)
+
+    fun parse(lines: List<OcrLine>): Draft {
+        // Columns: one per distinct time range (the image may print each header twice, large and small).
+        val headers = lines.mapNotNull { l -> TIME_RANGE.find(l.text)?.let { m -> l to m } }
+        val cols = headers
+            .map { (l, m) -> Col(m.groupValues[1].toInt() * 60 + m.groupValues[2].toInt(), m.groupValues[3].toInt() * 60 + m.groupValues[4].toInt(), l.cx) }
+            .groupBy { it.start to it.end }.map { (_, same) -> same.first().copy(cx = same.map { it.cx }.average().toInt()) }
+            .filter { it.end > it.start }
+            .sortedBy { it.cx }
+        if (cols.isEmpty()) return Draft(emptyList(), 0, emptyList())
+        val headerBottom = headers.maxOf { it.first.bottom }
+        val colWidth = if (cols.size > 1) (cols.last().cx - cols.first().cx) / (cols.size - 1) else Int.MAX_VALUE / 4
+        val firstColLeft = cols.first().cx - colWidth / 2
+
+        val dayLines = lines.filter { it.cx < firstColLeft && it.top > headerBottom - 5 }.mapNotNull { l -> dayOf(l.text)?.let { Row(it, l.cy) } }
+            .distinctBy { it.day }.sortedBy { it.cy }
+        if (dayLines.isEmpty()) return Draft(emptyList(), cols.size, emptyList())
+        val rowPitch = if (dayLines.size > 1) (dayLines.last().cy - dayLines.first().cy) / (dayLines.size - 1) else Int.MAX_VALUE / 4
+
+        fun rowOf(y: Int): Row? = dayLines.minByOrNull { kotlin.math.abs(it.cy - y) }?.takeIf { kotlin.math.abs(it.cy - y) <= rowPitch / 2 + rowPitch / 10 }
+        fun colOf(x: Int): Col? = cols.minByOrNull { kotlin.math.abs(it.cx - x) }?.takeIf { x >= firstColLeft && kotlin.math.abs(it.cx - x) <= colWidth / 2 + colWidth / 10 }
+
+        val content = lines.filter { it.top > headerBottom && it.cx >= firstColLeft && TIME_RANGE.find(it.text) == null && dayOf(it.text) == null && it.text.isNotBlank() }
+        val byCell = content.groupBy { l -> rowOf(l.cy)?.day to colOf(l.cx) }.filterKeys { it.first != null && it.second != null }
+
+        val cells = byCell.map { (key, cellLines) ->
+            val (day, col) = key
+            val options = splitEntries(cellLines.sortedBy { it.top }).map { lessonOf(day!!, col!!, it) }.filter { it.title.isNotBlank() }
+            val flags = buildSet {
+                if (options.size > 1) add(Flag.MULTIPLE_OPTIONS)
+                if (cellLines.any { '?' in it.text }) add(Flag.UNCLEAR_LETTERS)
+                if (options.any { it.room == null }) add(Flag.NO_ROOM)
+            }
+            Cell(day!!, col!!.start, col.end, options, flags)
+        }.filter { it.options.isNotEmpty() }.sortedWith(compareBy({ it.day }, { it.start }))
+        return Draft(cells, cols.size, dayLines.map { it.day }.sorted())
+    }
+
+    /** Stacked entries end with their room code ("5-k408"); text after the last room starts a new entry only if it has a room. */
+    private fun splitEntries(lines: List<OcrLine>): List<List<OcrLine>> {
+        val out = mutableListOf<MutableList<OcrLine>>(mutableListOf())
+        for (l in lines) {
+            out.last().add(l)
+            if (ROOM.containsMatchIn(l.text)) out.add(mutableListOf())
+        }
+        if (out.last().isEmpty()) out.removeAt(out.lastIndex)
+        // Trailing lines without a room belong to the entry above (e.g. "seminar" printed under the room).
+        if (out.size > 1 && out.last().none { ROOM.containsMatchIn(it.text) }) { val tail = out.removeAt(out.lastIndex); out.last().addAll(tail) }
+        return out
+    }
+
+    private fun lessonOf(day: Int, col: Col, entry: List<OcrLine>): Lesson {
+        var room: String? = null
+        var teacher: String? = null
+        val words = mutableListOf<String>()
+        for (l in entry) {
+            var t = l.text.trim()
+            ROOM.find(t)?.let { m -> room = room ?: m.groupValues[1].lowercase(); t = t.replace(m.value, " ").trim() }
+            if (t.isEmpty()) continue
+            if (teacher == null && PERSON.matches(t) && words.isEmpty() && entry.size > 1) { teacher = t; continue }
+            words += t
+        }
+        var title = words.joinToString(" ").replace(Regex("""\s+"""), " ").trim()
+        val kind = KIND.find(title)?.groupValues?.get(1)
+        if (kind != null) title = title.removeSuffix(kind).trim()
+        return Lesson(day, col.start, col.end, title, kind, room, teacher)
+    }
+
+    // ---- Comparing a new timetable with the current one --------------------------------------------------------------
+
+    data class Diff(
+        val added: List<Lesson>, val removed: List<Lesson>,
+        val timeChanged: List<Pair<Lesson, Lesson>>, val roomChanged: List<Pair<Lesson, Lesson>>, val unchanged: List<Lesson>,
+    ) {
+        val isEmpty get() = added.isEmpty() && removed.isEmpty() && timeChanged.isEmpty() && roomChanged.isEmpty()
+    }
+
+    private fun key(l: Lesson) = fold(l.title) + "|" + (l.kind ?: "")
+
+    /** Same subject (title + kind) on the same day is the same lesson; it may have moved in time or room. */
+    fun diff(current: List<Lesson>, next: List<Lesson>): Diff {
+        val left = current.toMutableList()
+        val added = mutableListOf<Lesson>(); val time = mutableListOf<Pair<Lesson, Lesson>>()
+        val room = mutableListOf<Pair<Lesson, Lesson>>(); val same = mutableListOf<Lesson>()
+        // Exact slot matches first, then the same subject at another time that day.
+        val pending = mutableListOf<Lesson>()
+        for (n in next) {
+            val exact = left.firstOrNull { it.day == n.day && it.start == n.start && key(it) == key(n) }
+            if (exact == null) { pending += n; continue }
+            left.remove(exact)
+            if ((exact.room ?: "") != (n.room ?: "")) room += exact to n else same += n
+        }
+        for (n in pending) {
+            val moved = left.firstOrNull { it.day == n.day && key(it) == key(n) }
+            if (moved == null) { added += n; continue }
+            left.remove(moved); time += moved to n
+        }
+        return Diff(added, left, time, room, same)
+    }
+
+    // ---- Lessons <-> synced events -------------------------------------------------------------------------------------
+
+    const val SOURCE = "timetable"
+
+    /** The event for [lesson]: first occurrence on its weekday on/after [weekStartMonday] (local midnight), repeating weekly. */
+    fun toEvent(lesson: Lesson, weekStartMonday: java.time.LocalDate, zone: java.time.ZoneId): kotlinx.serialization.json.JsonObject {
+        val date = weekStartMonday.plusDays((lesson.day - 1).toLong())
+        val start = date.atStartOfDay(zone).plusMinutes(lesson.start.toLong()).toInstant().toEpochMilli()
+        val end = date.atStartOfDay(zone).plusMinutes(lesson.end.toLong()).toInstant().toEpochMilli()
+        val notes = listOfNotNull(lesson.kind?.let { "kind:$it" }, lesson.teacher?.let { "teacher:$it" }).joinToString("\n")
+        return jsonObjectOf("title" to lesson.title, "start_at" to start, "end_at" to end, "all_day" to 0, "location" to (lesson.room ?: ""),
+            "recurrence" to "{\"type\":\"weekly\"}", "notes" to notes, "source" to SOURCE, "confirmed" to 1)
+    }
+
+    fun fromEvent(e: kotlinx.serialization.json.JsonObject, zone: java.time.ZoneId): Lesson? {
+        if (e.str("source") != SOURCE || e.flag("deleted")) return null
+        val start = java.time.Instant.ofEpochMilli(e.long("start_at") ?: return null).atZone(zone)
+        val end = java.time.Instant.ofEpochMilli(e.long("end_at") ?: return null).atZone(zone)
+        val notes = e.str("notes").orEmpty().lines()
+        return Lesson(start.dayOfWeek.value, start.hour * 60 + start.minute, end.hour * 60 + end.minute, e.str("title").orEmpty(),
+            notes.firstOrNull { it.startsWith("kind:") }?.removePrefix("kind:"), e.str("location")?.takeIf { it.isNotBlank() },
+            notes.firstOrNull { it.startsWith("teacher:") }?.removePrefix("teacher:"))
+    }
+}

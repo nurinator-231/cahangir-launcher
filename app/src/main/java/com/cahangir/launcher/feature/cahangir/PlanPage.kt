@@ -65,7 +65,7 @@ import java.util.Date
  * the last applied change can be undone. Planning runs offline on the phone (shared planner.js).
  */
 @Composable
-fun PlanPage(vm: CahangirViewModel, onBack: () -> Unit) {
+fun PlanPage(vm: CahangirViewModel, onBack: () -> Unit, onOpenTimetable: () -> Unit = {}) {
     val ui by vm.plan.collectAsStateWithLifecycle()
     val tasks by vm.tasks.collectAsStateWithLifecycle()
     val canUndo by vm.canUndoPlan.collectAsStateWithLifecycle()
@@ -88,6 +88,7 @@ fun PlanPage(vm: CahangirViewModel, onBack: () -> Unit) {
                     PillButton(stringResource(if (ui.working) R.string.plan_working else R.string.plan_make), { vm.proposePlan() })
                     OutlinePill(stringResource(R.string.plan_move_unfinished), { vm.proposeReplan(jsonObjectOf("type" to "move_unfinished", "to" to "tomorrow")) })
                     if (canUndo) OutlinePill(stringResource(R.string.plan_undo), { vm.undoPlan() }, icon = CahangirIcons.Undo)
+                    OutlinePill(stringResource(R.string.timetable_title), onOpenTimetable, icon = CahangirIcons.Timer)
                 }
             }
             if (stale && ui.preview == null) item {

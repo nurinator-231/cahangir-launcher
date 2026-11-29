@@ -59,7 +59,7 @@ import com.cahangir.launcher.feature.hub.ToolsSheet
 import com.cahangir.launcher.core.system.SystemActions
 
 /** Hub pages that cover home completely (home content fades out under them). */
-private val FULL_PAGES = setOf(Hub.Settings, Hub.CahangirInfo, Hub.Tasks, Hub.Devices, Hub.Status, Hub.Memory, Hub.Plan, Hub.Alarms)
+private val FULL_PAGES = setOf(Hub.Settings, Hub.CahangirInfo, Hub.Tasks, Hub.Devices, Hub.Status, Hub.Memory, Hub.Plan, Hub.Alarms, Hub.Timetable)
 
 private val enterPanel = fadeIn(tween(160)) + slideInVertically(tween(220)) { it / 12 }
 private val exitPanel = fadeOut(tween(120)) + slideOutVertically(tween(160)) { it / 12 }
@@ -209,7 +209,7 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
     )
     Box(Modifier.fillMaxSize()) {
         // Home is gone before the Applications content appears (revealContent), so the two grids never overlap mid-swipe.
-        Box(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - maxOf((expansion.progress.value * 1.8f).coerceAtMost(1f), focusCover) }) {
+        Box(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - maxOf((expansion.progress.value * 2.5f).coerceAtMost(1f), focusCover) }) {
         HomeScreen(
             config = c,
             focus = focus,
@@ -270,8 +270,9 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
         AnimatedVisibility(visible = hub == Hub.CahangirInfo, enter = enterPanel, exit = exitPanel) {
             cahangirInfo?.let { CahangirInfoPage(it, onBack = vm::back) }
         }
-        AnimatedVisibility(visible = hub == Hub.Tasks, enter = enterPanel, exit = exitPanel) { TasksPage(cahangir, onBack = vm::back, onOpenPlan = vm::openPlan, onOpenAlarms = vm::openAlarms) }
-        AnimatedVisibility(visible = hub == Hub.Plan, enter = enterPanel, exit = exitPanel) { com.cahangir.launcher.feature.cahangir.PlanPage(cahangir, onBack = vm::back) }
+        AnimatedVisibility(visible = hub == Hub.Tasks, enter = enterPanel, exit = exitPanel) { TasksPage(cahangir, onBack = vm::back, onOpenPlan = vm::openPlan, onOpenAlarms = vm::openAlarms, onOpenTimetable = vm::openTimetable) }
+        AnimatedVisibility(visible = hub == Hub.Plan, enter = enterPanel, exit = exitPanel) { com.cahangir.launcher.feature.cahangir.PlanPage(cahangir, onBack = vm::back, onOpenTimetable = vm::openTimetable) }
+        AnimatedVisibility(visible = hub == Hub.Timetable, enter = enterPanel, exit = exitPanel) { com.cahangir.launcher.feature.cahangir.TimetablePage(cahangir, onBack = vm::back) }
         AnimatedVisibility(visible = hub == Hub.Alarms, enter = enterPanel, exit = exitPanel) { com.cahangir.launcher.feature.alarm.AlarmSettingsPage(cahangir, onBack = vm::back) }
         AnimatedVisibility(visible = hub == Hub.Devices, enter = enterPanel, exit = exitPanel) { DevicesPage(cahangir, onBack = vm::back) }
         AnimatedVisibility(visible = hub == Hub.Status, enter = enterPanel, exit = exitPanel) { StatusPage(cahangir, onBack = vm::back) }

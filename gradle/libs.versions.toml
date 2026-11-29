@@ -13,6 +13,8 @@ robolectric = "4.16"
 kotlinxSerialization = "1.13.0"
 # Runs the shared planner.js offline (pure Java, interpreted mode). 1.9.x is the first line with regex lookbehind.
 rhino = "1.9.2"
+# On-device text recognition for timetable photos (Play services model: free, no API key, small APK)
+mlkitTextRecognition = "19.0.1"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -34,6 +36,7 @@ robolectric = { group = "org.robolectric", name = "robolectric", version.ref = "
 androidx-compose-ui-test-junit4 = { group = "androidx.compose.ui", name = "ui-test-junit4" }
 androidx-compose-ui-test-manifest = { group = "androidx.compose.ui", name = "ui-test-manifest" }
 rhino = { group = "org.mozilla", name = "rhino", version.ref = "rhino" }
+mlkit-text-recognition = { group = "com.google.android.gms", name = "play-services-mlkit-text-recognition", version.ref = "mlkitTextRecognition" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

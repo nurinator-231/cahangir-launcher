@@ -104,6 +104,13 @@ object SwipeRelease {
 /** Clips the full-screen Applications surface to the growing rectangle. */
 fun Modifier.expandingReveal(expansion: AppsExpansion, startRadiusPx: Float): Modifier = graphicsLayer {
     val t = expansion.progress.value
+    if (expansion.origin == null) {
+        // Swipe (as on One UI): the full-screen surface fades in over the dimmed wallpaper and rises slightly into place.
+        clip = false
+        alpha = t
+        translationY = (1f - t) * size.height * SLIDE_FRACTION
+        return@graphicsLayer
+    }
     val full = Rect(0f, 0f, size.width, size.height)
     val from = expansion.origin ?: Rect(size.width * 0.2f, size.height * 0.82f, size.width * 0.8f, size.height * 0.96f)
     clip = true
@@ -112,8 +119,12 @@ fun Modifier.expandingReveal(expansion: AppsExpansion, startRadiusPx: Float): Mo
 
 /** Fades content in during the second part of the reveal, so the surface leads and content follows. */
 fun Modifier.revealContent(expansion: AppsExpansion): Modifier = graphicsLayer {
-    alpha = ((expansion.progress.value - 0.5f) / 0.5f).coerceIn(0f, 1f)
+    val start = if (expansion.origin == null) 0.2f else 0.5f
+    alpha = ((expansion.progress.value - start) / (1f - start)).coerceIn(0f, 1f)
 }
+
+/** How far below its place the swiped-in Applications surface starts (fraction of the screen height). */
+private const val SLIDE_FRACTION = 0.08f
 
 /** Applied to the panel on home: it hands its place over to the expanding surface. */
 fun Modifier.panelHandOff(expansion: AppsExpansion): Modifier = graphicsLayer {

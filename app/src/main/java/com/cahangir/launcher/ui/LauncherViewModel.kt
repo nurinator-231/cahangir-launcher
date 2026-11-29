@@ -52,7 +52,7 @@ enum class Screen { Home, Apps, Focus }
  * Hub pages over home. [Cahangir] is the C-logo menu; [CahangirInfo] is an entry's explanation page;
  * [Tasks], [Devices], [Status] and [Memory] are the Cahangir pages (their data: CahangirViewModel).
  */
-enum class Hub { None, Tools, Settings, Cahangir, CahangirInfo, Tasks, Devices, Status, Memory, Plan, Alarms }
+enum class Hub { None, Tools, Settings, Cahangir, CahangirInfo, Tasks, Devices, Status, Memory, Plan, Alarms, Timetable }
 
 data class UiMessage(@StringRes val text: Int, val arg: String? = null)
 
@@ -266,6 +266,7 @@ class LauncherViewModel(
 
     /** Alarm setup and defaults, opened from Tasks & Reminders (Back returns there). */
     fun openAlarms() { _hubStack.value = HubStack.push(_hubStack.value, Hub.Alarms) }
+    fun openTimetable() { _hubStack.value = HubStack.push(_hubStack.value, Hub.Timetable) }
 
     fun back() {
         val step = BackOrder.next(

@@ -29,10 +29,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import com.cahangir.launcher.core.cahangir.PlanBridge
 import com.cahangir.launcher.core.cahangir.PlanUpkeep
+import com.cahangir.launcher.core.cahangir.Timetable
 import com.cahangir.launcher.core.cahangir.CahangirJson
 import com.cahangir.launcher.core.cahangir.with
 import java.util.UUID
@@ -196,6 +198,55 @@ class CahangirRepository(private val context: Context, private val scope: Corout
                 jsonObjectOf("status" to "done", "actual_start" to c.actualStart, "actual_end" to c.actualEnd))
         }
     }
+
+    // ---- Timetable (lessons are weekly synced events, source "timetable") ------------------------
+
+    /** The saved timetable, by day and time. */
+    suspend fun timetable(): List<Timetable.Lesson> = withContext(io) {
+        val zone = java.time.ZoneId.systemDefault()
+        liveRows("events").mapNotNull { Timetable.fromEvent(it, zone) }.sortedWith(compareBy({ it.day }, { it.start }))
+    }
+
+    /** Reads a timetable photo on the device (nothing is saved). */
+    suspend fun readTimetablePhoto(uri: android.net.Uri): Timetable.Draft = withContext(io) { Timetable.parse(TimetableOcr.read(context, uri)) }
+
+    /**
+     * Replaces the timetable with [lessons] (the user confirmed them). The previous version is kept in a local history
+     * (last [TIMETABLE_HISTORY] versions) so it can be restored; its events are deleted on every device through sync.
+     */
+    suspend fun saveTimetable(lessons: List<Timetable.Lesson>) = mutate {
+        val zone = java.time.ZoneId.systemDefault()
+        store.daoTransaction {
+            val old = liveRows("events").filter { it.str("source") == Timetable.SOURCE }
+            val oldLessons = old.mapNotNull { Timetable.fromEvent(it, zone) }
+            if (oldLessons.isNotEmpty()) {
+                val history = listOf(jsonObjectOf("at" to System.currentTimeMillis(), "lessons" to JsonArray(oldLessons.map(::lessonJson)))) + timetableHistoryJson()
+                dao.setMeta(META_TIMETABLE_HISTORY, CahangirJson.encodeToString(JsonArray.serializer(), JsonArray(history.take(TIMETABLE_HISTORY))))
+            }
+            old.forEach { e -> e.str("id")?.let { store.deleteLocal("events", it) } }
+            val monday = java.time.LocalDate.now(zone).with(java.time.DayOfWeek.MONDAY)
+            lessons.forEach { store.saveLocal("events", newId("events"), Timetable.toEvent(it, monday, zone)) }
+        }
+    }
+
+    /** Earlier timetables (newest first): when each was replaced, and its lessons. */
+    suspend fun timetableHistory(): List<Pair<Long, List<Timetable.Lesson>>> = withContext(io) {
+        timetableHistoryJson().mapNotNull { v ->
+            val at = v.long("at") ?: return@mapNotNull null
+            at to (v["lessons"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonObject)?.let(::lessonOf) }
+        }
+    }
+
+    private fun timetableHistoryJson(): List<JsonObject> = dao.meta(META_TIMETABLE_HISTORY)?.let {
+        try { (CahangirJson.parseToJsonElement(it) as? JsonArray)?.mapNotNull { e -> e as? JsonObject } } catch (_: Exception) { null }
+    }.orEmpty()
+
+    private fun lessonJson(l: Timetable.Lesson) = jsonObjectOf("day" to l.day, "start" to l.start, "end" to l.end, "title" to l.title,
+        "kind" to l.kind, "room" to l.room, "teacher" to l.teacher)
+
+    private fun lessonOf(o: JsonObject): Timetable.Lesson? = Timetable.Lesson(
+        (o.long("day") ?: return null).toInt(), (o.long("start") ?: return null).toInt(), (o.long("end") ?: return null).toInt(),
+        o.str("title") ?: return null, o.str("kind"), o.str("room"), o.str("teacher"))
 
     // ---- Reminders -----------------------------------------------------------------------------
 
@@ -546,6 +597,8 @@ class CahangirRepository(private val context: Context, private val scope: Corout
         const val AUTH_LOST_MARK = -1L
         const val FOREGROUND_STALE_MS = 15 * 60_000L
         private const val META_LAST_PLAN = "plan_last_confirmed_at"
+        private const val META_TIMETABLE_HISTORY = "timetable_history"
+        private const val TIMETABLE_HISTORY = 5
         private val PRIORITIES = setOf("low", "medium", "high", "urgent")
         const val PLANNER_IDLE_MS = 60_000L
     }
