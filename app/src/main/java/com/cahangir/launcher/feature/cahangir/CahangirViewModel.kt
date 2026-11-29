@@ -1,0 +1,123 @@
+package com.cahangir.launcher.feature.cahangir
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.cahangir.launcher.AppContainer
+import com.cahangir.launcher.core.cahangir.CahangirApi
+import com.cahangir.launcher.core.cahangir.Proposals
+import com.cahangir.launcher.data.cahangir.CahangirRepository
+import com.cahangir.launcher.data.cahangir.CahangirRepository.ChatOutcome
+import com.cahangir.launcher.data.cahangir.CahangirRepository.PairResult
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+/** One chat message shown in the panel. Kept in memory only (never written to disk), at most [MAX_CHAT] messages. */
+data class ChatMessage(val fromUser: Boolean, val text: String)
+
+data class ChatUi(val messages: List<ChatMessage> = emptyList(), val sending: Boolean = false, val problem: ChatOutcome? = null)
+
+data class ProposalUi(val text: String = "", val working: Boolean = false, val result: Proposals.Result? = null)
+
+/**
+ * UI state for the Cahangir pages (tasks, reminders, devices, status, memory, chat). Navigation stays in
+ * LauncherViewModel; data and business rules live in [CahangirRepository] and core/cahangir.
+ */
+class CahangirViewModel(private val repo: CahangirRepository) : ViewModel() {
+    val connection = repo.connection
+    val sync = repo.sync
+    val tasks = repo.tasks
+    val reminders = repo.reminders
+    val memories = repo.memories
+    val capabilities = repo.capabilities
+    val deviceId: String get() = repo.deviceId
+
+    private val _chat = MutableStateFlow(ChatUi())
+    val chat: StateFlow<ChatUi> = _chat.asStateFlow()
+
+    private val _proposal = MutableStateFlow(ProposalUi())
+    val proposal: StateFlow<ProposalUi> = _proposal.asStateFlow()
+
+    private val _pairing = MutableStateFlow<PairResult?>(null)
+    val pairing: StateFlow<PairResult?> = _pairing.asStateFlow()
+    private val _pairBusy = MutableStateFlow(false)
+    val pairBusy: StateFlow<Boolean> = _pairBusy.asStateFlow()
+
+    private val _devices = MutableStateFlow<List<CahangirApi.Device>?>(null)
+    val devices: StateFlow<List<CahangirApi.Device>?> = _devices.asStateFlow()
+
+    fun onPageOpened() = repo.ensureLoaded()
+
+    // Tasks and reminders
+    fun createTask(title: String) { if (title.isNotBlank()) viewModelScope.launch { repo.createTask(title) } }
+    fun setTaskDone(id: String, done: Boolean) = viewModelScope.launch { repo.setTaskDone(id, done) }
+    fun deleteTask(id: String) = viewModelScope.launch { repo.deleteTask(id) }
+    fun createReminder(text: String, due: Long, notifyHere: Boolean) { if (text.isNotBlank()) viewModelScope.launch { repo.createReminder(text, due, null, notifyHere) } }
+    fun setNotifyHere(id: String, on: Boolean) = viewModelScope.launch { repo.setNotifyHere(id, on) }
+    fun completeReminder(id: String) = viewModelScope.launch { repo.completeReminder(id) }
+    fun deleteReminder(id: String) = viewModelScope.launch { repo.deleteReminder(id) }
+
+    // Planner proposals (offline): understand → review → save
+    fun propose(text: String) {
+        if (text.isBlank() || _proposal.value.working) return
+        _proposal.value = ProposalUi(text, working = true)
+        viewModelScope.launch { _proposal.update { it.copy(working = false, result = repo.propose(text)) } }
+    }
+
+    fun acceptProposals(notifyHere: Boolean) {
+        val items = _proposal.value.result?.items ?: return
+        viewModelScope.launch {
+            for (item in items) when (item) {
+                is Proposals.TaskProposal -> repo.createTask(item.title, item.deadline, item.priority, item.estimatedMinutes, item.category)
+                is Proposals.ReminderProposal -> repo.createReminder(item.title, item.due, item.repeat, notifyHere)
+            }
+            _proposal.value = ProposalUi()
+        }
+    }
+
+    fun discardProposals() { _proposal.value = ProposalUi() }
+
+    // Pairing and devices
+    fun pair(address: String, allowLan: Boolean, secret: String, deviceName: String) {
+        if (_pairBusy.value) return
+        _pairBusy.value = true
+        viewModelScope.launch {
+            _pairing.value = repo.pair(address, allowLan, secret, deviceName)
+            _pairBusy.value = false
+            if (_pairing.value == PairResult.Ok) loadDevices()
+        }
+    }
+
+    fun clearPairResult() { _pairing.value = null }
+    fun unpair(wipe: Boolean) = viewModelScope.launch { repo.unpair(wipe); _devices.value = null; _chat.value = ChatUi() }
+    fun rotateToken(done: (Boolean) -> Unit) = viewModelScope.launch { done(repo.rotateToken()) }
+    fun syncNow() = viewModelScope.launch { repo.syncNow() }
+    fun loadDevices() = viewModelScope.launch { _devices.value = repo.devices() }
+    fun refreshStatus() = viewModelScope.launch { repo.refreshCapabilities() }
+
+    // Chat (only what the user types here is sent, only when they press Send)
+    fun send(text: String) {
+        val t = text.trim()
+        if (t.isEmpty() || _chat.value.sending) return
+        val withUser = (_chat.value.messages + ChatMessage(true, t)).takeLast(MAX_CHAT)
+        _chat.value = ChatUi(withUser, sending = true)
+        viewModelScope.launch {
+            val outcome = repo.chat(withUser.map { (if (it.fromUser) "user" else "assistant") to it.text })
+            _chat.update { ui ->
+                if (outcome is ChatOutcome.Reply) ChatUi((ui.messages + ChatMessage(false, outcome.text)).takeLast(MAX_CHAT))
+                else ui.copy(sending = false, problem = outcome)
+            }
+        }
+    }
+
+    fun clearChat() { _chat.value = ChatUi() }
+
+    companion object {
+        const val MAX_CHAT = 30
+        fun factory(container: AppContainer) = viewModelFactory { initializer { CahangirViewModel(container.cahangir) } }
+    }
+}

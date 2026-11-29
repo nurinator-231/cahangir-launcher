@@ -70,10 +70,10 @@ private data class EntryUi(val icon: ImageVector, @StringRes val title: Int, @St
 private fun CahangirEntry.ui(): EntryUi = when (this) {
     CahangirEntry.FLIGHT_MODE -> EntryUi(CahangirIcons.Plane, R.string.cahangir_flight, R.string.cahangir_flight_sub, R.string.cahangir_flight_info)
     CahangirEntry.AI_ASSISTANT -> EntryUi(CahangirIcons.Sparkle, R.string.cahangir_ai, R.string.cahangir_ai_sub, R.string.cahangir_ai_sub)
-    CahangirEntry.MEMORY -> EntryUi(CahangirIcons.Memory, R.string.cahangir_memory, R.string.cahangir_memory_sub, R.string.cahangir_memory_info)
-    CahangirEntry.TASKS_REMINDERS -> EntryUi(CahangirIcons.Checklist, R.string.cahangir_tasks, R.string.cahangir_tasks_sub, R.string.cahangir_tasks_info)
-    CahangirEntry.DEVICES -> EntryUi(CahangirIcons.Devices, R.string.cahangir_devices, R.string.cahangir_devices_sub, R.string.cahangir_devices_info)
-    CahangirEntry.SYSTEM_STATUS -> EntryUi(CahangirIcons.Pulse, R.string.cahangir_status, R.string.cahangir_status_sub, R.string.cahangir_status_info)
+    CahangirEntry.MEMORY -> EntryUi(CahangirIcons.Memory, R.string.cahangir_memory, R.string.cahangir_memory_sub, R.string.cahangir_memory_sub)
+    CahangirEntry.TASKS_REMINDERS -> EntryUi(CahangirIcons.Checklist, R.string.cahangir_tasks, R.string.cahangir_tasks_sub, R.string.cahangir_tasks_sub)
+    CahangirEntry.DEVICES -> EntryUi(CahangirIcons.Devices, R.string.cahangir_devices, R.string.cahangir_devices_sub, R.string.cahangir_devices_sub)
+    CahangirEntry.SYSTEM_STATUS -> EntryUi(CahangirIcons.Pulse, R.string.cahangir_status, R.string.cahangir_status_sub, R.string.cahangir_status_sub)
     CahangirEntry.SETTINGS -> EntryUi(CahangirIcons.Settings, R.string.settings_title, R.string.cahangir_settings_sub, R.string.cahangir_settings_sub)
 }
 
@@ -106,7 +106,7 @@ private const val STAGGER_MS = 30L
  * seven sections. Sections without a screen in this launcher open an honest explanation page.
  */
 @Composable
-fun CahangirMenuSheet(onDestination: (CahangirDestination) -> Unit, onClose: () -> Unit) {
+fun CahangirMenuSheet(connected: Boolean, onDestination: (CahangirDestination) -> Unit, onClose: () -> Unit) {
     Box(
         Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.35f))
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClose),
@@ -140,7 +140,7 @@ fun CahangirMenuSheet(onDestination: (CahangirDestination) -> Unit, onClose: () 
             Spacer(Modifier.height(Spacing.m))
             CahangirMenu.entries.forEachIndexed { i, entry ->
                 val ui = entry.ui()
-                val availability = CahangirMenu.availability(entry)
+                val availability = CahangirMenu.availability(entry, connected)
                 MenuRow(
                     icon = ui.icon,
                     title = stringResource(ui.title),

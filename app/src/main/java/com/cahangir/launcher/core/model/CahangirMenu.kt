@@ -19,12 +19,20 @@ enum class EntryAvailability {
 
 /** Where a menu action leads. */
 sealed interface CahangirDestination {
-    /** The existing text chat panel (it answers "not connected" while no backend exists). */
+    /** The text chat panel (answers through the server's free-tier AI router once paired). */
     data object TextChat : CahangirDestination
-    /** The voice panel; until the voice phase it only explains that voice is not connected. */
+    /** The voice panel. The server has no speech-to-text, so it explains that voice is unavailable. */
     data object VoiceUnavailable : CahangirDestination
     /** The existing Settings page. */
     data object Settings : CahangirDestination
+    /** Tasks and reminders (local-first; works without a server). */
+    data object Tasks : CahangirDestination
+    /** Server pairing, this device, other devices. */
+    data object Devices : CahangirDestination
+    /** Sync, server and alarm status. */
+    data object Status : CahangirDestination
+    /** Memories synchronised from the server (read-only here). */
+    data object Memory : CahangirDestination
     /** The explanation page of an entry that has no screen yet. */
     data class Info(val entry: CahangirEntry) : CahangirDestination
 }
@@ -33,20 +41,24 @@ object CahangirMenu {
     /** Menu rows, top to bottom. */
     val entries: List<CahangirEntry> = CahangirEntry.entries
 
-    fun availability(entry: CahangirEntry): EntryAvailability = when (entry) {
-        CahangirEntry.SETTINGS -> EntryAvailability.AVAILABLE
-        CahangirEntry.AI_ASSISTANT -> EntryAvailability.OFFLINE
-        CahangirEntry.FLIGHT_MODE, CahangirEntry.MEMORY, CahangirEntry.TASKS_REMINDERS,
-        CahangirEntry.DEVICES, CahangirEntry.SYSTEM_STATUS -> EntryAvailability.NOT_AVAILABLE
+    /**
+     * [connected]: paired with a CahangirAI server. Tasks, devices (pairing) and status always work;
+     * chat and memory need the server; Flight Mode does not exist yet anywhere.
+     */
+    fun availability(entry: CahangirEntry, connected: Boolean = false): EntryAvailability = when (entry) {
+        CahangirEntry.SETTINGS, CahangirEntry.TASKS_REMINDERS, CahangirEntry.DEVICES, CahangirEntry.SYSTEM_STATUS -> EntryAvailability.AVAILABLE
+        CahangirEntry.AI_ASSISTANT, CahangirEntry.MEMORY -> if (connected) EntryAvailability.AVAILABLE else EntryAvailability.OFFLINE
+        CahangirEntry.FLIGHT_MODE -> EntryAvailability.NOT_AVAILABLE
     }
 
-    fun destination(entry: CahangirEntry): CahangirDestination = when (availability(entry)) {
-        EntryAvailability.NOT_AVAILABLE -> CahangirDestination.Info(entry)
-        else -> when (entry) {
-            CahangirEntry.AI_ASSISTANT -> CahangirDestination.TextChat
-            CahangirEntry.SETTINGS -> CahangirDestination.Settings
-            else -> CahangirDestination.Info(entry)
-        }
+    fun destination(entry: CahangirEntry): CahangirDestination = when (entry) {
+        CahangirEntry.AI_ASSISTANT -> CahangirDestination.TextChat
+        CahangirEntry.SETTINGS -> CahangirDestination.Settings
+        CahangirEntry.TASKS_REMINDERS -> CahangirDestination.Tasks
+        CahangirEntry.DEVICES -> CahangirDestination.Devices
+        CahangirEntry.SYSTEM_STATUS -> CahangirDestination.Status
+        CahangirEntry.MEMORY -> CahangirDestination.Memory
+        CahangirEntry.FLIGHT_MODE -> CahangirDestination.Info(entry)
     }
 
     /** The quick actions at the top of the menu, mirroring the capsule's label and microphone. */

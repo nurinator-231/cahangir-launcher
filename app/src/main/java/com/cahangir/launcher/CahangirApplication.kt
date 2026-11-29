@@ -2,10 +2,9 @@ package com.cahangir.launcher
 
 import android.app.Application
 import android.content.pm.LauncherApps
-import com.cahangir.launcher.assistant.AssistantClient
-import com.cahangir.launcher.assistant.OfflineAssistantClient
 import com.cahangir.launcher.core.system.WallpaperPalette
 import com.cahangir.launcher.data.apps.AppRepository
+import com.cahangir.launcher.data.cahangir.CahangirRepository
 import com.cahangir.launcher.data.config.ConfigRepository
 import com.cahangir.launcher.data.apps.DefaultAppResolver
 import com.cahangir.launcher.data.apps.IconCache
@@ -27,6 +26,8 @@ class CahangirApplication : Application() {
 /** Manual dependency wiring. Small enough that a DI framework is not justified yet. */
 class AppContainer(app: Application) {
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    /** For JobService and BroadcastReceiver work (finishes even when no Activity is alive). */
+    val appScopeForJobs: CoroutineScope get() = appScope
     private val launcherApps: LauncherApps = app.getSystemService(LauncherApps::class.java)
 
     val iconCache: IconCache = IconCache(app) { appRepository }
@@ -35,5 +36,6 @@ class AppContainer(app: Application) {
     val configRepository = ConfigRepository(app, preferences)
     val wallpaperPalette = WallpaperPalette(app, appScope).also { it.start() }
     val defaultApps = DefaultAppResolver(app.packageManager)
-    val assistant: AssistantClient = OfflineAssistantClient
+    /** CahangirAI connection, local tasks/reminders and sync. Created on first use (not at launcher start). */
+    val cahangir: CahangirRepository by lazy { CahangirRepository(app, appScope) }
 }

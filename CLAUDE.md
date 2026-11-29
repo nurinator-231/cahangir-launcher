@@ -43,6 +43,17 @@ System navigation gestures must never be altered.
     once for existing configs; both remain switchable in Settings.
   - **Dock height:** the dock's vertical-padding control is now labelled "Dock height" and shows the resulting row height.
   - 99 unit tests pass.
+  **2026-11-28 (CahangirAI integration, branch `claude/wizardly-pasteur-hedvcd`, not yet tested on a device):**
+  - Real connection to the user's CahangirAI server (backend 4.1.0, schema 3, contract v1): pairing with a single-use
+    code or the admin token (neither stored), Keystore-encrypted credential, token rotation, unpair.
+  - **Tasks & Reminders** work offline (local SQLite cache = durable outbox) and sync with protocol v2 (JobScheduler,
+    jittered backoff, no polling). **Reminder ownership:** this phone alerts only for reminders whose
+    `notify_devices` lists it; per-reminder "Notify on this phone" switch.
+  - **Offline planner:** the unmodified shared `planner.js` runs on Rhino ("Understand" → proposals the user confirms).
+  - Cahangir menu: Tasks, Devices, System Status, Memory (read-only) and AI chat are real; Flight Mode and voice stay
+    honest "not available" (the server has no speech-to-text).
+  - 138 unit tests pass (1 live-server test runs only against a backend); release (R8) build succeeds.
+  - Full description: [docs/CAHANGIR_INTEGRATION.md](docs/CAHANGIR_INTEGRATION.md).
 - **Version:** 0.1.0 (versionCode 1); not bumped yet.
 
 ### Completed milestones
@@ -56,7 +67,10 @@ System navigation gestures must never be altered.
 - Spec Milestone 3 (+ design refresh): see docs/ROADMAP.md §3.
 
 ### Next tasks (in order)
-1. Finish the S25 checklist in §11 (as the *default* home: app shortcuts, Home key behaviour).
+1. Finish the S25 checklist in §11 (as the *default* home: app shortcuts, Home key behaviour), including the
+   Cahangir integration items (pairing, alarms, notifications, Rhino speed on first use).
+   Then: ownership in the Windows CahangirAI app; measure Rhino on a low-memory phone (fallback candidate:
+   androidx.javascriptengine).
 2. Next from the device audit: drag between dock / panel / All apps, drag inside open folders, notification
    badges (opt-in NotificationListener), themed monochrome icons, Graphics-memory pass on a release build.
 3. Milestones 5–8 as listed in docs/ROADMAP.md (full Applications and folders, drag-and-drop and profiles,
@@ -76,6 +90,8 @@ System navigation gestures must never be altered.
 | minSdk | 29 (Android 10) | |
 | JDK | Android Studio JBR 25.0.4 locally; Temurin 21 in CI | Java bytecode target 17 |
 | Build tools | 36.0.0 | |
+
+| Rhino (org.mozilla:rhino) | 1.9.2 | runs the shared planner.js; 1.9.x is the first line with regex lookbehind; keep rules in `proguard-rules.pro` |
 
 Other libraries: core-ktx 1.19.1, activity-compose 1.13.0, lifecycle 2.11.1, datastore-preferences 1.3.0, JUnit 4.13.2.
 All versions live in `gradle/libs.versions.toml`.
@@ -98,9 +114,15 @@ com.cahangir.launcher
 │                            ConfigCodec, ConfigMigrations, LegacyImport, ConfigEditSession (undo/redo)
 ├── core/model/              pure Kotlin, unit-tested: AppKey, FocusState (pause/resume), AppSearch, AppList,
 │                            CahangirMenu (menu entries/availability/destinations, capsule layout rule, HubStack, BackOrder)
+├── core/cahangir/            pure Kotlin, unit-tested: ServerAddress (http policy), Backoff, ReminderRules (ownership,
+│                            DST-safe recurrence = planner.js), LocalStore (+ RowDao: outbox/ack/conflict rules),
+│                            SyncEngine (protocol v2), CahangirApi (+ HttpTransport, UrlConnectionTransport),
+│                            PlannerEngine (Rhino), Proposals, VaultCodec (AES-GCM format)
 ├── core/system/             Android helpers: SystemActions, MinuteClock (TIME_TICK), WallpaperPalette
 ├── data/apps/               AppRepository (LauncherApps), IconCache (LRU, byte budget), DefaultAppResolver
 ├── data/config/             ConfigRepository: typed DataStore of the JSON config + one-time legacy import
+├── data/cahangir/            Android: CahangirRepository (state flows, pairing, sync, chat), SqliteRowDao, TokenVault
+│                            (Keystore), SyncScheduler + SyncJobService (JobScheduler), ReminderAlarms + receivers
 ├── data/prefs/              LauncherPreferences: runtime Focus state (+ reads the 0.1.0 keys once)
 ├── designsystem/            ThemeTokens + ThemeResolver (presets); Theme.kt (CahangirColors/Spacing/Radii read
 │                            the tokens); GlassCard & components; hand-drawn CahangirIcons
@@ -111,9 +133,9 @@ com.cahangir.launcher
 │                            (Clock/Apps panel/Dock/Modules/Applications/Theme/General), EditorControls
 ├── feature/focus/           FocusScreen
 ├── feature/hub/             Hubs.kt: ToolsSheet (top-right Tools hub) and SettingsPage (category list)
-├── feature/cahangir/        CahangirMenu.kt: CahangirMenuSheet (C-logo menu) and CahangirInfoPage (not-available pages)
-├── assistant/               AssistantClient boundary (Offline impl) + AssistantPanel UI (text chat) + VoicePanel
-│                            (voice-unavailable state)
+├── feature/cahangir/        CahangirMenu.kt (menu sheet, info page), CahangirViewModel (Cahangir data/UI state, separate from
+│                            LauncherViewModel), TasksPage, ConnectionPages (Devices, Status, Memory), CahangirWidgets
+├── assistant/               AssistantPanel (chat through the server's AI router) + VoicePanel (voice-unavailable state)
 └── ui/                      LauncherViewModel (state, back stack, editor session), LauncherApp root, AppItem
 ```
 
@@ -215,7 +237,23 @@ While editing, the home screen is inert (no launches, no gestures), and tapping 
 - **Panel tile position:** `AppsPanelConfig.tileFirst` (first or last cell). Folder dialogs are ViewModel state (`FolderPrompt`).
 - **Categories** come from `ApplicationInfo.category` (declared by apps), never invented.
 - **Icons in UI:** a small hand-drawn vector set (`CahangirIcons`) instead of material-icons-extended.
-- **No INTERNET permission** yet. Add it only together with the Phase 4 assistant client.
+- **CahangirAI integration (2026-11-28).** Contract: `docs/contract/launcher-contract.json`, byte-identical to CahangirAI's
+  copy (and `app/src/test/resources/contract/`). Change both repositories together; `LauncherContractTest` and the backend's
+  `test_contract.py` fail on drift. Shared files are copied by CahangirAI `scripts/sync-shared.sh <launcher>`, never edited here.
+  - Permissions: INTERNET, POST_NOTIFICATIONS (asked only when this phone is chosen as a notifier), RECEIVE_BOOT_COMPLETED,
+    SCHEDULE_EXACT_ALARM (never requested automatically). No RECORD_AUDIO, no USE_EXACT_ALARM, no foreground service.
+  - Network: `ServerAddress` allows https anywhere, http only for Tailscale (100.64/10, `*.ts.net`) and loopback, and for home
+    networks only with explicit consent. The NSC must permit cleartext because it can't express IP ranges; the app enforces it.
+    No redirects are followed (they could carry the bearer token).
+  - Credential: `TokenVault`, AES-256-GCM key in the Android Keystore, file in private storage, excluded from backups.
+  - Store: one SQLite table of JSON documents per (entity, id) so unknown server columns are kept. Data-loss rules live in
+    `LocalStore` (tested): acks never clear newer edits, remote rows never overwrite pending edits silently, tombstones are
+    removed only after the server acknowledged them, rejected rows are parked.
+  - Sync: JobScheduler, not WorkManager (no extra dependency and no initialisation at launcher cold start).
+  - Ownership: the launcher alerts only for reminders listing its device id; `null` = left to legacy devices.
+  - Planner: lazy Rhino engine, time zone set per call (a Context otherwise keeps its first zone), released after 60 s idle.
+    `PlannerEquivalenceTest` runs the 33 shared fixtures and checks the asset's SHA-256 against the fixtures.
+  - Chat history is in memory only (≤ 30 messages, last 8 sent), cleared on unpair.
 - `allowBackup=false` for now (dock keys contain per-device user serials).
 - Dev network quirk: Java IPv6 connections time out on the development network, so
   `gradle.properties` sets `-Djava.net.preferIPv4Stack=true`.
@@ -308,6 +346,11 @@ VS Code: `.vscode/settings.json` (git-ignored, machine-local) points the Java ex
   mode (tap-to-place) still works. There is no drag between dock, panel and All apps, and folders can't be put on the
   home panel or dock.
 - No favorites or recent apps yet.
+- Cahangir integration not verified on a device: Keystore vault, SQLite DAO, JobScheduler, alarms, notifications and
+  Rhino on ART are compiled and (for the pure parts) unit-tested, but never run on Android. No emulator was available.
+- The Windows CahangirAI app still alerts for every reminder (no ownership there yet), so a reminder owned by this
+  phone can alert on Windows too while that app runs.
+- Release APK grew from 3.11 MB to 4.49 MB with Rhino (keep rules keep its whole runtime package).
 - Robolectric screenshots don't redraw after a simulated tap; interactive states were verified via the semantics tree.
 - Swipe up → All apps is detected by a drag gesture on the home screen plus a nested-scroll connection (for modules
   that scroll). It hasn't been recorded as verified on the S25 yet.
@@ -360,7 +403,14 @@ VS Code: `.vscode/settings.json` (git-ignored, machine-local) points the Java ex
   found 7 separate click targets across the three capsule widths, the two TalkBack actions on the one-column logo,
   and no enabled target in edit mode. The render found and fixed: "Assistant" truncated at 2 columns, and menu
   titles squeezed by the status chip. No device was available.
+- 2026-11-28 (cloud session, CahangirAI integration): `testDebugUnitTest assembleDebug assembleRelease` **succeeded**:
+  138 unit tests pass (35 classes, 1 skipped = live test). `SyncIntegrationTest` against a real local CahangirAI backend
+  **passed** (offline edits, ownership, duplicate push, two-device edits, delete vs edit, rejection, rotation, unpair,
+  1,200-row batch). All 33 planner fixtures equal Node's output on Rhino. Release APK 4.49 MB unsigned. No device.
 - **Device checklist (still pending):**
+  - Cahangir: pair with a pairing code; tasks/reminders offline then sync; a reminder alert on time (with and without
+    "Alarms & reminders"), after reboot and after a time-zone change; Done/Snooze from the notification; notification
+    permission denial; unpair removes alerts; "Understand" speed on first use; chat errors without AI providers
   - Phase 2 on the S25: capsule taps (logo / label / mic never trigger each other), menu stagger, Back order through
     menu → Settings/info pages, TalkBack actions on the one-column logo, labels hidden after the upgrade, Dock height
   - app shortcuts in the long-press card once Cahangir is the default home app

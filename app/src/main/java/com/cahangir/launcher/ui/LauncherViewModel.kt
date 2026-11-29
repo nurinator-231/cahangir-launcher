@@ -7,8 +7,6 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.cahangir.launcher.AppContainer
 import com.cahangir.launcher.R
-import com.cahangir.launcher.assistant.AssistantClient
-import com.cahangir.launcher.assistant.AssistantReply
 import com.cahangir.launcher.core.config.ConfigEditSession
 import com.cahangir.launcher.core.config.HomeGrid
 import com.cahangir.launcher.core.config.ModuleType
@@ -50,8 +48,11 @@ import kotlinx.coroutines.launch
 enum class Screen { Home, Apps, Focus }
 
 /** Sheets over home: the Tools hub and the Settings category page. */
-/** Hub pages over home. [Cahangir] is the C-logo menu; [CahangirInfo] is an entry's explanation page. */
-enum class Hub { None, Tools, Settings, Cahangir, CahangirInfo }
+/**
+ * Hub pages over home. [Cahangir] is the C-logo menu; [CahangirInfo] is an entry's explanation page;
+ * [Tasks], [Devices], [Status] and [Memory] are the Cahangir pages (their data: CahangirViewModel).
+ */
+enum class Hub { None, Tools, Settings, Cahangir, CahangirInfo, Tasks, Devices, Status, Memory }
 
 data class UiMessage(@StringRes val text: Int, val arg: String? = null)
 
@@ -67,7 +68,6 @@ class LauncherViewModel(
     private val configRepository: ConfigRepository,
     private val preferences: LauncherPreferences,
     private val defaultApps: DefaultAppResolver,
-    private val assistant: AssistantClient,
     val wallpaperPrimary: StateFlow<Int?>,
     val wallpaperDarkText: StateFlow<Boolean?>,
 ) : ViewModel() {
@@ -130,8 +130,6 @@ class LauncherViewModel(
     private val _assistantOpen = MutableStateFlow(false)
     val assistantOpen: StateFlow<Boolean> = _assistantOpen.asStateFlow()
 
-    private val _assistantReply = MutableStateFlow<Int?>(null)
-    val assistantReply: StateFlow<Int?> = _assistantReply.asStateFlow()
 
     private val _pendingLaunch = MutableStateFlow<AppEntry?>(null)
     val pendingLaunch: StateFlow<AppEntry?> = _pendingLaunch.asStateFlow()
@@ -215,6 +213,10 @@ class LauncherViewModel(
             CahangirDestination.TextChat -> { closeHub(); openAssistant() }
             CahangirDestination.VoiceUnavailable -> { closeHub(); openVoice() }
             CahangirDestination.Settings -> openSettings()
+            CahangirDestination.Tasks -> _hubStack.value = HubStack.push(_hubStack.value, Hub.Tasks)
+            CahangirDestination.Devices -> _hubStack.value = HubStack.push(_hubStack.value, Hub.Devices)
+            CahangirDestination.Status -> _hubStack.value = HubStack.push(_hubStack.value, Hub.Status)
+            CahangirDestination.Memory -> _hubStack.value = HubStack.push(_hubStack.value, Hub.Memory)
             is CahangirDestination.Info -> {
                 _cahangirInfo.value = destination.entry
                 _hubStack.value = HubStack.push(_hubStack.value, Hub.CahangirInfo)
@@ -537,7 +539,6 @@ class LauncherViewModel(
     fun openAssistant() {
         if (_editor.value != null) return
         _voiceOpen.value = false
-        _assistantReply.value = null
         _assistantOpen.value = true
     }
 
@@ -562,16 +563,6 @@ class LauncherViewModel(
         _assistantOpen.value = false
     }
 
-    fun askAssistant(prompt: String) {
-        if (prompt.isBlank()) return
-        viewModelScope.launch {
-            _assistantReply.value = when (assistant.ask(prompt)) {
-                is AssistantReply.Answer -> R.string.assistant_reply_received
-                AssistantReply.NotConnected -> R.string.assistant_not_connected_reply
-            }
-        }
-    }
-
     companion object {
         fun factory(container: AppContainer) = viewModelFactory {
             initializer {
@@ -580,7 +571,6 @@ class LauncherViewModel(
                     container.configRepository,
                     container.preferences,
                     container.defaultApps,
-                    container.assistant,
                     container.wallpaperPalette.primaryColor,
                     container.wallpaperPalette.supportsDarkText,
                 )

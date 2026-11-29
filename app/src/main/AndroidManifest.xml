@@ -7,6 +7,18 @@
     -->
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
 
+    <!-- Cahangir integration (all used only after the user pairs or creates a reminder):
+         INTERNET: talk to the user's own CahangirAI server (address chosen by the user).
+         POST_NOTIFICATIONS: runtime permission, asked only when this phone is chosen to notify for a reminder.
+         RECEIVE_BOOT_COMPLETED: re-arm reminder alarms after a restart; keep the persisted sync job.
+         SCHEDULE_EXACT_ALARM: special access the user may grant ("Alarms & reminders") for on-time reminders;
+           never requested automatically, reminders work (possibly a few minutes late) without it.
+         Not requested: RECORD_AUDIO (no speech feature exists), USE_EXACT_ALARM, QUERY_ALL_PACKAGES, foreground services. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+
     <!--
       Package visibility (Android 11+): a launcher only needs to see apps that expose a
       launcher activity, plus the default handlers used to suggest an initial dock.
@@ -37,6 +49,8 @@
         android:name=".CahangirApplication"
         android:allowBackup="false"
         android:enableOnBackInvokedCallback="true"
+        android:networkSecurityConfig="@xml/network_security_config"
+        android:dataExtractionRules="@xml/data_extraction_rules"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher"
@@ -63,5 +77,22 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <service
+            android:name=".data.cahangir.SyncJobService"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
+        <receiver android:name=".data.cahangir.ReminderAlarmReceiver" android:exported="false" />
+        <receiver android:name=".data.cahangir.ReminderActionReceiver" android:exported="false" />
+        <receiver android:name=".data.cahangir.ReminderSystemReceiver" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>

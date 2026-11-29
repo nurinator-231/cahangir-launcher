@@ -15,18 +15,27 @@ class CahangirMenuModelTest {
         )
     }
 
-    @Test fun onlyChatAndSettingsLeadToWorkingScreens() {
+    @Test fun everyEntryExceptFlightModeLeadsToAWorkingScreen() {
         val usable = CahangirMenu.entries.filter { CahangirMenu.availability(it) != EntryAvailability.NOT_AVAILABLE }
-        assertEquals(listOf(CahangirEntry.AI_ASSISTANT, CahangirEntry.SETTINGS), usable)
-        assertEquals(EntryAvailability.OFFLINE, CahangirMenu.availability(CahangirEntry.AI_ASSISTANT))
+        assertEquals(CahangirMenu.entries - CahangirEntry.FLIGHT_MODE, usable)
         assertEquals(CahangirDestination.TextChat, CahangirMenu.destination(CahangirEntry.AI_ASSISTANT))
         assertEquals(CahangirDestination.Settings, CahangirMenu.destination(CahangirEntry.SETTINGS))
+        assertEquals(CahangirDestination.Tasks, CahangirMenu.destination(CahangirEntry.TASKS_REMINDERS))
+        assertEquals(CahangirDestination.Devices, CahangirMenu.destination(CahangirEntry.DEVICES))
+        assertEquals(CahangirDestination.Status, CahangirMenu.destination(CahangirEntry.SYSTEM_STATUS))
+        assertEquals(CahangirDestination.Memory, CahangirMenu.destination(CahangirEntry.MEMORY))
     }
 
-    @Test fun everyUnavailableEntryOpensItsExplanationPage() {
-        CahangirMenu.entries.filter { CahangirMenu.availability(it) == EntryAvailability.NOT_AVAILABLE }.forEach {
-            assertEquals(CahangirDestination.Info(it), CahangirMenu.destination(it))
+    @Test fun serverFeaturesSayOfflineUntilPaired() {
+        for (e in listOf(CahangirEntry.AI_ASSISTANT, CahangirEntry.MEMORY)) {
+            assertEquals(EntryAvailability.OFFLINE, CahangirMenu.availability(e, connected = false))
+            assertEquals(EntryAvailability.AVAILABLE, CahangirMenu.availability(e, connected = true))
         }
+        // Local-first features never depend on the server.
+        for (e in listOf(CahangirEntry.TASKS_REMINDERS, CahangirEntry.DEVICES, CahangirEntry.SYSTEM_STATUS)) {
+            assertEquals(EntryAvailability.AVAILABLE, CahangirMenu.availability(e, connected = false))
+        }
+        assertEquals(EntryAvailability.NOT_AVAILABLE, CahangirMenu.availability(CahangirEntry.FLIGHT_MODE, connected = true))
     }
 
     @Test fun voiceAlwaysLeadsToTheUnavailableStateAndChatIsSeparate() {
