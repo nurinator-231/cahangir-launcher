@@ -32,6 +32,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import com.cahangir.launcher.core.cahangir.PlanBridge
+import com.cahangir.launcher.core.cahangir.PlanUpkeep
 import com.cahangir.launcher.core.cahangir.CahangirJson
 import com.cahangir.launcher.core.cahangir.with
 import java.util.UUID
@@ -56,7 +57,8 @@ data class SyncStatus(
     val lastConflicts: Int = 0,
 )
 
-data class TaskItem(val id: String, val title: String, val priority: String, val deadline: Long?, val done: Boolean, val pending: Boolean, val error: String?)
+data class TaskItem(val id: String, val title: String, val priority: String, val deadline: Long?, val done: Boolean, val pending: Boolean, val error: String?,
+    val estimatedMinutes: Int? = null)
 
 data class ReminderItem(val id: String, val text: String, val due: Long?, val repeat: String?, val done: Boolean, val notifyHere: Boolean, val otherOwners: Int, val pending: Boolean, val error: String?,
     /** Unassigned, so it alerts here because the launcher is the default device (see LegacyApp). */
@@ -83,6 +85,9 @@ class CahangirRepository(private val context: Context, private val scope: Corout
     val connection: StateFlow<Connection> = _connection.asStateFlow()
     private val _sync = MutableStateFlow(SyncStatus())
     val sync: StateFlow<SyncStatus> = _sync.asStateFlow()
+    private val _planStale = MutableStateFlow(false)
+    /** Tasks or events changed after the last confirmed plan (the Plan page offers "Update plan"). */
+    val planStale: StateFlow<Boolean> = _planStale.asStateFlow()
     private val _tasks = MutableStateFlow<List<TaskItem>>(emptyList())
     val tasks: StateFlow<List<TaskItem>> = _tasks.asStateFlow()
     private val _reminders = MutableStateFlow<List<ReminderItem>>(emptyList())
@@ -131,7 +136,8 @@ class CahangirRepository(private val context: Context, private val scope: Corout
     private fun refreshLists() {
         val me = vault.read().deviceId
         _tasks.value = store.list("tasks").map { r ->
-            TaskItem(r.id, r.data.str("title") ?: "", r.data.str("priority") ?: "medium", r.data.long("deadline"), r.data.str("status") == "done", r.pending, r.syncError)
+            TaskItem(r.id, r.data.str("title") ?: "", r.data.str("priority") ?: "medium", r.data.long("deadline"), r.data.str("status") == "done", r.pending, r.syncError,
+                r.data.long("estimated_minutes")?.toInt())
         }.sortedWith(compareBy<TaskItem> { it.done }.thenBy { it.deadline ?: Long.MAX_VALUE }.thenBy { it.title.lowercase() })
         val adopt = LegacyApp.adoptsUnassigned(context)
         _reminders.value = store.list("reminders").map { r ->
@@ -140,6 +146,7 @@ class CahangirRepository(private val context: Context, private val scope: Corout
             ReminderItem(r.id, r.data.str("text") ?: "", ReminderRules.effectiveTime(r.data), ReminderRules.parseRepeat(r.data)?.str("type"), r.data.flag("done"),
                 me in owners || byDefault, (owners - me).size, r.pending, r.syncError, byDefault)
         }.sortedWith(compareBy<ReminderItem> { it.done }.thenBy { it.due ?: Long.MAX_VALUE })
+        _planStale.value = PlanUpkeep.isStale(liveRows("tasks"), liveRows("events"), dao.meta(META_LAST_PLAN)?.toLongOrNull())
         _memories.value = store.list("memories").map { MemoryItem(it.id, it.data.str("category") ?: "general", it.data.str("fact_text") ?: "") }.sortedBy { it.category }
         _sync.update { it.copy(pending = store.pendingCount(), parked = store.parkedCount()) }
     }
@@ -161,10 +168,34 @@ class CahangirRepository(private val context: Context, private val scope: Corout
     }
 
     suspend fun setTaskDone(id: String, done: Boolean) = mutate {
-        store.saveLocal("tasks", id, jsonObjectOf("status" to if (done) "done" else "todo", "completed_at" to if (done) System.currentTimeMillis() else null))
+        store.daoTransaction {
+            store.saveLocal("tasks", id, jsonObjectOf("status" to if (done) "done" else "todo", "completed_at" to if (done) System.currentTimeMillis() else null))
+            if (done) closeTaskSessions(id, completed = true)
+        }
     }
 
-    suspend fun deleteTask(id: String) = mutate { store.deleteLocal("tasks", id) }
+    suspend fun deleteTask(id: String) = mutate {
+        store.daoTransaction {
+            store.deleteLocal("tasks", id)
+            closeTaskSessions(id, completed = false)
+        }
+    }
+
+    /** Edits a task. A changed deadline or estimate marks the plan stale; the Plan page then offers a new preview. */
+    suspend fun updateTask(id: String, title: String, deadline: Long?, priority: String, estimatedMinutes: Int?) = mutate {
+        if (store.get("tasks", id) == null || title.isBlank()) return@mutate
+        store.saveLocal("tasks", id, jsonObjectOf("title" to title.trim().take(500), "deadline" to deadline,
+            "priority" to (priority.takeIf { it in PRIORITIES } ?: "medium"), "estimated_minutes" to estimatedMinutes?.coerceIn(5, 24 * 60)))
+    }
+
+    /** A completed or deleted task keeps no future sessions in the plan (see [PlanUpkeep.afterTaskClosed]). */
+    private fun closeTaskSessions(taskId: String, completed: Boolean) {
+        for (c in PlanUpkeep.afterTaskClosed(liveRows("plan_blocks"), taskId, System.currentTimeMillis(), completed)) when (c) {
+            is PlanUpkeep.Change.Delete -> store.deleteLocal("plan_blocks", c.blockId)
+            is PlanUpkeep.Change.Finish -> store.saveLocal("plan_blocks", c.blockId,
+                jsonObjectOf("status" to "done", "actual_start" to c.actualStart, "actual_end" to c.actualEnd))
+        }
+    }
 
     // ---- Reminders -----------------------------------------------------------------------------
 
@@ -194,6 +225,13 @@ class CahangirRepository(private val context: Context, private val scope: Corout
     }
 
     suspend fun deleteReminder(id: String) = mutate { store.deleteLocal("reminders", id) }
+
+    /** Edits a reminder's text and time: any snooze is cleared and the alarm is re-armed for the new time. */
+    suspend fun updateReminder(id: String, text: String, due: Long) = mutate {
+        if (store.get("reminders", id) == null || text.isBlank()) return@mutate
+        store.saveLocal("reminders", id, jsonObjectOf("text" to text.trim().take(500), "due" to due, "snooze" to null, "done" to 0))
+        store.setFiredAt("reminders", id, null)
+    }
 
     // ---- Planner proposals (offline) ------------------------------------------------------------
 
@@ -295,6 +333,7 @@ class CahangirRepository(private val context: Context, private val scope: Corout
                     "status" to "confirmed", "locked" to 0, "reason" to s.reason.take(2000), "deleted" to 0))
             }
             lastUndo = PlanUndo(p.add.map { it.id }.filter { it !in touched }, previous)
+            dao.setMeta(META_LAST_PLAN, System.currentTimeMillis().toString())
         }
         _canUndoPlan.value = true
     }
@@ -497,6 +536,8 @@ class CahangirRepository(private val context: Context, private val scope: Corout
         /** Cursor value marking "this device was removed": alarms stay off until it is paired again. */
         const val AUTH_LOST_MARK = -1L
         const val FOREGROUND_STALE_MS = 15 * 60_000L
+        private const val META_LAST_PLAN = "plan_last_confirmed_at"
+        private val PRIORITIES = setOf("low", "medium", "high", "urgent")
         const val PLANNER_IDLE_MS = 60_000L
     }
 }

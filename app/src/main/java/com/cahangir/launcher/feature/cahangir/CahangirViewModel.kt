@@ -56,12 +56,16 @@ class CahangirViewModel(private val repo: CahangirRepository) : ViewModel() {
 
     // Tasks and reminders
     fun createTask(title: String) { if (title.isNotBlank()) viewModelScope.launch { repo.createTask(title) } }
-    fun setTaskDone(id: String, done: Boolean) = viewModelScope.launch { repo.setTaskDone(id, done) }
-    fun deleteTask(id: String) = viewModelScope.launch { repo.deleteTask(id) }
+    fun setTaskDone(id: String, done: Boolean) = viewModelScope.launch { repo.setTaskDone(id, done); refreshAgenda() }
+    fun deleteTask(id: String) = viewModelScope.launch { repo.deleteTask(id); refreshAgenda() }
     fun createReminder(text: String, due: Long, notifyHere: Boolean) { if (text.isNotBlank()) viewModelScope.launch { repo.createReminder(text, due, null, notifyHere) } }
     fun setNotifyHere(id: String, on: Boolean) = viewModelScope.launch { repo.setNotifyHere(id, on) }
     fun completeReminder(id: String) = viewModelScope.launch { repo.completeReminder(id) }
     fun deleteReminder(id: String) = viewModelScope.launch { repo.deleteReminder(id) }
+    fun updateTask(id: String, title: String, deadline: Long?, priority: String, minutes: Int?) =
+        viewModelScope.launch { repo.updateTask(id, title, deadline, priority, minutes); refreshAgenda() }
+    fun updateReminder(id: String, text: String, due: Long) = viewModelScope.launch { repo.updateReminder(id, text, due) }
+    val planStale: StateFlow<Boolean> = repo.planStale
 
     // Plan (schedule engine): previews are confirmed before anything is saved; the last change can be undone.
     private val _plan = MutableStateFlow(PlanUi())

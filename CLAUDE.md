@@ -250,7 +250,19 @@ While editing, the home screen is inert (no launches, no gestures), and tapping 
     `LocalStore` (tested): acks never clear newer edits, remote rows never overwrite pending edits silently, tombstones are
     removed only after the server acknowledged them, rejected rows are parked.
   - Sync: JobScheduler, not WorkManager (no extra dependency and no initialisation at launcher cold start).
-  - Ownership: the launcher alerts only for reminders listing its device id; `null` = left to legacy devices.
+  - **One Android app (decided 2026-11-29):** Cahangir Launcher is the only Android app. The old CahangirAI app
+    (`com.cahangir.assistant`) is deprecated and was uninstalled from the S25; do not develop or test it.
+  - Ownership: a reminder whose `notify_devices` lists devices alerts only on them. An unassigned one (`null`, e.g. made
+    by the server or the desktop) alerts on the launcher, except while `com.cahangir.assistant` is still installed
+    (`LegacyApp`, migration guard; re-checked on package add/remove and `PACKAGE_FULLY_REMOVED`). Delete `LegacyApp` and its
+    `<package>` query once no device has the old app.
+  - Persistent alarms (Part 16): `AlarmService` (foreground, mediaPlayback) rings until Stop/Snooze/Done, `AlarmActivity`
+    over the lock screen, `AlarmPolicy` (per-reminder style > quiet hours > default), `setAlarmClock` when exact alarms
+    are allowed. Snooze never completes a reminder. Editing a reminder clears snooze/firedAt and re-arms.
+  - Plan page (`PlanPage`, `PlanBridge`): previews are confirmed before saving, the last change can be undone, the preview
+    shows new / moved / removed / kept sessions with duration, priority and reason. Completing or deleting a task removes its
+    future sessions at once (`PlanUpkeep`); a changed task or event after the last confirmed plan shows "Update plan".
+    Tasks are editable (title, deadline, priority, estimate) from Tasks and Plan.
   - Planner: lazy Rhino engine, time zone set per call (a Context otherwise keeps its first zone), released after 60 s idle.
     `PlannerEquivalenceTest` runs the 33 shared fixtures and checks the asset's SHA-256 against the fixtures.
   - Chat history is in memory only (≤ 30 messages, last 8 sent), cleared on unpair.
@@ -350,6 +362,8 @@ VS Code: `.vscode/settings.json` (git-ignored, machine-local) points the Java ex
   Rhino on ART are compiled and (for the pure parts) unit-tested, but never run on Android. No emulator was available.
 - The Windows CahangirAI app still alerts for every reminder (no ownership there yet), so a reminder owned by this
   phone can alert on Windows too while that app runs.
+- Server device list still has the old app's device (`sm-s931b_29f27271`) and a stale `sm-s931b_604615b9`; they are
+  harmless (no reminder is assigned to them). Revoke them from Devices only with the user's OK.
 - Release APK grew from 3.11 MB to 4.49 MB with Rhino (keep rules keep its whole runtime package).
 - Robolectric screenshots don't redraw after a simulated tap; interactive states were verified via the semantics tree.
 - Swipe up → All apps is detected by a drag gesture on the home screen plus a nested-scroll connection (for modules

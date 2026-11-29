@@ -33,6 +33,32 @@ class PlanBridgeTest {
         assertTrue(p.capacity!!.availableMinutes > 0)
     }
 
+    @Test fun planningAgainAfterSavingNeverDuplicatesSessions() {
+        TimeZone.setDefault(TimeZone.getTimeZone("Asia/Baku"))
+        val tasks = listOf(task("essay", "estimated_minutes" to 120, "deadline" to at(16, 23, 59)), task("read", "estimated_minutes" to 45, "priority" to "high"))
+        val first = PlanBridge.parsePlan(engine.callJson("plan", PlannerEngine.jsonArg(PlanBridge.input(tasks, emptyList(), emptyList(), at(14, 8), "en"))))
+        assertTrue(first.add.isNotEmpty())
+        // Saved exactly as CahangirRepository.applyPlan stores them.
+        val saved = first.add.map { s -> jsonObjectOf("id" to s.id, "task_id" to s.taskId, "start_at" to s.start, "end_at" to s.end, "status" to "confirmed", "locked" to 0) }
+        val again = PlanBridge.parsePlan(engine.callJson("plan", PlannerEngine.jsonArg(PlanBridge.input(tasks, emptyList(), saved, at(14, 8), "en"))))
+        assertTrue("nothing new to add: ${again.add}", again.add.isEmpty())
+        assertTrue(again.remove.isEmpty())
+        assertTrue(again.isEmpty)
+        // Each task's minutes are planned once, in total.
+        assertEquals(120L, first.add.filter { it.taskId == "essay" }.sumOf { (it.end - it.start) / 60_000 })
+        assertEquals(45L, first.add.filter { it.taskId == "read" }.sumOf { (it.end - it.start) / 60_000 })
+    }
+
+    @Test fun completedTaskSessionsCleanedLocallyAreNotReplanned() {
+        TimeZone.setDefault(TimeZone.getTimeZone("Asia/Baku"))
+        val tasks = listOf(task("essay", "estimated_minutes" to 60, "status" to "done"))
+        val blocks = listOf(jsonObjectOf("id" to "b1", "task_id" to "essay", "start_at" to at(14, 15), "end_at" to at(14, 16), "status" to "confirmed", "locked" to 0))
+        val changes = PlanUpkeep.afterTaskClosed(blocks, "essay", at(14, 9), completed = true)
+        assertEquals(listOf<PlanUpkeep.Change>(PlanUpkeep.Change.Delete("b1")), changes)
+        val p = PlanBridge.parsePlan(engine.callJson("plan", PlannerEngine.jsonArg(PlanBridge.input(tasks, emptyList(), emptyList(), at(14, 9), "en"))))
+        assertTrue("a done task gets no new sessions", p.add.isEmpty())
+    }
+
     @Test fun replanAfterOverrunMovesTheNextSessionAndRecordsHistory() {
         TimeZone.setDefault(TimeZone.getTimeZone("Asia/Baku"))
         val tasks = listOf(task("py", "title" to "Study Python", "estimated_minutes" to 60), task("rep", "title" to "Write report", "estimated_minutes" to 60))

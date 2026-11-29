@@ -68,6 +68,8 @@ fun TasksPage(vm: CahangirViewModel, onBack: () -> Unit, onOpenPlan: () -> Unit 
     val gate = rememberNotificationGate()
     var input by rememberSaveable { mutableStateOf("") }
     var reminderText by rememberSaveable { mutableStateOf("") }
+    var editTask by rememberSaveable { mutableStateOf<String?>(null) }
+    var editReminder by rememberSaveable { mutableStateOf<String?>(null) }
     val blockedMsg = stringResource(R.string.reminders_notifications_blocked)
 
     OverlaySurface(Modifier.imePadding()) {
@@ -127,12 +129,19 @@ fun TasksPage(vm: CahangirViewModel, onBack: () -> Unit, onOpenPlan: () -> Unit 
             if (reminders.isEmpty()) item { EmptyState(CahangirIcons.Timer, stringResource(R.string.reminders_empty), null) }
             items(reminders, key = { "r" + it.id }) { r ->
                 ReminderRow(r, styles[r.id] ?: ReminderStyle.DEFAULT, alarmSettings.defaultAlarm, onStyle = { vm.setReminderStyle(r.id, it) }, onNotify = { on -> if (on) gate { allowed -> if (allowed) vm.setNotifyHere(r.id, true) else Toast.makeText(context, blockedMsg, Toast.LENGTH_LONG).show() } else vm.setNotifyHere(r.id, false) },
-                    onDone = { vm.completeReminder(r.id) }, onDelete = { vm.deleteReminder(r.id) })
+                    onDone = { vm.completeReminder(r.id) }, onDelete = { vm.deleteReminder(r.id) }, onEdit = { editReminder = r.id })
             }
             item { SectionLabel(stringResource(R.string.tasks_section), Modifier.padding(top = Spacing.m)) }
             if (tasks.isEmpty()) item { EmptyState(CahangirIcons.Checklist, stringResource(R.string.tasks_empty), null) }
-            items(tasks, key = { "t" + it.id }) { t -> TaskRow(t, onToggle = { vm.setTaskDone(t.id, !t.done) }, onDelete = { vm.deleteTask(t.id) }) }
+            items(tasks, key = { "t" + it.id }) { t -> TaskRow(t, onToggle = { vm.setTaskDone(t.id, !t.done) }, onDelete = { vm.deleteTask(t.id) }, onEdit = { editTask = t.id }) }
         }
+    }
+    editTask?.let { id -> tasks.firstOrNull { it.id == id } }?.let { t ->
+        TaskEditDialog(t, onSave = { title, deadline, priority, minutes -> vm.updateTask(t.id, title, deadline, priority, minutes); editTask = null },
+            onDelete = { vm.deleteTask(t.id); editTask = null }, onDismiss = { editTask = null })
+    }
+    editReminder?.let { id -> reminders.firstOrNull { it.id == id } }?.let { r ->
+        ReminderEditDialog(r, onSave = { text, due -> vm.updateReminder(r.id, text, due); editReminder = null }, onDismiss = { editReminder = null })
     }
 }
 
@@ -165,7 +174,7 @@ private fun ProposalCard(result: Proposals.Result, onSave: () -> Unit, onDiscard
 }
 
 @Composable
-private fun ReminderRow(r: ReminderItem, style: ReminderStyle, defaultAlarm: Boolean, onStyle: (ReminderStyle) -> Unit, onNotify: (Boolean) -> Unit, onDone: () -> Unit, onDelete: () -> Unit) {
+private fun ReminderRow(r: ReminderItem, style: ReminderStyle, defaultAlarm: Boolean, onStyle: (ReminderStyle) -> Unit, onNotify: (Boolean) -> Unit, onDone: () -> Unit, onDelete: () -> Unit, onEdit: () -> Unit) {
     val context = LocalContext.current
     GlassCard(contentPadding = androidx.compose.foundation.layout.PaddingValues(Spacing.m)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -205,6 +214,7 @@ private fun ReminderRow(r: ReminderItem, style: ReminderStyle, defaultAlarm: Boo
                 }, role = androidx.compose.ui.semantics.Role.Button)
                 Spacer(Modifier.weight(1f))
             }
+            if (!r.done) OutlinePill(stringResource(R.string.reminder_edit), onEdit)
             if (!r.done) IconAction(CahangirIcons.Checklist, stringResource(R.string.reminder_done), onDone)
             IconAction(CahangirIcons.Trash, stringResource(R.string.delete), onDelete)
         }
@@ -212,9 +222,9 @@ private fun ReminderRow(r: ReminderItem, style: ReminderStyle, defaultAlarm: Boo
 }
 
 @Composable
-private fun TaskRow(t: TaskItem, onToggle: () -> Unit, onDelete: () -> Unit) {
+private fun TaskRow(t: TaskItem, onToggle: () -> Unit, onDelete: () -> Unit, onEdit: () -> Unit) {
     val context = LocalContext.current
-    GlassCard(contentPadding = androidx.compose.foundation.layout.PaddingValues(Spacing.s)) {
+    GlassCard(contentPadding = androidx.compose.foundation.layout.PaddingValues(Spacing.s), onClick = onEdit) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Checkbox(t.done, { onToggle() }, colors = CheckboxDefaults.colors(checkedColor = CahangirColors.Accent))
             Column(Modifier.weight(1f)) {

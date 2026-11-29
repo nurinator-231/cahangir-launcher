@@ -71,9 +71,12 @@ fun PlanPage(vm: CahangirViewModel, onBack: () -> Unit) {
     val canUndo by vm.canUndoPlan.collectAsStateWithLifecycle()
     var mode by rememberSaveable { mutableStateOf(0) } // 0 = today, 1 = week
     var openSession by remember { mutableStateOf<String?>(null) }
+    var editTask by remember { mutableStateOf<String?>(null) }
+    val stale by vm.planStale.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { vm.onPageOpened(); vm.refreshAgenda() }
     LaunchedEffect(tasks) { vm.refreshAgenda() }
     val titles = remember(tasks) { tasks.associate { it.id to it.title } }
+    val priorities = remember(tasks) { tasks.associate { it.id to it.priority } }
     val now = System.currentTimeMillis()
 
     OverlaySurface {
@@ -85,6 +88,15 @@ fun PlanPage(vm: CahangirViewModel, onBack: () -> Unit) {
                     PillButton(stringResource(if (ui.working) R.string.plan_working else R.string.plan_make), { vm.proposePlan() })
                     OutlinePill(stringResource(R.string.plan_move_unfinished), { vm.proposeReplan(jsonObjectOf("type" to "move_unfinished", "to" to "tomorrow")) })
                     if (canUndo) OutlinePill(stringResource(R.string.plan_undo), { vm.undoPlan() }, icon = CahangirIcons.Undo)
+                }
+            }
+            if (stale && ui.preview == null) item {
+                GlassCard(contentPadding = PaddingValues(Spacing.m)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(R.string.plan_stale), style = MaterialTheme.typography.bodyMedium, color = CahangirColors.TextPrimary, modifier = Modifier.weight(1f))
+                        Spacer(Modifier.width(Spacing.s))
+                        PillButton(stringResource(R.string.plan_update), { vm.proposePlan() })
+                    }
                 }
             }
             if (ui.failed) item { Text(stringResource(R.string.plan_failed), style = MaterialTheme.typography.bodySmall, color = CahangirColors.TextMuted) }
@@ -104,7 +116,7 @@ fun PlanPage(vm: CahangirViewModel, onBack: () -> Unit) {
                 items(items, key = { (it.str("type") ?: "") + (it.str("id") ?: "") + (it.long("start") ?: 0) }) { item ->
                     AgendaRow(item, now, expanded = openSession == item.str("id"), onTap = {
                         if (item.str("type") == "block") openSession = if (openSession == item.str("id")) null else item.str("id")
-                    }, vm = vm)
+                    }, onEditTask = { id -> editTask = id }, priority = item.str("task_id")?.let { priorities[it] }, vm = vm)
                 }
             } else {
                 val days = ui.week?.mapNotNull { it as? JsonObject }.orEmpty()
@@ -117,13 +129,17 @@ fun PlanPage(vm: CahangirViewModel, onBack: () -> Unit) {
             val unplanned = open.filter { it.id !in plannedTasks && it !in overdue }
             if (overdue.isNotEmpty()) {
                 item { SectionLabel(stringResource(R.string.plan_overdue), Modifier.padding(top = Spacing.m)) }
-                items(overdue, key = { "o" + it.id }) { t -> SimpleTaskRow(t.title, t.deadline?.let { formatShort(it) }, emphasized = true) }
+                items(overdue, key = { "o" + it.id }) { t -> SimpleTaskRow(t.title, t.deadline?.let { formatShort(it) }, emphasized = true) { editTask = t.id } }
             }
             if (unplanned.isNotEmpty()) {
                 item { SectionLabel(stringResource(R.string.plan_unplanned), Modifier.padding(top = Spacing.m)) }
-                items(unplanned, key = { "u" + it.id }) { t -> SimpleTaskRow(t.title, t.deadline?.let { formatShort(it) }, emphasized = false) }
+                items(unplanned, key = { "u" + it.id }) { t -> SimpleTaskRow(t.title, t.deadline?.let { formatShort(it) }, emphasized = false) { editTask = t.id } }
             }
         }
+    }
+    editTask?.let { id -> tasks.firstOrNull { it.id == id } }?.let { t ->
+        TaskEditDialog(t, onSave = { title, deadline, priority, minutes -> vm.updateTask(t.id, title, deadline, priority, minutes); editTask = null },
+            onDelete = { vm.deleteTask(t.id); editTask = null }, onDismiss = { editTask = null })
     }
 }
 
@@ -159,10 +175,25 @@ private fun PreviewCard(p: PlanBridge.Preview, titles: Map<String, String>, onCo
             Spacer(Modifier.height(Spacing.xs))
         }
         if (p.isEmpty) Text(stringResource(R.string.plan_nothing_to_change), style = MaterialTheme.typography.bodyMedium, color = CahangirColors.TextSecondary)
+        if (p.moved.isNotEmpty()) {
+            SectionLabel(stringResource(R.string.plan_moved_title), Modifier.padding(top = Spacing.xs))
+            p.moved.take(15).forEach { m ->
+                Text(titles[m.taskId] ?: "?", style = MaterialTheme.typography.bodyLarge, color = CahangirColors.TextPrimary)
+                Text(stringResource(R.string.plan_moved_line, formatShort(m.fromStart), formatShort(m.toStart)), style = MaterialTheme.typography.bodySmall, color = CahangirColors.TextSecondary)
+            }
+        }
+        val movedIds = p.moved.map { it.blockId }.toSet()
+        val removedOnly = p.remove.count { it !in movedIds }
+        if (removedOnly > 0) Text(stringResource(R.string.plan_removed, removedOnly), style = MaterialTheme.typography.bodySmall, color = CahangirColors.TextSecondary)
+        if (p.keptCount > 0 && !p.isEmpty) Text(stringResource(R.string.plan_kept, p.keptCount), style = MaterialTheme.typography.bodySmall, color = CahangirColors.TextMuted)
+        if (p.add.isNotEmpty()) SectionLabel(stringResource(R.string.plan_new_sessions), Modifier.padding(top = Spacing.xs))
         p.add.take(30).forEach { s ->
             Column(Modifier.padding(vertical = Spacing.xs)) {
                 Text((titles[s.taskId] ?: "?") + if (s.taskId in p.estimated) " ~" else "", style = MaterialTheme.typography.bodyLarge, color = CahangirColors.TextPrimary)
-                Text(formatShort(s.start) + "–" + clock(s.end), style = MaterialTheme.typography.bodySmall, color = CahangirColors.TextSecondary)
+                val a = p.analysis[s.taskId]
+                val length = minutesText((s.end - s.start) / 60_000)
+                Text(formatShort(s.start) + "–" + clock(s.end) + " · " + (a?.let { stringResource(R.string.plan_session_meta, length, stringResource(priorityLabel(it.label))) } ?: length),
+                    style = MaterialTheme.typography.bodySmall, color = CahangirColors.TextSecondary)
                 if (s.reason.isNotBlank()) Text(s.reason, style = MaterialTheme.typography.bodySmall, color = CahangirColors.TextMuted)
             }
         }
@@ -178,7 +209,7 @@ private fun PreviewCard(p: PlanBridge.Preview, titles: Map<String, String>, onCo
 }
 
 @Composable
-private fun AgendaRow(item: JsonObject, now: Long, expanded: Boolean, onTap: () -> Unit, vm: CahangirViewModel) {
+private fun AgendaRow(item: JsonObject, now: Long, expanded: Boolean, onTap: () -> Unit, onEditTask: (String) -> Unit, priority: String?, vm: CahangirViewModel) {
     val type = item.str("type")
     val done = item.str("status") == "done" || item.flag("done")
     val accent = when (type) { "event" -> CahangirColors.Accent; "deadline" -> CahangirColors.Danger; "block" -> CahangirColors.AccentContainer; else -> CahangirColors.TextMuted }
@@ -188,7 +219,9 @@ private fun AgendaRow(item: JsonObject, now: Long, expanded: Boolean, onTap: () 
             Spacer(Modifier.width(Spacing.m))
             Column(Modifier.weight(1f)) {
                 Text(item.str("title") ?: "", style = MaterialTheme.typography.bodyLarge, color = if (done) CahangirColors.TextMuted else CahangirColors.TextPrimary)
-                Text(listOfNotNull(timeRange(item), labelFor(type)?.let { stringResource(it) }).joinToString(" · "),
+                val length = if (type == "block") minutesText(((item.long("end") ?: 0) - (item.long("start") ?: 0)) / 60_000) else null
+                Text(listOfNotNull(timeRange(item), labelFor(type)?.let { stringResource(it) }, length,
+                    priority?.takeIf { type == "block" }?.let { stringResource(R.string.plan_priority_short, stringResource(priorityLabel(it))) }).joinToString(" · "),
                     style = MaterialTheme.typography.bodySmall, color = CahangirColors.TextSecondary)
                 if (type == "block") item.str("reason")?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = CahangirColors.TextMuted) }
             }
@@ -207,6 +240,7 @@ private fun AgendaRow(item: JsonObject, now: Long, expanded: Boolean, onTap: () 
                 ChoiceChip(stringResource(R.string.plan_missed), false, { vm.proposeReplan(jsonObjectOf("type" to "missed", "block_id" to id)) }, role = Role.Button)
                 ChoiceChip(stringResource(if (item.flag("locked")) R.string.plan_unpin else R.string.plan_pin), item.flag("locked"),
                     { vm.sessionLocked(id, !item.flag("locked")) }, role = Role.Button)
+                item.str("task_id")?.let { taskId -> ChoiceChip(stringResource(R.string.task_edit_open), false, { onEditTask(taskId) }, role = Role.Button) }
             }
         }
     }
@@ -231,8 +265,8 @@ private fun WeekRow(d: JsonObject, now: Long) {
 }
 
 @Composable
-private fun SimpleTaskRow(title: String, due: String?, emphasized: Boolean) {
-    GlassCard(contentPadding = PaddingValues(Spacing.m)) {
+private fun SimpleTaskRow(title: String, due: String?, emphasized: Boolean, onClick: () -> Unit) {
+    GlassCard(contentPadding = PaddingValues(Spacing.m), onClick = onClick) {
         Text(title, style = MaterialTheme.typography.bodyLarge, color = CahangirColors.TextPrimary)
         if (due != null) Text(due, style = MaterialTheme.typography.bodySmall, color = if (emphasized) CahangirColors.Danger else CahangirColors.TextSecondary)
     }
@@ -260,3 +294,11 @@ private fun formatShort(ms: Long): String = DateFormat.format("EEE d MMM", Date(
 
 @Composable
 private fun minutesText(m: Long): String = if (m >= 60) stringResource(R.string.plan_hours_minutes, m / 60, m % 60) else stringResource(R.string.plan_minutes, m)
+
+/** Task priority (low/medium/high/urgent) or planner score label (low/medium/high/critical) → display text. */
+internal fun priorityLabel(key: String): Int = when (key) {
+    "urgent", "critical" -> R.string.priority_urgent
+    "high" -> R.string.priority_high
+    "low" -> R.string.priority_low
+    else -> R.string.priority_medium
+}
