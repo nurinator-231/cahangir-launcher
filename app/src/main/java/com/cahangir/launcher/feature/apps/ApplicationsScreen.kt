@@ -55,6 +55,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -457,7 +458,8 @@ private fun PagedGrid(
                 Column(Modifier.fillMaxSize().padding(horizontal = Spacing.m, vertical = Spacing.s)) {
                     pages.getOrNull(index).orEmpty().chunked(columns).forEach { row ->
                         Row(Modifier.fillMaxWidth().height(cellHeight)) {
-                            row.forEach { cell ->
+                            // key(): per-cell state (icon, menu, drag gesture) must follow the app, not the grid position.
+                            row.forEach { cell -> key(cell.id) {
                                 Box(
                                     Modifier.weight(1f).height(cellHeight)
                                         .onGloballyPositioned { drag.bounds[cell.id] = it.boundsInWindow() },
@@ -472,7 +474,7 @@ private fun PagedGrid(
                                         isDragged = drag.dragged?.id == cell.id,
                                     ) { onCellTap(cell) }
                                 }
-                            }
+                            } }
                             repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
                         }
                     }
@@ -567,7 +569,7 @@ private fun GamesTile(cell: GridCell.Games<AppEntry>, iconSize: Dp, showLabel: B
             Column(verticalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxSize()) {
                 cell.apps.take(4).chunked(2).forEach { pair ->
                     Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                        pair.forEach { AppIcon(it, mini) }
+                        pair.forEach { key(it.key) { AppIcon(it, mini) } }
                         if (pair.size == 1) Spacer(Modifier.size(mini))
                     }
                 }
@@ -604,7 +606,7 @@ private fun FolderTile(cell: GridCell.Folder<AppEntry>, iconSize: Dp, showLabel:
             Column(verticalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxSize()) {
                 cell.apps.take(4).chunked(2).forEach { pair ->
                     Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                        pair.forEach { AppIcon(it, mini) }
+                        pair.forEach { key(it.key) { AppIcon(it, mini) } }
                         if (pair.size == 1) Spacer(Modifier.size(mini))
                     }
                 }
@@ -683,14 +685,14 @@ private fun FolderSheet(
             Spacer(Modifier.height(Spacing.m))
             cell.apps.chunked(4).forEach { row ->
                 Row(Modifier.fillMaxWidth()) {
-                    row.forEach { entry ->
+                    row.forEach { entry -> key(entry.key) {
                         Box(Modifier.weight(1f), contentAlignment = Alignment.TopCenter) {
                             AppItem(
                                 entry = entry, iconSize = config.iconSizeDp.dp, showLabel = true, membership = membership,
                                 actions = actions, onWallpaper = false, labelColor = CahangirColors.TextPrimary,
                             )
                         }
-                    }
+                    } }
                     repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
                 }
             }

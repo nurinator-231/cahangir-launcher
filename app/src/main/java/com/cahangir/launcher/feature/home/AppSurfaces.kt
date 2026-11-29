@@ -29,6 +29,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -98,7 +99,7 @@ fun AppsPanel(
             Column(verticalArrangement = Arrangement.spacedBy(config.rowSpacingDp.dp)) {
                 cells.chunked(config.columns).forEach { row ->
                     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), verticalAlignment = Alignment.Top) {
-                        row.forEach { entry ->
+                        row.forEach { entry -> key(entry?.key ?: ALL_APPS_TILE_KEY) {
                             Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.TopCenter) {
                                 if (entry != null) {
                                     AppItem(
@@ -116,7 +117,7 @@ fun AppsPanel(
                                     AllAppsTile(onOpenAll, enabled, config.iconSizeDp.dp, config.showLabels, config.labelSizeSp)
                                 }
                             }
-                        }
+                        } }
                         repeat(config.columns - row.size) { Spacer(Modifier.weight(1f)) }
                     }
                 }
@@ -217,7 +218,7 @@ fun Dock(
                     }
                     rows.forEach { range ->
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = arrangement, verticalAlignment = Alignment.CenterVertically) {
-                            range.forEach { index ->
+                            range.forEach { index -> key(apps.getOrNull(index)?.key ?: ALL_APPS_TILE_KEY) {
                                 if (index < apps.size) {
                                     val entry = apps[index]
                                     AppItem(
@@ -235,7 +236,7 @@ fun Dock(
                                         AllAppsButton(onOpenAll, enabled, dock.iconSizeDp.dp)
                                     }
                                 }
-                            }
+                            } }
                         }
                     }
                 }
@@ -280,3 +281,6 @@ fun FallbackAllApps(onClick: () -> Unit, enabled: Boolean) {
         }
     }
 }
+
+/** Composition key of the All apps tile/button, distinct from every app key. */
+private const val ALL_APPS_TILE_KEY = "__all_apps_tile__"
