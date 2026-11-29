@@ -31,6 +31,9 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import com.cahangir.launcher.core.cahangir.PlanBridge
+import com.cahangir.launcher.core.cahangir.CahangirJson
+import com.cahangir.launcher.core.cahangir.with
 import java.util.UUID
 
 /** Connection to the user's CahangirAI server. */
@@ -202,6 +205,109 @@ class CahangirRepository(private val context: Context, private val scope: Corout
         // The compiled planner is dropped after a minute without use, so it costs no memory while idle.
         releaseJob = scope.launch(plannerThread) { delay(PLANNER_IDLE_MS); planner.release() }
         result
+    }
+
+
+    // ---- Schedule (Plan page, Phases 3.4-3.5) ---------------------------------------------------
+    // Everything goes through the shared planner (planner.js on Rhino) via PlanBridge. A plan or a replan is
+    // only a PREVIEW until the user confirms it; the last applied change can be undone.
+
+    private fun liveRows(entity: String): List<JsonObject> = store.list(entity).map { it.data.with("id" to it.id) }
+
+    private fun plannerLang(): String = if (java.util.Locale.getDefault().language == "az") "az" else "en"
+
+    private fun plannerInput(now: Long): String {
+        val tasks = liveRows("tasks")
+        val blocks = liveRows("plan_blocks")
+        return PlanBridge.input(tasks, liveRows("events"), blocks, now, plannerLang(), PlanBridge.history(blocks, tasks.associateBy { it.str("id") ?: "" }))
+    }
+
+    private suspend fun <T> withPlanner(fallback: T, block: () -> T): T = withContext(plannerThread) {
+        releaseJob?.cancel()
+        try { block() } catch (e: Exception) {
+            Log.w(TAG, "Planner failed: ${e.javaClass.simpleName}")
+            fallback
+        } finally {
+            releaseJob = scope.launch(plannerThread) { delay(PLANNER_IDLE_MS); planner.release() }
+        }
+    }
+
+    /** Proposes a plan for the open tasks around fixed events and already planned sessions (nothing is saved). */
+    suspend fun proposePlan(): PlanBridge.Preview? = withPlanner(null) {
+        PlanBridge.parsePlan(planner.callJson("plan", PlannerEngine.jsonArg(plannerInput(System.currentTimeMillis()))))
+    }
+
+    /** Adaptive replanning after a change (overrun, early finish, missed session, move unfinished...). Preview only. */
+    suspend fun proposeReplan(change: JsonObject): PlanBridge.Preview? = withPlanner(null) {
+        PlanBridge.parseReplan(planner.callJson("replan", PlannerEngine.jsonArg(plannerInput(System.currentTimeMillis())),
+            PlannerEngine.jsonArg(CahangirJson.encodeToString(JsonObject.serializer(), change))))
+    }
+
+    /** One day (events with recurrences, sessions, deadlines, reminders, free time) as planner.js dayAgenda sees it. */
+    suspend fun agenda(dayMs: Long): JsonObject? = withPlanner(null) {
+        val data = jsonObjectOf("tasks" to kotlinx.serialization.json.JsonArray(liveRows("tasks")), "events" to kotlinx.serialization.json.JsonArray(liveRows("events")),
+            "blocks" to kotlinx.serialization.json.JsonArray(liveRows("plan_blocks")), "reminders" to kotlinx.serialization.json.JsonArray(liveRows("reminders")))
+        CahangirJson.parseToJsonElement(planner.callJson("dayAgenda", PlannerEngine.jsonArg(CahangirJson.encodeToString(JsonObject.serializer(), data)), dayMs.toDouble())) as JsonObject
+    }
+
+    /** Week starting on Monday of [anyDayMs]: per-day planned minutes, events, deadlines and free time. */
+    suspend fun week(anyDayMs: Long): kotlinx.serialization.json.JsonArray? = withPlanner(null) {
+        val data = jsonObjectOf("tasks" to kotlinx.serialization.json.JsonArray(liveRows("tasks")), "events" to kotlinx.serialization.json.JsonArray(liveRows("events")),
+            "blocks" to kotlinx.serialization.json.JsonArray(liveRows("plan_blocks")), "reminders" to kotlinx.serialization.json.JsonArray(liveRows("reminders")))
+        val start = planner.callJson("startOfWeek", anyDayMs.toDouble()).toDouble().toLong()
+        CahangirJson.parseToJsonElement(planner.callJson("weekOverview", PlannerEngine.jsonArg(CahangirJson.encodeToString(JsonObject.serializer(), data)), start.toDouble())) as kotlinx.serialization.json.JsonArray
+    }
+
+    private data class PlanUndo(val added: List<String>, val previous: List<JsonObject>)
+    private var lastUndo: PlanUndo? = null
+    private val _canUndoPlan = MutableStateFlow(false)
+    val canUndoPlan: StateFlow<Boolean> = _canUndoPlan.asStateFlow()
+
+    /** Saves a confirmed preview: new sessions, removed (moved) sessions and the changed session of a replan. */
+    suspend fun applyPlan(p: PlanBridge.Preview) = mutate {
+        store.daoTransaction {
+            val touched = (p.remove + p.changedBlocks.mapNotNull { it.str("id") }).distinct()
+            val previous = touched.mapNotNull { id -> store.get("plan_blocks", id)?.let { it.data.with("id" to id) } }
+            p.remove.forEach { store.deleteLocal("plan_blocks", it) }
+            for (b in p.changedBlocks) {
+                val id = b.str("id") ?: continue
+                val stored = store.get("plan_blocks", id)?.data ?: continue
+                val patch = if (b.str("status") == "done") {
+                    // Keep the planned times; record what really happened next to them (duration learning).
+                    jsonObjectOf("status" to "done", "locked" to 1, "actual_start" to (stored.long("actual_start") ?: b.long("start_at")),
+                        "actual_end" to b.long("end_at"))
+                } else jsonObjectOf("status" to (b.str("status") ?: "skipped"))
+                store.saveLocal("plan_blocks", id, patch)
+            }
+            for (s in p.add) {
+                store.saveLocal("plan_blocks", s.id, jsonObjectOf("task_id" to s.taskId, "start_at" to s.start, "end_at" to s.end,
+                    "status" to "confirmed", "locked" to 0, "reason" to s.reason.take(2000), "deleted" to 0))
+            }
+            lastUndo = PlanUndo(p.add.map { it.id }.filter { it !in touched }, previous)
+        }
+        _canUndoPlan.value = true
+    }
+
+    /** Restores the sessions exactly as they were before the last applied plan or replan. */
+    suspend fun undoLastPlan() = mutate {
+        val u = lastUndo ?: return@mutate
+        store.daoTransaction {
+            u.added.forEach { store.deleteLocal("plan_blocks", it) }
+            u.previous.forEach { row -> store.saveLocal("plan_blocks", row.str("id") ?: return@forEach, JsonObject(row - "id" - "server_rev" - "origin_device") .with("deleted" to 0)) }
+        }
+        lastUndo = null
+        _canUndoPlan.value = false
+    }
+
+    /** A session finished on time: done, with its planned times as the real ones. */
+    suspend fun completeSessionOnTime(blockId: String) = mutate {
+        val b = store.get("plan_blocks", blockId)?.data ?: return@mutate
+        store.saveLocal("plan_blocks", blockId, jsonObjectOf("status" to "done", "actual_start" to b.long("start_at"), "actual_end" to b.long("end_at")))
+    }
+
+    /** Pins a session so replanning never moves it (or unpins it). */
+    suspend fun setSessionLocked(blockId: String, locked: Boolean) = mutate {
+        store.saveLocal("plan_blocks", blockId, jsonObjectOf("locked" to if (locked) 1 else 0))
     }
 
     // ---- Pairing -------------------------------------------------------------------------------

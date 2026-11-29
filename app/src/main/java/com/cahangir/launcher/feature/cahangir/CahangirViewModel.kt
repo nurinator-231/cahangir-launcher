@@ -61,6 +61,34 @@ class CahangirViewModel(private val repo: CahangirRepository) : ViewModel() {
     fun completeReminder(id: String) = viewModelScope.launch { repo.completeReminder(id) }
     fun deleteReminder(id: String) = viewModelScope.launch { repo.deleteReminder(id) }
 
+    // Plan (schedule engine): previews are confirmed before anything is saved; the last change can be undone.
+    private val _plan = MutableStateFlow(PlanUi())
+    val plan: StateFlow<PlanUi> = _plan.asStateFlow()
+    val canUndoPlan: StateFlow<Boolean> = repo.canUndoPlan
+    fun refreshAgenda() = viewModelScope.launch {
+        val now = System.currentTimeMillis()
+        _plan.update { it.copy(today = repo.agenda(now), week = repo.week(now)) }
+    }
+    fun proposePlan() {
+        if (_plan.value.working) return
+        _plan.update { it.copy(working = true) }
+        viewModelScope.launch { val p = repo.proposePlan(); _plan.update { it.copy(working = false, preview = p, failed = p == null) } }
+    }
+    fun proposeReplan(change: kotlinx.serialization.json.JsonObject) {
+        if (_plan.value.working) return
+        _plan.update { it.copy(working = true) }
+        viewModelScope.launch { val p = repo.proposeReplan(change); _plan.update { it.copy(working = false, preview = p, failed = p == null) } }
+    }
+    fun confirmPreview() {
+        val p = _plan.value.preview ?: return
+        _plan.update { it.copy(preview = null) }
+        viewModelScope.launch { repo.applyPlan(p); refreshAgenda() }
+    }
+    fun discardPreview() = _plan.update { it.copy(preview = null, failed = false) }
+    fun undoPlan() = viewModelScope.launch { repo.undoLastPlan(); refreshAgenda() }
+    fun sessionOnTime(id: String) = viewModelScope.launch { repo.completeSessionOnTime(id); refreshAgenda() }
+    fun sessionLocked(id: String, locked: Boolean) = viewModelScope.launch { repo.setSessionLocked(id, locked); refreshAgenda() }
+
     // Planner proposals (offline): understand → review → save
     fun propose(text: String) {
         if (text.isBlank() || _proposal.value.working) return
@@ -121,3 +149,12 @@ class CahangirViewModel(private val repo: CahangirRepository) : ViewModel() {
         fun factory(container: AppContainer) = viewModelFactory { initializer { CahangirViewModel(container.cahangir) } }
     }
 }
+
+/** Plan page state: today/week as planner.js returns them, and an unconfirmed preview. */
+data class PlanUi(
+    val working: Boolean = false,
+    val preview: com.cahangir.launcher.core.cahangir.PlanBridge.Preview? = null,
+    val failed: Boolean = false,
+    val today: kotlinx.serialization.json.JsonObject? = null,
+    val week: kotlinx.serialization.json.JsonArray? = null,
+)

@@ -1,0 +1,62 @@
+package com.cahangir.launcher.core.cahangir
+
+import kotlinx.serialization.json.JsonObject
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.util.Calendar
+import java.util.TimeZone
+
+/** The full path the Plan page uses: stored rows -> PlanBridge.input -> planner.js plan()/replan() on Rhino -> Preview. */
+class PlanBridgeTest {
+    private val originalTz = TimeZone.getDefault()
+    @After fun restoreTz() = TimeZone.setDefault(originalTz)
+
+    private val engine = PlannerEngine { listOf("planner.js" to java.io.File("src/main/assets/planner/planner.js").readText()) }
+
+    private fun at(day: Int, h: Int, m: Int = 0): Long = Calendar.getInstance().apply { clear(); set(2026, Calendar.NOVEMBER, day, h, m) }.timeInMillis
+    private fun task(id: String, vararg extra: Pair<String, Any?>) =
+        jsonObjectOf("id" to id, "title" to id, "category" to "study", "priority" to "medium", "status" to "todo", "created_at" to 1, *extra)
+
+    @Test fun planProposesExplainedSessionsAndHonestCapacity() {
+        TimeZone.setDefault(TimeZone.getTimeZone("Asia/Baku"))
+        val tasks = listOf(task("essay", "title" to "Write the essay", "estimated_minutes" to 120, "deadline" to at(16, 23, 59)), task("notes", "title" to "Organize notes"))
+        val events = listOf(jsonObjectOf("id" to "lec", "title" to "Lecture", "start_at" to at(14, 10), "end_at" to at(14, 12)))
+        val p = PlanBridge.parsePlan(engine.callJson("plan", PlannerEngine.jsonArg(PlanBridge.input(tasks, events, emptyList(), at(14, 8), "en"))))
+        assertTrue(p.add.isNotEmpty())
+        assertTrue("every session explains itself", p.add.all { it.reason.isNotBlank() })
+        assertTrue("no session overlaps the lecture", p.add.none { it.start < at(14, 12) && it.end > at(14, 10) })
+        assertEquals(setOf("notes"), p.estimated) // its duration was estimated, not invented as the user's
+        assertEquals("estimated", p.analysis.getValue("notes").durationSource)
+        assertTrue(p.quality!!.valid)
+        assertTrue(p.capacity!!.availableMinutes > 0)
+    }
+
+    @Test fun replanAfterOverrunMovesTheNextSessionAndRecordsHistory() {
+        TimeZone.setDefault(TimeZone.getTimeZone("Asia/Baku"))
+        val tasks = listOf(task("py", "title" to "Study Python", "estimated_minutes" to 60), task("rep", "title" to "Write report", "estimated_minutes" to 60))
+        val blocks = listOf(
+            jsonObjectOf("id" to "b1", "task_id" to "py", "start_at" to at(14, 9), "end_at" to at(14, 10), "status" to "confirmed", "locked" to 0),
+            jsonObjectOf("id" to "b2", "task_id" to "rep", "start_at" to at(14, 10, 15), "end_at" to at(14, 11, 15), "status" to "confirmed", "locked" to 0),
+        )
+        val change = jsonObjectOf("type" to "overrun", "block_id" to "b1", "actual_minutes" to 100)
+        val p = PlanBridge.parseReplan(engine.callJson("replan", PlannerEngine.jsonArg(PlanBridge.input(tasks, emptyList(), blocks, at(14, 10, 40), "en")),
+            PlannerEngine.jsonArg(CahangirJson.encodeToString(JsonObject.serializer(), change))))
+        assertEquals(listOf("b2"), p.moved.map { it.blockId })
+        assertTrue(p.moved.single().toStart >= at(14, 10, 40))
+        assertEquals("done", p.changedBlocks.single { it.str("id") == "b1" }.str("status"))
+        assertEquals(100L, p.history!!.long("actual_minutes"))
+        assertTrue(p.summary!!.contains("moved"))
+    }
+
+    @Test fun historyComesFromCompletedSessionsWithRealTimes() {
+        val tasks = mapOf("t" to task("t"))
+        val done = jsonObjectOf("id" to "b", "task_id" to "t", "status" to "done", "start_at" to 0L, "end_at" to 3_600_000L,
+            "actual_start" to 0L, "actual_end" to 6_000_000L)
+        val planned = jsonObjectOf("id" to "c", "task_id" to "t", "status" to "confirmed", "start_at" to 0L, "end_at" to 3_600_000L)
+        val h = PlanBridge.history(listOf(done, planned), tasks)
+        assertEquals(1, h.size)
+        assertEquals(60L, h[0].long("estimated_minutes")); assertEquals(100L, h[0].long("actual_minutes")); assertEquals("study", h[0].str("category"))
+    }
+}

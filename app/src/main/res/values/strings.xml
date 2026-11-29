@@ -497,4 +497,46 @@
     <string name="chat_ai_unavailable">No free AI provider is available on your server right now. Tasks and reminders keep working without AI.</string>
     <string name="chat_rate_limited">Too many messages in a short time. Wait a minute.</string>
     <string name="chat_failed">Not sent: the server returned an error.</string>
+
+    <!-- Plan (schedule engine) -->
+    <string name="plan_title">My plan</string>
+    <string name="plan_open">Open my plan</string>
+    <string name="plan_next">NEXT</string>
+    <string name="plan_nothing_next">Nothing planned for the rest of today.</string>
+    <string name="plan_make">Make my plan</string>
+    <string name="plan_working">Planning…</string>
+    <string name="plan_move_unfinished">Unfinished → tomorrow</string>
+    <string name="plan_undo">Undo</string>
+    <string name="plan_failed">The planner could not run. Nothing was changed.</string>
+    <string name="plan_preview_title">Proposed plan</string>
+    <string name="plan_short">Not enough time: about %1$s short</string>
+    <string name="plan_checked_ok">Checked: no overlaps, within your hours and deadlines</string>
+    <string name="plan_checked_problems">Some sessions break a rule; review before saving</string>
+    <string name="plan_nothing_to_change">Nothing to change.</string>
+    <string name="plan_more_sessions">+%1$d more sessions</string>
+    <string name="plan_estimated_note">~ = duration estimated by Cahangir (you did not give one). Set your own estimate on the task to replace it.</string>
+    <string name="plan_confirm">Save plan</string>
+    <string name="plan_discard">Discard</string>
+    <string name="plan_today">Today</string>
+    <string name="plan_week">Week</string>
+    <string name="plan_free_today">Free today: %1$s</string>
+    <string name="plan_empty_today">Nothing planned today</string>
+    <string name="plan_empty_today_body">Tap Make my plan to schedule your tasks around your fixed events.</string>
+    <string name="plan_overdue">Overdue</string>
+    <string name="plan_unplanned">Not planned yet</string>
+    <string name="plan_done">Done</string>
+    <string name="plan_pinned">Pinned</string>
+    <string name="plan_done_on_time">Done on time</string>
+    <string name="plan_took_longer">Took +%1$d min</string>
+    <string name="plan_finished_early">Finished early</string>
+    <string name="plan_missed">Missed</string>
+    <string name="plan_pin">Pin</string>
+    <string name="plan_unpin">Unpin</string>
+    <string name="plan_fixed">fixed</string>
+    <string name="plan_deadline">deadline</string>
+    <string name="plan_reminder">reminder</string>
+    <string name="plan_week_line">%1$s planned · %2$d events · %3$s free</string>
+    <string name="plan_due">Due: %1$s</string>
+    <string name="plan_hours_minutes">%1$d h %2$d min</string>
+    <string name="plan_minutes">%1$d min</string>
 </resources>
