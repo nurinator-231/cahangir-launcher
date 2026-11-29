@@ -69,7 +69,8 @@ data class MemoryItem(val id: String, val category: String, val text: String)
 class CahangirRepository(private val context: Context, private val scope: CoroutineScope) {
     private val vault = TokenVault(context)
     private val dao by lazy { SqliteRowDao(context) }
-    val store by lazy { LocalStore(dao) }
+    // ensureEntitySet: a version that syncs more entity types re-pulls once, so older rows of those types arrive.
+    val store by lazy { LocalStore(dao).also { it.ensureEntitySet() } }
     private val syncLock = Mutex()
     private val io = Dispatchers.IO
 

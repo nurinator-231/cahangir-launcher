@@ -40,12 +40,15 @@ interface RowDao {
 class LocalStore(private val dao: RowDao, private val clock: () -> Long = System::currentTimeMillis) {
 
     companion object {
-        val SYNCED = listOf("tasks", "reminders")
+        /** Synced both ways. events (fixed commitments, the university timetable) and plan_blocks (planned work
+         *  sessions) feed the schedule engine; the server has always stored them. */
+        val SYNCED = listOf("tasks", "reminders", "events", "plan_blocks")
         val READ_ONLY = listOf("memories")
         /** Never sent to the server. */
         private val LOCAL_KEYS = setOf("server_rev", "origin_device", "base_rev")
         const val CURSOR = "since_rev"
-        val ID_PREFIX = mapOf("tasks" to "tsk", "reminders" to "rem")
+        val ID_PREFIX = mapOf("tasks" to "tsk", "reminders" to "rem", "events" to "evt", "plan_blocks" to "blk")
+        const val ENTITY_SET = "entity_set"
     }
 
     fun get(entity: String, id: String): StoredRow? = dao.get(entity, id)
@@ -62,6 +65,18 @@ class LocalStore(private val dao: RowDao, private val clock: () -> Long = System
     var cursor: Long
         get() = dao.meta(CURSOR)?.toLongOrNull() ?: 0L
         set(value) = dao.setMeta(CURSOR, value.toString())
+
+    /**
+     * When this version syncs entity types an earlier version did not, rows of those types that changed before the
+     * cursor would never arrive. Restart from 0 once; applying a delta never overwrites pending local edits, so a
+     * full re-pull is safe. Returns true when a re-pull was scheduled.
+     */
+    fun ensureEntitySet(): Boolean {
+        val signature = (SYNCED + READ_ONLY).joinToString(",")
+        if (dao.meta(ENTITY_SET) == signature) return false
+        dao.transaction { cursor = 0; dao.setMeta(ENTITY_SET, signature) }
+        return true
+    }
 
     /** Creates or edits a row locally (merge of [patch] into the current document). */
     fun saveLocal(entity: String, id: String, patch: JsonObject): StoredRow = dao.transaction {

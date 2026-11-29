@@ -73,7 +73,7 @@ class LauncherContractTest {
 
     @Test fun storedEntityFieldsAreInTheContract() {
         val entities = contract["entities"] as JsonObject
-        assertEquals(setOf("tasks", "reminders", "memories"), entities.keys)
+        assertEquals((LocalStore.SYNCED + LocalStore.READ_ONLY).toSet(), entities.keys)
         assertEquals(LocalStore.SYNCED + LocalStore.READ_ONLY, SyncEngine.PULLED)
         val reminders = (entities["reminders"] as JsonArray).map { (it as JsonPrimitive).content }
         assertTrue("notify_devices" in reminders)
