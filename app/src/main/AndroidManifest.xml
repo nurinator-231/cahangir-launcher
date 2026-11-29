@@ -15,6 +15,9 @@
            never requested automatically, reminders work (possibly a few minutes late) without it.
          Not requested: RECORD_AUDIO (no speech feature exists), USE_EXACT_ALARM, QUERY_ALL_PACKAGES, foreground services. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Normal permission (granted at install). JobScheduler requires it for the sync jobs' network constraint;
+         without it, scheduling throws a SecurityException (seen on the Galaxy S25 right after pairing). -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
