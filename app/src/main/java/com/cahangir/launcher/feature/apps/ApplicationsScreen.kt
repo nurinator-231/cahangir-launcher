@@ -182,6 +182,9 @@ fun ApplicationsScreen(
     BackHandler(enabled = open && openFolder != null) { openFolder = null }
 
     OverlaySurface(Modifier.expandingReveal(expansion, radiusPx)) {
+      // A Box, not the surface's Column: the folder sheet must OVERLAY the full-size grid. As a second Column child
+      // it was laid out below a fillMaxSize sibling, got 0 px height and folders "did not open" (seen on the S25).
+      Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().revealContent(expansion)) {
             Row(
                 Modifier.statusBarsPadding().padding(start = Spacing.s, end = Spacing.s, top = Spacing.s),
@@ -275,14 +278,30 @@ fun ApplicationsScreen(
             }
         }
 
-        AnimatedVisibility(
-            visible = folderCell != null && !arranging,
-            enter = fadeIn(tween(Motion.SHORT)) + scaleIn(tween(Motion.MEDIUM, easing = Motion.Emphasized), initialScale = 0.9f),
-            exit = fadeOut(tween(Motion.SHORT)) + scaleOut(tween(Motion.SHORT), targetScale = 0.94f),
-        ) {
-            val f = folderCell
-            if (f != null) FolderSheet(f, config, membership, actions, callbacks, onDismiss = { openFolder = null })
-        }
+        FolderOverlay(folderCell.takeIf { !arranging }, config, membership, actions, callbacks, onDismiss = { openFolder = null })
+      }
+    }
+}
+
+/** The open folder, drawn over the whole Applications screen (call it inside a Box, never a Column). */
+@Composable
+private fun FolderOverlay(
+    folder: GridCell.Folder<AppEntry>?,
+    config: AppsScreenConfig,
+    membership: AppMembership,
+    actions: AppActions,
+    callbacks: AppsScreenCallbacks,
+    onDismiss: () -> Unit,
+) {
+    // Keep the last folder while the exit animation runs.
+    var shown by remember { mutableStateOf(folder) }
+    if (folder != null) shown = folder
+    AnimatedVisibility(
+        visible = folder != null,
+        enter = fadeIn(tween(Motion.SHORT)) + scaleIn(tween(Motion.MEDIUM, easing = Motion.Emphasized), initialScale = 0.9f),
+        exit = fadeOut(tween(Motion.SHORT)) + scaleOut(tween(Motion.SHORT), targetScale = 0.94f),
+    ) {
+        shown?.let { FolderSheet(it, config, membership, actions, callbacks, onDismiss) }
     }
 }
 
