@@ -120,6 +120,11 @@ class AppDrag(
     val onMove: (windowPosition: Offset) -> Unit,
     val onEnd: () -> Unit,
     val onCancel: () -> Unit,
+    /**
+     * The dragged app's page left the screen mid-drag (dragging to another page disposes it). The finger is still down:
+     * the grid keeps tracking it and drops on release, instead of the drag being cancelled.
+     */
+    val onDetach: () -> Unit = onCancel,
 )
 
 /** Tap → [onTap]; long-press → [onLongPress]; long-press then move → drag via [drag]. */
@@ -152,7 +157,8 @@ private fun Modifier.tapHoldDrag(
             while (true) {
                 val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
                 if (!change.pressed) break
-                val window = coordinates()?.takeIf { it.isAttached }?.localToWindow(change.position) ?: break
+                val window = coordinates()?.takeIf { it.isAttached }?.localToWindow(change.position)
+                if (window == null) { if (dragging) { drag.onDetach(); return@awaitEachGesture } else break }
                 if (!dragging && (change.position - down.position).getDistance() > slop) {
                     dragging = true
                     onDragBegins()
@@ -164,7 +170,7 @@ private fun Modifier.tapHoldDrag(
                 }
             }
         } catch (e: CancellationException) {
-            if (dragging) drag.onCancel()
+            if (dragging) drag.onDetach()
             throw e
         }
         if (dragging) drag.onEnd()

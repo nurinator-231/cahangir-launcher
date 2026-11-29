@@ -1,5 +1,7 @@
 package com.cahangir.launcher.feature.home
 
+import com.cahangir.launcher.core.system.SystemActions
+import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.CoroutineScope
 import androidx.compose.runtime.rememberCoroutineScope
@@ -134,7 +136,12 @@ fun HomeScreen(
     val distancePx = with(LocalDensity.current) { SWIPE_DISTANCE.toPx() }
     val openApps by rememberUpdatedState(callbacks.openApps)
     val scope = rememberCoroutineScope()
-    val swipe = remember(expansion, distancePx) { SwipeToApps(expansion, distancePx, scope) { openApps(true) } }
+    val context = LocalContext.current
+    val shadePx = with(LocalDensity.current) { SHADE_DISTANCE.toPx() }
+    // Swipe down on home → the system notification shade (as on One UI).
+    val swipe = remember(expansion, distancePx) {
+        SwipeToApps(expansion, distancePx, shadePx, scope, open = { openApps(false) }, openShade = { SystemActions.expandNotifications(context) })
+    }
     // Also from a scrolling module, once it can't scroll further (nested scroll, so it never fights the module).
     val swipeUp = remember(swipe) {
         object : NestedScrollConnection {
@@ -440,24 +447,34 @@ private fun DockEditable(editing: HomeEditing?, content: @Composable () -> Unit)
 /** Distance of a full swipe from home to Applications. */
 private val SWIPE_DISTANCE = 360.dp
 
+/** A downward drag on home this long opens the notification shade. */
+private val SHADE_DISTANCE = 48.dp
+
 /** Finger-driven Home → Applications expansion. Only upward drags start it; it then follows the finger both ways. */
 private class SwipeToApps(
     private val expansion: AppsExpansion,
     private val distancePx: Float,
+    private val shadePx: Float,
     private val scope: CoroutineScope,
     private val open: () -> Unit,
+    private val openShade: () -> Unit,
 ) {
     private var pulled = 0f
+    private var down = 0f
     var active = false
         private set
 
     /** [deltaY] in px (negative = up). Returns the part it consumed. */
     fun drag(deltaY: Float): Float {
         if (!active) {
-            if (deltaY >= 0f) return 0f
+            if (deltaY >= 0f) {
+                // Downward on home: once per gesture, the notification shade.
+                if (down >= 0f) { down += deltaY; if (down > shadePx) { down = Float.NEGATIVE_INFINITY; openShade() } }
+                return 0f
+            }
             active = true
             pulled = 0f
-            expansion.beginTracking(fromPanel = true)
+            expansion.beginTracking(fromPanel = false)
         }
         val before = pulled
         pulled = (pulled - deltaY).coerceIn(0f, distancePx)
@@ -467,6 +484,7 @@ private class SwipeToApps(
     }
 
     fun release(velocityY: Float) {
+        down = 0f
         if (!active) return
         active = false
         if (expansion.shouldOpen(velocityY)) open() else scope.launch { expansion.animateTo(false) }

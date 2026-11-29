@@ -39,7 +39,17 @@ System navigation gestures must never be altered.
 | Windows companion | NOT STARTED | contract-first, after Android + backend |
 | Backend schema v4 in production | BLOCKED | needs the user's go-ahead + sudo restart (backup + rehearsal first) |
 
-**Next (in order):** S25 UI audit of every screen → Timetable (OCR + page + planner) → task start/end alerts → remaining alarm device tests →
+**S25 UI audit findings (2026-11-29, screenshots of Home, Tools, Cahangir menu, Applications, Settings, Tasks, Plan):**
+- Two hubs split the product: Tools (layout/theme/games/focus) vs the C-logo menu (chat, tasks, devices…). Plan, Alarms,
+  Timetable are not reachable from Tools; Plan only via Tasks. → Make Tools the single, grouped, customizable hub
+  (Plan & tasks · Assistant · Home · System), keep the C menu as a short assistant shortcut.
+- Too much text: subtitles repeat titles (menu, Settings two-line subtitles), Tools has 4× "On home" chips + a paragraph,
+  "182 apps" line, Focus appears twice in Tools. → one-line labels, icons, details on second level.
+- Dead entry: "Flight Mode · Not available yet" (violates "no decorative controls") → hide until it exists.
+- Visual language is consistent (navy glass, blue accent, rounded tiles); Applications grid is clean; keep it.
+- Performance: Home↔Applications frames OK (median 5 ms at 120 Hz); 2-3 janky frames per open remain (first reveal frame).
+
+**Next (in order):** S25 UI audit of every screen (done, see above) → Timetable (OCR + page + planner) → task start/end alerts → remaining alarm device tests →
 UI redesign/customization → widgets → Daily Briefing → Knowledge Base → Analytics → Automation → File Search → voice.
 
 - The master product spec (received 2026-11-23) is planned in **[docs/ROADMAP.md](docs/ROADMAP.md)**. Read it.
