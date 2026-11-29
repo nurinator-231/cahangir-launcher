@@ -43,7 +43,8 @@ class PlannerEquivalenceTest {
             if (got != want) mismatches += "${c.str("name")}\n  want $want\n  got  $got"
         }
         assertTrue("${mismatches.size} of ${cases.size} differ:\n" + mismatches.joinToString("\n"), mismatches.isEmpty())
-        assertEquals(33, cases.size)
+        assertEquals("every case has a Node result", results.size, cases.size)
+        assertTrue("fixtures were lost", cases.size >= 40)
     }
 
     @Test fun engineIsLazyAndReleasable() {

@@ -15,6 +15,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import com.cahangir.launcher.core.cahangir.AlarmSettings
+import com.cahangir.launcher.core.cahangir.ReminderStyle
 
 /** One chat message shown in the panel. Kept in memory only (never written to disk), at most [MAX_CHAT] messages. */
 data class ChatMessage(val fromUser: Boolean, val text: String)
@@ -54,12 +56,53 @@ class CahangirViewModel(private val repo: CahangirRepository) : ViewModel() {
 
     // Tasks and reminders
     fun createTask(title: String) { if (title.isNotBlank()) viewModelScope.launch { repo.createTask(title) } }
-    fun setTaskDone(id: String, done: Boolean) = viewModelScope.launch { repo.setTaskDone(id, done) }
-    fun deleteTask(id: String) = viewModelScope.launch { repo.deleteTask(id) }
+    fun setTaskDone(id: String, done: Boolean) = viewModelScope.launch { repo.setTaskDone(id, done); refreshAgenda() }
+    fun deleteTask(id: String) = viewModelScope.launch { repo.deleteTask(id); refreshAgenda() }
     fun createReminder(text: String, due: Long, notifyHere: Boolean) { if (text.isNotBlank()) viewModelScope.launch { repo.createReminder(text, due, null, notifyHere) } }
     fun setNotifyHere(id: String, on: Boolean) = viewModelScope.launch { repo.setNotifyHere(id, on) }
     fun completeReminder(id: String) = viewModelScope.launch { repo.completeReminder(id) }
     fun deleteReminder(id: String) = viewModelScope.launch { repo.deleteReminder(id) }
+    fun updateTask(id: String, title: String, deadline: Long?, priority: String, minutes: Int?) =
+        viewModelScope.launch { repo.updateTask(id, title, deadline, priority, minutes); refreshAgenda() }
+    fun updateReminder(id: String, text: String, due: Long) = viewModelScope.launch { repo.updateReminder(id, text, due) }
+    val planStale: StateFlow<Boolean> = repo.planStale
+
+    // Plan (schedule engine): previews are confirmed before anything is saved; the last change can be undone.
+    private val _plan = MutableStateFlow(PlanUi())
+    val plan: StateFlow<PlanUi> = _plan.asStateFlow()
+    val canUndoPlan: StateFlow<Boolean> = repo.canUndoPlan
+    fun refreshAgenda() = viewModelScope.launch {
+        val now = System.currentTimeMillis()
+        _plan.update { it.copy(today = repo.agenda(now), week = repo.week(now), plannedTasks = repo.plannedTaskIds(now)) }
+    }
+    fun proposePlan() {
+        if (_plan.value.working) return
+        _plan.update { it.copy(working = true) }
+        viewModelScope.launch {
+            val p = repo.proposePlan()
+            if (p != null && p.isEmpty) repo.markPlanCurrent()
+            _plan.update { it.copy(working = false, preview = p, failed = p == null) }
+        }
+    }
+    fun proposeReplan(change: kotlinx.serialization.json.JsonObject) {
+        if (_plan.value.working) return
+        _plan.update { it.copy(working = true) }
+        viewModelScope.launch { val p = repo.proposeReplan(change); _plan.update { it.copy(working = false, preview = p, failed = p == null) } }
+    }
+    fun confirmPreview() {
+        val p = _plan.value.preview ?: return
+        _plan.update { it.copy(preview = null) }
+        viewModelScope.launch { repo.applyPlan(p); refreshAgenda() }
+    }
+    fun discardPreview() = _plan.update { it.copy(preview = null, failed = false) }
+    fun undoPlan() = viewModelScope.launch { repo.undoLastPlan(); refreshAgenda() }
+    fun sessionOnTime(id: String) = viewModelScope.launch { repo.completeSessionOnTime(id); refreshAgenda() }
+    fun sessionLocked(id: String, locked: Boolean) = viewModelScope.launch { repo.setSessionLocked(id, locked); refreshAgenda() }
+    // Persistent alarms (Part 16): presentation on THIS phone only
+    val alarmSettings: StateFlow<AlarmSettings> = repo.alarmPrefs.settings
+    val reminderStyles: StateFlow<Map<String, ReminderStyle>> = repo.alarmPrefs.styles
+    fun setReminderStyle(id: String, style: ReminderStyle) { repo.alarmPrefs.setStyle(id, style); viewModelScope.launch { repo.rescheduleAlarms() } }
+    fun updateAlarmSettings(transform: (AlarmSettings) -> AlarmSettings) { repo.alarmPrefs.updateSettings(transform); viewModelScope.launch { repo.rescheduleAlarms() } }
 
     // Planner proposals (offline): understand → review → save
     fun propose(text: String) {
@@ -121,3 +164,14 @@ class CahangirViewModel(private val repo: CahangirRepository) : ViewModel() {
         fun factory(container: AppContainer) = viewModelFactory { initializer { CahangirViewModel(container.cahangir) } }
     }
 }
+
+/** Plan page state: today/week as planner.js returns them, and an unconfirmed preview. */
+data class PlanUi(
+    val working: Boolean = false,
+    val preview: com.cahangir.launcher.core.cahangir.PlanBridge.Preview? = null,
+    val failed: Boolean = false,
+    val today: kotlinx.serialization.json.JsonObject? = null,
+    val week: kotlinx.serialization.json.JsonArray? = null,
+    /** Tasks with a session still ahead, in any week. */
+    val plannedTasks: Set<String> = emptySet(),
+)

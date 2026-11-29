@@ -1,0 +1,120 @@
+package com.cahangir.launcher.feature.cahangir
+
+import android.app.DatePickerDialog
+import android.app.TimePickerDialog
+import android.content.Context
+import android.text.format.DateFormat
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import com.cahangir.launcher.R
+import com.cahangir.launcher.data.cahangir.ReminderItem
+import com.cahangir.launcher.data.cahangir.TaskItem
+import com.cahangir.launcher.designsystem.CahangirColors
+import com.cahangir.launcher.designsystem.ChoiceChip
+import com.cahangir.launcher.designsystem.OutlinePill
+import com.cahangir.launcher.designsystem.Spacing
+import java.util.Calendar
+import java.util.Date
+
+/** Platform date picker, then time picker; [onPicked] gets the chosen moment (local time zone). */
+internal fun pickDateTime(context: Context, initial: Long?, onPicked: (Long) -> Unit) {
+    val cal = Calendar.getInstance().apply {
+        if (initial != null) timeInMillis = initial else { add(Calendar.DAY_OF_YEAR, 1); set(Calendar.HOUR_OF_DAY, 9); set(Calendar.MINUTE, 0) }
+        set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+    }
+    DatePickerDialog(context, { _, y, m, d ->
+        cal.set(y, m, d)
+        TimePickerDialog(context, { _, h, min ->
+            cal.set(Calendar.HOUR_OF_DAY, h); cal.set(Calendar.MINUTE, min)
+            onPicked(cal.timeInMillis)
+        }, cal.get(Calendar.HOUR_OF_DAY), cal.get(Calendar.MINUTE), DateFormat.is24HourFormat(context)).show()
+    }, cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH)).show()
+}
+
+private fun whenText(context: Context, ms: Long): String =
+    DateFormat.getMediumDateFormat(context).format(Date(ms)) + " " + DateFormat.getTimeFormat(context).format(Date(ms))
+
+private val PRIORITY_LABELS = listOf("low" to R.string.priority_low, "medium" to R.string.priority_medium,
+    "high" to R.string.priority_high, "urgent" to R.string.priority_urgent)
+private val ESTIMATES = listOf(15, 30, 45, 60, 90, 120, 180)
+
+/** Title, deadline, priority and estimate of one task. Saving changes nothing in the plan until the user re-plans. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun TaskEditDialog(task: TaskItem, onSave: (title: String, deadline: Long?, priority: String, minutes: Int?) -> Unit, onDelete: () -> Unit, onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    var title by rememberSaveable(task.id) { mutableStateOf(task.title) }
+    var deadline by rememberSaveable(task.id) { mutableStateOf(task.deadline) }
+    var priority by rememberSaveable(task.id) { mutableStateOf(task.priority) }
+    var minutes by rememberSaveable(task.id) { mutableStateOf(task.estimatedMinutes) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = CahangirColors.SurfaceRaised,
+        title = { Text(stringResource(R.string.task_edit_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                CahangirField(title, { title = it }, stringResource(R.string.task_edit_name))
+                Text(stringResource(R.string.task_edit_deadline), style = MaterialTheme.typography.labelMedium, color = CahangirColors.TextSecondary)
+                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                    OutlinePill(deadline?.let { whenText(context, it) } ?: stringResource(R.string.task_edit_no_deadline), { pickDateTime(context, deadline) { deadline = it } })
+                    if (deadline != null) OutlinePill(stringResource(R.string.task_edit_clear), { deadline = null })
+                }
+                Text(stringResource(R.string.task_edit_priority), style = MaterialTheme.typography.labelMedium, color = CahangirColors.TextSecondary)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.xs), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                    PRIORITY_LABELS.forEach { (key, label) -> ChoiceChip(stringResource(label), priority == key, { priority = key }) }
+                }
+                Text(stringResource(R.string.task_edit_estimate), style = MaterialTheme.typography.labelMedium, color = CahangirColors.TextSecondary)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.xs), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                    ChoiceChip(stringResource(R.string.task_edit_estimate_auto), minutes == null, { minutes = null })
+                    ESTIMATES.forEach { m -> ChoiceChip(if (m >= 60) stringResource(R.string.plan_hours_minutes, m / 60, m % 60) else stringResource(R.string.plan_minutes, m), minutes == m, { minutes = m }) }
+                }
+                Text(stringResource(R.string.task_edit_estimate_note), style = MaterialTheme.typography.bodySmall, color = CahangirColors.TextMuted)
+            }
+        },
+        confirmButton = { TextButton(onClick = { onSave(title, deadline, priority, minutes) }, enabled = title.isNotBlank()) { Text(stringResource(R.string.save)) } },
+        dismissButton = {
+            Row {
+                TextButton(onClick = onDelete) { Text(stringResource(R.string.delete), color = CahangirColors.Danger) }
+                TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+            }
+        },
+    )
+}
+
+/** Text and time of one reminder. Saving re-arms its alarm for the new time (and clears a snooze). */
+@Composable
+fun ReminderEditDialog(reminder: ReminderItem, onSave: (text: String, due: Long) -> Unit, onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    var text by rememberSaveable(reminder.id) { mutableStateOf(reminder.text) }
+    var due by rememberSaveable(reminder.id) { mutableStateOf(reminder.due ?: (System.currentTimeMillis() + 3600_000L)) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = CahangirColors.SurfaceRaised,
+        title = { Text(stringResource(R.string.reminder_edit_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                CahangirField(text, { text = it }, stringResource(R.string.reminders_add_hint))
+                OutlinePill(whenText(context, due), { pickDateTime(context, due) { due = it } }, modifier = Modifier.padding(top = Spacing.xs))
+                if (due <= System.currentTimeMillis()) Text(stringResource(R.string.reminder_edit_past), style = MaterialTheme.typography.bodySmall, color = CahangirColors.Danger)
+            }
+        },
+        confirmButton = { TextButton(onClick = { onSave(text, due) }, enabled = text.isNotBlank() && due > System.currentTimeMillis()) { Text(stringResource(R.string.save)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
+}

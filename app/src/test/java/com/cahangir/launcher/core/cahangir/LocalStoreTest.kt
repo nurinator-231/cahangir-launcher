@@ -105,4 +105,20 @@ class LocalStoreTest {
             store.saveLocal("memories", "m1", jsonObjectOf("fact_text" to "x")); error("should fail")
         } catch (_: IllegalArgumentException) { }
     }
+
+    @Test fun syncingNewEntityTypesRepullsOnceWithoutLosingPendingEdits() {
+        // A store written by a version that synced only tasks and reminders.
+        dao.setMeta(LocalStore.ENTITY_SET, "tasks,reminders,memories")
+        store.cursor = 500
+        store.saveLocal("tasks", "t1", jsonObjectOf("title" to "Offline edit"))
+        assertTrue(store.ensureEntitySet())
+        assertEquals(0L, store.cursor)
+        assertTrue(store.get("tasks", "t1")!!.pending)
+        store.cursor = 700
+        assertFalse("only once", store.ensureEntitySet())
+        assertEquals(700L, store.cursor)
+        // Events and planned sessions are now ordinary synced, locally editable entities.
+        assertTrue(store.saveLocal("events", "evt_1", jsonObjectOf("title" to "Lecture")).pending)
+        assertTrue(store.saveLocal("plan_blocks", "blk_1", jsonObjectOf("task_id" to "t1")).pending)
+    }
 }

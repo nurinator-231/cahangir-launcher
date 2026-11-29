@@ -250,7 +250,19 @@ While editing, the home screen is inert (no launches, no gestures), and tapping 
     `LocalStore` (tested): acks never clear newer edits, remote rows never overwrite pending edits silently, tombstones are
     removed only after the server acknowledged them, rejected rows are parked.
   - Sync: JobScheduler, not WorkManager (no extra dependency and no initialisation at launcher cold start).
-  - Ownership: the launcher alerts only for reminders listing its device id; `null` = left to legacy devices.
+  - **One Android app (decided 2026-11-29):** Cahangir Launcher is the only Android app. The old CahangirAI app
+    (`com.cahangir.assistant`) is deprecated and was uninstalled from the S25; do not develop or test it.
+  - Ownership: a reminder whose `notify_devices` lists devices alerts only on them. An unassigned one (`null`, e.g. made
+    by the server or the desktop) alerts on the launcher, except while `com.cahangir.assistant` is still installed
+    (`LegacyApp`, migration guard; re-checked on package add/remove and `PACKAGE_FULLY_REMOVED`). Delete `LegacyApp` and its
+    `<package>` query once no device has the old app.
+  - Persistent alarms (Part 16): `AlarmService` (foreground, mediaPlayback) rings until Stop/Snooze/Done, `AlarmActivity`
+    over the lock screen, `AlarmPolicy` (per-reminder style > quiet hours > default), `setAlarmClock` when exact alarms
+    are allowed. Snooze never completes a reminder. Editing a reminder clears snooze/firedAt and re-arms.
+  - Plan page (`PlanPage`, `PlanBridge`): previews are confirmed before saving, the last change can be undone, the preview
+    shows new / moved / removed / kept sessions with duration, priority and reason. Completing or deleting a task removes its
+    future sessions at once (`PlanUpkeep`); a changed task or event after the last confirmed plan shows "Update plan".
+    Tasks are editable (title, deadline, priority, estimate) from Tasks and Plan.
   - Planner: lazy Rhino engine, time zone set per call (a Context otherwise keeps its first zone), released after 60 s idle.
     `PlannerEquivalenceTest` runs the 33 shared fixtures and checks the asset's SHA-256 against the fixtures.
   - Chat history is in memory only (≤ 30 messages, last 8 sent), cleared on unpair.
@@ -350,6 +362,8 @@ VS Code: `.vscode/settings.json` (git-ignored, machine-local) points the Java ex
   Rhino on ART are compiled and (for the pure parts) unit-tested, but never run on Android. No emulator was available.
 - The Windows CahangirAI app still alerts for every reminder (no ownership there yet), so a reminder owned by this
   phone can alert on Windows too while that app runs.
+- Server device list still has the old app's device (`sm-s931b_29f27271`) and a stale `sm-s931b_604615b9`; they are
+  harmless (no reminder is assigned to them). Revoke them from Devices only with the user's OK.
 - Release APK grew from 3.11 MB to 4.49 MB with Rhino (keep rules keep its whole runtime package).
 - Robolectric screenshots don't redraw after a simulated tap; interactive states were verified via the semantics tree.
 - Swipe up → All apps is detected by a drag gesture on the home screen plus a nested-scroll connection (for modules
@@ -423,6 +437,21 @@ VS Code: `.vscode/settings.json` (git-ignored, machine-local) points the Java ex
   overlays inside a Box (`FolderOverlay`). Verified on the S25: create (drag Bixby onto Bolt), open, close, reopen, survives an
   app update/restart, delete puts the apps back; icons matched labels after every move. 142 unit tests pass.
   Rule: never add an overlay as a sibling inside `OverlaySurface`/a Column; wrap content and overlay in a Box.
+- 2026-11-29 (S25, launcher only; old app uninstalled): branch `feature/plan-complete` (alarm + schedule engine + launcher-only
+  reminders + Plan completion). 160 unit tests pass (1 skipped = live server). **Verified on the device:** reminder edit re-arms
+  AlarmManager to the exact new minute; the alarm rang on time with ONE notification and ONE `USAGE_ALARM` player (launcher only);
+  Snooze 10 min stopped sound/service and re-armed (+10 min), server `done=0`; Delete cancelled the pending alarm and synced
+  `deleted=1`; unassigned "Fokus" shows "Notifies on this phone (default)" and fired no stale alert; "Understand" created tasks
+  with duration/deadline/priority; Make plan → explained, split, deadline-respecting preview; Save, Undo, re-plan; completing a
+  task removed its session at once; "Update plan" banner; re-plan said "Nothing to change" (no duplicates; deterministic block ids
+  on the server); plan_blocks synced. Fixed after the device run: free time today, session actions by state, Sunday→Monday
+  sessions shown as unplanned.
+- **Device checklist for the next S25 session (resume here):** install `main` with `adb install -r` (never uninstall/clear);
+  Plan: "Busy then, move it" shows Moved old→new; Week tab; task edit (deadline change → Update plan → moved diff); Tasks/Plan
+  look on the real wallpaper. Alarm: lock-screen full-screen alarm; notification can't be swiped away / alarm keeps ringing;
+  two reminders one minute apart; reboot with a pending alarm (needs the user's OK to reboot); time-zone change re-arm;
+  notification permission denied → honest fallback; exact-alarm access revoked → inexact + status text. Delete server test
+  tasks "CGTEST essay"/"CGTEST read chapter" from the app afterwards.
 - **Device checklist (still pending):**
   - Cahangir: pair with a pairing code; tasks/reminders offline then sync; a reminder alert on time (with and without
     "Alarms & reminders"), after reboot and after a time-zone change; Done/Snooze from the notification; notification
