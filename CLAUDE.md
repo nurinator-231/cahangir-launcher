@@ -407,6 +407,14 @@ VS Code: `.vscode/settings.json` (git-ignored, machine-local) points the Java ex
   138 unit tests pass (35 classes, 1 skipped = live test). `SyncIntegrationTest` against a real local CahangirAI backend
   **passed** (offline edits, ownership, duplicate push, two-device edits, delete vs edit, rejection, rotation, unpair,
   1,200-row batch). All 33 planner fixtures equal Node's output on Rhino. Release APK 4.49 MB unsigned. No device.
+- 2026-11-29 (Galaxy S25, Android 17, backend 4.1.0 on Debian): `main` (`a3b035c`) debug build installed (signed with the
+  university PC's debug key `930b216c…`; older builds used other keys, so this needed one uninstall). **Pairing crashed**:
+  `SecurityException: ACCESS_NETWORK_STATE required for jobs with a connectivity constraint` (SyncScheduler). Fixed by
+  declaring `ACCESS_NETWORK_STATE` (normal permission). With the fix, verified on the device: pairing with a single-use code,
+  Keystore vault (no plaintext), task create/complete/delete, reminder create/Done/delete, offline create → sync ~35 s after
+  reconnect, reminder alarm + notification (inexact without "Alarms & reminders": due 14:09, shown 14:13), Done from the
+  notification, ownership switch (alarm + `notify_devices` follow it), unpair-keep-data and re-pair. AI chat: clean 503
+  message (no free provider). Not tested: snooze, reboot/time-zone re-arm, "Understand", New token.
 - **Device checklist (still pending):**
   - Cahangir: pair with a pairing code; tasks/reminders offline then sync; a reminder alert on time (with and without
     "Alarms & reminders"), after reboot and after a time-zone change; Done/Snooze from the notification; notification
