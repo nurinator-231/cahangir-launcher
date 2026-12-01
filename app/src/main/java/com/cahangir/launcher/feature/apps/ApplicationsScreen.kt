@@ -190,7 +190,7 @@ fun ApplicationsScreen(
 
     BackHandler(enabled = open && openFolder != null) { openFolder = null }
 
-    // Swipe down OR up → Home (as on One UI), driven by the finger; same release rule and spring as opening.
+    // Swipe down OR up → Home (as on One UI), driven by the finger in its own direction; same release rule and spring.
     // Every grid here pages horizontally, so vertical drags are free; off while a folder is open or apps are arranged.
     val closeDistancePx = with(LocalDensity.current) { 360.dp.toPx() }
     val scope = rememberCoroutineScope()
@@ -771,7 +771,10 @@ private fun FolderSheet(
     }
 }
 
-/** Finger-driven Applications → Home collapse. Only downward drags start it; it then follows the finger both ways. */
+/**
+ * Finger-driven Applications → Home, started by a swipe down OR up (as on One UI). The first movement fixes the
+ * direction: the grid then leaves that way and Home settles in from the other side ([DepthMotion]); moving back cancels.
+ */
 private class SwipeToHome(
     private val expansion: AppsExpansion,
     private val distancePx: Float,
@@ -788,7 +791,7 @@ private class SwipeToHome(
             active = true
             pulled = 0f
             direction = if (deltaY > 0f) 1f else -1f
-            expansion.beginClosing()
+            expansion.beginClosing(fingerDown = deltaY > 0f)
         }
         pulled = (pulled + deltaY * direction).coerceIn(0f, distancePx)
         val value = 1f - pulled / distancePx

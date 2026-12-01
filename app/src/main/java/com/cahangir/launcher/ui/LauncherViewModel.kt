@@ -7,6 +7,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.cahangir.launcher.AppContainer
 import com.cahangir.launcher.R
+import com.cahangir.launcher.core.config.ToolsConfig
 import com.cahangir.launcher.core.config.ConfigEditSession
 import com.cahangir.launcher.core.config.HomeGrid
 import com.cahangir.launcher.core.config.ModuleType
@@ -267,6 +268,13 @@ class LauncherViewModel(
     /** Alarm setup and defaults, opened from Tasks & Reminders (Back returns there). */
     fun openAlarms() { _hubStack.value = HubStack.push(_hubStack.value, Hub.Alarms) }
     fun openTimetable() { _hubStack.value = HubStack.push(_hubStack.value, Hub.Timetable) }
+    /** Tasks & Reminders as a page of its own (Tools → Tasks); Back returns to where it was opened from. */
+    fun openTasks() { _hubStack.value = HubStack.push(_hubStack.value, Hub.Tasks) }
+
+    /** Tools hub arrangement (order / hidden tiles), saved directly like the other Tools actions. */
+    fun editTools(transform: (ToolsConfig) -> ToolsConfig) {
+        viewModelScope.launch { configRepository.update { it.copy(tools = transform(it.tools)) } }
+    }
 
     fun back() {
         val step = BackOrder.next(

@@ -195,6 +195,35 @@ object CahangirIcons {
             moveTo(9f, 9f); lineTo(15f, 9f); moveTo(9f, 12f); lineTo(15f, 12f); moveTo(9f, 15f); lineTo(12.5f, 15f)
         }
     }
+    /** Timetable: a calendar page with a grid of lessons. */
+    val Calendar by lazy {
+        icon("calendar") {
+            roundSquare(4f, 5f, size = 16f, r = 3f)
+            moveTo(4f, 10f); lineTo(20f, 10f)
+            moveTo(8f, 3f); lineTo(8f, 6.5f); moveTo(16f, 3f); lineTo(16f, 6.5f)
+            moveTo(8f, 14f); lineTo(9f, 14f); moveTo(12f, 14f); lineTo(13f, 14f); moveTo(16f, 14f); lineTo(16.5f, 14f)
+            moveTo(8f, 17.5f); lineTo(9f, 17.5f); moveTo(12f, 17.5f); lineTo(13f, 17.5f)
+        }
+    }
+    /** Alarms and reminders. */
+    val Bell by lazy {
+        icon("bell") {
+            moveTo(6f, 17f); lineTo(6f, 11f); quadTo(6f, 5f, 12f, 5f); quadTo(18f, 5f, 18f, 11f); lineTo(18f, 17f)
+            moveTo(4.5f, 17f); lineTo(19.5f, 17f)
+            moveTo(10.2f, 20f); quadTo(12f, 21.5f, 13.8f, 20f)
+            moveTo(12f, 3f); lineTo(12f, 5f)
+        }
+    }
+    /** The plan: time blocks on a day. */
+    val Plan by lazy {
+        icon("plan") {
+            moveTo(4f, 5f); lineTo(4f, 19f)
+            roundSquare(7f, 5f, size = 6f, r = 1.5f)
+            moveTo(15f, 6.5f); lineTo(20f, 6.5f)
+            moveTo(7f, 15f); lineTo(20f, 15f); moveTo(7f, 19f); lineTo(14f, 19f)
+        }
+    }
+    val Check by lazy { icon("check") { moveTo(5f, 12.5f); lineTo(10f, 17.5f); lineTo(19f, 7f) } }
     val Checklist by lazy {
         icon("checklist") {
             moveTo(4f, 7f); lineTo(5.5f, 8.5f); lineTo(8f, 6f); moveTo(11f, 7f); lineTo(20f, 7f)

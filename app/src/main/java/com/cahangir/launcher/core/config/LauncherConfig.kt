@@ -31,6 +31,8 @@ data class LauncherConfig(
     val home: HomeLayout = HomeLayout(),
     val appsPanel: AppsPanelConfig = AppsPanelConfig(),
     val applications: AppsScreenConfig = AppsScreenConfig(),
+    /** Tools hub arrangement (order, hidden tiles). New in 2026-12; the default keeps every tool visible. */
+    val tools: ToolsConfig = ToolsConfig(),
 ) {
     /** Clamps every value into its valid range and repairs structural problems. Idempotent. */
     fun sanitized(): LauncherConfig = copy(
@@ -41,6 +43,7 @@ data class LauncherConfig(
         home = home.sanitized(),
         appsPanel = appsPanel.sanitized(),
         applications = applications.sanitized(),
+        tools = tools.sanitized(),
     )
 
     /**

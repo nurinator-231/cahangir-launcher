@@ -42,6 +42,8 @@ import com.cahangir.launcher.designsystem.CahangirColors
 import com.cahangir.launcher.designsystem.CahangirTheme
 import com.cahangir.launcher.designsystem.ThemeResolver
 import com.cahangir.launcher.feature.apps.AppsExpansion
+import com.cahangir.launcher.feature.apps.homeDepth
+import com.cahangir.launcher.core.config.ToolId
 import com.cahangir.launcher.feature.apps.ApplicationsScreen
 import com.cahangir.launcher.feature.apps.AppsScreenCallbacks
 import com.cahangir.launcher.feature.apps.FolderPromptDialog
@@ -181,6 +183,16 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
                 vm.navigate(Screen.Apps)
             },
             openFocus = { vm.closeHub(); vm.navigate(Screen.Focus) },
+            openPage = { id ->
+                when (id) {
+                    ToolId.PLAN -> vm.openPlan()
+                    ToolId.TASKS -> vm.openTasks()
+                    ToolId.TIMETABLE -> vm.openTimetable()
+                    ToolId.ALARMS -> vm.openAlarms()
+                    ToolId.ASSISTANT -> { vm.closeHub(); vm.openAssistant() }
+                }
+            },
+            editTools = vm::editTools,
         )
     }
     val hub by vm.hub.collectAsStateWithLifecycle()
@@ -208,8 +220,9 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
         if (screen == Screen.Focus || hub in FULL_PAGES) 1f else 0f, tween(Motion.MEDIUM), label = "focusCover",
     )
     Box(Modifier.fillMaxSize()) {
-        // Home is gone before the Applications content appears (revealContent), so the two grids never overlap mid-swipe.
-        Box(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - maxOf((expansion.progress.value * 2.5f).coerceAtMost(1f), focusCover) }) {
+        // Home recedes as Applications comes forward (DepthMotion), and is gone before the grid is fully visible, so the
+        // two grids never overlap at full strength. Draw phase only.
+        Box(Modifier.fillMaxSize().homeDepth(expansion) { focusCover }) {
         HomeScreen(
             config = c,
             focus = focus,

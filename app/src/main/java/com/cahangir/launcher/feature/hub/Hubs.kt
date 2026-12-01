@@ -1,6 +1,15 @@
 package com.cahangir.launcher.feature.hub
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.stateDescription
+import com.cahangir.launcher.core.config.ToolId
+import com.cahangir.launcher.core.config.ToolsConfig
+import com.cahangir.launcher.core.config.ToolsLayout
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -63,6 +72,10 @@ class HubActions(
     val openWallpaper: () -> Unit,
     val openGames: () -> Unit,
     val openFocus: () -> Unit,
+    /** Opens a Tools page that stacks on the hub (Plan, Tasks, Timetable, Alarms) or the assistant chat. */
+    val openPage: (toolId: String) -> Unit = {},
+    /** Changes the Tools arrangement (saved at once). */
+    val editTools: ((ToolsConfig) -> ToolsConfig) -> Unit = {},
 )
 
 private fun ModuleType.icon(): ImageVector = when (this) {
@@ -82,12 +95,53 @@ private fun ModuleType.title(): String = stringResource(
     },
 )
 
+/** Icon and label of a Tools tile. */
+private fun toolIcon(id: String): ImageVector = when (id) {
+    ToolId.PLAN -> CahangirIcons.Plan
+    ToolId.TASKS -> CahangirIcons.Checklist
+    ToolId.TIMETABLE -> CahangirIcons.Calendar
+    ToolId.ALARMS -> CahangirIcons.Bell
+    ToolId.ASSISTANT -> CahangirIcons.Chat
+    ToolId.FOCUS -> CahangirIcons.Focus
+    ToolId.GAMES -> CahangirIcons.Gamepad
+    ToolId.EDIT_LAYOUT -> CahangirIcons.Move
+    ToolId.THEME -> CahangirIcons.Sparkle
+    ToolId.WALLPAPER -> CahangirIcons.Eye
+    else -> CahangirIcons.Settings
+}
+
+private fun toolLabel(id: String): Int = when (id) {
+    ToolId.PLAN -> R.string.tools_plan
+    ToolId.TASKS -> R.string.tools_tasks
+    ToolId.TIMETABLE -> R.string.timetable_title
+    ToolId.ALARMS -> R.string.alarm_settings_title
+    ToolId.ASSISTANT -> R.string.assistant_short
+    ToolId.FOCUS -> R.string.focus_title
+    ToolId.GAMES -> R.string.games_title
+    ToolId.EDIT_LAYOUT -> R.string.tools_edit_layout
+    ToolId.THEME -> R.string.tools_theme
+    ToolId.WALLPAPER -> R.string.tools_wallpaper
+    else -> R.string.settings_title
+}
+
 /**
- * Tools (the top-right button): everything that can be put on home, plus quick ways to arrange,
- * restyle and set up the launcher. Settings live here instead of on the home screen itself.
+ * Tools (the top-right button): the single hub. What is on home (tap to add / take off), then every tool in the
+ * user's own order. "Arrange" lets the user move tiles, hide them and bring hidden ones back; it is saved at once.
  */
 @Composable
 fun ToolsSheet(config: LauncherConfig, actions: HubActions) {
+    var arranging by remember { mutableStateOf(false) }
+    var selected by remember { mutableStateOf<String?>(null) }
+    val tools = config.tools
+    fun open(id: String) = when (id) {
+        ToolId.EDIT_LAYOUT -> actions.editLayout()
+        ToolId.THEME -> actions.openSection(EditorSection.THEME)
+        ToolId.WALLPAPER -> actions.openWallpaper()
+        ToolId.GAMES -> actions.openGames()
+        ToolId.FOCUS -> actions.openFocus()
+        ToolId.SETTINGS -> actions.openSettings()
+        else -> actions.openPage(id)
+    }
     Box(
         Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.35f))
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = actions.close),
@@ -104,92 +158,135 @@ fun ToolsSheet(config: LauncherConfig, actions: HubActions) {
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    stringResource(R.string.tools_title), style = MaterialTheme.typography.titleLarge, color = CahangirColors.TextPrimary,
+                    stringResource(if (arranging) R.string.tools_arrange_title else R.string.tools_title),
+                    style = MaterialTheme.typography.titleLarge, color = CahangirColors.TextPrimary,
                     modifier = Modifier.weight(1f).semantics { heading() },
                 )
-                IconTile(CahangirIcons.Close, stringResource(R.string.close), actions.close, size = 44.dp)
+                if (arranging) {
+                    IconTile(CahangirIcons.Check, stringResource(R.string.tools_arrange_done), { arranging = false; selected = null }, size = 44.dp)
+                } else {
+                    IconTile(CahangirIcons.Tune, stringResource(R.string.tools_arrange), { arranging = true }, size = 44.dp)
+                    IconTile(CahangirIcons.Close, stringResource(R.string.close), actions.close, size = 44.dp)
+                }
             }
             Spacer(Modifier.height(Spacing.m))
-            SectionLabel(stringResource(R.string.tools_add_to_home))
-            // Every home item; ones already on home show "On home" and can be taken off.
-            val onHome = config.home.modules.filter { it.visible }.mapNotNull { it.moduleType }.toSet()
-            ModuleType.entries.chunked(2).forEach { pair ->
+            if (!arranging) {
+                SectionLabel(stringResource(R.string.tools_add_to_home))
+                // Every home item; the ones on home carry a check and are taken off with a tap.
+                val onHome = config.home.modules.filter { it.visible }.mapNotNull { it.moduleType }.toSet()
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
-                    pair.forEach { type ->
+                    ModuleType.entries.forEach { type ->
                         val present = type in onHome
+                        val state = stringResource(if (present) R.string.tools_on_home else R.string.tools_tap_to_add)
                         ToolTile(
-                            icon = type.icon(),
-                            title = type.title(),
-                            subtitle = stringResource(if (present) R.string.tools_on_home else R.string.tools_tap_to_add),
-                            highlighted = present,
-                            modifier = Modifier.weight(1f),
+                            icon = type.icon(), label = type.title(), checked = present, state = state, modifier = Modifier.weight(1f),
                         ) { if (present) actions.removeModule(type) else actions.addModule(type) }
                     }
-                    if (pair.size == 1) Spacer(Modifier.weight(1f))
+                }
+                Spacer(Modifier.height(Spacing.l))
+            }
+            val visible = ToolsLayout.visible(tools)
+            visible.chunked(TOOL_COLUMNS).forEach { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                    row.forEach { id ->
+                        ToolTile(
+                            icon = toolIcon(id), label = stringResource(toolLabel(id)), selected = arranging && selected == id,
+                            modifier = Modifier.weight(1f),
+                        ) { if (arranging) selected = if (selected == id) null else id else open(id) }
+                    }
+                    repeat(TOOL_COLUMNS - row.size) { Spacer(Modifier.weight(1f)) }
                 }
                 Spacer(Modifier.height(Spacing.s))
             }
+            if (arranging) {
+                val sel = selected?.takeIf { it in visible }
+                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s), verticalAlignment = Alignment.CenterVertically) {
+                    IconTile(
+                        CahangirIcons.Back, stringResource(R.string.tools_move_earlier),
+                        { sel?.let { id -> actions.editTools { ToolsLayout.move(it, id, -1) } } },
+                        enabled = sel != null && visible.first() != sel,
+                    )
+                    IconTile(
+                        CahangirIcons.ChevronRight, stringResource(R.string.tools_move_later),
+                        { sel?.let { id -> actions.editTools { ToolsLayout.move(it, id, 1) } } },
+                        enabled = sel != null && visible.last() != sel,
+                    )
+                    IconTile(
+                        CahangirIcons.EyeOff, stringResource(R.string.tools_hide),
+                        { sel?.let { id -> actions.editTools { ToolsLayout.hide(it, id) }; selected = null } },
+                        enabled = sel != null && sel !in ToolId.ALWAYS_VISIBLE,
+                    )
+                    Spacer(Modifier.weight(1f))
+                    IconTile(CahangirIcons.Undo, stringResource(R.string.tools_reset), { actions.editTools { ToolsLayout.reset() }; selected = null })
+                }
+                val hidden = ToolsLayout.hidden(tools)
+                if (hidden.isNotEmpty()) {
+                    Spacer(Modifier.height(Spacing.m))
+                    SectionLabel(stringResource(R.string.tools_hidden))
+                    hidden.chunked(TOOL_COLUMNS).forEach { row ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                            row.forEach { id ->
+                                ToolTile(
+                                    icon = toolIcon(id), label = stringResource(toolLabel(id)), dimmed = true,
+                                    state = stringResource(R.string.tools_show_again), modifier = Modifier.weight(1f),
+                                ) { actions.editTools { ToolsLayout.restore(it, id) } }
+                            }
+                            repeat(TOOL_COLUMNS - row.size) { Spacer(Modifier.weight(1f)) }
+                        }
+                        Spacer(Modifier.height(Spacing.s))
+                    }
+                }
+            }
+        }
+    }
+}
+
+private const val TOOL_COLUMNS = 4
+
+/** A square glass tile: icon over a short label; a check badge for "on home", an accent ring when selected. */
+@Composable
+private fun ToolTile(
+    icon: ImageVector,
+    label: String,
+    modifier: Modifier,
+    checked: Boolean = false,
+    selected: Boolean = false,
+    dimmed: Boolean = false,
+    /** Spoken state (TalkBack), e.g. "On home". */
+    state: String? = null,
+    onClick: () -> Unit,
+) {
+    val shape = RoundedCornerShape(Radii.small)
+    Box(modifier) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = 76.dp)
+                .glass(shape, level = GlassLevel.Raised)
+                .clip(shape)
+                .then(if (checked || selected) Modifier.background(CahangirColors.AccentContainer.copy(alpha = 0.45f)) else Modifier)
+                .then(if (selected) Modifier.border(1.5.dp, CahangirColors.Accent, shape) else Modifier)
+                .clickable(onClick = onClick)
+                .semantics { role = Role.Button; if (state != null) stateDescription = state }
+                .padding(Spacing.s),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            val tint = if (dimmed) CahangirColors.TextMuted else CahangirColors.Accent
+            Icon(icon, null, tint = tint, modifier = Modifier.size(24.dp))
+            Spacer(Modifier.height(6.dp))
             Text(
-                stringResource(R.string.tools_add_hint), style = MaterialTheme.typography.bodyMedium, color = CahangirColors.TextMuted,
-                modifier = Modifier.padding(horizontal = Spacing.xs),
+                label, style = MaterialTheme.typography.labelMedium,
+                color = if (dimmed) CahangirColors.TextMuted else CahangirColors.TextPrimary,
+                textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis,
             )
-            Spacer(Modifier.height(Spacing.l))
-            SectionLabel(stringResource(R.string.tools_quick))
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
-                QuickTile(CahangirIcons.Move, stringResource(R.string.tools_edit_layout), Modifier.weight(1f), actions.editLayout)
-                QuickTile(CahangirIcons.Sparkle, stringResource(R.string.tools_theme), Modifier.weight(1f)) { actions.openSection(EditorSection.THEME) }
-                QuickTile(CahangirIcons.Eye, stringResource(R.string.tools_wallpaper), Modifier.weight(1f), actions.openWallpaper)
-            }
-            Spacer(Modifier.height(Spacing.s))
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
-                QuickTile(CahangirIcons.Gamepad, stringResource(R.string.games_title), Modifier.weight(1f), actions.openGames)
-                QuickTile(CahangirIcons.Focus, stringResource(R.string.focus_title), Modifier.weight(1f), actions.openFocus)
-                QuickTile(CahangirIcons.Settings, stringResource(R.string.settings_title), Modifier.weight(1f), actions.openSettings)
-            }
         }
-    }
-}
-
-@Composable
-private fun ToolTile(icon: ImageVector, title: String, subtitle: String, highlighted: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(Radii.small)
-    Row(
-        modifier
-            .heightIn(min = 64.dp)
-            .glass(shape, level = GlassLevel.Raised)
-            .clip(shape)
-            .then(if (highlighted) Modifier.background(CahangirColors.AccentContainer.copy(alpha = 0.45f)) else Modifier)
-            .clickable(onClick = onClick)
-            .semantics { role = Role.Button }
-            .padding(horizontal = Spacing.m, vertical = Spacing.s),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(icon, null, tint = if (highlighted) CahangirColors.Accent else CahangirColors.TextPrimary, modifier = Modifier.size(22.dp))
-        Spacer(Modifier.width(Spacing.m))
-        Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.labelLarge, color = CahangirColors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(subtitle, style = MaterialTheme.typography.labelSmall, color = if (highlighted) CahangirColors.Accent else CahangirColors.TextMuted, maxLines = 1)
+        if (checked) {
+            Box(
+                Modifier.align(Alignment.TopEnd).padding(5.dp).size(16.dp).clip(CircleShape).background(CahangirColors.Accent),
+                contentAlignment = Alignment.Center,
+            ) { Icon(CahangirIcons.Check, null, tint = CahangirColors.OnAccent, modifier = Modifier.size(12.dp)) }
         }
-    }
-}
-
-@Composable
-private fun QuickTile(icon: ImageVector, label: String, modifier: Modifier, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(Radii.small)
-    Column(
-        modifier
-            .heightIn(min = 76.dp)
-            .glass(shape, level = GlassLevel.Raised)
-            .clip(shape)
-            .clickable(onClick = onClick)
-            .semantics { role = Role.Button }
-            .padding(Spacing.s),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        Icon(icon, null, tint = CahangirColors.Accent, modifier = Modifier.size(24.dp))
-        Spacer(Modifier.height(6.dp))
-        Text(label, style = MaterialTheme.typography.labelMedium, color = CahangirColors.TextPrimary, textAlign = TextAlign.Center, maxLines = 2)
     }
 }
 
