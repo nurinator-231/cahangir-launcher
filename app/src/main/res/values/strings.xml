@@ -214,6 +214,17 @@
     <string name="tools_add_hint">Tap a tile to add it or take it off home. New items go to the first free space; use Edit layout to move or resize them.</string>
     <string name="tools_quick">Quick</string>
     <string name="tools_edit_layout">Edit layout</string>
+    <string name="tools_plan">Plan</string>
+    <string name="tools_tasks">Tasks</string>
+    <string name="tools_arrange">Arrange tools</string>
+    <string name="tools_arrange_title">Arrange</string>
+    <string name="tools_arrange_done">Done</string>
+    <string name="tools_move_earlier">Move earlier</string>
+    <string name="tools_move_later">Move later</string>
+    <string name="tools_hide">Hide</string>
+    <string name="tools_hidden">Hidden</string>
+    <string name="tools_show_again">Hidden. Tap to show again</string>
+    <string name="tools_reset">Reset order</string>
     <string name="tools_theme">Theme</string>
     <string name="tools_wallpaper">Wallpaper</string>
     <string name="settings_title">Settings</string>

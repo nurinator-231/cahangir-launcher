@@ -36,12 +36,20 @@ class AppsExpansion {
     /** Last laid-out bounds of the home Applications Panel surface, in window coordinates. */
     var panelBounds: Rect? = null
 
-    /** Where the current expansion started; null = from the bottom of the screen. */
+    /** Where the current expansion started; null = the depth transition (swipe, buttons). */
     var origin: Rect? = null
         private set
 
     /** True when the current expansion started from the panel (the panel then fades out). */
     var fromPanel: Boolean = false
+        private set
+
+    /**
+     * Which side Applications sits on while it is not shown, for the depth transition: +1 = below (it rises in from
+     * below and leaves downward, Home then settles in from above), -1 = above (Applications was pushed up and away,
+     * Home rises in from below). Set from the finger's direction, so the motion always matches the gesture.
+     */
+    var travel: Float = 1f
         private set
 
     /** Whether the Applications screen needs to be composed at all. */
@@ -50,6 +58,7 @@ class AppsExpansion {
     fun prepare(fromPanel: Boolean) {
         this.fromPanel = fromPanel && panelBounds != null
         origin = if (this.fromPanel) panelBounds else null
+        travel = 1f
     }
 
     /** True while a finger drives [progress] or the release is settling (the next animateTo then springs). */
@@ -62,8 +71,14 @@ class AppsExpansion {
         tracking = true
     }
 
-    /** Starts a finger-driven collapse (swipe down in Applications); it shrinks back to where it opened from. */
-    fun beginClosing() {
+    /**
+     * Starts a finger-driven collapse from Applications. [fingerDown] = the gesture started downward. Whatever opened
+     * Applications, a swipe always closes with the depth transition in the finger's direction (as on One UI).
+     */
+    fun beginClosing(fingerDown: Boolean) {
+        fromPanel = false
+        origin = null
+        travel = if (fingerDown) 1f else -1f
         tracking = true
     }
 
@@ -101,30 +116,99 @@ object SwipeRelease {
     }
 }
 
-/** Clips the full-screen Applications surface to the growing rectangle. */
+/**
+ * The Applications *surface* (its dimmed background). Depth transition: it only fades in, like One UI dimming the
+ * wallpaper; the grid itself moves in [revealContent]. From the panel: a rounded clip grows from the panel's bounds.
+ */
 fun Modifier.expandingReveal(expansion: AppsExpansion, startRadiusPx: Float): Modifier = graphicsLayer {
     val t = expansion.progress.value
-    if (expansion.origin == null) {
-        // Swipe (as on One UI): the full-screen surface fades in over the dimmed wallpaper and rises slightly into place.
+    val from = expansion.origin
+    if (from == null) {
         clip = false
-        alpha = t
-        translationY = (1f - t) * size.height * SLIDE_FRACTION
+        alpha = DepthMotion.dim(t)
         return@graphicsLayer
     }
-    val full = Rect(0f, 0f, size.width, size.height)
-    val from = expansion.origin ?: Rect(size.width * 0.2f, size.height * 0.82f, size.width * 0.8f, size.height * 0.96f)
     clip = true
-    shape = RevealShape(lerp(from, full, t), lerp(startRadiusPx, 0f, t))
+    shape = RevealShape(lerp(from, Rect(0f, 0f, size.width, size.height), t), lerp(startRadiusPx, 0f, t))
 }
 
-/** Fades content in during the second part of the reveal, so the surface leads and content follows. */
+/** The Applications *content* (header, grid, search): depth motion, or a late fade-in inside the panel reveal. */
 fun Modifier.revealContent(expansion: AppsExpansion): Modifier = graphicsLayer {
-    val start = if (expansion.origin == null) 0.2f else 0.5f
-    alpha = ((expansion.progress.value - start) / (1f - start)).coerceIn(0f, 1f)
+    val t = expansion.progress.value
+    if (expansion.origin != null) {
+        alpha = ((t - 0.5f) / 0.5f).coerceIn(0f, 1f)
+        return@graphicsLayer
+    }
+    val m = DepthMotion.apps(t, expansion.travel)
+    alpha = m.alpha
+    scaleX = m.scale
+    scaleY = m.scale
+    translationY = m.offset * size.height
 }
 
-/** How far below its place the swiped-in Applications surface starts (fraction of the screen height). */
-private const val SLIDE_FRACTION = 0.08f
+/** Home *content* under the Applications transition (the wallpaper itself never moves). */
+fun Modifier.homeDepth(expansion: AppsExpansion, cover: () -> Float): Modifier = graphicsLayer {
+    val t = expansion.progress.value
+    if (expansion.origin != null) {
+        // Panel reveal: home simply gives way before the grid fades in.
+        alpha = 1f - maxOf((t * 2.5f).coerceAtMost(1f), cover())
+        return@graphicsLayer
+    }
+    val m = DepthMotion.home(t, expansion.travel)
+    alpha = minOf(m.alpha, 1f - cover())
+    scaleX = m.scale
+    scaleY = m.scale
+    translationY = m.offset * size.height
+}
+
+/** One layer's pose: scale around its centre, vertical offset as a fraction of its height, opacity. */
+data class LayerPose(val scale: Float, val offset: Float, val alpha: Float)
+
+/**
+ * The One UI-style depth transition between Home and Applications (pure, unit-tested), measured on the S25's One UI Home
+ * with the finger held mid-gesture (2026-12-01):
+ * - Home recedes: it moves with the finger, shrinks a little and is gone by about half way.
+ * - Applications comes forward from the side the finger came from: slightly smaller and offset, growing and settling
+ *   into place, fading in during the second part, so the two grids never overlap at full strength.
+ * - The background dims linearly with the progress.
+ * [t] = 0 home … 1 Applications; [travel] = +1: Applications is below (swipe up opens it / swipe down closes it),
+ * -1: above (swipe up closes it). Home always moves the opposite way to Applications.
+ */
+object DepthMotion {
+    const val APPS_SCALE_FROM = 0.92f
+    const val HOME_SCALE_TO = 0.92f
+    /** Fractions of the screen height. */
+    const val APPS_OFFSET = 0.10f
+    const val HOME_OFFSET = 0.06f
+    /** Home is fully gone at this progress; Applications starts to appear at [APPS_FADE_START]. */
+    const val HOME_FADE_END = 0.55f
+    const val APPS_FADE_START = 0.25f
+
+    fun apps(t: Float, travel: Float): LayerPose {
+        val p = t.coerceIn(0f, 1f)
+        val rest = 1f - p
+        return LayerPose(
+            scale = APPS_SCALE_FROM + (1f - APPS_SCALE_FROM) * decel(p),
+            offset = travel * APPS_OFFSET * rest * rest,
+            alpha = smooth((p - APPS_FADE_START) / (1f - APPS_FADE_START)),
+        )
+    }
+
+    fun home(t: Float, travel: Float): LayerPose {
+        val p = t.coerceIn(0f, 1f)
+        return LayerPose(
+            scale = 1f - (1f - HOME_SCALE_TO) * p,
+            offset = -travel * HOME_OFFSET * p,
+            alpha = 1f - smooth(p / HOME_FADE_END),
+        )
+    }
+
+    /** Background dim of the Applications surface. */
+    fun dim(t: Float): Float = t.coerceIn(0f, 1f)
+
+    private fun smooth(x: Float): Float { val c = x.coerceIn(0f, 1f); return c * c * (3f - 2f * c) }
+    private fun decel(x: Float): Float = 1f - (1f - x) * (1f - x)
+}
 
 /** Applied to the panel on home: it hands its place over to the expanding surface. */
 fun Modifier.panelHandOff(expansion: AppsExpansion): Modifier = graphicsLayer {

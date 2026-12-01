@@ -16,7 +16,7 @@ System navigation gestures must never be altered.
 
 ## 2. Current status
 
-### Requirements status (audit 2026-11-29; "device" = verified on the S25, "unit" = automated tests only)
+### Requirements status (audit 2026-12-01; "device" = verified on the S25, "unit" = automated tests only, "code" = written, not tested)
 | Area | Status | Notes |
 |---|---|---|
 | One Android app (old `com.cahangir.assistant` removed) | DONE (device) | unassigned reminders alert in the launcher (`LegacyApp` guard) |
@@ -29,8 +29,10 @@ System navigation gestures must never be altered.
 | Planner engine (priority, deadline, deps, breaks, capacity, replan, undo, no duplicates) | DONE (unit + device) | 41 planner tests, 47 fixtures |
 | Plan page (preview diff, undo, banner, session actions) | PARTIAL | device-tested except "Busy then, move it" and Week tab |
 | Planner NLU (az/en) | PARTIAL | rule-based parse works; no "what should I do today?" answers, no plan commands from text |
-| Timetable OCR + Timetable page + version diff + planner fixed events | NOT STARTED | user's timetable (group 636s) transcribed in Claude memory; events already block planner time |
-| Home ↔ Applications finger-driven | DONE (device) | PR #6; 99th pct frame 31-38 ms |
+| Timetable OCR + Timetable page + version diff + planner fixed events | PARTIAL (unit) | `a6331a6`: ML Kit OCR, `Timetable.parse` (unit-tested), diff, 5 local versions, weekly events. Not run on the S25 with the user's real photo yet (user will provide it). Missing: per-field OCR source/confidence shown to the user |
+| Home ↔ Applications finger-driven | PARTIAL | 2026-12-01: rebuilt as the One UI depth transition (`DepthMotion`, direction-aware: swipe down / up from Applications each move the right way; cancel/reverse). Unit-tested; see §11 for device status |
+| Home swipe down → notification shade | DONE (device) | re-checked 2026-12-01 on the S25 (focus → NotificationShade) |
+| Applications cross-page drag crash ("Cannot round NaN value") | DONE (device) | fixed in `a6331a6`; 2026-12-01: 5 cross-page variants on the S25, no crash; dropbox has no crash after the fix was installed |
 | Full S25 UI/UX audit + redesign (fewer words, unified buttons) | NOT STARTED | |
 | Home + Tools customization (reorder, hide/restore, persistent) | PARTIAL | home modules: drag/resize/hide exist; Tools entries are not reorderable/hideable |
 | Native widgets (AppWidgetHost) | NOT STARTED | |
@@ -49,8 +51,7 @@ System navigation gestures must never be altered.
 - Visual language is consistent (navy glass, blue accent, rounded tiles); Applications grid is clean; keep it.
 - Performance: Home↔Applications frames OK (median 5 ms at 120 Hz); 2-3 janky frames per open remain (first reveal frame).
 
-**Next (in order):** S25 UI audit of every screen (done, see above) → Timetable (OCR + page + planner) → task start/end alerts → remaining alarm device tests →
-UI redesign/customization → widgets → Daily Briefing → Knowledge Base → Analytics → Automation → File Search → voice.
+**RESUME POINT (2026-12-01):** see "Checkpoint 2026-12-01" at the end of §11 — exact state of every open task.
 
 - The master product spec (received 2026-11-23) is planned in **[docs/ROADMAP.md](docs/ROADMAP.md)**. Read it.
 - **Milestones 0–3** plus paged All apps, folders and custom order are implemented, compile and pass 99 unit tests; the release (R8) build succeeds.
@@ -270,9 +271,13 @@ While editing, the home screen is inert (no launches, no gestures), and tapping 
   default calendar/maps/gallery/email/music/contacts/clock/settings apps.
 - **All apps is always reachable by a visible control:** the panel tile, an optional dock button, or a fallback
   button that appears when both are hidden (`LauncherConfig.hasVisibleAllAppsEntry()`). Swipe up is only a shortcut.
-- **Expansion transition:** `AppsExpansion` reveals the full-screen Applications surface with a rounded clip growing
-  from the panel's window bounds (300 ms, one-shot, draw-phase only). The home content fades out under overlays so it
-  never ghosts through translucent surfaces; the wallpaper still shows.
+- **Home ↔ Applications transition (`AppsExpansion` + `DepthMotion`, measured on One UI 2026-12-01):** two modes.
+  (1) *Depth* (swipes and buttons): Home recedes (moves with the finger, scale → 0.92, gone by 55 %), Applications comes
+  forward from the other side (scale 0.92 → 1, offset 10 % of the height, fades in from 25 %), the surface dims linearly.
+  `travel` (+1 = Applications below, -1 = above) is set from the finger: a swipe up on home and a swipe down in Applications
+  use +1, a swipe up in Applications uses -1, so the motion always matches the gesture. Never one fixed "rise" again.
+  (2) *Panel reveal* (tap the panel's All apps tile): a rounded clip grows from the panel's bounds. A swipe always closes
+  with Depth. All of it is draw-phase only (`graphicsLayer`); the wallpaper never moves.
 - **Text on the wallpaper follows the wallpaper** (`WallpaperColors.HINT_SUPPORTS_DARK_TEXT`), not the theme:
   `wallpaperText`, `wallpaperAccent` and the scrims. Cards follow the theme.
 - **Hidden apps** are excluded from Applications and search, listed under the "Hidden" filter and in the editor.
@@ -351,7 +356,8 @@ longer transition is the 300 ms Applications expansion (`Motion.EXPAND`).
   *distracting* apps from this launcher. The UI states this explicitly. Never claim otherwise.
 - `UsageStatsManager` only reports usage (needs the special Usage Access grant) and cannot block.
 - No undocumented AccessibilityService tricks and no bypassing of security restrictions.
-- Expanding the notification shade from a home swipe needs hidden APIs, so it is not implemented.
+- Swipe down on home opens the notification shade via `StatusBarManager.expandNotificationsPanel` called reflectively with the
+  normal `EXPAND_STATUS_BAR` permission (`SystemActions.expandNotifications`); it returns false if a future Android refuses it.
 
 ## 8. Performance requirements and measurements
 
@@ -547,3 +553,35 @@ VS Code: `.vscode/settings.json` (git-ignored, machine-local) points the Java ex
   - all 7 theme presets are readable on the real wallpaper
   - system fonts look right on One UI
   - logcat is clean
+
+### Checkpoint 2026-12-01 (new drive E:\CAHANGIR; resume here)
+Machine setup on this PC: JDK `E:\Android\jdk-21`, SDK `E:\Android\Sdk` (platform 37.0, build-tools 36.0.0), adb
+`E:\Android\Sdk\platform-tools\adb.exe`, `GRADLE_USER_HOME=E:\gradle-home`, `local.properties` → `sdk.dir=E\:/Android/Sdk`.
+Build: `JAVA_HOME=/e/Android/jdk-21 GRADLE_USER_HOME=/e/gradle-home ./gradlew testDebugUnitTest assembleDebug` (Git Bash).
+`gh` is NOT logged in on this PC (PR/issue audit needs `gh auth login` by the user). adb needs the sandbox disabled.
+Device data safety: before any drag/drop test on the S25, back up `files/datastore/launcher_config.json` with
+`adb exec-out run-as com.cahangir.launcher cat …` and restore it afterwards (a drop changes the user's real layout and
+switches the sort to Custom). Use `MSYS_NO_PATHCONV=1` for adb paths in Git Bash.
+
+Branches: launcher `feature/timetable` (3 commits ahead of `main`, unmerged; this session's work is on top of it);
+CahangirAI `feature/yearly-dates` (2 ahead, unmerged). Copilot is a separate repo: never mix it in.
+
+| # | Requirement | Status | Exact next step |
+|---|---|---|---|
+| 1 | Home → Apps depth transition, Apps → Home by swipe down AND up in the finger's direction, cancel/reverse | see §11 log 2026-12-01 | user's own feel-check on the S25; then frame-time profiling on a release build |
+| 2 | Applications cross-page drag crash | DONE (device) | none (regression: `PagedGrid` never places `Offset.Unspecified`) |
+| 3 | Home swipe down → notification shade | DONE (device) | none |
+| 4 | Full One UI Home research | PARTIAL | done 2026-12-01 (S25, finger held mid-gesture + screenshots): swipe up/down/up-in-Apps/cancel (→ `DepthMotion`); widget long-press = resize frame + card (name, Edit, Info · Create stack, Remove, Settings). Todo: empty-space long-press (page edit), widget picker, folder open/close motion, Home settings, Finder |
+| 5 | Premium minimal UI redesign (navy, blue glow, glass, subtle 3D) | NOT STARTED | apply the 2026-11-29 audit list (§2): single Tools hub, one-line labels, hide Flight Mode |
+| 6 | Functional, customizable Home/Tools widgets | PARTIAL | Tools entries reorder/hide; then AppWidgetHost |
+| 7 | Planner NLU, realistic schedules, conflict validation, adaptive replanning, self-validation, minimal-change replan | PARTIAL | engine + replan done (unit + device); next: NLU answers/commands ("what should I do today?"), a validation pass after every plan |
+| 8 | Timetable OCR + page + versions + planner | PARTIAL (unit) | run with the user's photo on the S25; add OCR source/confidence per field |
+| 9 | Daily Briefing, Knowledge Base, Automation, Analytics, File Search | NOT STARTED | Daily Briefing first (needs plan + reminders + timetable) |
+| 10 | Windows Companion | NOT STARTED | architecture doc only after Android + backend contracts settle |
+| 11 | Reliable alarms, reminders, unified notifications, duplicate-notification prevention | PARTIAL | device checklist above (swipe-away, two close alarms, reboot, TZ, permission denial); task start/end alerts NOT STARTED |
+| 12 | Birthday / Special Date Manager | PARTIAL | yearly reminders done (device); manager page NOT STARTED (low priority by user) |
+| 13 | Azerbaijani STT/TTS | NOT STARTED | research on-device options; no RECORD_AUDIO until designed |
+| 14 | CahangirAI schema v4: backup, rehearsal, rollback | BLOCKED | needs the user's go-ahead + sudo; never touch production without backup + rehearsal on a copy |
+| 15 | Gmail / Google Calendar / messaging | NOT STARTED | after schema v4 |
+| 16 | Offline queue integrity | DONE (unit + device) | — |
+| 17 | Animation performance profiling | PARTIAL | debug numbers only; measure `gfxinfo` on `assembleRelease` |
