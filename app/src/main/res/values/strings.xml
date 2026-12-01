@@ -145,8 +145,8 @@
     <string name="cahangir_status_offline">Offline</string>
     <string name="cahangir_status_unavailable">Not available yet</string>
     <string name="cahangir_flight">Flight Mode</string>
-    <string name="cahangir_flight_sub">Ground simulation and telemetry</string>
-    <string name="cahangir_flight_info">Flight Mode is a ground-based simulation and electronics monitor. It isn\'t built yet. It will need the Cahangir server, and the ESP32 device for live sensor data.</string>
+    <string name="cahangir_flight_sub">Scanner radar and SIMULATED flight via Copilot</string>
+    <string name="cahangir_flight_info">Flight Mode shows the ESP32-S3 proximity scanner and a labelled flight simulation, read from Cahangir Copilot on your local network. It is monitoring only.</string>
     <string name="cahangir_ai">AI Assistant</string>
     <string name="cahangir_ai_sub">Text chat with Cahangir</string>
     <string name="cahangir_memory">Memory</string>

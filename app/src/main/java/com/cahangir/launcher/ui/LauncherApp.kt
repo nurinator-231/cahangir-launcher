@@ -58,7 +58,7 @@ import com.cahangir.launcher.feature.hub.ToolsSheet
 import com.cahangir.launcher.core.system.SystemActions
 
 /** Hub pages that cover home completely (home content fades out under them). */
-private val FULL_PAGES = setOf(Hub.Settings, Hub.CahangirInfo, Hub.Tasks, Hub.Devices, Hub.Status, Hub.Memory, Hub.Plan, Hub.Alarms)
+private val FULL_PAGES = setOf(Hub.Settings, Hub.CahangirInfo, Hub.Tasks, Hub.Devices, Hub.Status, Hub.Memory, Hub.Plan, Hub.Alarms, Hub.Flight)
 
 private val enterPanel = fadeIn(tween(160)) + slideInVertically(tween(220)) { it / 12 }
 private val exitPanel = fadeOut(tween(120)) + slideOutVertically(tween(160)) { it / 12 }
@@ -270,6 +270,13 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
         AnimatedVisibility(visible = hub == Hub.Devices, enter = enterPanel, exit = exitPanel) { DevicesPage(cahangir, onBack = vm::back) }
         AnimatedVisibility(visible = hub == Hub.Status, enter = enterPanel, exit = exitPanel) { StatusPage(cahangir, onBack = vm::back) }
         AnimatedVisibility(visible = hub == Hub.Memory, enter = enterPanel, exit = exitPanel) { MemoryPage(cahangir, onBack = vm::back) }
+        AnimatedVisibility(visible = hub == Hub.Flight, enter = enterPanel, exit = exitPanel) {
+            val container = (LocalContext.current.applicationContext as com.cahangir.launcher.CahangirApplication).container
+            com.cahangir.launcher.feature.flight.FlightModeScreen(
+                androidx.lifecycle.viewmodel.compose.viewModel(factory = com.cahangir.launcher.feature.flight.FlightViewModel.factory(container)),
+                onClose = vm::back,
+            )
+        }
         folderPrompt?.let { prompt ->
             FolderPromptDialog(
                 prompt = prompt,

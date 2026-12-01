@@ -54,6 +54,13 @@ System navigation gestures must never be altered.
     honest "not available" (the server has no speech-to-text).
   - 138 unit tests pass (1 live-server test runs only against a backend); release (R8) build succeeds.
   - Full description: [docs/CAHANGIR_INTEGRATION.md](docs/CAHANGIR_INTEGRATION.md).
+  **2026-12-01 (Flight Mode, branch `claude/cahangir-flight-desktop-qeae2y`, not yet tested on a device):**
+  - Cahangir menu › **Flight Mode** is real: radar-first vertical panels (radar, scanner connection, telemetry,
+    measurements, SIMULATED flight, events, diagnostics), navigation drawer (≡ or left-edge swipe past the
+    system Back inset), active-section tracking, read from **Cahangir Copilot**'s local API v1 (not CahangirAI).
+    Pairing with a 6-digit Copilot code; token in `CopilotVault` (Keystore). Polls only while visible + resumed.
+  - 195 unit tests pass (1 skipped = live CahangirAI server; `CopilotLiveTest` runs only with `COPILOT_URL`).
+  - Full description: [docs/FLIGHT_MODE.md](docs/FLIGHT_MODE.md).
 - **Version:** 0.1.0 (versionCode 1); not bumped yet.
 
 ### Completed milestones
@@ -197,9 +204,9 @@ While editing, the home screen is inert (no launches, no gestures), and tapping 
   in the ViewModel; Back pops one page (see Back order above).
 - **Assistant capsule:** `AssistantModule` in `HomeModules.kt`; `AssistantCapsule.layoutFor(colSpan)` = `LOGO_ONLY` at one
   column, else `FULL`. The capsule container is not clickable; each target is its own ≥ 48 dp button, disabled in edit mode.
-- **Cahangir menu honesty:** `CahangirMenu.availability` — only AI Assistant (offline chat) and Settings lead to working
-  screens; every other entry opens its explanation page. Voice always leads to `VoicePanel` (unit-tested). No networking,
-  no microphone APIs, no `RECORD_AUDIO`.
+- **Cahangir menu honesty:** `CahangirMenu.availability` — every entry now leads to a working screen (Flight Mode since
+  2026-12-01); entries that need a server show their own honest connection state. Voice always leads to `VoicePanel` (unit-tested). No microphone
+  APIs, no `RECORD_AUDIO`.
 - **Games:** `AppsScreenConfig.isGame` = system `CATEGORY_GAME` (0) or `markedGames`, minus `unmarkedGames`.
   `separateGames` (default on) moves them to a Games tile/chip; search still finds them.
 - **Drag-and-drop in All apps:** `AppItem` with an `AppDrag` uses a custom gesture (tap = launch, long-press = menu,
@@ -365,6 +372,13 @@ VS Code: `.vscode/settings.json` (git-ignored, machine-local) points the Java ex
 - Server device list still has the old app's device (`sm-s931b_29f27271`) and a stale `sm-s931b_604615b9`; they are
   harmless (no reminder is assigned to them). Revoke them from Devices only with the user's OK.
 - Release APK grew from 3.11 MB to 4.49 MB with Rhino (keep rules keep its whole runtime package).
+- **Flight Mode (2026-12-01):** `core/flight` + `data/flight` + `feature/flight`, see docs/FLIGHT_MODE.md. Copilot's contract
+  fixtures live in `app/src/test/resources/copilot/` (copied unchanged from cahangir-copilot `docs/api/fixtures`). Flight
+  Mode uses fixed cockpit colours (`FlightColors`, shared with Copilot's desktop) instead of the launcher theme. Strings in
+  `res/values/strings_flight.xml`. Release APK 4.88 MB unsigned.
+- Unmerged branches `feature/launcher-gestures-dates` → `feature/timetable` → `wip/depth-transition-tools` (2026-12-01) touch
+  `Hubs.kt`, `LauncherApp.kt`, `LauncherViewModel.kt` and `strings.xml`; Flight Mode changes those files only by a few lines
+  (Hub.Flight, the overlay, two menu strings), so merging should need at most small manual conflict fixes.
 - Robolectric screenshots don't redraw after a simulated tap; interactive states were verified via the semantics tree.
 - Swipe up → All apps is detected by a drag gesture on the home screen plus a nested-scroll connection (for modules
   that scroll). It hasn't been recorded as verified on the S25 yet.

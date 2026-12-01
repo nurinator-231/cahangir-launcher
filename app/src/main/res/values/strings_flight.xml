@@ -1,0 +1,182 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Flight Mode (Cahangir Copilot link). Status words match the Copilot desktop app: LIVE, SIMULATED, STALE,
+     DISCONNECTED, NOT CONFIGURED. -->
+<resources>
+    <string name="flight_title">FLIGHT MODE</string>
+    <string name="flight_open_menu">Open Flight Mode menu</string>
+    <string name="flight_close">Close Flight Mode</string>
+    <string name="flight_drawer_foot">Read-only monitoring of the ESP32-S3 proximity scanner through Cahangir Copilot, plus a labelled flight simulation. Nothing here controls an aircraft or the scanner.</string>
+
+    <string name="flight_s_radar">Main radar</string>
+    <string name="flight_s_connection">Scanner connection</string>
+    <string name="flight_s_telemetry">Live telemetry</string>
+    <string name="flight_s_measurements">Scan data · measurements</string>
+    <string name="flight_s_simulation">Flight simulation</string>
+    <string name="flight_s_events">Event log</string>
+    <string name="flight_s_diagnostics">System diagnostics</string>
+
+    <string name="flight_not_connected">NOT CONNECTED</string>
+    <string name="flight_connecting">Connecting…</string>
+    <string name="flight_link_not_configured">Copilot not set up</string>
+    <string name="flight_link_connecting">Connecting to Copilot</string>
+    <string name="flight_link_online">Copilot online</string>
+    <string name="flight_link_unreachable">Copilot unreachable</string>
+    <string name="flight_link_pairing">Pairing required</string>
+    <string name="flight_link_bad">Unexpected answer</string>
+
+    <!-- radar -->
+    <string name="flight_radar_source_none">No scanner data yet</string>
+    <string name="flight_radar_source_sim">SIMULATED scanner in Copilot: not from hardware</string>
+    <string name="flight_radar_source_off">Scanner is switched off in Copilot</string>
+    <string name="flight_radar_source_real">ESP32-S3 via Copilot · %1$s</string>
+    <string name="flight_radar_setup">Connect to Cahangir Copilot to see the scanner.</string>
+    <string name="flight_radar_no_data">%1$s. No scanner data received yet.</string>
+    <string name="flight_radar_scanner_off">The scanner is switched off in Copilot.</string>
+    <string name="flight_radar_no_frame">No measurements yet. %1$s</string>
+    <string name="flight_radar_old">Not live: last real frame %1$s (%2$s ago). Alerts stopped.</string>
+    <string name="flight_connect_cta">Set up connection</string>
+    <string name="flight_m_angle">Angle</string>
+    <string name="flight_m_nearest">Nearest valid</string>
+    <string name="flight_m_zone">Zone (derived)</string>
+    <string name="flight_m_range">Max range</string>
+    <string name="flight_no_target">no target</string>
+    <string name="flight_last_suffix">" (last)"</string>
+    <string name="flight_zone_not_live">— (not live)</string>
+    <string name="flight_zone_near">NEAR</string>
+    <string name="flight_zone_far">FAR</string>
+    <string name="flight_zone_clear">CLEAR</string>
+    <string name="flight_zone_near_range">&lt; 30 cm</string>
+    <string name="flight_zone_far_range">30–50 cm</string>
+    <string name="flight_zone_clear_range">&gt; 50 cm</string>
+    <string name="flight_updated">Updated %1$s · %2$s ago</string>
+
+    <!-- connection -->
+    <string name="flight_conn_summary">%1$s · scanner %2$s</string>
+    <string name="flight_conn_copilot">Cahangir Copilot (this phone ↔ PC)</string>
+    <string name="flight_conn_scanner">ESP32-S3 scanner (as Copilot sees it)</string>
+    <string name="flight_k_address">Copilot address</string>
+    <string name="flight_k_transport">Network</string>
+    <string name="flight_transport_lan">Local network, unencrypted</string>
+    <string name="flight_transport_tailnet">Tailscale (encrypted)</string>
+    <string name="flight_k_last_response">Last answer</string>
+    <string name="flight_never">never</string>
+    <string name="flight_not_set">not set</string>
+    <string name="flight_k_reconnect">Reconnection</string>
+    <string name="flight_reconnect_pair">stopped: pair again</string>
+    <string name="flight_reconnect_paused">paused (Flight Mode in background)</string>
+    <string name="flight_reconnect_retrying">retrying in %1$d s (%2$d failed)</string>
+    <string name="flight_reconnect_ok">not needed</string>
+    <string name="flight_k_error">Error</string>
+    <string name="flight_k_status">Status</string>
+    <string name="flight_k_method">Connection</string>
+    <string name="flight_method_http">Wi-Fi HTTP, read by Copilot</string>
+    <string name="flight_method_sim">SIMULATED in Copilot (no hardware)</string>
+    <string name="flight_method_off">off in Copilot</string>
+    <string name="flight_k_device">Device address</string>
+    <string name="flight_k_last_success">Last successful read</string>
+    <string name="flight_k_freshness">Data freshness</string>
+    <string name="flight_freshness_value">%1$s (stale after %2$d s)</string>
+    <string name="flight_k_device_error">Device error</string>
+    <string name="flight_retry">Retry now</string>
+    <string name="flight_change">Change connection</string>
+    <string name="flight_pair_title">Connect to Copilot</string>
+    <string name="flight_pair_help">On the PC: Copilot › Settings › allow paired phones on the local network, restart Copilot, then “Show pairing code”. Enter the address shown there and the 6-digit code.</string>
+    <string name="flight_f_host">PC address</string>
+    <string name="flight_f_port">Port</string>
+    <string name="flight_f_code">Pairing code</string>
+    <string name="flight_pair_privacy">The code is used once. The token Copilot returns is stored encrypted on this phone (Android Keystore).</string>
+    <string name="flight_connect">Connect</string>
+    <string name="flight_forget">Forget</string>
+    <string name="flight_pair_ok">Connected.</string>
+    <string name="flight_pair_public">That is a public internet address. Copilot only serves the local network (or Tailscale).</string>
+    <string name="flight_pair_bad_port">The port must be a number from 1 to 65535.</string>
+    <string name="flight_pair_bad_address">Enter the PC’s address, for example 192.168.4.2.</string>
+    <string name="flight_pair_unreachable">No answer. Check that the phone and PC are on the same network, that Copilot runs with phones allowed, and the firewall (Private networks).</string>
+    <string name="flight_pair_not_copilot">Something answered, but it is not Cahangir Copilot. Check the address and port.</string>
+    <string name="flight_pair_wrong_code">Wrong pairing code.</string>
+    <string name="flight_pair_no_code">No pairing code is active. Show a new code in Copilot.</string>
+    <string name="flight_pair_locked">Too many wrong codes. Show a new code in Copilot.</string>
+    <string name="flight_pair_refused">Copilot refused the connection.</string>
+
+    <!-- telemetry -->
+    <string name="flight_no_measurements">No measurements received.</string>
+    <string name="flight_tele_summary">Servo %1$d° · sound %2$s</string>
+    <string name="flight_tele_summary_old">Last data: servo %1$d° · sound %2$s</string>
+    <string name="flight_on">ON</string>
+    <string name="flight_off">OFF</string>
+    <string name="flight_k_servo">Servo angle</string>
+    <string name="flight_k_bearing">Bearing</string>
+    <string name="flight_k_max">Max distance</string>
+    <string name="flight_k_width">Scan width</string>
+    <string name="flight_k_step">Scan step</string>
+    <string name="flight_k_sound">Sound (device)</string>
+    <string name="flight_k_direction">Direction (derived)</string>
+    <string name="flight_dir_inc">increasing angle</string>
+    <string name="flight_dir_dec">decreasing angle</string>
+    <string name="flight_dir_unknown">unknown</string>
+    <string name="flight_k_toggles">Sound toggles</string>
+    <string name="flight_k_mapping">Angle mapping</string>
+    <string name="flight_mapping_normal">normal</string>
+    <string name="flight_mapping_rev">reversed</string>
+    <string name="flight_k_last_measure">Last measurement</string>
+    <string name="flight_tele_note">Values as reported by the device. The direction is derived by Copilot from consecutive angles.</string>
+
+    <!-- measurements -->
+    <string name="flight_meas_summary">%1$d valid · %2$d invalid · %3$d no detection</string>
+    <string name="flight_nearest_title">Nearest valid target</string>
+    <string name="flight_dist_title">Current sweep by bearing</string>
+    <string name="flight_history_title">Nearest distance · last 60 s</string>
+    <string name="flight_invalid_title">Invalid values (%1$d)</string>
+    <string name="flight_invalid_none">none</string>
+    <string name="flight_meas_note">A device “0” means no detection, never a distance. Valid: 2 cm to the device’s maximum.</string>
+
+    <!-- simulation -->
+    <string name="flight_simulated">SIMULATED</string>
+    <string name="flight_sim_summary">%1$s · %2$d ft</string>
+    <string name="flight_sim_none">No simulation data yet.</string>
+    <string name="flight_sim_notice">Simulated flight data from Copilot. Not connected to any aircraft or to the scanner.</string>
+    <string name="flight_k_phase">Phase</string>
+    <string name="flight_k_alt">Altitude</string>
+    <string name="flight_k_speed">Airspeed</string>
+    <string name="flight_k_heading">Heading</string>
+    <string name="flight_k_vs">V/S fpm</string>
+    <string name="flight_k_simtime">Sim time</string>
+    <string name="flight_k_contacts">Traffic</string>
+    <string name="flight_paused">PAUSED</string>
+
+    <!-- events -->
+    <string name="flight_events_none">No events yet.</string>
+    <string name="flight_events_summary">%1$d recent events from Copilot</string>
+    <string name="flight_events_more">%1$d older events not shown</string>
+    <string name="flight_ev_all">All</string>
+    <string name="flight_ev_scanner">Scanner</string>
+    <string name="flight_ev_sim">Simulation</string>
+    <string name="flight_ev_system">System</string>
+
+    <!-- diagnostics -->
+    <string name="flight_diag_summary">%1$s · scanner %2$s</string>
+    <string name="flight_k_api">Copilot API</string>
+    <string name="flight_k_copilot">Copilot version · uptime</string>
+    <string name="flight_k_scanner">Scanner</string>
+    <string name="flight_k_phone_polling">Phone polling</string>
+    <string name="flight_polling_on">active (1 s live, slower when idle)</string>
+    <string name="flight_polling_off">paused</string>
+    <string name="flight_k_requests">Requests ok / failed</string>
+    <string name="flight_k_copilot_poller">Copilot → ESP32 poll</string>
+    <string name="flight_k_last_error">Last error</string>
+    <string name="flight_none">none</string>
+    <string name="flight_k_lan">Copilot LAN · port · phones</string>
+    <string name="flight_k_ai">CahangirAI (via Copilot)</string>
+    <string name="flight_troubleshoot">Troubleshooting</string>
+    <string name="flight_tip_setup">Start Cahangir Copilot on the PC and connect in “Scanner connection”.</string>
+    <string name="flight_tip_same_network">Phone and PC must be on the same Wi-Fi (or both on Tailscale).</string>
+    <string name="flight_tip_lan_on">In Copilot › Settings, “Allow paired phones on the local network” must be on (restart after changing).</string>
+    <string name="flight_tip_firewall">Windows Firewall must allow Cahangir Copilot on Private networks.</string>
+    <string name="flight_tip_pair">Copilot doesn’t know this phone (removed, or Copilot’s settings were reset). Pair again with a new code.</string>
+    <string name="flight_tip_port">The address answers but isn’t Copilot’s API: check the port (default 8765).</string>
+    <string name="flight_tip_esp_wifi">The PC must be connected to the ESP32’s Wi-Fi (Radar-ESP32) to read the scanner.</string>
+    <string name="flight_tip_esp_power">Check that the ESP32-S3 is powered and its address in Copilot is http://192.168.4.1.</string>
+    <string name="flight_tip_scanner_off">The scanner source is “Off” in Copilot › Settings.</string>
+    <string name="flight_tip_simulated">Copilot uses the SIMULATED scanner. Choose “Real device” in Copilot › Settings for the ESP32.</string>
+    <string name="flight_tip_all_ok">Everything is reachable.</string>
+</resources>

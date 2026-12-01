@@ -7,6 +7,7 @@ import com.cahangir.launcher.data.apps.AppRepository
 import com.cahangir.launcher.data.cahangir.CahangirRepository
 import com.cahangir.launcher.data.cahangir.LegacyApp
 import com.cahangir.launcher.data.config.ConfigRepository
+import com.cahangir.launcher.data.flight.FlightRepository
 import com.cahangir.launcher.data.apps.DefaultAppResolver
 import com.cahangir.launcher.data.apps.IconCache
 import com.cahangir.launcher.data.prefs.LauncherPreferences
@@ -44,4 +45,6 @@ class AppContainer(app: Application) {
     val defaultApps = DefaultAppResolver(app.packageManager)
     /** CahangirAI connection, local tasks/reminders and sync. Created on first use (not at launcher start). */
     val cahangir: CahangirRepository by lazy { CahangirRepository(app, appScope) }
+    /** Flight Mode's link to Cahangir Copilot (local network). Created when Flight Mode is first opened. */
+    val flight: FlightRepository by lazy { FlightRepository(app, appScope) }
 }

@@ -3,15 +3,20 @@ package com.cahangir.launcher.core.cahangir
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
+import java.net.URLConnection
 
 /**
  * [HttpTransport] on the platform HttpURLConnection (no extra HTTP library). TLS uses the system trust
  * store with normal certificate and host-name validation; nothing here relaxes it. Never logs headers or bodies.
  */
-class UrlConnectionTransport(private val maxResponseBytes: Int = 8 * 1024 * 1024) : HttpTransport {
+class UrlConnectionTransport(
+    private val maxResponseBytes: Int = 8 * 1024 * 1024,
+    /** How a connection is opened; Flight Mode binds it to the Wi-Fi network that holds the Copilot address. */
+    private val open: (URL) -> URLConnection = { it.openConnection() },
+) : HttpTransport {
     override fun execute(request: HttpRequest): HttpResponse {
         val conn = try {
-            URL(request.url).openConnection() as HttpURLConnection
+            open(URL(request.url)) as HttpURLConnection
         } catch (e: Exception) {
             throw IOException("bad url", e)
         }

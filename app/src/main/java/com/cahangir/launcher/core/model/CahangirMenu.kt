@@ -33,6 +33,8 @@ sealed interface CahangirDestination {
     data object Status : CahangirDestination
     /** Memories synchronised from the server (read-only here). */
     data object Memory : CahangirDestination
+    /** Flight Mode: the ESP32 scanner radar and the SIMULATED flight, read from Cahangir Copilot on the local network. */
+    data object Flight : CahangirDestination
     /** The explanation page of an entry that has no screen yet. */
     data class Info(val entry: CahangirEntry) : CahangirDestination
 }
@@ -43,12 +45,13 @@ object CahangirMenu {
 
     /**
      * [connected]: paired with a CahangirAI server. Tasks, devices (pairing) and status always work;
-     * chat and memory need the server; Flight Mode does not exist yet anywhere.
+     * chat and memory need the server. Flight Mode talks to Cahangir Copilot (not CahangirAI) and always opens:
+     * it shows its own connection state honestly.
      */
     fun availability(entry: CahangirEntry, connected: Boolean = false): EntryAvailability = when (entry) {
-        CahangirEntry.SETTINGS, CahangirEntry.TASKS_REMINDERS, CahangirEntry.DEVICES, CahangirEntry.SYSTEM_STATUS -> EntryAvailability.AVAILABLE
+        CahangirEntry.SETTINGS, CahangirEntry.TASKS_REMINDERS, CahangirEntry.DEVICES, CahangirEntry.SYSTEM_STATUS,
+        CahangirEntry.FLIGHT_MODE -> EntryAvailability.AVAILABLE
         CahangirEntry.AI_ASSISTANT, CahangirEntry.MEMORY -> if (connected) EntryAvailability.AVAILABLE else EntryAvailability.OFFLINE
-        CahangirEntry.FLIGHT_MODE -> EntryAvailability.NOT_AVAILABLE
     }
 
     fun destination(entry: CahangirEntry): CahangirDestination = when (entry) {
@@ -58,7 +61,7 @@ object CahangirMenu {
         CahangirEntry.DEVICES -> CahangirDestination.Devices
         CahangirEntry.SYSTEM_STATUS -> CahangirDestination.Status
         CahangirEntry.MEMORY -> CahangirDestination.Memory
-        CahangirEntry.FLIGHT_MODE -> CahangirDestination.Info(entry)
+        CahangirEntry.FLIGHT_MODE -> CahangirDestination.Flight
     }
 
     /** The quick actions at the top of the menu, mirroring the capsule's label and microphone. */

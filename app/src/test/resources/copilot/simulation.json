@@ -1,0 +1,39 @@
+{
+  "api_version": 1,
+  "generated_at": 1000.0,
+  "simulated": true,
+  "label": "SIMULATED",
+  "notice": "Simulated flight data. Not connected to any aircraft or to the scanner.",
+  "paused": false,
+  "speed": 5.0,
+  "state": {
+    "sim_time_s": 0.0,
+    "phase": "takeoff",
+    "altitude_ft": 0.0,
+    "airspeed_kt": 0.0,
+    "heading_deg": 270.0,
+    "vertical_speed_fpm": 0.0,
+    "latitude": 40.4675,
+    "longitude": 50.0467
+  },
+  "contacts": [
+    {
+      "callsign": "AZAL12",
+      "bearing_deg": 40.0,
+      "range_nm": 18.0,
+      "relative_altitude_ft": 2000.0
+    },
+    {
+      "callsign": "THY7AB",
+      "bearing_deg": 200.0,
+      "range_nm": 30.0,
+      "relative_altitude_ft": -4000.0
+    },
+    {
+      "callsign": "CGR001",
+      "bearing_deg": 310.0,
+      "range_nm": 9.0,
+      "relative_altitude_ft": 500.0
+    }
+  ]
+}

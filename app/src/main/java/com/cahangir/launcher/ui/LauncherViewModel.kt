@@ -52,7 +52,7 @@ enum class Screen { Home, Apps, Focus }
  * Hub pages over home. [Cahangir] is the C-logo menu; [CahangirInfo] is an entry's explanation page;
  * [Tasks], [Devices], [Status] and [Memory] are the Cahangir pages (their data: CahangirViewModel).
  */
-enum class Hub { None, Tools, Settings, Cahangir, CahangirInfo, Tasks, Devices, Status, Memory, Plan, Alarms }
+enum class Hub { None, Tools, Settings, Cahangir, CahangirInfo, Tasks, Devices, Status, Memory, Plan, Alarms, Flight }
 
 data class UiMessage(@StringRes val text: Int, val arg: String? = null)
 
@@ -217,6 +217,7 @@ class LauncherViewModel(
             CahangirDestination.Devices -> _hubStack.value = HubStack.push(_hubStack.value, Hub.Devices)
             CahangirDestination.Status -> _hubStack.value = HubStack.push(_hubStack.value, Hub.Status)
             CahangirDestination.Memory -> _hubStack.value = HubStack.push(_hubStack.value, Hub.Memory)
+            CahangirDestination.Flight -> _hubStack.value = HubStack.push(_hubStack.value, Hub.Flight)
             is CahangirDestination.Info -> {
                 _cahangirInfo.value = destination.entry
                 _hubStack.value = HubStack.push(_hubStack.value, Hub.CahangirInfo)

@@ -15,9 +15,10 @@ class CahangirMenuModelTest {
         )
     }
 
-    @Test fun everyEntryExceptFlightModeLeadsToAWorkingScreen() {
+    @Test fun everyEntryLeadsToAWorkingScreen() {
         val usable = CahangirMenu.entries.filter { CahangirMenu.availability(it) != EntryAvailability.NOT_AVAILABLE }
-        assertEquals(CahangirMenu.entries - CahangirEntry.FLIGHT_MODE, usable)
+        assertEquals(CahangirMenu.entries, usable)
+        assertEquals(CahangirDestination.Flight, CahangirMenu.destination(CahangirEntry.FLIGHT_MODE))
         assertEquals(CahangirDestination.TextChat, CahangirMenu.destination(CahangirEntry.AI_ASSISTANT))
         assertEquals(CahangirDestination.Settings, CahangirMenu.destination(CahangirEntry.SETTINGS))
         assertEquals(CahangirDestination.Tasks, CahangirMenu.destination(CahangirEntry.TASKS_REMINDERS))
@@ -35,7 +36,8 @@ class CahangirMenuModelTest {
         for (e in listOf(CahangirEntry.TASKS_REMINDERS, CahangirEntry.DEVICES, CahangirEntry.SYSTEM_STATUS)) {
             assertEquals(EntryAvailability.AVAILABLE, CahangirMenu.availability(e, connected = false))
         }
-        assertEquals(EntryAvailability.NOT_AVAILABLE, CahangirMenu.availability(CahangirEntry.FLIGHT_MODE, connected = true))
+        // Flight Mode uses Cahangir Copilot, not the CahangirAI server: it opens either way.
+        assertEquals(EntryAvailability.AVAILABLE, CahangirMenu.availability(CahangirEntry.FLIGHT_MODE, connected = false))
     }
 
     @Test fun voiceAlwaysLeadsToTheUnavailableStateAndChatIsSeparate() {
