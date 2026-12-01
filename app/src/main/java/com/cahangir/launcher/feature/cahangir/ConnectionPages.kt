@@ -67,6 +67,8 @@ fun DevicesPage(vm: CahangirViewModel, onBack: () -> Unit) {
     val devices by vm.devices.collectAsStateWithLifecycle()
     val busy by vm.pairBusy.collectAsStateWithLifecycle()
     val result by vm.pairing.collectAsStateWithLifecycle()
+    val approval by vm.approval.collectAsStateWithLifecycle()
+    val caps by vm.capabilities.collectAsStateWithLifecycle()
     val sync by vm.sync.collectAsStateWithLifecycle()
     val context = LocalContext.current
     LaunchedEffect(connection) { if (connection is Connection.Paired) vm.loadDevices() }
@@ -81,7 +83,9 @@ fun DevicesPage(vm: CahangirViewModel, onBack: () -> Unit) {
         PanelHeader(stringResource(R.string.cahangir_devices), onBack, stringResource(R.string.back))
         LazyColumn(Modifier.fillMaxWidth().navigationBarsPadding(), contentPadding = PaddingValues(Spacing.l), verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
             when (val c = connection) {
-                is Connection.Paired -> {
+                is Connection.Paired -> if (approval.active) {
+                    item { ApprovalPanel(vm) }
+                } else {
                     item {
                         GlassCard {
                             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -101,6 +105,8 @@ fun DevicesPage(vm: CahangirViewModel, onBack: () -> Unit) {
                             OutlinePill(stringResource(R.string.devices_unpair), { confirmUnpair = true }, icon = CahangirIcons.Close)
                         }
                     }
+                    // Shown unless the server reports it cannot do QR pairing (backend older than 4.2).
+                    if (caps?.features?.get("qr_pairing") != false) item { AddDeviceCard(vm) }
                     item { SectionLabel(stringResource(R.string.devices_others)) }
                     val list = devices
                     if (list == null) item { Text(stringResource(R.string.devices_loading), color = CahangirColors.TextSecondary) }

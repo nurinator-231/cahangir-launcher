@@ -44,6 +44,9 @@ class LauncherContractTest {
                 CahangirApi.Paths.AI_CHAT -> """{"text":"hi","provider":"groq","model":"m"}"""
                 CahangirApi.Paths.DEVICES -> "[]"
                 CahangirApi.Paths.SYNC -> """{"protocol":2,"server_rev":0,"has_more":false}"""
+                CahangirApi.Paths.OWNER_LOGIN -> """{"owner_session":"os","session_id":"s","expires_at":9999999999999}"""
+                CahangirApi.Paths.PAIRING_INSPECT -> """{"request_id":"pr_0123456789abcdef","device_id":"d2","requested_scopes":[],"expires_at":1}"""
+                CahangirApi.Paths.PAIRING_APPROVE, CahangirApi.Paths.PAIRING_REJECT -> """{"request_id":"pr_0123456789abcdef","status":"approved"}"""
                 else -> """{"device_id":"d","api_token":"cg_y","api_contract":1,"sync_protocol":2,"schema_version":3,"server_version":"4","features":{}}"""
             })
         }, "http://100.64.0.1:8000") { "cg_token" }
@@ -51,6 +54,9 @@ class LauncherContractTest {
         api.chat(listOf("user" to "hi"))
         api.devices(); api.whoami(); api.capabilities(); api.rotateToken(); api.unpair()
         SyncEngine(LocalStore(MemoryDao()), api, "d").run()
+        val owner = api.ownerLogin("owner", "pw", "123456", null)
+        val ref = PairingPayload.parse("cahangir://pair?v=1&r=pr_0123456789abcdef&s=AbCdEfGhIjKlMnOpQrStUv&f=0123456789abcdef")!!
+        api.pairingInspect(owner, ref); api.pairingApprove(owner, ref, listOf("devices.read"), "PC"); api.pairingReject(owner, ref)
         for ((id, mp) in CahangirApi.Paths.ALL) {
             if (id == "health") continue // used by the status page only through capabilities/whoami
             val req = seen[mp.second] ?: error("client never called $id")
@@ -58,7 +64,8 @@ class LauncherContractTest {
             val body = req.body?.let { CahangirJson.parseToJsonElement(it) as JsonObject } ?: JsonObject(emptyMap())
             assertTrue("$id sends ${body.keys - fields(id, "request")}", fields(id, "request").containsAll(body.keys))
             val auth = endpoints[id]!!.str("auth")
-            assertEquals("$id auth", auth == "device", req.headers["Authorization"] == "Bearer cg_token")
+            assertEquals("$id auth", auth == "device" || auth == "owner", req.headers["Authorization"] == "Bearer cg_token")
+            assertEquals("$id owner session", auth == "owner", req.headers["X-Owner-Session"] == "os")
         }
         assertTrue("pairing code is sent in the body, not as admin token", seen[CahangirApi.Paths.PAIR]!!.headers["X-Admin-Token"] == null)
     }
