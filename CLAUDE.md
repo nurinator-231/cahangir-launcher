@@ -454,6 +454,32 @@ VS Code: `.vscode/settings.json` (git-ignored, machine-local) points the Java ex
   `recovery-20261130\private-signing-backup` are Gradle configuration-cache secret-key stores (435 bytes, no certificate),
   NOT APK signing keys.
 
+### Apps panel design (2026-12-04, branch `feature/apps-panel-design` = `integration/qr-pairing` + design)
+- Commits: `a27d836` (One UI depth transition both directions, arrangeable Tools hub), `c557e89` (Apps Panel grows into
+  Applications on swipe; minimal Applications top bar: filters + one Sort/Arrange/Settings menu, no title/count/back
+  button; slim centred search pill that widens while typing), `a22ebdc` (no -0.0 offsets).
+- Build + tests (low-memory config, Roblox was running on the PC): 197 tests, 0 failures, 2 skipped (live). APK
+  `C:\Users\user\CahangirBuilds\2026-12-04-apps-panel-design\cahangir-launcher-0.1.0-design-debug.apk`
+  (same certificate `e4bfb6f3…e514`, identical permissions).
+- NOT verified visually or on the S25. First device checks: system Back closes Applications (the on-screen back arrow is
+  gone); swipe up on home grows the panel into Applications and follows the finger; swipe down AND up in Applications
+  close it in the finger's direction; cancel mid-gesture; Tools › Arrange (move / hide / restore / reset) persists after
+  a restart; search pill widens and the keyboard does not cover it; drag an app across pages and into a folder.
+
+### Safe S25 update procedure (do not uninstall, do not clear data)
+1. Connect the S25; `adb devices` lists `RFGL80ANT0K`.
+2. Confirm the installed certificate is still `e4bfb6f3…e514`: pull `pm path com.cahangir.launcher` and run
+   `apksigner verify --print-certs` (if it differs: STOP, an update would require an uninstall).
+3. Back up app data first: `adb exec-out run-as com.cahangir.launcher tar -cf - databases files shared_prefs > backup.tar`
+   (keep it on C:).
+4. Check Tasks & Reminders shows no "waiting to sync" (nothing only on the phone).
+5. `adb install -r <apk>` (QR-only build first, the design build after its device checks; both are versionCode 1, so
+   `-r` replaces in place). Never `uninstall`, never `pm clear`.
+6. Open the launcher: layout, folders, Tasks, reminders present; Devices shows "Connected"; `dumpsys alarm` still has
+   the next yearly reminder as exact (`window=0`).
+7. Rollback if something is wrong: `adb install -r` the previous APK
+   (`C:\Users\user\CahangirBuilds\2026-12-04-qr-integration\...` or the 2026-12-01 interim build); same key, same data.
+
 ### Verification log
 - 2026-11-23 (university/dev PC): `assembleDebug testDebugUnitTest` **succeeded**. 13/13 unit tests pass.
 - 2026-11-23: emulator verification **NOT done**. The emulator refused to start with
