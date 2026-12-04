@@ -203,7 +203,7 @@ object PanelZoom {
     /** Offset in the finger's direction: zero at both ends (the panel never moves), largest half way. */
     fun swing(t: Float, travel: Float): Float {
         val p = t.coerceIn(0f, 1f)
-        return travel * SWING * 4f * p * (1f - p)
+        return travel * SWING * 4f * p * (1f - p) + 0f // + 0f: never -0.0
     }
 }
 
@@ -235,7 +235,7 @@ object DepthMotion {
         val rest = 1f - p
         return LayerPose(
             scale = APPS_SCALE_FROM + (1f - APPS_SCALE_FROM) * decel(p),
-            offset = travel * APPS_OFFSET * rest * rest,
+            offset = travel * APPS_OFFSET * rest * rest + 0f, // + 0f: never -0.0 at rest
             alpha = smooth((p - APPS_FADE_START) / (1f - APPS_FADE_START)),
         )
     }
@@ -244,7 +244,7 @@ object DepthMotion {
         val p = t.coerceIn(0f, 1f)
         return LayerPose(
             scale = 1f - (1f - HOME_SCALE_TO) * p,
-            offset = -travel * HOME_OFFSET * p,
+            offset = -travel * HOME_OFFSET * p + 0f,
             alpha = 1f - smooth(p / HOME_FADE_END),
         )
     }
