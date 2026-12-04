@@ -429,6 +429,25 @@ VS Code: `.vscode/settings.json` (git-ignored, machine-local) points the Java ex
 - C: on the university PC is nearly full. A build uses about 170 MB (`app/build`), and the disk ran out once
   during `assembleRelease`. The emulator can't run there. Don't delete anything on that PC without asking.
 
+### QR approval integration (2026-12-04, branch `integration/qr-pairing`)
+- `integration/qr-pairing` = `feature/timetable` (`a6331a6`, what the S25 runs: timetable, gestures, reminders) + PR #8
+  (`7f21add`, QR device approval). Merge commit `cca8559`; only conflicts: two independent dependency lines (ML Kit text
+  recognition, Google code scanner), both kept. Diff vs `feature/timetable` = exactly PR #8's 20 files (+959/−13).
+- Contract: `docs/contract/launcher-contract.json`, the test copy and CahangirAI PR #7 (`43e93c5`) are byte-identical
+  (SHA-256 `ef475803…`).
+- Tests (this PC, JDK 21, Gradle cache `C:\Users\user\.gradle-cahangir`): 179/179 — 177 unit + the 2 live tests
+  (`OwnerApprovalIntegrationTest`, `SyncIntegrationTest`) against a DISPOSABLE local CahangirAI 4.2.0 / schema 5 started from
+  PR #7 (temp data dir, test owner created only there). CahangirAI PR #7 backend suite: 106/106. Copilot PR #1 live
+  registration test against the same disposable server: passed.
+- APK `C:\Users\user\CahangirBuilds\2026-12-04-qr-integration\cahangir-launcher-0.1.0-qr-cca8559-debug.apk`
+  (versionCode 1, 0.1.0, debug, v2-signed by `e4bfb6f3…e514` = the key of the S25 install of 2026-12-01 18:38, verified
+  live 2026-12-04). Permissions identical to the installed APK (no CAMERA: the scanner runs in Play services).
+- NOT installed on the S25 yet. Production runs 4.1.0 / schema 3: QR approval shows "server too old" (404) until 4.2.0 is
+  deployed; pairing, sync, reminders are unaffected.
+- No release signing key exists (every install so far was debug-signed). The `gradle-9.x.keystore` files in
+  `recovery-20261130\private-signing-backup` are Gradle configuration-cache secret-key stores (435 bytes, no certificate),
+  NOT APK signing keys.
+
 ### Verification log
 - 2026-11-23 (university/dev PC): `assembleDebug testDebugUnitTest` **succeeded**. 13/13 unit tests pass.
 - 2026-11-23: emulator verification **NOT done**. The emulator refused to start with
