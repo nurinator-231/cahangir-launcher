@@ -480,6 +480,18 @@ VS Code: `.vscode/settings.json` (git-ignored, machine-local) points the Java ex
 7. Rollback if something is wrong: `adb install -r` the previous APK
    (`C:\Users\user\CahangirBuilds\2026-12-04-qr-integration\...` or the 2026-12-01 interim build); same key, same data.
 
+### S25 update 2026-12-04 15:23: QR-only build installed (procedure above, all checks passed)
+- Installed = pulled base.apk: cert `e4bfb6f3…e514`, same as the QR APK (SHA-256 `E43C11C1…7C26`); package, versionCode 1,
+  versionName 0.1.0 and the permission list identical. `install -r` Success; firstInstallTime unchanged (in place).
+- Backup `C:\Users\user\CahangirBuilds\2026-12-04-s25-update\backup-pre-qr.tar` (111 KB) verified usable: extracted,
+  SQLite integrity ok, 14 rows (2 tasks, 10 reminders, 2 plan blocks), 0 pending, 0 sync errors, config JSON parses.
+- After: launcher runs, no crash in the crash buffer, home layout intact (screenshot `after-home.png`), same 14 row ids,
+  0 pending; Dec 7 00:00 yearly reminder still exact (`window=0`, `exactAllowReason=permission`), SCHEDULE_EXACT_ALARM allow.
+- NOT verified: the Devices "Connected" state. The server is unreachable from the phone, and this was already true before
+  the update (last sync 2026-12-03 17:42). The phone has no Tailscale address because the active VPN is
+  "Athena" (`com.kin.athena`); Android runs one VPN at a time. Port 100.114.91.32:8000 timed out from the phone. The user
+  must switch the VPN to Tailscale (not changed by Claude). The QR pairing flow on the device is not yet exercised either.
+
 ### Verification log
 - 2026-11-23 (university/dev PC): `assembleDebug testDebugUnitTest` **succeeded**. 13/13 unit tests pass.
 - 2026-11-23: emulator verification **NOT done**. The emulator refused to start with
