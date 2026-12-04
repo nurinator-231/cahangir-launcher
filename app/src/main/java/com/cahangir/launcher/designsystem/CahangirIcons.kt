@@ -211,6 +211,15 @@ object CahangirIcons {
             moveTo(17f, 10f); lineTo(20f, 10f); moveTo(17f, 14f); lineTo(20f, 14f)
         }
     }
+    val Scan by lazy {
+        icon("scan") {
+            moveTo(4f, 8f); lineTo(4f, 5.5f); lineTo(5.5f, 4f); lineTo(8f, 4f)
+            moveTo(16f, 4f); lineTo(18.5f, 4f); lineTo(20f, 5.5f); lineTo(20f, 8f)
+            moveTo(20f, 16f); lineTo(20f, 18.5f); lineTo(18.5f, 20f); lineTo(16f, 20f)
+            moveTo(8f, 20f); lineTo(5.5f, 20f); lineTo(4f, 18.5f); lineTo(4f, 16f)
+            moveTo(4f, 12f); lineTo(20f, 12f)
+        }
+    }
     val Pulse by lazy { icon("pulse") { moveTo(3f, 12f); lineTo(7.5f, 12f); lineTo(9.5f, 7f); lineTo(13.5f, 17f); lineTo(15.5f, 12f); lineTo(21f, 12f) } }
     val Chat by lazy {
         icon("chat") {

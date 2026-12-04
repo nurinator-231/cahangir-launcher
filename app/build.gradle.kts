@@ -42,6 +42,7 @@ android {
             // Live-backend integration test (CahangirAI scripts/integration-test.sh passes these).
             it.systemProperty("cahangir.testServer", (project.findProperty("cahangir.testServer") ?: "").toString())
             it.systemProperty("cahangir.testAdmin", (project.findProperty("cahangir.testAdmin") ?: "").toString())
+            it.systemProperty("cahangir.testOwner", (project.findProperty("cahangir.testOwner") ?: "").toString())
         }
     }
 }
@@ -56,6 +57,7 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.rhino)
     implementation(libs.mlkit.text.recognition)
+    implementation(libs.play.services.code.scanner)
 
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)

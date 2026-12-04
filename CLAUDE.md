@@ -90,6 +90,18 @@ UI redesign/customization → widgets → Daily Briefing → Knowledge Base → 
     honest "not available" (the server has no speech-to-text).
   - 138 unit tests pass (1 live-server test runs only against a backend); release (R8) build succeeds.
   - Full description: [docs/CAHANGIR_INTEGRATION.md](docs/CAHANGIR_INTEGRATION.md).
+  **2026-12-01 (QR device approval, branch `ccr-9cbf2cc8-u43000`, not yet tested on a device):**
+  - Devices › **Add a device**: scan the QR code a new device shows (e.g. Copilot) with the ML Kit **Google code
+    scanner** (runs in Play services: **no CAMERA permission**, the launcher never sees frames) or paste its link;
+    sign in as the **owner** (CahangirAI account password + 2FA; device-bound owner session, ~10 min, memory only);
+    review the server's details (name, app, key fingerprint, permissions, expiry, existing-device warning); approve
+    (with a permission subset and a name) or reject. Contract v1 gained `owner_login`, `pairing_inspect/approve/reject`
+    and `pairing_payload` (needs CahangirAI 4.2.0 / schema 5).
+  - Owner errors (`ApiError.Owner`) never count as a lost device credential; the code is also read from the
+    `X-Cahangir-Error` header because the JDK's HttpURLConnection drops 401 bodies in streaming mode (found by the
+    live test).
+  - 170 unit tests pass, including `OwnerApprovalIntegrationTest` against a real local CahangirAI 4.2.0.
+    Release APK 5.20 MB unsigned (code scanner +0.7 MB).
 - **Version:** 0.1.0 (versionCode 1); not bumped yet.
 
 ### Completed milestones
@@ -103,6 +115,8 @@ UI redesign/customization → widgets → Daily Briefing → Knowledge Base → 
 - Spec Milestone 3 (+ design refresh): see docs/ROADMAP.md §3.
 
 ### Next tasks (in order)
+0. On the S25: Devices › Add a device: scan Copilot's QR (and a portal-made test request), owner sign-in with 2FA,
+   approve/reject, expired code, Back during review, TalkBack on the review screen; Play services scanner download.
 1. Finish the S25 checklist in §11 (as the *default* home: app shortcuts, Home key behaviour), including the
    Cahangir integration items (pairing, alarms, notifications, Rhino speed on first use).
    Then: ownership in the Windows CahangirAI app; measure Rhino on a low-memory phone (fallback candidate:
@@ -302,6 +316,10 @@ While editing, the home screen is inert (no launches, no gestures), and tapping 
   - Planner: lazy Rhino engine, time zone set per call (a Context otherwise keeps its first zone), released after 60 s idle.
     `PlannerEquivalenceTest` runs the 33 shared fixtures and checks the asset's SHA-256 against the fixtures.
   - Chat history is in memory only (≤ 30 messages, last 8 sent), cleared on unpair.
+  - **QR approval** (`core/cahangir/PairingPayload`, `PairingApproval`, `feature/cahangir/ApprovePairing.kt`): the QR
+    secret and the owner session live only in memory (ViewModel / repository field), never in DataStore, SQLite,
+    logs or saved state. Scanning authorizes nothing; the server decides. `PairingPayloadTest` checks the parser
+    against the shared contract examples (same as the backend and the portal).
 - `allowBackup=false` for now (dock keys contain per-device user serials).
 - Dev network quirk: Java IPv6 connections time out on the development network, so
   `gradle.properties` sets `-Djava.net.preferIPv4Stack=true`.

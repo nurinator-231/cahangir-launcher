@@ -43,3 +43,26 @@ SKIP_DESKTOP=1 SKIP_ANDROID=1 LAUNCHER_DIR=../cahangir-launcher scripts/integrat
 
 Nothing of this integration has run on a phone (no device or emulator was available). See the device checklist
 in CLAUDE.md §11.
+
+## Approving new devices by QR (2026-12-01, CahangirAI 4.2.0 / schema 5)
+
+Devices › **Add a device** approves a new Cahangir device (for example Copilot on Windows) with the same central
+CahangirAI rules as the browser portal:
+
+1. **Scan** with ML Kit's Google code scanner (`play-services-code-scanner`): the camera UI runs in Google Play
+   services, so this launcher has **no CAMERA permission** and never receives camera frames. Or paste the pairing link.
+2. The payload (`cahangir://pair?v=1&r=…&s=…&f=…`) is parsed locally (`PairingPayload`); anything else is refused
+   before any network call. It holds no credential.
+3. **Owner sign-in** (`POST /api/account/device-login`, with this phone's bearer token): the CahangirAI account's
+   password and 2FA code. The returned owner session (~10 min) is bound to this phone on the server and kept only
+   in memory. Revoking the phone ends it.
+4. **Review** (`/api/pairing/inspect`): what the *server* knows about the request: name, type, app, version, key
+   fingerprint (compare with the new device's screen), requested permissions, expiry, requesting address, and a
+   warning when it would replace an existing device.
+5. **Approve** (optionally fewer permissions, another name) or **reject** (`/api/pairing/approve|reject`). Only one
+   decision ever succeeds; a second one shows "already approved or rejected".
+
+Errors: expired (410), invalid (404 `invalid_challenge`), already decided (409), key mismatch (409
+`fingerprint_mismatch`), throttled (429), offline, server too old (404 without a code). Owner errors (401 with
+`session_required | invalid_credentials | mfa_required | mfa_invalid`, body or `X-Cahangir-Error` header) never
+unpair this phone.

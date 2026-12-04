@@ -5,7 +5,12 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.cahangir.launcher.AppContainer
+import com.cahangir.launcher.core.cahangir.ApprovalProblem
 import com.cahangir.launcher.core.cahangir.CahangirApi
+import com.cahangir.launcher.core.cahangir.OwnerProblem
+import com.cahangir.launcher.core.cahangir.PairingApproval
+import com.cahangir.launcher.core.cahangir.PairingPayload
+import com.cahangir.launcher.core.cahangir.PairingRef
 import com.cahangir.launcher.core.cahangir.Proposals
 import com.cahangir.launcher.data.cahangir.CahangirRepository
 import com.cahangir.launcher.data.cahangir.CahangirRepository.ChatOutcome
@@ -162,10 +167,88 @@ class CahangirViewModel(private val repo: CahangirRepository) : ViewModel() {
     }
 
     fun clearPairResult() { _pairing.value = null }
-    fun unpair(wipe: Boolean) = viewModelScope.launch { repo.unpair(wipe); _devices.value = null; _chat.value = ChatUi() }
+    fun unpair(wipe: Boolean) = viewModelScope.launch { repo.unpair(wipe); _devices.value = null; _chat.value = ChatUi(); closeApproval() }
     fun rotateToken(done: (Boolean) -> Unit) = viewModelScope.launch { done(repo.rotateToken()) }
     fun syncNow() = viewModelScope.launch { repo.syncNow() }
     fun loadDevices() = viewModelScope.launch { _devices.value = repo.devices() }
+
+    // ---- Approving a new device from a scanned QR code ----------------------------------------
+    /** The pairing secret is kept only here, in memory, while this flow is open. */
+    data class ApprovalUi(
+        val active: Boolean = false,
+        val ref: PairingRef? = null,
+        val notACahangirCode: Boolean = false,
+        val signIn: Boolean = false,
+        val mfa: Boolean = false,
+        val signInProblem: OwnerProblem? = null,
+        val busy: Boolean = false,
+        val details: CahangirApi.PairingDetails? = null,
+        val problem: ApprovalProblem? = null,
+        val decided: Boolean? = null, // true approved, false rejected
+        val scannerUnavailable: Boolean = false,
+    )
+
+    private val _approval = MutableStateFlow(ApprovalUi())
+    val approval: StateFlow<ApprovalUi> = _approval.asStateFlow()
+
+    fun openApproval() { _approval.value = ApprovalUi(active = true) }
+    fun closeApproval() { _approval.value = ApprovalUi() }
+    fun scannerUnavailable() { _approval.value = ApprovalUi(active = true, scannerUnavailable = true) }
+
+    /** A scanned or pasted code. Anything that is not a Cahangir pairing code is refused before any network call. */
+    fun onPairingCode(text: String?) {
+        val ref = PairingPayload.parse(text)
+        if (ref == null) { _approval.update { ApprovalUi(active = true, notACahangirCode = true) }; return }
+        _approval.value = ApprovalUi(active = true, ref = ref)
+        if (repo.ownerSignedIn()) inspect() else _approval.update { it.copy(signIn = true) }
+    }
+
+    fun ownerSignIn(username: String, password: String, otp: String?, recovery: String?) {
+        if (_approval.value.busy) return
+        _approval.update { it.copy(busy = true, signInProblem = null) }
+        viewModelScope.launch {
+            val p = repo.ownerSignIn(username, password, otp, recovery)
+            when (p) {
+                null -> { _approval.update { it.copy(busy = false, signIn = false, mfa = false) }; inspect() }
+                OwnerProblem.MFA_REQUIRED -> _approval.update { it.copy(busy = false, mfa = true) }
+                else -> _approval.update { it.copy(busy = false, signInProblem = p) }
+            }
+        }
+    }
+
+    private fun inspect() {
+        val ref = _approval.value.ref ?: return
+        _approval.update { it.copy(busy = true, problem = null) }
+        viewModelScope.launch { apply(repo.inspectPairing(ref)) }
+    }
+
+    fun decide(approve: Boolean, scopes: Collection<String>, name: String?) {
+        val s = _approval.value
+        val ref = s.ref ?: return
+        val d = s.details ?: return
+        if (s.busy) return // one decision at a time: no double approvals from double taps
+        _approval.update { it.copy(busy = true, problem = null) }
+        val granted = PairingApproval.grantable(d.scopes.map { it.scope }, scopes)
+        viewModelScope.launch {
+            val r = repo.decidePairing(ref, approve, granted, name?.takeIf { it.isNotBlank() && it.trim() != d.deviceName })
+            if (r is CahangirRepository.Approval.Done) {
+                _approval.update { it.copy(busy = false, decided = approve) }
+                loadDevices()
+            } else apply(r)
+        }
+    }
+
+    private fun apply(r: CahangirRepository.Approval) {
+        _approval.update {
+            when (r) {
+                is CahangirRepository.Approval.Details -> it.copy(busy = false, details = r.details)
+                is CahangirRepository.Approval.Problem ->
+                    if (r.problem == ApprovalProblem.SIGN_IN_NEEDED) it.copy(busy = false, signIn = true)
+                    else it.copy(busy = false, problem = r.problem)
+                CahangirRepository.Approval.Done -> it.copy(busy = false)
+            }
+        }
+    }
     fun refreshStatus() = viewModelScope.launch { repo.refreshCapabilities() }
 
     // Chat (only what the user types here is sent, only when they press Send)

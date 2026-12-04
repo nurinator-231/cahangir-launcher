@@ -16,7 +16,8 @@ fun interface HttpTransport {
 
 data class HttpRequest(val method: String, val url: String, val headers: Map<String, String>, val body: String?, val timeoutMs: Int = 20_000)
 
-data class HttpResponse(val code: Int, val body: String, val retryAfterSeconds: Long? = null)
+/** [errorCode] = the server's `X-Cahangir-Error` header (the JDK drops some 401 bodies; the header always survives). */
+data class HttpResponse(val code: Int, val body: String, val retryAfterSeconds: Long? = null, val errorCode: String? = null)
 
 /** Every way a call can fail, mapped from the contract's error codes. */
 sealed class ApiError(message: String) : Exception(message) {
@@ -29,7 +30,12 @@ sealed class ApiError(message: String) : Exception(message) {
     class RateLimited(val retryAfterSeconds: Long?) : ApiError("rate_limited")
     /** 503 ai_unavailable: no free AI provider is available right now. */
     class AiUnavailable(val serverMessage: String) : ApiError("ai_unavailable")
-    class Rejected(val code: Int, val detail: String) : ApiError("http_$code")
+    class Rejected(val code: Int, val detail: String, val error: String? = null) : ApiError("http_$code")
+    /**
+     * 401 about the OWNER, not this device: wrong owner password / 2FA code, or the short owner sign-in ended
+     * ([error] = invalid_credentials | mfa_required | mfa_invalid | session_required). Never means re-pairing.
+     */
+    class Owner(val error: String, val serverMessage: String) : ApiError("owner_$error")
     class Server(val code: Int) : ApiError("server_$code")
     class BadResponse : ApiError("bad_response")
 
@@ -53,11 +59,18 @@ class CahangirApi(private val transport: HttpTransport, private val baseUrl: Str
         const val SYNC = "/api/sync"
         const val DEVICES = "/api/devices"
         const val AI_CHAT = "/api/ai/chat"
+        const val OWNER_LOGIN = "/api/account/device-login"
+        const val PAIRING_INSPECT = "/api/pairing/inspect"
+        const val PAIRING_APPROVE = "/api/pairing/approve"
+        const val PAIRING_REJECT = "/api/pairing/reject"
         val ALL = mapOf(
             "pair" to ("POST" to PAIR), "whoami" to ("GET" to WHOAMI), "capabilities" to ("GET" to CAPABILITIES),
             "rotate_token" to ("POST" to ROTATE), "unpair" to ("POST" to UNPAIR), "health" to ("GET" to HEALTH),
             "sync" to ("POST" to SYNC), "devices" to ("GET" to DEVICES), "ai_chat" to ("POST" to AI_CHAT),
+            "owner_login" to ("POST" to OWNER_LOGIN), "pairing_inspect" to ("POST" to PAIRING_INSPECT),
+            "pairing_approve" to ("POST" to PAIRING_APPROVE), "pairing_reject" to ("POST" to PAIRING_REJECT),
         )
+        internal val OWNER_ERRORS = setOf("invalid_credentials", "mfa_required", "mfa_invalid", "session_required")
     }
 
     data class Paired(val deviceId: String, val token: String)
@@ -65,7 +78,21 @@ class CahangirApi(private val transport: HttpTransport, private val baseUrl: Str
     data class Device(val id: String, val name: String, val platform: String, val lastSeenAt: Long, val lastSyncAt: Long)
     data class ChatReply(val text: String, val provider: String)
 
-    private fun call(method: String, path: String, body: JsonElement? = null, auth: Boolean = true, extraHeaders: Map<String, String> = emptyMap(), timeoutMs: Int = 20_000): JsonElement {
+    /** Short-lived owner sign-in bound to this device. Memory only: never stored, never logged. */
+    class OwnerSession(val token: String, val expiresAt: Long) {
+        fun valid(now: Long = System.currentTimeMillis()) = now < expiresAt - 5_000
+        override fun toString() = "OwnerSession(expiresAt=$expiresAt)"
+    }
+    data class Scope(val scope: String, val description: String)
+    data class ExistingDevice(val id: String, val name: String, val revoked: Boolean, val sameKey: Boolean)
+    /** What the server says about a scanned pairing request (never what the QR code claims). */
+    data class PairingDetails(
+        val requestId: String, val deviceId: String, val deviceName: String, val deviceType: String, val appId: String,
+        val appVersion: String, val platform: String, val keyAlg: String, val fingerprintShort: String,
+        val scopes: List<Scope>, val expiresAt: Long, val requesterIp: String, val existing: ExistingDevice?,
+    )
+
+    private fun call(method: String, path: String, body: JsonElement? = null, auth: Boolean = true, extraHeaders: Map<String, String> = emptyMap(), timeoutMs: Int = 20_000, owner: OwnerSession? = null): JsonElement {
         val headers = buildMap {
             put("Accept", "application/json")
             if (body != null) put("Content-Type", "application/json; charset=utf-8")
@@ -73,6 +100,7 @@ class CahangirApi(private val transport: HttpTransport, private val baseUrl: Str
                 val t = token() ?: throw ApiError.Unauthorized()
                 put("Authorization", "Bearer $t")
             }
+            if (owner != null) put("X-Owner-Session", owner.token)
             putAll(extraHeaders)
         }
         val res = try {
@@ -88,12 +116,13 @@ class CahangirApi(private val transport: HttpTransport, private val baseUrl: Str
             is JsonObject -> detail.str("message") ?: ""
             else -> ""
         }
+        val errorCode = (detail as? JsonObject)?.str("error") ?: res.errorCode
         throw when (res.code) {
-            401 -> ApiError.Unauthorized()
+            401 -> if (errorCode in Paths.OWNER_ERRORS) ApiError.Owner(errorCode!!, detailText) else ApiError.Unauthorized()
             403 -> ApiError.Forbidden(detailText)
             429 -> ApiError.RateLimited(res.retryAfterSeconds ?: (detail as? JsonObject)?.long("retry_after_s"))
             503 -> if ((detail as? JsonObject)?.str("error") == "ai_unavailable") ApiError.AiUnavailable(detailText) else ApiError.Server(503)
-            in 400..499 -> ApiError.Rejected(res.code, detailText)
+            in 400..499 -> ApiError.Rejected(res.code, detailText, errorCode)
             else -> ApiError.Server(res.code)
         }
     }
@@ -135,6 +164,42 @@ class CahangirApi(private val transport: HttpTransport, private val baseUrl: Str
         val messages = JsonArray(history.takeLast(MAX_CHAT_CONTEXT).map { (role, text) -> jsonObjectOf("role" to role, "content" to text.take(8000)) })
         val o = call("POST", Paths.AI_CHAT, jsonObjectOf("messages" to messages, "task" to "chat"), timeoutMs = 60_000).obj()
         return ChatReply(o.str("text") ?: throw ApiError.BadResponse(), o.str("provider") ?: "")
+    }
+
+    // ---- Owner approval of new devices (QR pairing) -------------------------------------------
+
+    /** Signs the owner in on this paired device. The password and code are sent once and never kept. */
+    fun ownerLogin(username: String, password: String, otp: String?, recoveryCode: String?): OwnerSession {
+        val body = jsonObjectOf("username" to username.trim(), "password" to password,
+            "otp" to otp?.filter { it.isDigit() }?.ifEmpty { null }, "recovery_code" to recoveryCode?.trim()?.ifEmpty { null })
+        val o = call("POST", Paths.OWNER_LOGIN, body, timeoutMs = 15_000).obj()
+        return OwnerSession(o.str("owner_session") ?: throw ApiError.BadResponse(), o.long("expires_at") ?: throw ApiError.BadResponse())
+    }
+
+    private fun ref(r: PairingRef) = arrayOf("request_id" to r.requestId, "secret" to r.secret, "fingerprint" to r.fingerprint)
+
+    fun pairingInspect(owner: OwnerSession, r: PairingRef): PairingDetails {
+        val o = call("POST", Paths.PAIRING_INSPECT, jsonObjectOf(*ref(r)), owner = owner, timeoutMs = 10_000).obj()
+        val scopes = (o["requested_scopes"] as? JsonArray).orEmpty().mapNotNull { e ->
+            val s = e as? JsonObject ?: return@mapNotNull null
+            Scope(s.str("scope") ?: return@mapNotNull null, s.str("description") ?: "")
+        }
+        val ex = (o["existing_device"] as? JsonObject)?.let { ExistingDevice(it.str("device_id") ?: "", it.str("device_name") ?: "", it.flag("revoked"), it.flag("same_key")) }
+        return PairingDetails(
+            o.str("request_id") ?: throw ApiError.BadResponse(), o.str("device_id") ?: throw ApiError.BadResponse(),
+            o.str("device_name") ?: "", o.str("device_type") ?: "other", o.str("app_id") ?: "", o.str("app_version") ?: "",
+            o.str("platform") ?: "", o.str("key_alg") ?: "", o.str("fingerprint_short") ?: "", scopes,
+            o.long("expires_at") ?: 0, o.str("requester_ip") ?: "", ex,
+        )
+    }
+
+    /** Explicit approval. [scopes] must be a subset of what the device asked for. */
+    fun pairingApprove(owner: OwnerSession, r: PairingRef, scopes: List<String>, deviceName: String?) {
+        call("POST", Paths.PAIRING_APPROVE, jsonObjectOf(*ref(r), "scopes" to scopes, "device_name" to deviceName?.trim()?.ifEmpty { null }), owner = owner, timeoutMs = 10_000)
+    }
+
+    fun pairingReject(owner: OwnerSession, r: PairingRef) {
+        call("POST", Paths.PAIRING_REJECT, jsonObjectOf(*ref(r)), owner = owner, timeoutMs = 10_000)
     }
 
     companion object {
