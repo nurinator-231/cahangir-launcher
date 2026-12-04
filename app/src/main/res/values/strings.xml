@@ -215,6 +215,8 @@
     <string name="tools_quick">Quick</string>
     <string name="tools_edit_layout">Edit layout</string>
     <string name="tools_plan">Plan</string>
+    <string name="apps_menu">Sort and arrange</string>
+    <string name="search_short">Search</string>
     <string name="tools_tasks">Tasks</string>
     <string name="tools_arrange">Arrange tools</string>
     <string name="tools_arrange_title">Arrange</string>

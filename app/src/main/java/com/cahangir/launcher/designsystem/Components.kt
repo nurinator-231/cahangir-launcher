@@ -401,12 +401,16 @@ fun CahangirTextField(
     onImeAction: () -> Unit,
     modifier: Modifier = Modifier,
     clearDescription: String? = null,
+    /** A slim pill (Applications search): smaller text, icon and height. */
+    compact: Boolean = false,
 ) {
+    val shape = if (compact) RoundedCornerShape(50) else RoundedCornerShape(Radii.small + 2.dp)
+    val textStyle = if (compact) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge
     BasicTextField(
         value = value,
         onValueChange = onValueChange,
         singleLine = true,
-        textStyle = MaterialTheme.typography.bodyLarge.copy(color = CahangirColors.TextPrimary),
+        textStyle = textStyle.copy(color = CahangirColors.TextPrimary),
         cursorBrush = SolidColor(CahangirColors.Accent),
         keyboardOptions = KeyboardOptions(imeAction = imeAction, autoCorrectEnabled = false),
         keyboardActions = KeyboardActions(onAny = { onImeAction() }),
@@ -414,21 +418,21 @@ fun CahangirTextField(
         decorationBox = { inner ->
             Row(
                 modifier = Modifier
-                    .glass(RoundedCornerShape(Radii.small + 2.dp), shadow = false)
-                    .clip(RoundedCornerShape(Radii.small + 2.dp))
-                    .padding(start = Spacing.l, end = Spacing.xs),
+                    .glass(shape, shadow = false)
+                    .clip(shape)
+                    .padding(start = if (compact) Spacing.m else Spacing.l, end = Spacing.xs),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Spacing.m),
             ) {
-                Icon(leadingIcon, null, tint = CahangirColors.TextMuted, modifier = Modifier.size(20.dp))
-                Box(Modifier.weight(1f).padding(vertical = 14.dp)) {
-                    if (value.isEmpty()) Text(placeholder, style = MaterialTheme.typography.bodyLarge, color = CahangirColors.TextMuted)
+                Icon(leadingIcon, null, tint = CahangirColors.TextMuted, modifier = Modifier.size(if (compact) 18.dp else 20.dp))
+                Box(Modifier.weight(1f).padding(vertical = if (compact) 10.dp else 14.dp)) {
+                    if (value.isEmpty()) Text(placeholder, style = textStyle, color = CahangirColors.TextMuted)
                     inner()
                 }
                 if (value.isNotEmpty() && clearDescription != null) {
-                    IconAction(CahangirIcons.Close, clearDescription, { onValueChange("") }, size = 40.dp)
+                    IconAction(CahangirIcons.Close, clearDescription, { onValueChange("") }, size = if (compact) 36.dp else 40.dp)
                 } else {
-                    Spacer(Modifier.size(40.dp))
+                    Spacer(Modifier.size(if (compact) Spacing.s else 40.dp))
                 }
             }
         },

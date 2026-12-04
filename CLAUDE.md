@@ -563,6 +563,21 @@ Device data safety: before any drag/drop test on the S25, back up `files/datasto
 `adb exec-out run-as com.cahangir.launcher cat …` and restore it afterwards (a drop changes the user's real layout and
 switches the sort to Custom). Use `MSYS_NO_PATHCONV=1` for adb paths in Git Bash.
 
+**Reinstall 2026-12-01 (user-authorized):** the S25 build was signed by the university PC's debug key (`930b216c…`),
+which this PC does not have. After a full backup (`C:\Users\user\CahangirBackups\2026-12-01-before-reinstall\app-data.tar`,
+0 pending rows) the app was uninstalled and reinstalled signed with THIS PC's key `C:\Users\user\.android\debug.keystore`
+(SHA-256 `e4bfb6f3…`). Config, folders, cache DB and alarm prefs were restored with `run-as` (the Keystore-bound vault can't
+be). Re-paired with a pairing code → new device id `launcher-sm-s931b-1940f54a`; the 4 yearly reminders were switched to
+"Notify on this phone" (they pointed at the old id `launcher-sm-s931b-12eb02de` and would never have rung); "Alarms &
+reminders" (SCHEDULE_EXACT_ALARM) restored with `appops set … allow` → the Dec 7 00:00 alarm is exact again (verified in
+`dumpsys alarm`: window=0, exactAllowReason=permission). The old device still appears on the server ("samsung SM-S931B
+(Launcher) · synced Yesterday"): revoke it only with the user's OK.
+**Signing rule from now on:** every build installed on the S25 must be signed with the `e4bfb6f3…` key (C: drive). Back it up;
+the university PC's `930b216c…` key no longer matches the phone. A key mismatch means uninstall = data loss.
+
+**Workspace disk:** E: (external Toshiba USB HDD) logs bad blocks (Event IDs 7/153/51 on 2026-11-30 and 12-01); a Gradle read
+hung in the kernel (unkillable daemon). The user chose to keep working on E:. Push work early; keep backups and keys on C:.
+
 Branches: launcher `feature/timetable` (3 commits ahead of `main`, unmerged; this session's work is on top of it);
 CahangirAI `feature/yearly-dates` (2 ahead, unmerged). Copilot is a separate repo: never mix it in.
 

@@ -4,6 +4,7 @@ import com.cahangir.launcher.core.system.SystemActions
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.CoroutineScope
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.gestures.draggable
@@ -407,6 +408,8 @@ private fun ModuleContent(
             val header = if (p.showHeader) 30f else 0f
             val cell = p.iconSizeDp + (if (p.showLabels) 24f else 0f) + 16f
             val fitRows = ((size.height.value - header - 26f + p.rowSpacingDp) / (cell + p.rowSpacingDp)).toInt().coerceAtLeast(1)
+            // A swipe grows Applications out of the panel only while the panel is on home.
+            DisposableEffect(expansion) { onDispose { expansion.panelBounds = null } }
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
                 AppsPanel(
                     config = p.copy(rows = minOf(p.rows, fitRows)),
@@ -474,7 +477,7 @@ private class SwipeToApps(
             }
             active = true
             pulled = 0f
-            expansion.beginTracking(fromPanel = false)
+            expansion.beginTracking(fromPanel = true) // grows out of the panel when one is on home
         }
         val before = pulled
         pulled = (pulled - deltaY).coerceIn(0f, distancePx)
