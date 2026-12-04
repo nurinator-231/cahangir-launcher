@@ -3,6 +3,10 @@ package com.cahangir.launcher.data.cahangir
 import android.content.Context
 import android.util.Log
 import com.cahangir.launcher.core.cahangir.ApiError
+import com.cahangir.launcher.core.cahangir.ApprovalProblem
+import com.cahangir.launcher.core.cahangir.OwnerProblem
+import com.cahangir.launcher.core.cahangir.PairingApproval
+import com.cahangir.launcher.core.cahangir.PairingRef
 import com.cahangir.launcher.core.cahangir.CahangirApi
 import com.cahangir.launcher.core.cahangir.LocalStore
 import com.cahangir.launcher.core.cahangir.PlannerEngine
@@ -426,6 +430,7 @@ class CahangirRepository(private val context: Context, private val scope: Corout
     }
 
     private fun forgetCredential() {
+        ownerSession = null
         vault.clearCredentials()
         SyncScheduler.cancelAll(context)
         _capabilities.value = null
@@ -442,6 +447,54 @@ class CahangirRepository(private val context: Context, private val scope: Corout
             if (e.authLost) onAuthLost(e is ApiError.Forbidden)
             false
         }
+    }
+
+    // ---- Approving a new device (QR pairing) ---------------------------------------------------
+    // The owner signs in on this phone for a few minutes (password + 2FA, checked by the server). The owner session
+    // is bound to this phone's device token on the server and lives only in this field: never stored or logged.
+
+    @Volatile private var ownerSession: CahangirApi.OwnerSession? = null
+
+    fun ownerSignedIn(): Boolean = ownerSession?.valid() == true
+
+    fun ownerSignOut() { ownerSession = null }
+
+    /** null = signed in. */
+    suspend fun ownerSignIn(username: String, password: String, otp: String?, recoveryCode: String?): OwnerProblem? = withContext(io) {
+        val api = api() ?: return@withContext OwnerProblem.NOT_PAIRED
+        try {
+            ownerSession = api.ownerLogin(username, password, otp, recoveryCode)
+            null
+        } catch (e: ApiError) {
+            if (e.authLost) onAuthLost(e is ApiError.Forbidden)
+            PairingApproval.ownerProblem(e)
+        }
+    }
+
+    sealed interface Approval {
+        data class Details(val details: CahangirApi.PairingDetails) : Approval
+        data object Done : Approval
+        data class Problem(val problem: ApprovalProblem) : Approval
+    }
+
+    private inline fun <T> asOwner(block: (CahangirApi, CahangirApi.OwnerSession) -> T): Approval {
+        val api = api() ?: return Approval.Problem(ApprovalProblem.NOT_PAIRED)
+        val session = ownerSession?.takeIf { it.valid() } ?: return Approval.Problem(ApprovalProblem.SIGN_IN_NEEDED)
+        return try {
+            val r = block(api, session)
+            if (r is CahangirApi.PairingDetails) Approval.Details(r) else Approval.Done
+        } catch (e: ApiError) {
+            if (e.authLost) onAuthLost(e is ApiError.Forbidden)
+            val p = PairingApproval.problem(e)
+            if (p == ApprovalProblem.SIGN_IN_NEEDED) ownerSession = null
+            Approval.Problem(p)
+        }
+    }
+
+    suspend fun inspectPairing(ref: PairingRef): Approval = withContext(io) { asOwner { api, s -> api.pairingInspect(s, ref) } }
+
+    suspend fun decidePairing(ref: PairingRef, approve: Boolean, scopes: List<String>, name: String?): Approval = withContext(io) {
+        asOwner { api, s -> if (approve) api.pairingApprove(s, ref, scopes, name) else api.pairingReject(s, ref) }
     }
 
     suspend fun devices(): List<CahangirApi.Device>? = withContext(io) {

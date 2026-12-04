@@ -41,7 +41,8 @@ class UrlConnectionTransport(private val maxResponseBytes: Int = 8 * 1024 * 1024
                 }
                 buf.toString(Charsets.UTF_8.name())
             } ?: ""
-            return HttpResponse(code, text, conn.getHeaderField("Retry-After")?.trim()?.toLongOrNull())
+            return HttpResponse(code, text, conn.getHeaderField("Retry-After")?.trim()?.toLongOrNull(),
+                conn.getHeaderField("X-Cahangir-Error")?.trim()?.take(40)?.ifEmpty { null })
         } finally {
             conn.disconnect()
         }
