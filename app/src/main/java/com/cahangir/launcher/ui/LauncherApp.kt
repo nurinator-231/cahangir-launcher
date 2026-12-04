@@ -21,6 +21,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -58,7 +59,7 @@ import com.cahangir.launcher.feature.hub.ToolsSheet
 import com.cahangir.launcher.core.system.SystemActions
 
 /** Hub pages that cover home completely (home content fades out under them). */
-private val FULL_PAGES = setOf(Hub.Settings, Hub.CahangirInfo, Hub.Tasks, Hub.Devices, Hub.Status, Hub.Memory, Hub.Plan, Hub.Alarms)
+private val FULL_PAGES = setOf(Hub.Settings, Hub.CahangirInfo, Hub.Tasks, Hub.Devices, Hub.Status, Hub.Memory, Hub.Plan, Hub.Alarms, Hub.Timetable)
 
 private val enterPanel = fadeIn(tween(160)) + slideInVertically(tween(220)) { it / 12 }
 private val exitPanel = fadeOut(tween(120)) + slideOutVertically(tween(160)) { it / 12 }
@@ -207,7 +208,8 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
         if (screen == Screen.Focus || hub in FULL_PAGES) 1f else 0f, tween(Motion.MEDIUM), label = "focusCover",
     )
     Box(Modifier.fillMaxSize()) {
-        Box(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - maxOf(expansion.progress.value, focusCover) }) {
+        // Home is gone before the Applications content appears (revealContent), so the two grids never overlap mid-swipe.
+        Box(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - maxOf((expansion.progress.value * 2.5f).coerceAtMost(1f), focusCover) }) {
         HomeScreen(
             config = c,
             focus = focus,
@@ -236,7 +238,11 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
             }
         }
 
-        if (expansion.isVisible || appsOpen) {
+        // Applications stays composed once the app list is loaded, so a swipe up only moves the reveal: composing the grid
+        // on the gesture's first frame cost a 60-90 ms frame on the S25. While hidden it draws nothing (alpha 0) and sits
+        // under home (zIndex -1), so it never takes a touch.
+        val appsShown = expansion.isVisible || appsOpen
+        if (appsShown || appsLoaded) Box(Modifier.zIndex(if (appsShown) 0f else -1f).graphicsLayer { alpha = if (appsShown) 1f else 0f }) {
             ApplicationsScreen(
                 apps = apps,
                 loaded = appsLoaded,
@@ -264,8 +270,9 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
         AnimatedVisibility(visible = hub == Hub.CahangirInfo, enter = enterPanel, exit = exitPanel) {
             cahangirInfo?.let { CahangirInfoPage(it, onBack = vm::back) }
         }
-        AnimatedVisibility(visible = hub == Hub.Tasks, enter = enterPanel, exit = exitPanel) { TasksPage(cahangir, onBack = vm::back, onOpenPlan = vm::openPlan, onOpenAlarms = vm::openAlarms) }
-        AnimatedVisibility(visible = hub == Hub.Plan, enter = enterPanel, exit = exitPanel) { com.cahangir.launcher.feature.cahangir.PlanPage(cahangir, onBack = vm::back) }
+        AnimatedVisibility(visible = hub == Hub.Tasks, enter = enterPanel, exit = exitPanel) { TasksPage(cahangir, onBack = vm::back, onOpenPlan = vm::openPlan, onOpenAlarms = vm::openAlarms, onOpenTimetable = vm::openTimetable) }
+        AnimatedVisibility(visible = hub == Hub.Plan, enter = enterPanel, exit = exitPanel) { com.cahangir.launcher.feature.cahangir.PlanPage(cahangir, onBack = vm::back, onOpenTimetable = vm::openTimetable) }
+        AnimatedVisibility(visible = hub == Hub.Timetable, enter = enterPanel, exit = exitPanel) { com.cahangir.launcher.feature.cahangir.TimetablePage(cahangir, onBack = vm::back) }
         AnimatedVisibility(visible = hub == Hub.Alarms, enter = enterPanel, exit = exitPanel) { com.cahangir.launcher.feature.alarm.AlarmSettingsPage(cahangir, onBack = vm::back) }
         AnimatedVisibility(visible = hub == Hub.Devices, enter = enterPanel, exit = exitPanel) { DevicesPage(cahangir, onBack = vm::back) }
         AnimatedVisibility(visible = hub == Hub.Status, enter = enterPanel, exit = exitPanel) { StatusPage(cahangir, onBack = vm::back) }

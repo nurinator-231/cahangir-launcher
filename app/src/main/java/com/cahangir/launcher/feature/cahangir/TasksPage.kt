@@ -55,7 +55,7 @@ import java.util.Calendar
 
 /** Tasks & Reminders: works fully offline; synced when the launcher is paired. */
 @Composable
-fun TasksPage(vm: CahangirViewModel, onBack: () -> Unit, onOpenPlan: () -> Unit = {}, onOpenAlarms: () -> Unit = {}) {
+fun TasksPage(vm: CahangirViewModel, onBack: () -> Unit, onOpenPlan: () -> Unit = {}, onOpenAlarms: () -> Unit = {}, onOpenTimetable: () -> Unit = {}) {
     LaunchedEffect(Unit) { vm.onPageOpened() }
     val tasks by vm.tasks.collectAsStateWithLifecycle()
     val reminders by vm.reminders.collectAsStateWithLifecycle()
@@ -83,7 +83,12 @@ fun TasksPage(vm: CahangirViewModel, onBack: () -> Unit, onOpenPlan: () -> Unit 
                 )
             }
             // The plan: daily and weekly schedule built from these tasks (offline, shared planner).
-            item { PillButton(stringResource(R.string.plan_open), onOpenPlan, Modifier.fillMaxWidth()) }
+            item {
+                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                    PillButton(stringResource(R.string.plan_open), onOpenPlan, Modifier.weight(1f))
+                    OutlinePill(stringResource(R.string.timetable_title), onOpenTimetable, icon = CahangirIcons.Timer)
+                }
+            }
             // Offline understanding with the shared planner: nothing is saved until confirmed.
             item {
                 SectionLabel(stringResource(R.string.tasks_quick_add))

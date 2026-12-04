@@ -66,6 +66,13 @@ object ReminderRules {
     fun nextDue(due: Long, repeat: JsonObject?, now: Long, zone: ZoneId): Long? {
         val type = repeatType(repeat) ?: return null
         var d: ZonedDateTime = Instant.ofEpochMilli(due).atZone(zone)
+        if (type == "yearly") {
+            // Same local month/day/time every year; 29 Feb falls on 28 Feb in other years (= planner.js).
+            val origin = d
+            var k = 0L
+            do { k++; d = origin.plusYears(k) } while (d.toInstant().toEpochMilli() <= now && k < 1000)
+            return d.toInstant().toEpochMilli()
+        }
         var guard = 0
         do {
             d = when (type) {

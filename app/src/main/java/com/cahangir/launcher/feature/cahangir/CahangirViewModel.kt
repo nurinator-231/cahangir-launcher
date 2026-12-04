@@ -72,6 +72,32 @@ class CahangirViewModel(private val repo: CahangirRepository) : ViewModel() {
     fun updateReminder(id: String, text: String, due: Long) = viewModelScope.launch { repo.updateReminder(id, text, due) }
     val planStale: StateFlow<Boolean> = repo.planStale
 
+    // Timetable: a photo is read on the device into a draft the user checks (choices, unclear letters) before saving.
+    private val _timetable = MutableStateFlow(TimetableUi())
+    val timetable: StateFlow<TimetableUi> = _timetable.asStateFlow()
+    fun refreshTimetable() = viewModelScope.launch { _timetable.update { it.copy(lessons = repo.timetable(), history = repo.timetableHistory()) } }
+    fun readTimetablePhoto(uri: android.net.Uri) {
+        _timetable.update { it.copy(reading = true, failed = false) }
+        viewModelScope.launch {
+            val draft = try { repo.readTimetablePhoto(uri) } catch (e: Exception) { null }
+            _timetable.update { ui ->
+                ui.copy(reading = false, failed = draft == null, draft = draft,
+                    choice = draft?.cells.orEmpty().filter { it.options.size == 1 }.associate { TimetableUi.key(it) to 0 }, titles = emptyMap())
+            }
+        }
+    }
+    fun chooseTimetableOption(cell: com.cahangir.launcher.core.cahangir.Timetable.Cell, index: Int) =
+        _timetable.update { it.copy(choice = it.choice + (TimetableUi.key(cell) to index)) }
+    fun editTimetableTitle(cell: com.cahangir.launcher.core.cahangir.Timetable.Cell, title: String) =
+        _timetable.update { it.copy(titles = it.titles + (TimetableUi.key(cell) to title.trim())) }
+    fun discardTimetableDraft() = _timetable.update { it.copy(draft = null, choice = emptyMap(), titles = emptyMap(), failed = false) }
+    fun saveTimetableDraft() {
+        val lessons = _timetable.value.chosen() ?: return
+        viewModelScope.launch { repo.saveTimetable(lessons); discardTimetableDraft(); refreshTimetable() }
+    }
+    fun restoreTimetable(lessons: List<com.cahangir.launcher.core.cahangir.Timetable.Lesson>) =
+        viewModelScope.launch { repo.saveTimetable(lessons); refreshTimetable() }
+
     // Plan (schedule engine): previews are confirmed before anything is saved; the last change can be undone.
     private val _plan = MutableStateFlow(PlanUi())
     val plan: StateFlow<PlanUi> = _plan.asStateFlow()
@@ -258,3 +284,28 @@ data class PlanUi(
     /** Tasks with a session still ahead, in any week. */
     val plannedTasks: Set<String> = emptySet(),
 )
+
+/** Timetable page state. [choice]: per cell (see [key]) the chosen option index, -1 = not a class of mine; unset = undecided. */
+data class TimetableUi(
+    val lessons: List<com.cahangir.launcher.core.cahangir.Timetable.Lesson> = emptyList(),
+    val history: List<Pair<Long, List<com.cahangir.launcher.core.cahangir.Timetable.Lesson>>> = emptyList(),
+    val draft: com.cahangir.launcher.core.cahangir.Timetable.Draft? = null,
+    val choice: Map<String, Int> = emptyMap(),
+    val titles: Map<String, String> = emptyMap(),
+    val reading: Boolean = false,
+    val failed: Boolean = false,
+) {
+    /** The lessons to save, or null while a cell with several options is undecided. */
+    fun chosen(): List<com.cahangir.launcher.core.cahangir.Timetable.Lesson>? {
+        val d = draft ?: return null
+        if (d.cells.any { key(it) !in choice }) return null
+        return d.cells.mapNotNull { c ->
+            val i = choice.getValue(key(c))
+            c.options.getOrNull(i)?.let { o -> titles[key(c)]?.takeIf { it.isNotBlank() }?.let { o.copy(title = it) } ?: o }
+        }
+    }
+
+    companion object {
+        fun key(c: com.cahangir.launcher.core.cahangir.Timetable.Cell) = "${c.day}-${c.start}"
+    }
+}

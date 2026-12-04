@@ -1,5 +1,14 @@
 package com.cahangir.launcher.feature.apps
 
+import androidx.compose.ui.geometry.isSpecified
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.PointerEventPass
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.CoroutineScope
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.Orientation
 import android.content.pm.ApplicationInfo
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
@@ -181,7 +190,19 @@ fun ApplicationsScreen(
 
     BackHandler(enabled = open && openFolder != null) { openFolder = null }
 
-    OverlaySurface(Modifier.expandingReveal(expansion, radiusPx)) {
+    // Swipe down OR up → Home (as on One UI), driven by the finger; same release rule and spring as opening.
+    // Every grid here pages horizontally, so vertical drags are free; off while a folder is open or apps are arranged.
+    val closeDistancePx = with(LocalDensity.current) { 360.dp.toPx() }
+    val scope = rememberCoroutineScope()
+    val close by rememberUpdatedState(callbacks.close)
+    val swipeDown = remember(expansion, closeDistancePx) { SwipeToHome(expansion, closeDistancePx, scope) { close() } }
+    val dragDown = rememberDraggableState { delta -> swipeDown.drag(delta) }
+
+    OverlaySurface(
+        Modifier.expandingReveal(expansion, radiusPx)
+            .draggable(dragDown, Orientation.Vertical, enabled = open && openFolder == null && !arranging,
+                onDragStopped = { velocity -> swipeDown.release(velocity) }),
+    ) {
       // A Box, not the surface's Column: the folder sheet must OVERLAY the full-size grid. As a second Column child
       // it was laid out below a fillMaxSize sibling, got 0 px height and folders "did not open" (seen on the S25).
       Box(Modifier.fillMaxSize()) {
@@ -367,7 +388,9 @@ private enum class DropHint { NONE, MERGE, MOVE }
 private class GridDrag {
     var dragged by mutableStateOf<GridCell.App<AppEntry>?>(null)
     var pointer by mutableStateOf(Offset.Unspecified)
-    /** Visible cells' bounds in window coordinates, by item id. */
+    /** The grid (not the dragged app) tracks the finger and drops on release; true for every drag once it started. */
+    var detached by mutableStateOf(false)
+    /** Visible cells' bounds in window coordinates, by item id (removed when a cell leaves composition). */
     val bounds = mutableMapOf<String, Rect>()
 
     /** The cell under the finger, and whether the finger is over its centre (merge) or not (move). */
@@ -406,7 +429,36 @@ private fun PagedGrid(
     val drag = remember { GridDrag() }
     var origin by remember { mutableStateOf(Offset.Zero) }
     // Insets are handled by the search field below the grid.
-    BoxWithConstraints(modifier.fillMaxWidth().onGloballyPositioned { origin = it.positionInWindow() }) {
+    // Finishes a drag: drop on the target under the finger (if any), then clear. Shared by the app's own gesture and the
+    // grid-level tracking that takes over when the app's page leaves the screen.
+    val mergeNow by rememberUpdatedState(onDropMerge)
+    val moveNow by rememberUpdatedState(onDropMove)
+    fun finishDrag(drop: Boolean) {
+        val cell = drag.dragged
+        val t = if (drop) drag.target() else null
+        if (cell != null && t != null) when (t.second) {
+            DropHint.MERGE -> mergeNow(cell.id, t.first)
+            DropHint.MOVE -> moveNow(cell.id, t.first)
+            DropHint.NONE -> Unit
+        }
+        drag.dragged = null
+        drag.pointer = Offset.Unspecified
+        drag.detached = false
+    }
+    BoxWithConstraints(
+        modifier.fillMaxWidth().onGloballyPositioned { origin = it.positionInWindow() }
+            // An ancestor of every app cell keeps receiving the finger's events after the dragged app's page is disposed.
+            .pointerInput(Unit) {
+                awaitPointerEventScope {
+                    while (true) {
+                        val event = awaitPointerEvent(PointerEventPass.Initial)
+                        if (!drag.detached || drag.dragged == null) continue
+                        val change = event.changes.firstOrNull() ?: continue
+                        if (change.pressed) { drag.pointer = origin + change.position; change.consume() } else finishDrag(drop = true)
+                    }
+                }
+            },
+    ) {
         val iconSize = config.iconSizeDp.dp
         val labelHeight = if (config.showLabels) with(density) { 18.sp.toDp() } + 6.dp else 0.dp
         val cellHeight = iconSize + 16.dp + labelHeight + Spacing.s
@@ -447,21 +499,14 @@ private fun PagedGrid(
         val appDrag: ((GridCell.App<AppEntry>) -> AppDrag)? = if (!dragEnabled) null else { cell ->
             dragCache.getOrPut(cell.id) {
                 AppDrag(
-                    onStart = { p -> drag.dragged = cell; drag.pointer = p },
-                    onMove = { p -> drag.pointer = p },
-                    onEnd = {
-                        val t = drag.target()
-                        if (t != null) {
-                            when (t.second) {
-                                DropHint.MERGE -> merge(cell.id, t.first)
-                                DropHint.MOVE -> move(cell.id, t.first)
-                                DropHint.NONE -> Unit
-                            }
-                        }
-                        drag.dragged = null
-                        drag.pointer = Offset.Unspecified
-                    },
-                    onCancel = { drag.dragged = null; drag.pointer = Offset.Unspecified },
+                    // From the moment the drag starts, the grid tracks the finger (see the pointerInput above): turning the
+                    // page moves or disposes the dragged app, which ends its own gesture early (seen on the S25: the drop
+                    // happened at the screen edge). The app's own end/cancel is therefore ignored once the grid has it.
+                    onStart = { p -> drag.dragged = cell; drag.pointer = p; drag.detached = true },
+                    onMove = { p -> if (!drag.detached) drag.pointer = p },
+                    onEnd = { if (!drag.detached) finishDrag(drop = true) },
+                    onCancel = { if (!drag.detached) finishDrag(drop = false) },
+                    onDetach = { if (drag.dragged != null) drag.detached = true },
                 )
             }
         }
@@ -479,6 +524,7 @@ private fun PagedGrid(
                         Row(Modifier.fillMaxWidth().height(cellHeight)) {
                             // key(): per-cell state (icon, menu, drag gesture) must follow the app, not the grid position.
                             row.forEach { cell -> key(cell.id) {
+                                DisposableEffect(cell.id) { onDispose { drag.bounds.remove(cell.id) } }
                                 Box(
                                     Modifier.weight(1f).height(cellHeight)
                                         .onGloballyPositioned { drag.bounds[cell.id] = it.boundsInWindow() },
@@ -508,7 +554,11 @@ private fun PagedGrid(
             val half = with(density) { (iconSize / 2).toPx() }
             Box(
                 Modifier
-                    .offset { IntOffset((drag.pointer.x - origin.x - half).roundToInt(), (drag.pointer.y - origin.y - half * 1.4f).roundToInt()) }
+                    // Read at placement time: the drag may have ended since composition (pointer = Unspecified = NaN).
+                    .offset {
+                        val p = drag.pointer
+                        if (!p.isSpecified) IntOffset.Zero else IntOffset((p.x - origin.x - half).roundToInt(), (p.y - origin.y - half * 1.4f).roundToInt())
+                    }
                     .graphicsLayer { scaleX = 1.12f; scaleY = 1.12f; shadowElevation = 18f; shape = RoundedCornerShape(iconSize * 0.3f); clip = false },
             ) { AppIcon(dragged.item, iconSize) }
         }
@@ -718,5 +768,37 @@ private fun FolderSheet(
             Spacer(Modifier.height(Spacing.s))
             Text(stringResource(R.string.folder_hint), style = MaterialTheme.typography.bodyMedium, color = CahangirColors.TextMuted)
         }
+    }
+}
+
+/** Finger-driven Applications → Home collapse. Only downward drags start it; it then follows the finger both ways. */
+private class SwipeToHome(
+    private val expansion: AppsExpansion,
+    private val distancePx: Float,
+    private val scope: CoroutineScope,
+    private val close: () -> Unit,
+) {
+    private var pulled = 0f
+    private var active = false
+    private var direction = 1f // +1 = the gesture started downward, -1 = upward
+
+    fun drag(deltaY: Float) {
+        if (!active) {
+            if (deltaY == 0f) return
+            active = true
+            pulled = 0f
+            direction = if (deltaY > 0f) 1f else -1f
+            expansion.beginClosing()
+        }
+        pulled = (pulled + deltaY * direction).coerceIn(0f, distancePx)
+        val value = 1f - pulled / distancePx
+        scope.launch { expansion.track(value) }
+    }
+
+    fun release(velocityY: Float) {
+        if (!active) return
+        active = false
+        // Speed along the closing direction counts as a closing fling (SwipeRelease: positive = towards home).
+        if (expansion.shouldOpen(velocityY * direction)) scope.launch { expansion.animateTo(true) } else close()
     }
 }

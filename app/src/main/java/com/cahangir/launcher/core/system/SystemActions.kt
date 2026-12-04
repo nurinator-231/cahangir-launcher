@@ -28,4 +28,17 @@ object SystemActions {
     } catch (e: ActivityNotFoundException) {
         false
     }
+
+    /**
+     * Opens the notification shade (swipe down on home, as on One UI). StatusBarManager.expandNotificationsPanel is not in
+     * the public SDK, so it is called reflectively with the normal EXPAND_STATUS_BAR permission; false if Android refuses.
+     */
+    fun expandNotifications(context: Context): Boolean = try {
+        val sbm = context.getSystemService("statusbar") ?: return false
+        sbm.javaClass.getMethod("expandNotificationsPanel").invoke(sbm)
+        true
+    } catch (t: Throwable) {
+        android.util.Log.i("CahangirSystem", "Notification shade not available: ${t.javaClass.simpleName}")
+        false
+    }
 }
