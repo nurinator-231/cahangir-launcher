@@ -72,4 +72,29 @@ class DepthMotionTest {
         assertTrue(DepthMotion.apps(0f, below).scale in 0.85f..0.97f)
         assertTrue(DepthMotion.home(1f, below).scale in 0.85f..0.97f)
     }
+
+    @Test fun `panel zoom starts at the panel and ends full screen`() {
+        assertEquals(0.4f, PanelZoom.contentScale(0f, 0.4f), 1e-6f)
+        assertEquals(1f, PanelZoom.contentScale(1f, 0.4f), 1e-6f)
+        assertEquals(0f, PanelZoom.contentAlpha(0f))
+        assertEquals(1f, PanelZoom.contentAlpha(1f))
+        assertEquals(1f, PanelZoom.homeFade(1f))
+    }
+
+    @Test fun `panel zoom swings with the finger and never moves the panel at the ends`() {
+        assertEquals(0f, PanelZoom.swing(0f, 1f), 1e-6f)
+        assertEquals(0f, PanelZoom.swing(1f, -1f), 1e-6f)
+        assertTrue("swipe down: below its path", PanelZoom.swing(0.5f, 1f) > 0f)
+        assertTrue("swipe up: above its path", PanelZoom.swing(0.5f, -1f) < 0f)
+        assertEquals(-PanelZoom.swing(0.3f, 1f), PanelZoom.swing(0.3f, -1f), 1e-6f)
+    }
+
+    @Test fun `panel zoom grows monotonically`() {
+        var prev = PanelZoom.contentScale(0f, 0.5f)
+        for (i in 1..50) {
+            val s = PanelZoom.contentScale(i / 50f, 0.5f)
+            assertTrue(s >= prev)
+            prev = s
+        }
+    }
 }

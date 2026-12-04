@@ -58,6 +58,10 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -207,24 +211,26 @@ fun ApplicationsScreen(
       // it was laid out below a fillMaxSize sibling, got 0 px height and folders "did not open" (seen on the S25).
       Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().revealContent(expansion)) {
+            // Minimal top bar (user request 2026-12-01): no title, count or back button while browsing (Back, a swipe down
+            // or up close it). Filters scroll; Sort, Arrange and Applications settings sit behind one menu button.
+            val countText = pluralStringResource(R.plurals.apps_count, visibleCount, visibleCount)
             Row(
-                Modifier.statusBarsPadding().padding(start = Spacing.s, end = Spacing.s, top = Spacing.s),
+                Modifier.statusBarsPadding().padding(start = Spacing.s, end = Spacing.s, top = Spacing.s)
+                    .semantics { contentDescription = countText },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                IconTile(CahangirIcons.Back, stringResource(R.string.back), callbacks.close, enabled = open)
-                Column(Modifier.weight(1f).padding(horizontal = Spacing.m)) {
-                    Text(
-                        stringResource(if (arranging) R.string.apps_arrange_title else R.string.apps_title),
-                        style = MaterialTheme.typography.headlineSmall, color = CahangirColors.TextPrimary,
-                        modifier = Modifier.semantics { heading() },
-                    )
-                    Text(pluralStringResource(R.plurals.apps_count, visibleCount, visibleCount), style = MaterialTheme.typography.bodyMedium, color = CahangirColors.TextMuted)
-                }
                 if (arranging) {
+                    Text(
+                        stringResource(R.string.apps_arrange_title),
+                        style = MaterialTheme.typography.titleLarge, color = CahangirColors.TextPrimary,
+                        modifier = Modifier.weight(1f).padding(horizontal = Spacing.m).semantics { heading() },
+                    )
                     PillButton(stringResource(R.string.apps_arrange_done), { callbacks.setArranging(false) })
                 } else {
-                    IconTile(CahangirIcons.Move, stringResource(R.string.action_arrange), { callbacks.setArranging(true) }, enabled = open)
-                    IconTile(CahangirIcons.Tune, stringResource(R.string.apps_settings), callbacks.settings, enabled = open)
+                    Box(Modifier.weight(1f)) {
+                        FilterChips(filter, { filter = it }, categories, hidden.size, config, context, gameCount)
+                    }
+                    AppsMenu(config.sort, open, callbacks)
                 }
             }
             if (arranging) {
@@ -234,8 +240,13 @@ fun ApplicationsScreen(
                     color = CahangirColors.TextSecondary,
                     modifier = Modifier.padding(horizontal = Spacing.xl, vertical = Spacing.m),
                 )
-            } else {
-                SearchAndFilters(query, { query = it }, filter, { filter = it }, categories, hidden.size, config, callbacks, cells, actions, context, gameCount)
+            } else if (filter == AppFilter.Hidden) {
+                Text(
+                    stringResource(R.string.apps_hidden_hint),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = CahangirColors.TextMuted,
+                    modifier = Modifier.padding(horizontal = Spacing.xl, vertical = Spacing.xs),
+                )
             }
 
             when {
@@ -281,19 +292,27 @@ fun ApplicationsScreen(
                     onDropMove = { draggedId, targetId -> callbacks.move(draggedId, targetId) },
                 )
             }
-            // Search sits at the bottom, within thumb reach (as on One UI), and rides above the keyboard.
+            // Search: a slim centred pill at the bottom, within thumb reach (as on One UI); it widens while typing and
+            // rides above the keyboard.
             if (!arranging) {
-                CahangirTextField(
-                    value = query,
-                    onValueChange = { query = it },
-                    placeholder = stringResource(R.string.search_apps),
-                    leadingIcon = CahangirIcons.Search,
-                    imeAction = ImeAction.Go,
-                    onImeAction = { (cells.firstOrNull() as? GridCell.App)?.let { actions.launch(it.item) } },
-                    clearDescription = stringResource(R.string.clear_search),
-                    modifier = Modifier.fillMaxWidth().navigationBarsPadding().imePadding()
+                val searchWidth by animateFloatAsState(if (query.isEmpty()) 0.62f else 1f, tween(Motion.MEDIUM, easing = Motion.Emphasized), label = "searchWidth")
+                Box(
+                    Modifier.fillMaxWidth().navigationBarsPadding().imePadding()
                         .padding(start = Spacing.l, end = Spacing.l, top = Spacing.xs, bottom = Spacing.m),
-                )
+                    contentAlignment = Alignment.Center,
+                ) {
+                    CahangirTextField(
+                        value = query,
+                        onValueChange = { query = it },
+                        placeholder = stringResource(R.string.search_short),
+                        leadingIcon = CahangirIcons.Search,
+                        imeAction = ImeAction.Go,
+                        onImeAction = { (cells.firstOrNull() as? GridCell.App)?.let { actions.launch(it.item) } },
+                        clearDescription = stringResource(R.string.clear_search),
+                        compact = true,
+                        modifier = Modifier.fillMaxWidth(searchWidth).semantics { contentDescription = context.getString(R.string.search_apps) },
+                    )
+                }
             } else {
                 Spacer(Modifier.navigationBarsPadding())
             }
@@ -326,32 +345,58 @@ private fun FolderOverlay(
     }
 }
 
+/** Sort, Arrange and Applications settings behind one button (fewer buttons on screen). */
 @Composable
-private fun SearchAndFilters(
-    query: String,
-    onQuery: (String) -> Unit,
+private fun AppsMenu(sort: AppSort, enabled: Boolean, callbacks: AppsScreenCallbacks) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        IconTile(CahangirIcons.Tune, stringResource(R.string.apps_menu), { expanded = true }, enabled = enabled)
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            shape = RoundedCornerShape(Radii.card),
+            containerColor = CahangirColors.SurfaceRaised,
+        ) {
+            listOf(AppSort.ALPHABETICAL, AppSort.RECENTLY_INSTALLED, AppSort.CUSTOM).forEach { s ->
+                DropdownMenuItem(
+                    text = { Text(stringResource(sortLabel(s)), color = CahangirColors.TextPrimary) },
+                    leadingIcon = {
+                        if (s == sort) Icon(CahangirIcons.Check, null, tint = CahangirColors.Accent, modifier = Modifier.size(20.dp))
+                        else Spacer(Modifier.size(20.dp))
+                    },
+                    onClick = { expanded = false; callbacks.sort(s) },
+                )
+            }
+            HorizontalDivider(color = CahangirColors.Hairline)
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.action_arrange), color = CahangirColors.TextPrimary) },
+                leadingIcon = { Icon(CahangirIcons.Move, null, tint = CahangirColors.TextSecondary, modifier = Modifier.size(20.dp)) },
+                onClick = { expanded = false; callbacks.setArranging(true) },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.apps_settings), color = CahangirColors.TextPrimary) },
+                leadingIcon = { Icon(CahangirIcons.Settings, null, tint = CahangirColors.TextSecondary, modifier = Modifier.size(20.dp)) },
+                onClick = { expanded = false; callbacks.settings() },
+            )
+        }
+    }
+}
+
+@Composable
+private fun FilterChips(
     filter: AppFilter,
     onFilter: (AppFilter) -> Unit,
     categories: List<Int>,
     hiddenCount: Int,
     config: AppsScreenConfig,
-    callbacks: AppsScreenCallbacks,
-    cells: List<GridCell<AppEntry>>,
-    actions: AppActions,
     context: android.content.Context,
     gameCount: Int = 0,
 ) {
     Row(
-        Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = Spacing.l, vertical = Spacing.xs),
+        Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = Spacing.s, vertical = Spacing.xs),
         horizontalArrangement = Arrangement.spacedBy(Spacing.s),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        val next = when (config.sort) {
-            AppSort.ALPHABETICAL -> AppSort.RECENTLY_INSTALLED
-            AppSort.RECENTLY_INSTALLED -> AppSort.CUSTOM
-            AppSort.CUSTOM -> AppSort.ALPHABETICAL
-        }
-        ChoiceChip(stringResource(sortLabel(config.sort)), selected = false, onClick = { callbacks.sort(next) })
         ChoiceChip(stringResource(R.string.apps_filter_all), filter == AppFilter.All, { onFilter(AppFilter.All) })
         if (config.separateGames && gameCount > 0) {
             ChoiceChip(stringResource(R.string.games_chip, gameCount), filter == AppFilter.Games, { onFilter(AppFilter.Games) })
@@ -363,14 +408,6 @@ private fun SearchAndFilters(
             }
         }
         if (hiddenCount > 0) ChoiceChip(stringResource(R.string.apps_filter_hidden, hiddenCount), filter == AppFilter.Hidden, { onFilter(AppFilter.Hidden) })
-    }
-    if (filter == AppFilter.Hidden) {
-        Text(
-            stringResource(R.string.apps_hidden_hint),
-            style = MaterialTheme.typography.bodyMedium,
-            color = CahangirColors.TextMuted,
-            modifier = Modifier.padding(horizontal = Spacing.xl, vertical = Spacing.xs),
-        )
     }
 }
 

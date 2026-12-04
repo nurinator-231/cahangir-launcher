@@ -15,6 +15,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
@@ -36,7 +37,7 @@ class AppsExpansion {
     /** Last laid-out bounds of the home Applications Panel surface, in window coordinates. */
     var panelBounds: Rect? = null
 
-    /** Where the current expansion started; null = the depth transition (swipe, buttons). */
+    /** The panel the current expansion grows out of; null = the depth transition (no panel on home). */
     var origin: Rect? = null
         private set
 
@@ -72,12 +73,14 @@ class AppsExpansion {
     }
 
     /**
-     * Starts a finger-driven collapse from Applications. [fingerDown] = the gesture started downward. Whatever opened
-     * Applications, a swipe always closes with the depth transition in the finger's direction (as on One UI).
+     * Starts a finger-driven collapse from Applications. [fingerDown] = the gesture started downward. Applications
+     * shrinks back into the panel when one is on home (else the depth transition), and on the way it swings in the
+     * finger's direction, so a swipe down and a swipe up look different and both follow the finger.
      */
     fun beginClosing(fingerDown: Boolean) {
-        fromPanel = false
-        origin = null
+        val panel = panelBounds
+        fromPanel = panel != null
+        origin = panel
         travel = if (fingerDown) 1f else -1f
         tracking = true
     }
@@ -129,14 +132,25 @@ fun Modifier.expandingReveal(expansion: AppsExpansion, startRadiusPx: Float): Mo
         return@graphicsLayer
     }
     clip = true
-    shape = RevealShape(lerp(from, Rect(0f, 0f, size.width, size.height), t), lerp(startRadiusPx, 0f, t))
+    val dy = PanelZoom.swing(t, expansion.travel) * size.height
+    shape = RevealShape(lerp(from, Rect(0f, 0f, size.width, size.height), t).translate(0f, dy), lerp(startRadiusPx, 0f, t))
 }
 
 /** The Applications *content* (header, grid, search): depth motion, or a late fade-in inside the panel reveal. */
 fun Modifier.revealContent(expansion: AppsExpansion): Modifier = graphicsLayer {
     val t = expansion.progress.value
-    if (expansion.origin != null) {
-        alpha = ((t - 0.5f) / 0.5f).coerceIn(0f, 1f)
+    val from = expansion.origin
+    if (from != null) {
+        // The grid grows out of the panel: scaled to the panel's width around the panel's centre, then to full size.
+        val s = PanelZoom.contentScale(t, from.width / size.width)
+        alpha = PanelZoom.contentAlpha(t)
+        scaleX = s
+        scaleY = s
+        transformOrigin = TransformOrigin(
+            (from.center.x / size.width).coerceIn(0f, 1f),
+            (from.center.y / size.height).coerceIn(0f, 1f),
+        )
+        translationY = PanelZoom.swing(t, expansion.travel) * size.height
         return@graphicsLayer
     }
     val m = DepthMotion.apps(t, expansion.travel)
@@ -150,8 +164,11 @@ fun Modifier.revealContent(expansion: AppsExpansion): Modifier = graphicsLayer {
 fun Modifier.homeDepth(expansion: AppsExpansion, cover: () -> Float): Modifier = graphicsLayer {
     val t = expansion.progress.value
     if (expansion.origin != null) {
-        // Panel reveal: home simply gives way before the grid fades in.
-        alpha = 1f - maxOf((t * 2.5f).coerceAtMost(1f), cover())
+        // The panel grows out of home: the rest of home recedes slightly (no sideways motion) and fades.
+        val s = 1f - (1f - DepthMotion.HOME_SCALE_TO) * t
+        scaleX = s
+        scaleY = s
+        alpha = minOf(1f - PanelZoom.homeFade(t), 1f - cover())
         return@graphicsLayer
     }
     val m = DepthMotion.home(t, expansion.travel)
@@ -159,6 +176,35 @@ fun Modifier.homeDepth(expansion: AppsExpansion, cover: () -> Float): Modifier =
     scaleX = m.scale
     scaleY = m.scale
     translationY = m.offset * size.height
+}
+
+/**
+ * The Apps Panel growing into Applications (pure, unit-tested): the user's own design: "the apps part of home grows
+ * into All apps". [t] = 0 panel … 1 full screen.
+ */
+object PanelZoom {
+    /** Largest mid-gesture swing in the finger's direction, as a fraction of the screen height. */
+    const val SWING = 0.05f
+
+    /** Content scale: the panel's width fraction at the start, full size at the end, decelerating. */
+    fun contentScale(t: Float, startFraction: Float): Float {
+        val p = t.coerceIn(0f, 1f)
+        val s0 = startFraction.coerceIn(0.2f, 1f)
+        val e = 1f - (1f - p) * (1f - p)
+        return s0 + (1f - s0) * e
+    }
+
+    /** The grid appears after the surface has started to grow, so the panel's own icons hand over smoothly. */
+    fun contentAlpha(t: Float): Float = ((t.coerceIn(0f, 1f) - 0.2f) / 0.6f).coerceIn(0f, 1f)
+
+    /** Home fades as the panel takes over the screen. */
+    fun homeFade(t: Float): Float = (t.coerceIn(0f, 1f) / 0.6f).coerceIn(0f, 1f)
+
+    /** Offset in the finger's direction: zero at both ends (the panel never moves), largest half way. */
+    fun swing(t: Float, travel: Float): Float {
+        val p = t.coerceIn(0f, 1f)
+        return travel * SWING * 4f * p * (1f - p)
+    }
 }
 
 /** One layer's pose: scale around its centre, vertical offset as a fraction of its height, opacity. */
