@@ -439,14 +439,47 @@ VS Code: `.vscode/settings.json` (git-ignored, machine-local) points the Java ex
   (`OwnerApprovalIntegrationTest`, `SyncIntegrationTest`) against a DISPOSABLE local CahangirAI 4.2.0 / schema 5 started from
   PR #7 (temp data dir, test owner created only there). CahangirAI PR #7 backend suite: 106/106. Copilot PR #1 live
   registration test against the same disposable server: passed.
-- APK `C:\Users\user\CahangirBuilds\2026-12-04-qr-integration\cahangir-launcher-0.1.0-qr-cca8559-debug.apk`
+- APK `E:\CAHANGIR\builds\2026-12-04-qr-integration\cahangir-launcher-0.1.0-qr-cca8559-debug.apk`
   (versionCode 1, 0.1.0, debug, v2-signed by `e4bfb6f3…e514` = the key of the S25 install of 2026-12-01 18:38, verified
   live 2026-12-04). Permissions identical to the installed APK (no CAMERA: the scanner runs in Play services).
-- NOT installed on the S25 yet. Production runs 4.1.0 / schema 3: QR approval shows "server too old" (404) until 4.2.0 is
-  deployed; pairing, sync, reminders are unaffected.
+- **Installed on the S25 2026-12-04 15:23** (in place, procedure below). Production runs **4.2.0 / schema 5** since
+  16:48; the **real QR approval worked** 17:00: the S25 approved Copilot `copilot-e676a9e6f9d3` (`devices.read`), and the
+  phone keeps syncing with its existing token (`launcher-sm-s931b-1940f54a`, legacy full scopes).
+- PR #8 merged to `main` (`56acdfa`). This file's branch `release/s25-installed-2026-12-04` = the installed source
+  (`cca8559`, identical code) merged with `main`; it brings #6/#7 (gestures, yearly reminders, timetable, crash fix) to
+  `main`. CI on `integration/qr-pairing` (`7280239`, build + unit tests): green.
+- Not on `main`, not installed: `feature/apps-panel-design` (One UI depth transition, Tools hub, Applications redesign;
+  197 unit tests, NOT verified on the device), `claude/cahangir-flight-desktop-qeae2y` (Flight Mode client for Copilot's
+  local API, not device-tested). Ecosystem overview: `CahangirAI/docs/ECOSYSTEM.md`.
 - No release signing key exists (every install so far was debug-signed). The `gradle-9.x.keystore` files in
   `recovery-20261130\private-signing-backup` are Gradle configuration-cache secret-key stores (435 bytes, no certificate),
   NOT APK signing keys.
+
+### Safe S25 update procedure (do not uninstall, do not clear data)
+1. Connect the S25; `adb devices` lists `RFGL80ANT0K`.
+2. Confirm the installed certificate is still `e4bfb6f3…e514`: pull `pm path com.cahangir.launcher` and run
+   `apksigner verify --print-certs` (if it differs: STOP, an update would require an uninstall).
+3. Back up app data first: `adb exec-out run-as com.cahangir.launcher tar -cf - databases files shared_prefs > backup.tar`
+   (keep it with the builds in `E:\CAHANGIR\builds\`; the user keeps all Cahangir files on E:).
+4. Check Tasks & Reminders shows no "waiting to sync" (nothing only on the phone).
+5. `adb install -r <apk>` (QR-only build first, the design build after its device checks; both are versionCode 1, so
+   `-r` replaces in place). Never `uninstall`, never `pm clear`.
+6. Open the launcher: layout, folders, Tasks, reminders present; Devices shows "Connected"; `dumpsys alarm` still has
+   the next yearly reminder as exact (`window=0`).
+7. Rollback if something is wrong: `adb install -r` the previous APK
+   (`E:\CAHANGIR\builds\2026-12-04-qr-integration\...` or the 2026-12-01 interim build); same key, same data.
+
+### S25 update 2026-12-04 15:23: QR-only build installed (procedure above, all checks passed)
+- Installed = pulled base.apk: cert `e4bfb6f3…e514`, same as the QR APK (SHA-256 `E43C11C1…7C26`); package, versionCode 1,
+  versionName 0.1.0 and the permission list identical. `install -r` Success; firstInstallTime unchanged (in place).
+- Backup `E:\CAHANGIR\builds\2026-12-04-s25-update\backup-pre-qr.tar` (111 KB) verified usable: extracted,
+  SQLite integrity ok, 14 rows (2 tasks, 10 reminders, 2 plan blocks), 0 pending, 0 sync errors, config JSON parses.
+- After: launcher runs, no crash in the crash buffer, home layout intact (screenshot `after-home.png`), same 14 row ids,
+  0 pending; Dec 7 00:00 yearly reminder still exact (`window=0`, `exactAllowReason=permission`), SCHEDULE_EXACT_ALARM allow.
+- At install time the server was unreachable from the phone (already before the update, last sync 2026-12-03 17:42):
+  the active VPN was "Athena" (`com.kin.athena`) and Android runs one VPN at a time. The user switched to Tailscale
+  (phone `100.89.226.106`); afterwards a forced sync reached production 4.2.0 at 16:58 with the existing token, and the
+  real QR approval of Copilot worked at 17:00. If sync stops again, check that Tailscale (not another VPN) is active.
 
 ### Verification log
 - 2026-11-23 (university/dev PC): `assembleDebug testDebugUnitTest` **succeeded**. 13/13 unit tests pass.
