@@ -63,12 +63,27 @@ class CahangirApi(private val transport: HttpTransport, private val baseUrl: Str
         const val PAIRING_INSPECT = "/api/pairing/inspect"
         const val PAIRING_APPROVE = "/api/pairing/approve"
         const val PAIRING_REJECT = "/api/pairing/reject"
+        // Server schema 6: universal command input, availability, sources inbox (a 404 = older server).
+        const val COMMAND = "/api/assistant/command"
+        const val AVAILABILITY = "/api/planning/availability"
+        const val PLANNING_SETTINGS = "/api/planning/settings"
+        const val SOURCES = "/api/sources"
+        const val SOURCES_TEXT = "/api/sources/text"
+        const val SOURCES_FILE = "/api/sources/file"
+        const val SOURCES_CONFIRM = "/api/sources/confirm"
+        const val SOURCES_REJECT = "/api/sources/reject"
+        const val TIMETABLE_CONFIRM = "/api/sources/timetable-confirm"
         val ALL = mapOf(
             "pair" to ("POST" to PAIR), "whoami" to ("GET" to WHOAMI), "capabilities" to ("GET" to CAPABILITIES),
             "rotate_token" to ("POST" to ROTATE), "unpair" to ("POST" to UNPAIR), "health" to ("GET" to HEALTH),
             "sync" to ("POST" to SYNC), "devices" to ("GET" to DEVICES), "ai_chat" to ("POST" to AI_CHAT),
             "owner_login" to ("POST" to OWNER_LOGIN), "pairing_inspect" to ("POST" to PAIRING_INSPECT),
             "pairing_approve" to ("POST" to PAIRING_APPROVE), "pairing_reject" to ("POST" to PAIRING_REJECT),
+            "assistant_command" to ("POST" to COMMAND), "planning_availability" to ("GET" to AVAILABILITY),
+            "planning_settings" to ("GET" to PLANNING_SETTINGS), "planning_settings_update" to ("PUT" to PLANNING_SETTINGS),
+            "sources_list" to ("GET" to SOURCES), "sources_text" to ("POST" to SOURCES_TEXT), "sources_file" to ("POST" to SOURCES_FILE),
+            "sources_confirm" to ("POST" to SOURCES_CONFIRM), "sources_reject" to ("POST" to SOURCES_REJECT),
+            "timetable_confirm" to ("POST" to TIMETABLE_CONFIRM),
         )
         internal val OWNER_ERRORS = setOf("invalid_credentials", "mfa_required", "mfa_invalid", "session_required")
     }
@@ -201,6 +216,47 @@ class CahangirApi(private val transport: HttpTransport, private val baseUrl: Str
     fun pairingReject(owner: OwnerSession, r: PairingRef) {
         call("POST", Paths.PAIRING_REJECT, jsonObjectOf(*ref(r)), owner = owner, timeoutMs = 10_000)
     }
+
+    // ---- Server schema 6: one command pipeline for text and voice, availability, sources ----------
+
+    /**
+     * One step of the universal command pipeline. Typed text and a speech transcript go through exactly the
+     * same call; only [channel] differs (it is kept as provenance, never in the created entity).
+     * [sessionId] answers the server's pending question or confirmation.
+     */
+    fun command(text: String, channel: String, sessionId: String?, timezone: String?, clientTime: Long): JsonObject =
+        call("POST", Paths.COMMAND, jsonObjectOf("text" to text.take(2000), "channel" to channel, "session_id" to sessionId,
+            "timezone" to timezone, "client_time" to clientTime), timeoutMs = 20_000).obj()
+
+    /** Free / busy / work intervals and all-day information per day ([start] = YYYY-MM-DD, null = today). */
+    fun availability(start: String?, days: Int): JsonObject =
+        call("GET", Paths.AVAILABILITY + "?days=${days.coerceIn(1, 62)}" + (start?.let { "&start=$it" } ?: ""), timeoutMs = 10_000).obj()
+
+    fun planningSettings(): JsonObject = call("GET", Paths.PLANNING_SETTINGS, timeoutMs = 8_000).obj()
+
+    /** [waking] = {"default": ["08:00","22:00"], "1".."7": [start, end] or null}. */
+    fun updatePlanningSettings(timezone: String?, waking: JsonObject?, autoApply: String?): JsonObject =
+        call("PUT", Paths.PLANNING_SETTINGS, jsonObjectOf("timezone" to timezone, "waking" to waking, "auto_apply" to autoApply), timeoutMs = 8_000).obj()
+
+    fun sources(): JsonArray = call("GET", Paths.SOURCES, timeoutMs = 10_000) as? JsonArray ?: throw ApiError.BadResponse()
+
+    fun addTextSource(text: String, title: String): JsonObject =
+        call("POST", Paths.SOURCES_TEXT, jsonObjectOf("text" to text.take(20_000), "title" to title.take(120)), timeoutMs = 20_000).obj()
+
+    /** [dataBase64] of at most 10 MB; the server reads the type from the bytes. */
+    fun addFileSource(fileName: String, dataBase64: String, purpose: String): JsonObject =
+        call("POST", Paths.SOURCES_FILE, jsonObjectOf("file_name" to fileName.take(200), "data_base64" to dataBase64, "purpose" to purpose), timeoutMs = 90_000).obj()
+
+    /** Imports exactly [items] (as the user corrected them). */
+    fun confirmSource(sourceId: String, items: JsonArray): JsonObject =
+        call("POST", Paths.SOURCES_CONFIRM, jsonObjectOf("source_id" to sourceId, "items" to items), timeoutMs = 20_000).obj()
+
+    fun rejectSource(sourceId: String) { call("POST", Paths.SOURCES_REJECT, jsonObjectOf("source_id" to sourceId), timeoutMs = 10_000) }
+
+    /** Saves a timetable version (header + weekly lessons). Dates are YYYY-MM-DD. */
+    fun confirmTimetable(title: String, lessons: JsonArray, semesterStart: String, semesterEnd: String?): JsonObject =
+        call("POST", Paths.TIMETABLE_CONFIRM, jsonObjectOf("title" to title, "lessons" to lessons, "semester_start" to semesterStart,
+            "semester_end" to semesterEnd), timeoutMs = 20_000).obj()
 
     companion object {
         /** Only the last few turns are sent: enough context, bounded upload. */

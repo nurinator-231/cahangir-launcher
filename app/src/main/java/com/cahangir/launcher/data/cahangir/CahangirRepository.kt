@@ -8,6 +8,8 @@ import com.cahangir.launcher.core.cahangir.OwnerProblem
 import com.cahangir.launcher.core.cahangir.PairingApproval
 import com.cahangir.launcher.core.cahangir.PairingRef
 import com.cahangir.launcher.core.cahangir.CahangirApi
+import com.cahangir.launcher.core.cahangir.Command
+import com.cahangir.launcher.R
 import com.cahangir.launcher.core.cahangir.LocalStore
 import com.cahangir.launcher.core.cahangir.PlannerEngine
 import com.cahangir.launcher.core.cahangir.Proposals
@@ -637,6 +639,119 @@ class CahangirRepository(private val context: Context, private val scope: Corout
         }
     }
 
+    // ---- Universal command input (text and voice share this path) --------------------------------
+
+    /**
+     * Sends one command step. Paired with a schema-6 server: the server pipeline answers (and anything it saved
+     * arrives here through a sync started at once). Not paired, offline or an older server: the shared planner on
+     * this phone understands the text, and nothing is saved until the user confirms (then it waits to sync).
+     */
+    suspend fun command(text: String, channel: Command.Channel, sessionId: String?): Command.Reply = withContext(io) {
+        val api = api()
+        if (api != null) {
+            try {
+                val reply = Command.parse(api.command(text, channel.wire, sessionId, java.util.TimeZone.getDefault().id, System.currentTimeMillis()))
+                if (reply.saved == Command.Saved.SERVER || reply.status == Command.Status.EXECUTED) scope.launch { syncNow() }
+                return@withContext reply
+            } catch (e: ApiError) {
+                if (e.authLost) onAuthLost(e is ApiError.Forbidden)
+                // A pending server question cannot be answered offline: say so instead of guessing.
+                if (sessionId != null) return@withContext Command.Reply(Command.Status.REJECTED, context.getString(R.string.command_session_lost))
+                val old = e is ApiError.Rejected && e.code == 404
+                if (!old && e !is ApiError.Network && !e.authLost) return@withContext Command.Reply(Command.Status.REJECTED, context.getString(R.string.command_failed))
+            }
+        }
+        Command.offlinePreview(propose(text), context.getString(if (api == null) R.string.command_offline_local else R.string.command_offline_server),
+            context.getString(R.string.command_offline_nothing))
+    }
+
+    /** Saves what the offline preview understood on this phone (pending sync). Returns the number of items. */
+    suspend fun saveOffline(result: Proposals.Result, notifyHere: Boolean): Int {
+        for (item in result.items) when (item) {
+            is Proposals.TaskProposal -> createTask(item.title, item.deadline, item.priority, item.estimatedMinutes, item.category)
+            is Proposals.ReminderProposal -> createReminder(item.title, item.due, item.repeat, notifyHere)
+        }
+        return result.items.size
+    }
+
+    // ---- Workspace data: availability (server) and local categories --------------------------------
+
+    /** Server availability for [days] days from [start] (YYYY-MM-DD); null when not paired, offline or an older server. */
+    suspend fun availability(start: String?, days: Int): JsonObject? = withContext(io) {
+        try { api()?.availability(start, days) } catch (e: ApiError) { if (e.authLost) onAuthLost(e is ApiError.Forbidden); null }
+    }
+
+    suspend fun planningSettings(): JsonObject? = withContext(io) {
+        try { api()?.planningSettings() } catch (e: ApiError) { null }
+    }
+
+    suspend fun savePlanningSettings(waking: JsonObject): JsonObject? = withContext(io) {
+        try { api()?.updatePlanningSettings(null, waking, null) } catch (e: ApiError) { null }
+    }
+
+    /** Local rows of a synced entity (birthdays, holidays, schedules, events) for the Workspace. */
+    suspend fun rows(entity: String): List<JsonObject> = withContext(io) { liveRows(entity) }
+
+    suspend fun saveBirthday(id: String?, person: String, month: Int, day: Int, notifyHere: Boolean) = mutate {
+        val me = vault.read().deviceId
+        store.saveLocal("birthdays", id ?: newId("birthdays"), jsonObjectOf("person" to person.trim().take(200), "month" to month, "day" to day,
+            "remind_days_before" to listOf(0), "remind_time" to "09:00", "notify_devices" to if (notifyHere && me.isNotEmpty()) listOf(me) else null,
+            "source" to "user"))
+    }
+
+    suspend fun saveHoliday(id: String?, title: String, startDate: String, endDate: String?, kind: String) = mutate {
+        store.saveLocal("holidays", id ?: newId("holidays"), jsonObjectOf("title" to title.trim().take(300), "start_date" to startDate,
+            "end_date" to endDate, "kind" to kind, "time_behavior" to "ALL_DAY_INFO", "source" to "user"))
+    }
+
+    suspend fun deleteRow(entity: String, id: String) = mutate { store.deleteLocal(entity, id) }
+
+    // ---- Sources inbox ----------------------------------------------------------------------------
+
+    sealed interface SourceResult {
+        data class Ok(val source: JsonObject) : SourceResult
+        data class Listing(val sources: kotlinx.serialization.json.JsonArray) : SourceResult
+        data object NeedsServer : SourceResult
+        data class Problem(val message: String) : SourceResult
+    }
+
+    private inline fun sourceCall(block: (CahangirApi) -> SourceResult): SourceResult {
+        val api = api() ?: return SourceResult.NeedsServer
+        return try { block(api) } catch (e: ApiError) {
+            if (e.authLost) onAuthLost(e is ApiError.Forbidden)
+            when {
+                e is ApiError.Rejected && e.code == 404 -> SourceResult.NeedsServer
+                e is ApiError.Rejected -> SourceResult.Problem(e.detail.ifBlank { context.getString(R.string.command_failed) })
+                e is ApiError.Network -> SourceResult.Problem(context.getString(R.string.chat_offline))
+                else -> SourceResult.Problem(context.getString(R.string.command_failed))
+            }
+        }
+    }
+
+    suspend fun sources(): SourceResult = withContext(io) { sourceCall { SourceResult.Listing(it.sources()) } }
+    suspend fun addTextSource(text: String): SourceResult = withContext(io) { sourceCall { SourceResult.Ok(it.addTextSource(text, "")) } }
+    suspend fun addFileSource(uri: android.net.Uri, purpose: String): SourceResult = withContext(io) {
+        val bytes = try {
+            context.contentResolver.openInputStream(uri)?.use { input ->
+                val buf = java.io.ByteArrayOutputStream()
+                val chunk = ByteArray(64 * 1024)
+                while (true) {
+                    val n = input.read(chunk)
+                    if (n < 0) break
+                    buf.write(chunk, 0, n)
+                    if (buf.size() > MAX_UPLOAD) return@withContext SourceResult.Problem(context.getString(R.string.sources_too_large))
+                }
+                buf.toByteArray()
+            }
+        } catch (e: Exception) { null } ?: return@withContext SourceResult.Problem(context.getString(R.string.sources_unreadable))
+        val name = uri.lastPathSegment?.substringAfterLast('/')?.take(120) ?: "file"
+        sourceCall { SourceResult.Ok(it.addFileSource(name, android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP), purpose)) }
+    }
+    suspend fun confirmSource(id: String, items: kotlinx.serialization.json.JsonArray): SourceResult = withContext(io) {
+        sourceCall { api -> SourceResult.Ok(api.confirmSource(id, items)).also { scope.launch { syncNow() } } }
+    }
+    suspend fun rejectSource(id: String): SourceResult = withContext(io) { sourceCall { it.rejectSource(id); SourceResult.Ok(JsonObject(emptyMap())) } }
+
     /** Rows for the alarm engine (receivers run this off the main thread). */
     fun reminderRows(): List<StoredRow> = dao.list("reminders").filter { !it.data.flag("deleted") }
 
@@ -654,5 +769,7 @@ class CahangirRepository(private val context: Context, private val scope: Corout
         private const val TIMETABLE_HISTORY = 5
         private val PRIORITIES = setOf("low", "medium", "high", "urgent")
         const val PLANNER_IDLE_MS = 60_000L
+        /** Same limit as the server's Sources inbox. */
+        const val MAX_UPLOAD = 10 * 1024 * 1024
     }
 }

@@ -1,0 +1,510 @@
+package com.cahangir.launcher.feature.cahangir
+
+import android.app.DatePickerDialog
+import android.app.TimePickerDialog
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.cahangir.launcher.R
+import com.cahangir.launcher.core.cahangir.DayRibbon
+import com.cahangir.launcher.core.cahangir.long
+import com.cahangir.launcher.core.cahangir.str
+import com.cahangir.launcher.data.cahangir.Connection
+import com.cahangir.launcher.designsystem.CahangirColors
+import com.cahangir.launcher.designsystem.CahangirIcons
+import com.cahangir.launcher.designsystem.CahangirTextField
+import com.cahangir.launcher.designsystem.GlassCard
+import com.cahangir.launcher.designsystem.GlassLevel
+import com.cahangir.launcher.designsystem.Hairline
+import com.cahangir.launcher.designsystem.IconAction
+import com.cahangir.launcher.designsystem.KeyRow
+import com.cahangir.launcher.designsystem.Keycap
+import com.cahangir.launcher.designsystem.OutlinePill
+import com.cahangir.launcher.designsystem.OverlaySurface
+import com.cahangir.launcher.designsystem.PillButton
+import com.cahangir.launcher.designsystem.Radii
+import com.cahangir.launcher.designsystem.RibbonFlag
+import com.cahangir.launcher.designsystem.RibbonFlagChip
+import com.cahangir.launcher.designsystem.RibbonSpan
+import com.cahangir.launcher.designsystem.SavedMark
+import com.cahangir.launcher.designsystem.Spacing
+import com.cahangir.launcher.designsystem.TimeRibbon
+import com.cahangir.launcher.designsystem.glass
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import java.time.format.TextStyle
+import java.time.temporal.ChronoUnit
+import java.util.Locale
+
+enum class WorkspaceSection { TODAY, REMINDERS, SOURCES, PLANNING, STATS }
+
+/** Where the Workspace's links lead; the pages themselves already exist and are reused unchanged. */
+data class WorkspaceLinks(
+    val tasks: () -> Unit, val plan: () -> Unit, val timetable: () -> Unit, val alarms: () -> Unit,
+    val devices: () -> Unit, val more: () -> Unit, val command: () -> Unit, val voice: () -> Unit,
+)
+
+/**
+ * Cahangir Workspace, opened by the C logo: Today (the time ribbon), reminders with birthdays and holidays
+ * kept apart, the Sources inbox, planning hours and a short week summary. Tasks, Plan and week, Timetable,
+ * Alarms and Devices are the existing pages, reached from here.
+ */
+@Composable
+fun WorkspacePage(vm: CahangirViewModel, onBack: () -> Unit, links: WorkspaceLinks, initial: WorkspaceSection = WorkspaceSection.TODAY) {
+    LaunchedEffect(Unit) { vm.onPageOpened(); vm.loadPlanningSettings(); vm.refreshWorkspace() }
+    var section by rememberSaveable(initial) { mutableStateOf(initial) }
+    val ws by vm.workspace.collectAsStateWithLifecycle()
+    val connection by vm.connection.collectAsStateWithLifecycle()
+
+    OverlaySurface(Modifier.imePadding()) {
+        Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = Spacing.s, vertical = Spacing.s), verticalAlignment = Alignment.CenterVertically) {
+            IconAction(CahangirIcons.Back, stringResource(R.string.back), onBack, tint = CahangirColors.TextPrimary)
+            Text(stringResource(R.string.workspace_title), style = MaterialTheme.typography.titleLarge, color = CahangirColors.TextPrimary,
+                modifier = Modifier.weight(1f).padding(start = Spacing.xs).semantics { heading() })
+            IconAction(CahangirIcons.Chat, stringResource(R.string.command_title), links.command)
+            IconAction(CahangirIcons.Mic, stringResource(R.string.command_speak), links.voice)
+        }
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = Spacing.l), horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+            WorkspaceSection.entries.forEach { s ->
+                Keycap(stringResource(sectionLabel(s)), { section = s }, selected = s == section, role = androidx.compose.ui.semantics.Role.Tab)
+            }
+        }
+        LazyColumn(Modifier.fillMaxWidth().navigationBarsPadding(), contentPadding = PaddingValues(Spacing.l), verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
+            when (section) {
+                WorkspaceSection.TODAY -> today(ws, links)
+                WorkspaceSection.REMINDERS -> item { RemindersSection(vm, ws, links) }
+                WorkspaceSection.SOURCES -> item { SourcesSection(vm, connection is Connection.Paired) }
+                WorkspaceSection.PLANNING -> item { PlanningSection(vm, ws, links) }
+                WorkspaceSection.STATS -> item { StatsSection(ws) }
+            }
+            item { Spacer(Modifier.height(Spacing.s)); Hairline(); Spacer(Modifier.height(Spacing.s)) }
+            item {
+                KeyRow {
+                    Keycap(stringResource(R.string.cahangir_tasks), links.tasks, icon = CahangirIcons.Checklist)
+                    Keycap(stringResource(R.string.workspace_plan_week), links.plan, icon = CahangirIcons.Timer)
+                    Keycap(stringResource(R.string.workspace_timetable), links.timetable, icon = CahangirIcons.Sort)
+                    Keycap(stringResource(R.string.workspace_alarms), links.alarms, icon = CahangirIcons.Pulse)
+                    Keycap(stringResource(R.string.workspace_devices), links.devices, icon = CahangirIcons.Devices)
+                    Keycap(stringResource(R.string.workspace_more), links.more, icon = CahangirIcons.Tools)
+                }
+            }
+        }
+    }
+}
+
+private fun sectionLabel(s: WorkspaceSection) = when (s) {
+    WorkspaceSection.TODAY -> R.string.workspace_today
+    WorkspaceSection.REMINDERS -> R.string.workspace_reminders
+    WorkspaceSection.SOURCES -> R.string.workspace_sources
+    WorkspaceSection.PLANNING -> R.string.workspace_planning
+    WorkspaceSection.STATS -> R.string.workspace_stats
+}
+
+private fun hm(min: Int) = "%02d:%02d".format(min / 60 % 24, min % 60)
+
+@Composable
+private fun durationText(minutes: Int): String {
+    val h = minutes / 60
+    val m = minutes % 60
+    return when {
+        h > 0 && m > 0 -> stringResource(R.string.duration_h_m, h, m)
+        h > 0 -> stringResource(R.string.duration_h, h)
+        else -> stringResource(R.string.duration_m, m)
+    }
+}
+
+// ---- Today -----------------------------------------------------------------------------------------
+
+private fun LazyListScope.today(ws: WorkspaceUi, links: WorkspaceLinks) {
+    val day = ws.today
+    item {
+        val date = LocalDate.now()
+        Text(date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL)), style = MaterialTheme.typography.bodyMedium, color = CahangirColors.TextSecondary)
+        Spacer(Modifier.height(Spacing.xs))
+        when {
+            day == null && !ws.loaded -> Text(stringResource(R.string.workspace_loading), style = MaterialTheme.typography.bodyLarge, color = CahangirColors.TextSecondary)
+            day == null -> Text(stringResource(R.string.workspace_today_unavailable), style = MaterialTheme.typography.bodyLarge, color = CahangirColors.TextSecondary)
+            !day.hasWaking -> Text(stringResource(R.string.workspace_no_waking), style = MaterialTheme.typography.headlineSmall, color = CahangirColors.TextPrimary)
+            else -> {
+                // The one large figure on the page: how much of the day is still open.
+                Text(
+                    if (day.freeMinutes > 0) stringResource(R.string.workspace_free_today, durationText(day.freeMinutes)) else stringResource(R.string.workspace_no_free),
+                    style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.SemiBold), color = CahangirColors.TextPrimary,
+                )
+            }
+        }
+    }
+    if (day != null && day.hasWaking) item {
+        val shape = RoundedCornerShape(Radii.card)
+        Column(Modifier.fillMaxWidth().glass(shape).clip(shape).padding(horizontal = Spacing.l, vertical = Spacing.m)) {
+            if (day.info.isNotEmpty()) {
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Spacing.m)) {
+                    day.info.forEach { RibbonFlagChip(RibbonFlag(it)) }
+                }
+                Spacer(Modifier.height(Spacing.xs))
+            }
+            val now = java.time.LocalTime.now()
+            TimeRibbon(
+                wakeMin = day.wakeMin, sleepMin = day.sleepMin,
+                spans = day.spans.map { RibbonSpan(it.startMin, it.endMin, it.kind, it.title) },
+                nowMin = now.hour * 60 + now.minute,
+                description = stringResource(R.string.workspace_ribbon_desc, hm(day.wakeMin), hm(day.sleepMin), durationText(day.freeMinutes)),
+            )
+            Row(Modifier.fillMaxWidth()) {
+                Text(hm(day.wakeMin), style = MaterialTheme.typography.labelSmall, color = CahangirColors.TextMuted, modifier = Modifier.weight(1f))
+                Text(hm(day.sleepMin), style = MaterialTheme.typography.labelSmall, color = CahangirColors.TextMuted)
+            }
+            Spacer(Modifier.height(Spacing.s))
+            SavedMark(day.fromServer, stringResource(if (day.fromServer) R.string.workspace_from_server else R.string.workspace_from_phone))
+        }
+    }
+    val items = day?.spans.orEmpty().filter { it.kind != "free" }.sortedBy { it.startMin }
+    if (items.isNotEmpty()) items(items) { s ->
+        Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("${hm(s.startMin)}–${hm(s.endMin)}", style = MaterialTheme.typography.bodyMedium, color = CahangirColors.TextSecondary, modifier = Modifier.width(104.dp))
+            Text(s.title.ifBlank { stringResource(R.string.workspace_busy) }, style = MaterialTheme.typography.bodyLarge,
+                color = if (s.kind == "work") CahangirColors.Accent else CahangirColors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        }
+    } else if (day != null) item {
+        Text(stringResource(R.string.workspace_nothing_today), style = MaterialTheme.typography.bodyMedium, color = CahangirColors.TextSecondary)
+    }
+    if (ws.upcoming.isNotEmpty()) {
+        item { Spacer(Modifier.height(Spacing.s)); Text(stringResource(R.string.workspace_coming_up), style = MaterialTheme.typography.titleMedium, color = CahangirColors.TextPrimary) }
+        items(ws.upcoming.take(8)) { u -> UpcomingRow(u) }
+    }
+    item { Spacer(Modifier.height(Spacing.s)); OutlinePill(stringResource(R.string.workspace_open_plan), links.plan, icon = CahangirIcons.ArrowUpRight) }
+}
+
+@Composable
+private fun UpcomingRow(u: Upcoming) {
+    val days = ChronoUnit.DAYS.between(LocalDate.now(), u.date).toInt()
+    Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+        RibbonFlagChip(RibbonFlag(u.title), Modifier.weight(1f))
+        Text(
+            when (days) { 0 -> stringResource(R.string.workspace_today_lower); 1 -> stringResource(R.string.workspace_tomorrow); else -> pluralStringResource(R.plurals.workspace_in_days, days, days) },
+            style = MaterialTheme.typography.labelMedium, color = CahangirColors.TextSecondary,
+        )
+    }
+}
+
+// ---- Reminders: separate categories --------------------------------------------------------------
+
+private enum class ReminderTab { REMINDERS, BIRTHDAYS, HOLIDAYS }
+
+@Composable
+private fun RemindersSection(vm: CahangirViewModel, ws: WorkspaceUi, links: WorkspaceLinks) {
+    var tab by rememberSaveable { mutableStateOf(ReminderTab.REMINDERS) }
+    val reminders by vm.reminders.collectAsStateWithLifecycle()
+    var adding by remember { mutableStateOf(false) }
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+        KeyRow {
+            Keycap(stringResource(R.string.workspace_reminders), { tab = ReminderTab.REMINDERS }, selected = tab == ReminderTab.REMINDERS, role = androidx.compose.ui.semantics.Role.Tab)
+            Keycap(stringResource(R.string.workspace_birthdays), { tab = ReminderTab.BIRTHDAYS }, selected = tab == ReminderTab.BIRTHDAYS, role = androidx.compose.ui.semantics.Role.Tab)
+            Keycap(stringResource(R.string.workspace_holidays), { tab = ReminderTab.HOLIDAYS }, selected = tab == ReminderTab.HOLIDAYS, role = androidx.compose.ui.semantics.Role.Tab)
+        }
+        when (tab) {
+            ReminderTab.REMINDERS -> {
+                val active = reminders.filter { !it.done }
+                if (active.isEmpty()) Quiet(stringResource(R.string.workspace_no_reminders))
+                active.take(30).forEach { r ->
+                    ListRow(r.text, r.due?.let { java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT).format(java.util.Date(it)) } ?: "",
+                        trailing = if (r.notifyHere) stringResource(R.string.workspace_alerts_here) else null)
+                }
+                PillButton(stringResource(R.string.workspace_manage_reminders), links.tasks, primary = false)
+            }
+            ReminderTab.BIRTHDAYS -> {
+                val sorted = ws.birthdays.sortedBy { nextDate(it)?.toEpochDay() ?: Long.MAX_VALUE }
+                if (sorted.isEmpty()) Quiet(stringResource(R.string.workspace_no_birthdays))
+                sorted.forEach { b ->
+                    val d = nextDate(b)
+                    ListRow(b.str("person") ?: "", d?.let { "${it.dayOfMonth} ${it.month.getDisplayName(TextStyle.FULL, Locale.getDefault())}" } ?: "",
+                        onDelete = { b.str("id")?.let { vm.deleteRow("birthdays", it) } })
+                }
+                PillButton(stringResource(R.string.workspace_add_birthday), { adding = true })
+                Quiet(stringResource(R.string.workspace_birthdays_note))
+            }
+            ReminderTab.HOLIDAYS -> {
+                if (ws.holidays.isEmpty()) Quiet(stringResource(R.string.workspace_no_holidays))
+                ws.holidays.sortedBy { it.str("start_date") }.forEach { h ->
+                    ListRow(h.str("title") ?: "", listOfNotNull(h.str("start_date"), h.str("end_date")).joinToString(" – "),
+                        onDelete = { h.str("id")?.let { vm.deleteRow("holidays", it) } })
+                }
+                PillButton(stringResource(R.string.workspace_add_holiday), { adding = true })
+                Quiet(stringResource(R.string.workspace_holidays_note))
+            }
+        }
+    }
+    if (adding && tab == ReminderTab.BIRTHDAYS) BirthdayDialog(onSave = { p, m, d, here -> vm.saveBirthday(p, m, d, here); adding = false }, onDismiss = { adding = false })
+    if (adding && tab == ReminderTab.HOLIDAYS) HolidayDialog(onSave = { t, s, e -> vm.saveHoliday(t, s, e, "personal"); adding = false }, onDismiss = { adding = false })
+}
+
+private fun nextDate(b: JsonObject): LocalDate? {
+    val today = LocalDate.now()
+    return (0L..366L).asSequence().map { today.plusDays(it) }.firstOrNull { DayRibbon.birthdayOn(b, it) }
+}
+
+@Composable
+private fun Quiet(text: String) = Text(text, style = MaterialTheme.typography.bodyMedium, color = CahangirColors.TextSecondary)
+
+@Composable
+private fun ListRow(title: String, detail: String, trailing: String? = null, onDelete: (() -> Unit)? = null) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge, color = CahangirColors.TextPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (detail.isNotBlank()) Text(detail, style = MaterialTheme.typography.bodySmall, color = CahangirColors.TextSecondary)
+        }
+        trailing?.let { Text(it, style = MaterialTheme.typography.labelMedium, color = CahangirColors.Accent) }
+        if (onDelete != null) IconAction(CahangirIcons.Trash, stringResource(R.string.delete), onDelete, size = 40.dp)
+    }
+}
+
+@Composable
+private fun BirthdayDialog(onSave: (String, Int, Int, Boolean) -> Unit, onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    var person by remember { mutableStateOf("") }
+    var date by remember { mutableStateOf<LocalDate?>(null) }
+    var here by remember { mutableStateOf(true) }
+    AlertDialog(
+        onDismissRequest = onDismiss, containerColor = CahangirColors.SurfaceRaised,
+        title = { Text(stringResource(R.string.workspace_add_birthday)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                CahangirTextField(person, { person = it }, stringResource(R.string.workspace_person))
+                OutlinePill(date?.let { "${it.dayOfMonth} ${it.month.getDisplayName(TextStyle.FULL, Locale.getDefault())}" } ?: stringResource(R.string.workspace_pick_date), {
+                    val d = date ?: LocalDate.now()
+                    DatePickerDialog(context, { _, y, m, dd -> date = LocalDate.of(y, m + 1, dd) }, d.year, d.monthValue - 1, d.dayOfMonth).show()
+                })
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.workspace_alerts_here_long), style = MaterialTheme.typography.bodyMedium, color = CahangirColors.TextPrimary, modifier = Modifier.weight(1f))
+                    Switch(here, { here = it })
+                }
+            }
+        },
+        confirmButton = { TextButton({ date?.let { onSave(person, it.monthValue, it.dayOfMonth, here) } }, enabled = person.isNotBlank() && date != null) { Text(stringResource(R.string.save)) } },
+        dismissButton = { TextButton(onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
+@Composable
+private fun HolidayDialog(onSave: (String, String, String?) -> Unit, onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    var title by remember { mutableStateOf("") }
+    var start by remember { mutableStateOf<LocalDate?>(null) }
+    var end by remember { mutableStateOf<LocalDate?>(null) }
+    fun pick(initial: LocalDate?, set: (LocalDate) -> Unit) {
+        val d = initial ?: LocalDate.now()
+        DatePickerDialog(context, { _, y, m, dd -> set(LocalDate.of(y, m + 1, dd)) }, d.year, d.monthValue - 1, d.dayOfMonth).show()
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss, containerColor = CahangirColors.SurfaceRaised,
+        title = { Text(stringResource(R.string.workspace_add_holiday)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                CahangirTextField(title, { title = it }, stringResource(R.string.workspace_holiday_name))
+                OutlinePill(start?.toString() ?: stringResource(R.string.workspace_first_day), { pick(start) { start = it } })
+                OutlinePill(end?.toString() ?: stringResource(R.string.workspace_last_day_optional), { pick(end ?: start) { end = it } })
+            }
+        },
+        confirmButton = {
+            TextButton({ start?.let { s -> onSave(title, s.toString(), end?.takeIf { !it.isBefore(s) }?.toString()) } }, enabled = title.isNotBlank() && start != null) { Text(stringResource(R.string.save)) }
+        },
+        dismissButton = { TextButton(onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
+// ---- Sources inbox --------------------------------------------------------------------------------
+
+@Composable
+private fun SourcesSection(vm: CahangirViewModel, paired: Boolean) {
+    val ui by vm.sources.collectAsStateWithLifecycle()
+    LaunchedEffect(paired) { if (paired) vm.loadSources() }
+    var text by rememberSaveable { mutableStateOf("") }
+    var asTimetable by rememberSaveable { mutableStateOf(false) }
+    val pickFile = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri -> uri?.let { vm.addFileSource(it, asTimetable) } }
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+        Quiet(stringResource(R.string.sources_intro))
+        if (!paired || ui.needsServer) {
+            Quiet(stringResource(if (!paired) R.string.sources_needs_pairing else R.string.sources_needs_upgrade))
+            return@Column
+        }
+        CahangirTextField(text, { text = it }, stringResource(R.string.sources_paste), leadingIcon = CahangirIcons.Edit, singleLine = false)
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+            PillButton(stringResource(R.string.sources_read_text), { vm.addTextSource(text); text = "" })
+            PillButton(stringResource(R.string.sources_add_file), { asTimetable = false; pickFile.launch("*/*") }, primary = false)
+        }
+        OutlinePill(stringResource(R.string.sources_add_timetable), { asTimetable = true; pickFile.launch("image/*") }, icon = CahangirIcons.Scan)
+        if (ui.busy) Quiet(stringResource(R.string.sources_working))
+        ui.problem?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = CahangirColors.Danger) }
+        ui.open?.let { SourceReview(it, vm) }
+        if (ui.list.isNotEmpty()) {
+            Spacer(Modifier.height(Spacing.s))
+            Text(stringResource(R.string.sources_inbox), style = MaterialTheme.typography.titleMedium, color = CahangirColors.TextPrimary)
+            ui.list.take(20).forEach { s ->
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(s.str("title")?.ifBlank { null } ?: s.str("kind") ?: "", style = MaterialTheme.typography.bodyLarge, color = CahangirColors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(sourceStatus(s.str("status")), style = MaterialTheme.typography.bodySmall, color = CahangirColors.TextSecondary)
+                    }
+                    if (s.str("status") == "needs_review") TextButton({ vm.openSource(s) }) { Text(stringResource(R.string.sources_review)) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun sourceStatus(status: String?) = stringResource(when (status) {
+    "needs_review" -> R.string.sources_status_review
+    "imported" -> R.string.sources_status_imported
+    "rejected" -> R.string.sources_status_rejected
+    "failed" -> R.string.sources_status_failed
+    else -> R.string.sources_status_received
+})
+
+/** Every proposed item with a checkbox-like key; only kept items are imported. Nothing is imported silently. */
+@Composable
+private fun SourceReview(source: JsonObject, vm: CahangirViewModel) {
+    val extracted = source["extracted"] as? JsonObject
+    val items = (extracted?.get("items") as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }
+    val lessons = (extracted?.get("lessons") as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }
+    val warnings = (source["warnings"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.content }
+    var keep by remember(source) { mutableStateOf(items.filter { it["row"] is JsonObject && (it["duplicates"] as? JsonArray).isNullOrEmpty() }.mapNotNull { it.long("index")?.toInt() }.toSet()) }
+    GlassCard(Modifier.fillMaxWidth()) {
+        Text(stringResource(R.string.sources_review_title), style = MaterialTheme.typography.titleMedium, color = CahangirColors.TextPrimary)
+        warnings.forEach { Quiet(it) }
+        items.forEach { it ->
+            val idx = it.long("index")?.toInt() ?: return@forEach
+            val complete = it["row"] is JsonObject
+            val dup = !(it["duplicates"] as? JsonArray).isNullOrEmpty()
+            val preview = it["preview"] as? JsonObject
+            Row(Modifier.fillMaxWidth().padding(vertical = Spacing.xs), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(preview?.str("title") ?: it.str("text") ?: "", style = MaterialTheme.typography.bodyLarge, color = CahangirColors.TextPrimary)
+                    Text(listOfNotNull(preview?.str("category"), preview?.str("date"), preview?.str("time"),
+                        if (dup) stringResource(R.string.sources_duplicate) else null,
+                        if (!complete) stringResource(R.string.sources_incomplete) else null).joinToString(" · "),
+                        style = MaterialTheme.typography.bodySmall, color = CahangirColors.TextSecondary)
+                }
+                Keycap(stringResource(if (idx in keep) R.string.sources_keep else R.string.sources_skip), { keep = if (idx in keep) keep - idx else keep + idx },
+                    selected = idx in keep, enabled = complete)
+            }
+        }
+        if (lessons.isNotEmpty()) Quiet(stringResource(R.string.sources_timetable_found, lessons.size))
+        Spacer(Modifier.height(Spacing.s))
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+            if (items.isNotEmpty()) PillButton(stringResource(R.string.sources_import, keep.size), { vm.confirmSource(keep) })
+            PillButton(stringResource(R.string.sources_reject), { vm.rejectSource() }, primary = false)
+            TextButton(vm::closeSource) { Text(stringResource(R.string.close)) }
+        }
+    }
+}
+
+// ---- Planning hours ------------------------------------------------------------------------------
+
+@Composable
+private fun PlanningSection(vm: CahangirViewModel, ws: WorkspaceUi, links: WorkspaceLinks) {
+    val context = LocalContext.current
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+        Quiet(stringResource(R.string.planning_intro))
+        val days = listOf("default") + (1..7).map { it.toString() }
+        days.forEach { key ->
+            val (a, b) = if (key == "default") WorkspaceUi.window(ws.waking, 0) else WorkspaceUi.window(ws.waking, key.toInt())
+            val own = key == "default" || ws.waking.containsKey(key)
+            val off = own && key != "default" && a == 0 && b == 0
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(if (key == "default") stringResource(R.string.planning_every_day) else java.time.DayOfWeek.of(key.toInt()).getDisplayName(TextStyle.FULL, Locale.getDefault()),
+                    style = MaterialTheme.typography.bodyLarge, color = if (own) CahangirColors.TextPrimary else CahangirColors.TextSecondary, modifier = Modifier.weight(1f))
+                Keycap(if (off) stringResource(R.string.planning_off) else "${hm(a)}–${hm(b)}", {
+                    TimePickerDialog(context, { _, h1, m1 ->
+                        TimePickerDialog(context, { _, h2, m2 ->
+                            val s = "%02d:%02d".format(h1, m1); val e = "%02d:%02d".format(h2, m2)
+                            if (e > s) vm.setWaking(key, s to e)
+                        }, b / 60, b % 60, true).apply { setTitle(context.getString(R.string.planning_sleep)) }.show()
+                    }, a / 60, a % 60, true).apply { setTitle(context.getString(R.string.planning_wake)) }.show()
+                }, selected = own && key != "default")
+                if (key != "default") TextButton({ vm.setWaking(key, null) }) { Text(stringResource(R.string.planning_off)) }
+            }
+        }
+        if (ws.settingsProblem) Text(stringResource(R.string.planning_not_saved), style = MaterialTheme.typography.bodyMedium, color = CahangirColors.Danger)
+        else if (ws.settingsOnServer) SavedMark(true, stringResource(R.string.command_saved_server))
+        OutlinePill(stringResource(R.string.workspace_open_plan), links.plan, icon = CahangirIcons.ArrowUpRight)
+    }
+}
+
+// ---- Statistics ----------------------------------------------------------------------------------
+
+@Composable
+private fun StatsSection(ws: WorkspaceUi) {
+    val s = ws.stats
+    if (s == null) { Quiet(stringResource(R.string.workspace_loading)); return }
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
+        Stat(s.openTasks.toString(), stringResource(R.string.stats_open_tasks))
+        Stat(s.doneThisWeek.toString(), stringResource(R.string.stats_done_week))
+        Stat(if (s.sessionsPlanned == 0) "–" else "${s.sessionsDone}/${s.sessionsPlanned}", stringResource(R.string.stats_sessions))
+        Stat(s.freeWeekMinutes?.let { durationText(it) } ?: "–", stringResource(if (s.freeWeekMinutes != null) R.string.stats_free_week else R.string.stats_free_week_needs_server))
+        if (ws.week.isNotEmpty()) {
+            val max = ws.week.maxOf { (it.sleepMin - it.wakeMin).coerceAtLeast(1) }
+            ws.week.forEach { d ->
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(d.date.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault()), style = MaterialTheme.typography.labelMedium, color = CahangirColors.TextSecondary, modifier = Modifier.width(44.dp))
+                    TimeRibbon(d.wakeMin, d.sleepMin, d.spans.map { RibbonSpan(it.startMin, it.endMin, it.kind, it.title) },
+                        Modifier.weight((d.sleepMin - d.wakeMin).coerceAtLeast(1).toFloat() / max), description = d.date.toString())
+                    if (d.sleepMin - d.wakeMin < max) Spacer(Modifier.weight(1f - (d.sleepMin - d.wakeMin).coerceAtLeast(1).toFloat() / max + 0.0001f))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Stat(value: String, label: String) {
+    Row(verticalAlignment = Alignment.Bottom) {
+        Text(value, style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.SemiBold), color = CahangirColors.TextPrimary, modifier = Modifier.width(112.dp))
+        Text(label, style = MaterialTheme.typography.bodyMedium, color = CahangirColors.TextSecondary)
+    }
+}

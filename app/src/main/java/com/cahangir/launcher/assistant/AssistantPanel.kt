@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -17,8 +18,9 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -33,39 +35,66 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.cahangir.launcher.R
+import com.cahangir.launcher.core.cahangir.Command
+import com.cahangir.launcher.core.cahangir.Proposals
 import com.cahangir.launcher.data.cahangir.CahangirRepository.ChatOutcome
 import com.cahangir.launcher.data.cahangir.Connection
 import com.cahangir.launcher.designsystem.CahangirColors
 import com.cahangir.launcher.designsystem.CahangirIcons
 import com.cahangir.launcher.designsystem.CahangirTextField
 import com.cahangir.launcher.designsystem.GlassCard
+import com.cahangir.launcher.designsystem.GlassLevel
 import com.cahangir.launcher.designsystem.IconAction
+import com.cahangir.launcher.designsystem.KeyRow
+import com.cahangir.launcher.designsystem.Keycap
+import com.cahangir.launcher.designsystem.OutlinePill
+import com.cahangir.launcher.designsystem.PillButton
+import com.cahangir.launcher.designsystem.Radii
+import com.cahangir.launcher.designsystem.SavedMark
 import com.cahangir.launcher.designsystem.Spacing
+import com.cahangir.launcher.designsystem.glass
+import com.cahangir.launcher.feature.cahangir.ChatMessage
 import com.cahangir.launcher.feature.cahangir.CahangirViewModel
+import java.text.DateFormat
+import java.util.Date
 
 /**
- * Text chat with Cahangir through the server's free-tier AI router. Privacy: the conversation lives in
- * memory only (not stored, cleared on unpair or Clear), and is sent only when the user presses Send.
- * When no free provider is available the panel says so; deterministic features never depend on it.
+ * The universal command input: one conversation for typed text and speech. A command is understood
+ * (server pipeline when paired, the shared planner on this phone otherwise), questions are asked one at a time,
+ * deletions, duplicates and time conflicts wait for a yes, and every reply says where the result is stored.
+ * The conversation lives in memory only. [startWithVoice] opens straight into speech recognition.
  */
 @Composable
-fun AssistantPanel(vm: CahangirViewModel, onDismiss: () -> Unit) {
+fun AssistantPanel(vm: CahangirViewModel, onDismiss: () -> Unit, startWithVoice: Boolean = false) {
     LaunchedEffect(Unit) { vm.onPageOpened() }
     val chat by vm.chat.collectAsStateWithLifecycle()
     val connection by vm.connection.collectAsStateWithLifecycle()
     var prompt by rememberSaveable { mutableStateOf("") }
+    var voiceProblem by remember { mutableStateOf<VoiceProblem?>(null) }
     val listState = rememberLazyListState()
     LaunchedEffect(chat.messages.size) { if (chat.messages.isNotEmpty()) listState.animateScrollToItem(chat.messages.size - 1) }
     val send = { if (prompt.isNotBlank() && !chat.sending) { vm.send(prompt); prompt = "" } }
+    val listen = rememberVoiceInput(
+        onText = { voiceProblem = null; vm.send(it, Command.Channel.VOICE) },
+        onProblem = { voiceProblem = it },
+    )
+    var voiceStarted by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(startWithVoice) { if (startWithVoice && !voiceStarted) { voiceStarted = true; listen() } }
+    val pending = chat.pending
+    val savedPhone = stringResource(R.string.command_saved_phone)
+    val discarded = stringResource(R.string.command_discarded)
 
     Box(
         Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.35f))
@@ -79,35 +108,34 @@ fun AssistantPanel(vm: CahangirViewModel, onDismiss: () -> Unit) {
             contentPadding = PaddingValues(Spacing.xl),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(CahangirIcons.Sparkle, null, tint = CahangirColors.Accent, modifier = Modifier.size(22.dp))
-                Spacer(Modifier.width(Spacing.m))
-                Text(stringResource(R.string.assistant_title), style = MaterialTheme.typography.titleLarge, color = CahangirColors.TextPrimary, modifier = Modifier.weight(1f))
+                Text(stringResource(R.string.command_title), style = MaterialTheme.typography.titleLarge, color = CahangirColors.TextPrimary,
+                    modifier = Modifier.weight(1f).semantics { heading() })
                 if (chat.messages.isNotEmpty()) IconAction(CahangirIcons.Trash, stringResource(R.string.chat_clear), vm::clearChat, size = 40.dp)
                 IconAction(CahangirIcons.Close, stringResource(R.string.close), onDismiss, size = 40.dp)
             }
-            if (chat.messages.isNotEmpty()) {
-                LazyColumn(Modifier.fillMaxWidth().heightIn(max = 360.dp).padding(vertical = Spacing.s), state = listState, verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
-                    items(chat.messages) { m ->
-                        Text(
-                            m.text,
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = if (m.fromUser) CahangirColors.TextSecondary else CahangirColors.TextPrimary,
-                            modifier = Modifier.fillMaxWidth().padding(start = if (m.fromUser) Spacing.xl else 0.dp, end = if (m.fromUser) 0.dp else Spacing.xl),
-                        )
+            if (chat.messages.isEmpty()) {
+                Spacer(Modifier.height(Spacing.s))
+                Text(stringResource(R.string.command_hint), style = MaterialTheme.typography.bodyMedium, color = CahangirColors.TextSecondary)
+            } else {
+                LazyColumn(Modifier.fillMaxWidth().heightIn(max = 420.dp).padding(vertical = Spacing.s), state = listState,
+                    verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
+                    itemsIndexed(chat.messages) { i, m ->
+                        val last = i == chat.messages.lastIndex
+                        if (m.fromUser) UserLine(m) else ReplyBlock(m, interactive = last && !chat.sending, vm = vm,
+                            paired = connection is Connection.Paired, savedPhone = savedPhone, discarded = discarded)
                     }
                 }
             }
             val status = when {
-                chat.sending -> stringResource(R.string.chat_thinking)
-                connection !is Connection.Paired -> stringResource(R.string.chat_not_paired)
-                else -> when (val p = chat.problem) {
-                    null -> if (chat.messages.isEmpty()) stringResource(R.string.chat_privacy) else null
-                    ChatOutcome.Offline -> stringResource(R.string.chat_offline)
-                    is ChatOutcome.AiUnavailable -> stringResource(R.string.chat_ai_unavailable)
-                    ChatOutcome.RateLimited -> stringResource(R.string.chat_rate_limited)
-                    ChatOutcome.NotPaired -> stringResource(R.string.chat_not_paired)
-                    else -> stringResource(R.string.chat_failed)
-                }
+                chat.sending -> stringResource(R.string.command_working)
+                voiceProblem == VoiceProblem.NO_RECOGNIZER -> stringResource(R.string.voice_no_recognizer)
+                voiceProblem == VoiceProblem.NOTHING_HEARD -> stringResource(R.string.voice_nothing_heard)
+                chat.problem is ChatOutcome.AiUnavailable -> stringResource(R.string.chat_ai_unavailable)
+                chat.problem == ChatOutcome.Offline -> stringResource(R.string.chat_offline)
+                chat.problem == ChatOutcome.RateLimited -> stringResource(R.string.chat_rate_limited)
+                chat.problem != null -> stringResource(R.string.chat_failed)
+                pending?.status == Command.Status.CLARIFY -> stringResource(R.string.command_answer_hint)
+                else -> null
             }
             status?.let {
                 Spacer(Modifier.height(Spacing.s))
@@ -116,12 +144,118 @@ fun AssistantPanel(vm: CahangirViewModel, onDismiss: () -> Unit) {
             Spacer(Modifier.height(Spacing.l))
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
                 CahangirTextField(
-                    value = prompt, onValueChange = { prompt = it }, placeholder = stringResource(R.string.assistant_placeholder),
+                    value = prompt, onValueChange = { prompt = it },
+                    placeholder = stringResource(if (pending?.status == Command.Status.CLARIFY) R.string.command_placeholder_answer else R.string.command_placeholder),
                     leadingIcon = CahangirIcons.Chat, imeAction = ImeAction.Send, onImeAction = send, modifier = Modifier.weight(1f),
                 )
-                IconAction(CahangirIcons.Send, stringResource(R.string.assistant_send), send, tint = CahangirColors.OnAccent, background = CahangirColors.Accent,
-                    enabled = connection is Connection.Paired && !chat.sending)
+                if (prompt.isBlank()) IconAction(CahangirIcons.Mic, stringResource(R.string.command_speak), { voiceProblem = null; listen() }, enabled = !chat.sending,
+                    tint = CahangirColors.OnAccent, background = CahangirColors.Accent)
+                else IconAction(CahangirIcons.Send, stringResource(R.string.assistant_send), send, tint = CahangirColors.OnAccent, background = CahangirColors.Accent,
+                    enabled = !chat.sending)
             }
         }
     }
+}
+
+@Composable
+private fun UserLine(m: ChatMessage) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+        if (m.voice) {
+            Icon(CahangirIcons.Mic, stringResource(R.string.command_spoken), tint = CahangirColors.TextMuted, modifier = Modifier.size(14.dp))
+            Spacer(Modifier.width(Spacing.xs))
+        }
+        Text(m.text, style = MaterialTheme.typography.bodyLarge, color = CahangirColors.TextSecondary, modifier = Modifier.widthIn(max = 280.dp))
+    }
+}
+
+/** Cahangir's answer: the sentence, then (when something was made or is proposed) a raised slip with the facts. */
+@Composable
+private fun ReplyBlock(m: ChatMessage, interactive: Boolean, vm: CahangirViewModel, paired: Boolean, savedPhone: String, discarded: String) {
+    val r = m.reply
+    Column(Modifier.fillMaxWidth().padding(end = Spacing.xl)) {
+        Text(m.text, style = MaterialTheme.typography.bodyLarge, color = CahangirColors.TextPrimary)
+        if (m.ai) Text(stringResource(R.string.command_ai_note), style = MaterialTheme.typography.labelMedium, color = CahangirColors.TextMuted)
+        if (r == null) return@Column
+        r.note?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = CahangirColors.TextMuted) }
+        val offline = r.offline
+        if (r.title != null || offline != null || r.preview.isNotEmpty()) {
+            Spacer(Modifier.height(Spacing.s))
+            Slip(r, offline)
+        }
+        when (r.saved) {
+            Command.Saved.SERVER -> { Spacer(Modifier.height(Spacing.s)); SavedMark(true, stringResource(R.string.command_saved_server)) }
+            Command.Saved.PHONE -> { Spacer(Modifier.height(Spacing.s)); SavedMark(false, stringResource(R.string.command_saved_phone_mark)) }
+            Command.Saved.NONE -> {}
+        }
+        if (!interactive) return@Column
+        when (r.status) {
+            Command.Status.CLARIFY -> if (r.options.isNotEmpty()) {
+                Spacer(Modifier.height(Spacing.s))
+                KeyRow { r.options.forEach { o -> Keycap(o, onClick = { vm.answer(o) }) } }
+            }
+            Command.Status.CONFIRM -> {
+                Spacer(Modifier.height(Spacing.m))
+                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                    PillButton(stringResource(R.string.command_yes), { vm.answer(Command.YES) })
+                    PillButton(stringResource(R.string.cancel), { vm.discardPending(discarded) }, primary = false)
+                }
+            }
+            Command.Status.OFFLINE_PREVIEW -> {
+                Spacer(Modifier.height(Spacing.m))
+                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                    PillButton(stringResource(R.string.command_save_phone), { vm.saveOfflinePreview(true, savedPhone) })
+                    PillButton(stringResource(R.string.cancel), { vm.discardPending(discarded) }, primary = false)
+                }
+            }
+            Command.Status.REJECTED -> if (paired) {
+                Spacer(Modifier.height(Spacing.s))
+                val asked = vm.chat.value.messages.lastOrNull { it.fromUser }?.text
+                if (asked != null) OutlinePill(stringResource(R.string.command_ask_ai), { vm.askAi(asked) }, icon = CahangirIcons.Sparkle)
+            }
+            else -> {}
+        }
+    }
+}
+
+/**
+ * The slip: a raised glass card with the item's name set large and its facts as aligned label/value lines.
+ * The category sits as a quiet word on the right of the title, not as a coloured badge.
+ */
+@Composable
+private fun Slip(r: Command.Reply, offline: Proposals.Result?) {
+    val shape = RoundedCornerShape(Radii.small)
+    Column(Modifier.fillMaxWidth().glass(shape, level = GlassLevel.Raised).clip(shape).padding(horizontal = Spacing.l, vertical = Spacing.m)) {
+        Row(verticalAlignment = Alignment.Bottom) {
+            Text(r.title ?: "", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold), color = CahangirColors.TextPrimary,
+                modifier = Modifier.weight(1f))
+            r.category?.let { Text(it, style = MaterialTheme.typography.labelMedium, color = CahangirColors.Accent) }
+        }
+        val lines = if (offline != null) offline.items.map { (if (it is Proposals.TaskProposal) "task" else "reminder") to describe(it) }
+        else r.preview.map { it.key to it.value }
+        if (lines.isNotEmpty()) Spacer(Modifier.height(Spacing.s))
+        lines.forEach { (k, v) ->
+            Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+                Text(previewLabel(k), style = MaterialTheme.typography.bodySmall, color = CahangirColors.TextMuted, modifier = Modifier.width(92.dp))
+                Text(v, style = MaterialTheme.typography.bodyMedium, color = CahangirColors.TextSecondary, modifier = Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+@Composable
+private fun previewLabel(key: String): String = stringResource(when (key) {
+    "date" -> R.string.preview_date
+    "time" -> R.string.preview_time
+    "duration" -> R.string.preview_duration
+    "status" -> R.string.preview_status
+    "notify" -> R.string.preview_notify
+    "task" -> R.string.preview_task
+    "reminder" -> R.string.preview_reminder
+    "count" -> R.string.preview_count
+    else -> R.string.preview_also
+})
+
+private fun describe(item: Proposals.Item): String = when (item) {
+    is Proposals.TaskProposal -> item.title + (item.deadline?.let { " · " + DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(it)) } ?: "")
+    is Proposals.ReminderProposal -> item.title + " · " + DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(item.due))
 }

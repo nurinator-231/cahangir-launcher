@@ -131,7 +131,6 @@
     <string name="focus_stay_focused">Stay focused</string>
 
     <!-- Assistant -->
-    <string name="assistant_title">Cahangir</string>
     <string name="assistant_monogram">C</string>
     <!-- Assistant capsule: three separate targets (TalkBack names) -->
     <string name="assistant_menu_label">Cahangir menu</string>
@@ -162,10 +161,6 @@
     <string name="cahangir_info_note">Nothing on this page is simulated. It will show real information once this part of Cahangir is built and connected.</string>
 
     <!-- Voice-unavailable panel -->
-    <string name="voice_title">Voice</string>
-    <string name="voice_status">Not available</string>
-    <string name="voice_body">Voice isn\'t available. The Cahangir server has no speech-to-text yet, so there is nothing to send audio to. Nothing is recorded, and Cahangir doesn\'t use the microphone. Use the text chat instead.</string>
-    <string name="assistant_placeholder">Ask anything</string>
     <string name="assistant_send">Send</string>
 
     <!-- Home Editor -->
@@ -491,9 +486,6 @@
     <string name="memory_empty_paired">Nothing has been saved to Cahangir\'s memory on the server yet.</string>
     <string name="memory_empty_local">Memories come from your Cahangir server. Pair this phone in Devices to see them.</string>
     <string name="chat_clear">Clear conversation</string>
-    <string name="chat_thinking">Cahangir is thinking…</string>
-    <string name="chat_not_paired">Chat needs your Cahangir server. Pair this phone in Cahangir → Devices.</string>
-    <string name="chat_privacy">Messages are sent to your Cahangir server, which uses only the free AI providers you enabled. The conversation isn\'t saved on this phone.</string>
     <string name="chat_offline">Not sent: the server can\'t be reached.</string>
     <string name="chat_ai_unavailable">No free AI provider is available on your server right now. Tasks and reminders keep working without AI.</string>
     <string name="chat_rate_limited">Too many messages in a short time. Wait a minute.</string>
@@ -693,4 +685,125 @@
     <string name="scope_ai">AI assistant</string>
     <string name="scope_devices_read">Device list</string>
     <string name="scope_p2p">Device-to-device link</string>
+
+    <!-- Universal command input (text and voice share one pipeline) -->
+    <string name="command_title">Cahangir</string>
+    <string name="command_hint">Write or say what you need. For example: \"Sabah saat 10-da müəllimlə görüş\", \"Cüməyə qədər referatı yazmalıyam\", \"Bu gün nə qədər boş vaxtım var?\"</string>
+    <string name="command_placeholder">Write a task, meeting or question</string>
+    <string name="command_placeholder_answer">Your answer</string>
+    <string name="command_answer_hint">Answer the question, or say \"ləğv et\" to cancel.</string>
+    <string name="command_working">Working on it…</string>
+    <string name="command_speak">Speak</string>
+    <string name="command_spoken">Spoken</string>
+    <string name="command_yes">Yes, do it</string>
+    <string name="command_save_phone">Save on this phone</string>
+    <string name="command_saved_phone">Saved on this phone. It will sync when the server is reachable.</string>
+    <string name="command_saved_phone_mark">On this phone, waiting to sync</string>
+    <string name="command_saved_server">Saved on the server</string>
+    <string name="command_discarded">Cancelled. Nothing was changed.</string>
+    <string name="command_ask_ai">Ask the AI instead</string>
+    <string name="command_ai_note">Answer from the optional AI provider on your server</string>
+    <string name="command_failed">The server could not process this. Nothing was changed.</string>
+    <string name="command_session_lost">The server can\'t be reached, so this answer was not sent. Nothing was changed.</string>
+    <string name="command_offline_local">Not connected to a Cahangir server. Understood on this phone; check it, then save it here.</string>
+    <string name="command_offline_server">The server can\'t be reached. Understood on this phone; check it, then save it here.</string>
+    <string name="command_offline_nothing">Nothing to save was found in that. Try a task, a time or a date.</string>
+    <string name="voice_no_recognizer">This phone has no speech recognition app. Install or enable one (for example Speech Recognition &amp; Synthesis), or type instead.</string>
+    <string name="voice_nothing_heard">Nothing was recognised. Try again closer to the phone, or type instead.</string>
+    <string name="preview_date">Date</string>
+    <string name="preview_time">Time</string>
+    <string name="preview_duration">Duration</string>
+    <string name="preview_status">Status</string>
+    <string name="preview_notify">Alerts</string>
+    <string name="preview_task">Task</string>
+    <string name="preview_reminder">Reminder</string>
+    <string name="preview_count">Items</string>
+    <string name="preview_also">Also</string>
+    <string name="sources_too_large">The file is larger than 10 MB.</string>
+    <string name="sources_unreadable">The file could not be read.</string>
+
+    <!-- Cahangir Workspace -->
+    <string name="workspace_title">Cahangir</string>
+    <string name="workspace_plan_week">Plan</string>
+    <string name="workspace_timetable">Timetable</string>
+    <string name="workspace_alarms">Alarms</string>
+    <string name="workspace_devices">Devices</string>
+    <string name="workspace_more">More</string>
+    <string name="workspace_today">Today</string>
+    <string name="workspace_reminders">Reminders</string>
+    <string name="workspace_sources">Sources</string>
+    <string name="workspace_planning">Hours</string>
+    <string name="workspace_stats">Progress</string>
+    <string name="duration_h_m">%1$d h %2$d min</string>
+    <string name="duration_h">%1$d h</string>
+    <string name="duration_m">%1$d min</string>
+    <string name="workspace_loading">Loading…</string>
+    <string name="workspace_today_unavailable">Today can\'t be shown yet. Pair with your server or add a task.</string>
+    <string name="workspace_no_waking">Today is a day off</string>
+    <string name="workspace_free_today">%1$s free today</string>
+    <string name="workspace_no_free">No free time left today</string>
+    <string name="workspace_ribbon_desc">Awake %1$s to %2$s, %3$s free</string>
+    <string name="workspace_from_server">Counted by your server</string>
+    <string name="workspace_from_phone">Counted on this phone</string>
+    <string name="workspace_busy">Busy</string>
+    <string name="workspace_nothing_today">Nothing fixed today.</string>
+    <string name="workspace_coming_up">Coming up</string>
+    <string name="workspace_open_plan">Open plan</string>
+    <string name="workspace_today_lower">today</string>
+    <string name="workspace_tomorrow">tomorrow</string>
+    <plurals name="workspace_in_days">
+        <item quantity="one">in %d day</item>
+        <item quantity="other">in %d days</item>
+    </plurals>
+    <string name="workspace_birthdays">Birthdays</string>
+    <string name="workspace_holidays">Holidays</string>
+    <string name="workspace_no_reminders">No active reminders.</string>
+    <string name="workspace_alerts_here">Alerts here</string>
+    <string name="workspace_manage_reminders">Edit reminders</string>
+    <string name="workspace_no_birthdays">No birthdays yet.</string>
+    <string name="workspace_add_birthday">Add birthday</string>
+    <string name="workspace_birthdays_note">Birthdays show on their day and never take up your time.</string>
+    <string name="workspace_no_holidays">No holidays yet.</string>
+    <string name="workspace_add_holiday">Add holiday</string>
+    <string name="workspace_holidays_note">Holidays show on the calendar but leave your day free for planning.</string>
+    <string name="workspace_person">Name</string>
+    <string name="workspace_pick_date">Pick a date</string>
+    <string name="workspace_alerts_here_long">Remind me on this phone at 00:00</string>
+    <string name="workspace_holiday_name">Holiday name</string>
+    <string name="workspace_first_day">First day</string>
+    <string name="workspace_last_day_optional">Last day (optional)</string>
+    <string name="sources_intro">Give Cahangir text, a document or a timetable photo. You check what it found before anything is saved.</string>
+    <string name="sources_needs_pairing">Sources are read by your server. Pair this phone in Devices first.</string>
+    <string name="sources_needs_upgrade">Your server doesn\'t read sources yet. It needs CahangirAI with schema 6.</string>
+    <string name="sources_paste">Paste or type notes</string>
+    <string name="sources_read_text">Read text</string>
+    <string name="sources_add_file">Add file</string>
+    <string name="sources_add_timetable">Timetable photo</string>
+    <string name="sources_working">Reading…</string>
+    <string name="sources_inbox">Inbox</string>
+    <string name="sources_review">Review</string>
+    <string name="sources_status_review">Waiting for you</string>
+    <string name="sources_status_imported">Imported</string>
+    <string name="sources_status_rejected">Skipped</string>
+    <string name="sources_status_failed">Couldn\'t be read</string>
+    <string name="sources_status_received">Received</string>
+    <string name="sources_review_title">What Cahangir found</string>
+    <string name="sources_duplicate">Already saved</string>
+    <string name="sources_incomplete">Missing details</string>
+    <string name="sources_keep">Keep</string>
+    <string name="sources_skip">Skip</string>
+    <string name="sources_timetable_found">%d lessons found. Review them on the Timetable page.</string>
+    <string name="sources_import">Import %d</string>
+    <string name="sources_reject">Skip all</string>
+    <string name="planning_intro">The planner only uses the hours you are awake. Set a different window for any day.</string>
+    <string name="planning_every_day">Every day</string>
+    <string name="planning_off">Day off</string>
+    <string name="planning_sleep">Sleep</string>
+    <string name="planning_wake">Wake up</string>
+    <string name="planning_not_saved">Not saved: your server couldn\'t be reached.</string>
+    <string name="stats_open_tasks">open tasks</string>
+    <string name="stats_done_week">done this week</string>
+    <string name="stats_sessions">sessions done</string>
+    <string name="stats_free_week">free this week</string>
+    <string name="stats_free_week_needs_server">free this week (needs the server)</string>
 </resources>

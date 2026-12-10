@@ -19,10 +19,10 @@ enum class EntryAvailability {
 
 /** Where a menu action leads. */
 sealed interface CahangirDestination {
-    /** The text chat panel (answers through the server's free-tier AI router once paired). */
+    /** The command panel: typed commands (server pipeline when paired, the planner on this phone otherwise). */
     data object TextChat : CahangirDestination
-    /** The voice panel. The server has no speech-to-text, so it explains that voice is unavailable. */
-    data object VoiceUnavailable : CahangirDestination
+    /** The same command panel, opened straight into the phone's speech recognition (same pipeline as text). */
+    data object Voice : CahangirDestination
     /** The existing Settings page. */
     data object Settings : CahangirDestination
     /** Tasks and reminders (local-first; works without a server). */
@@ -63,7 +63,7 @@ object CahangirMenu {
 
     /** The quick actions at the top of the menu, mirroring the capsule's label and microphone. */
     val quickChat: CahangirDestination = CahangirDestination.TextChat
-    val quickVoice: CahangirDestination = CahangirDestination.VoiceUnavailable
+    val quickVoice: CahangirDestination = CahangirDestination.Voice
 }
 
 /** How the assistant capsule uses its home-grid width (the grid resizing itself is unchanged). */

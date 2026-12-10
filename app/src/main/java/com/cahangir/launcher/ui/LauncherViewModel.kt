@@ -52,7 +52,7 @@ enum class Screen { Home, Apps, Focus }
  * Hub pages over home. [Cahangir] is the C-logo menu; [CahangirInfo] is an entry's explanation page;
  * [Tasks], [Devices], [Status] and [Memory] are the Cahangir pages (their data: CahangirViewModel).
  */
-enum class Hub { None, Tools, Settings, Cahangir, CahangirInfo, Tasks, Devices, Status, Memory, Plan, Alarms, Timetable }
+enum class Hub { None, Tools, Settings, Workspace, Cahangir, CahangirInfo, Tasks, Devices, Status, Memory, Plan, Alarms, Timetable }
 
 data class UiMessage(@StringRes val text: Int, val arg: String? = null)
 
@@ -199,19 +199,36 @@ class LauncherViewModel(
         _hubStack.value = HubStack.push(_hubStack.value, Hub.Settings)
     }
 
-    /** The C logo of the assistant capsule. */
+    /** The C logo of the assistant capsule: opens the Cahangir Workspace. */
     fun openCahangirMenu() {
         if (_editor.value != null) return
         _assistantOpen.value = false
         _voiceOpen.value = false
-        _hubStack.value = HubStack.openRoot(Hub.Cahangir)
+        _hubStack.value = HubStack.openRoot(Hub.Workspace)
+    }
+
+    /** Workspace → More: the full Cahangir menu (chat, memory, status, settings…) on top of the Workspace. */
+    fun openCahangirMoreMenu() { _hubStack.value = HubStack.push(_hubStack.value, Hub.Cahangir) }
+
+    fun openTasks() { _hubStack.value = HubStack.push(_hubStack.value, Hub.Tasks) }
+    fun openDevices() { _hubStack.value = HubStack.push(_hubStack.value, Hub.Devices) }
+
+    /** A command reply asked the launcher to do something only the phone can do (replan, open a page). */
+    fun openCommandTarget(target: String) {
+        when (target) {
+            "plan" -> openPlan()
+            "tasks", "reminders" -> openTasks()
+            "timetable" -> openTimetable()
+            "devices" -> openDevices()
+            else -> { if (_hubStack.value.lastOrNull() != Hub.Workspace) _hubStack.value = HubStack.openRoot(Hub.Workspace) }
+        }
     }
 
     /** A Cahangir menu row or quick action. Chat and voice replace the menu; Settings and info pages stack on it. */
     fun openCahangirDestination(destination: CahangirDestination) {
         when (destination) {
             CahangirDestination.TextChat -> { closeHub(); openAssistant() }
-            CahangirDestination.VoiceUnavailable -> { closeHub(); openVoice() }
+            CahangirDestination.Voice -> { closeHub(); openVoice() }
             CahangirDestination.Settings -> openSettings()
             CahangirDestination.Tasks -> _hubStack.value = HubStack.push(_hubStack.value, Hub.Tasks)
             CahangirDestination.Devices -> _hubStack.value = HubStack.push(_hubStack.value, Hub.Devices)
@@ -551,8 +568,8 @@ class LauncherViewModel(
 
     private val _voiceOpen = MutableStateFlow(false)
     /**
-     * The voice panel is open. Voice is not connected yet: the panel only explains that. Nothing records
-     * audio and no microphone permission exists in this app.
+     * The command sheet is open in voice mode. Speech is recognised by the system recognizer (RecognizerIntent);
+     * this app records nothing itself and has no microphone permission.
      */
     val voiceOpen: StateFlow<Boolean> = _voiceOpen.asStateFlow()
 

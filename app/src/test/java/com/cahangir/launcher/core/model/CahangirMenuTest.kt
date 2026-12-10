@@ -39,7 +39,7 @@ class CahangirMenuModelTest {
     }
 
     @Test fun voiceAlwaysLeadsToTheUnavailableStateAndChatIsSeparate() {
-        assertEquals(CahangirDestination.VoiceUnavailable, CahangirMenu.quickVoice)
+        assertEquals(CahangirDestination.Voice, CahangirMenu.quickVoice)
         assertEquals(CahangirDestination.TextChat, CahangirMenu.quickChat)
         assertTrue(CahangirMenu.quickVoice != CahangirMenu.quickChat)
     }

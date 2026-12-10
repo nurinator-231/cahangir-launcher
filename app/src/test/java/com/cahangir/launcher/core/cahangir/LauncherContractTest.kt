@@ -37,8 +37,8 @@ class LauncherContractTest {
     @Test fun requestBodiesUseOnlyContractFields() {
         val seen = mutableMapOf<String, HttpRequest>()
         val api = CahangirApi({ req ->
-            val path = req.url.removePrefix("http://100.64.0.1:8000")
-            seen[path] = req
+            val path = req.url.removePrefix("http://100.64.0.1:8000").substringBefore('?')
+            seen[req.method + " " + path] = req
             HttpResponse(200, when (path) {
                 CahangirApi.Paths.PAIR -> """{"device_id":"d","api_token":"cg_x"}"""
                 CahangirApi.Paths.AI_CHAT -> """{"text":"hi","provider":"groq","model":"m"}"""
@@ -47,6 +47,7 @@ class LauncherContractTest {
                 CahangirApi.Paths.OWNER_LOGIN -> """{"owner_session":"os","session_id":"s","expires_at":9999999999999}"""
                 CahangirApi.Paths.PAIRING_INSPECT -> """{"request_id":"pr_0123456789abcdef","device_id":"d2","requested_scopes":[],"expires_at":1}"""
                 CahangirApi.Paths.PAIRING_APPROVE, CahangirApi.Paths.PAIRING_REJECT -> """{"request_id":"pr_0123456789abcdef","status":"approved"}"""
+                CahangirApi.Paths.SOURCES -> "[]"
                 else -> """{"device_id":"d","api_token":"cg_y","api_contract":1,"sync_protocol":2,"schema_version":3,"server_version":"4","features":{}}"""
             })
         }, "http://100.64.0.1:8000") { "cg_token" }
@@ -57,9 +58,15 @@ class LauncherContractTest {
         val owner = api.ownerLogin("owner", "pw", "123456", null)
         val ref = PairingPayload.parse("cahangir://pair?v=1&r=pr_0123456789abcdef&s=AbCdEfGhIjKlMnOpQrStUv&f=0123456789abcdef")!!
         api.pairingInspect(owner, ref); api.pairingApprove(owner, ref, listOf("devices.read"), "PC"); api.pairingReject(owner, ref)
+        api.command("Sabah saat 10-da görüş", "voice", "cmd_1", "Asia/Baku", 1L)
+        api.availability("2026-12-10", 7); api.planningSettings()
+        api.updatePlanningSettings(null, jsonObjectOf("default" to listOf("08:00", "22:00")), null)
+        api.sources(); api.addTextSource("text", ""); api.addFileSource("a.png", "AAAA", "timetable")
+        api.confirmSource("src_1", kotlinx.serialization.json.JsonArray(emptyList())); api.rejectSource("src_1")
+        api.confirmTimetable("T", kotlinx.serialization.json.JsonArray(emptyList()), "2027-02-15", null)
         for ((id, mp) in CahangirApi.Paths.ALL) {
             if (id == "health") continue // used by the status page only through capabilities/whoami
-            val req = seen[mp.second] ?: error("client never called $id")
+            val req = seen[mp.first + " " + mp.second] ?: error("client never called $id")
             assertEquals(id, mp.first, req.method)
             val body = req.body?.let { CahangirJson.parseToJsonElement(it) as JsonObject } ?: JsonObject(emptyMap())
             assertTrue("$id sends ${body.keys - fields(id, "request")}", fields(id, "request").containsAll(body.keys))
@@ -67,7 +74,7 @@ class LauncherContractTest {
             assertEquals("$id auth", auth == "device" || auth == "owner", req.headers["Authorization"] == "Bearer cg_token")
             assertEquals("$id owner session", auth == "owner", req.headers["X-Owner-Session"] == "os")
         }
-        assertTrue("pairing code is sent in the body, not as admin token", seen[CahangirApi.Paths.PAIR]!!.headers["X-Admin-Token"] == null)
+        assertTrue("pairing code is sent in the body, not as admin token", seen["POST " + CahangirApi.Paths.PAIR]!!.headers["X-Admin-Token"] == null)
     }
 
     @Test fun adminTokenFallbackUsesHeaderNeverBody() {

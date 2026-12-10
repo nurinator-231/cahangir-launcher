@@ -27,7 +27,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.cahangir.launcher.R
 import com.cahangir.launcher.assistant.AssistantPanel
-import com.cahangir.launcher.assistant.VoicePanel
 import com.cahangir.launcher.feature.cahangir.CahangirInfoPage
 import com.cahangir.launcher.feature.cahangir.CahangirViewModel
 import com.cahangir.launcher.feature.cahangir.DevicesPage
@@ -59,7 +58,7 @@ import com.cahangir.launcher.feature.hub.ToolsSheet
 import com.cahangir.launcher.core.system.SystemActions
 
 /** Hub pages that cover home completely (home content fades out under them). */
-private val FULL_PAGES = setOf(Hub.Settings, Hub.CahangirInfo, Hub.Tasks, Hub.Devices, Hub.Status, Hub.Memory, Hub.Plan, Hub.Alarms, Hub.Timetable)
+private val FULL_PAGES = setOf(Hub.Workspace, Hub.Settings, Hub.CahangirInfo, Hub.Tasks, Hub.Devices, Hub.Status, Hub.Memory, Hub.Plan, Hub.Alarms, Hub.Timetable)
 
 private val enterPanel = fadeIn(tween(160)) + slideInVertically(tween(220)) { it / 12 }
 private val exitPanel = fadeOut(tween(120)) + slideOutVertically(tween(160)) { it / 12 }
@@ -94,6 +93,22 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
         vm.messages.collect { msg ->
             val text = if (msg.arg != null) context.getString(msg.text, msg.arg) else context.getString(msg.text)
             Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    // A command reply that needs the phone: replan with the local planner, or open a page.
+    LaunchedEffect(cahangir) {
+        cahangir.commandEvents.collect { action ->
+            when (action) {
+                is com.cahangir.launcher.core.cahangir.Command.Action.Replan -> {
+                    vm.closeAssistant(); vm.closeVoice(); vm.openCommandTarget("plan")
+                    action.change?.let(cahangir::proposeReplan) ?: cahangir.proposePlan()
+                }
+                is com.cahangir.launcher.core.cahangir.Command.Action.Open -> {
+                    vm.closeAssistant(); vm.closeVoice(); vm.openCommandTarget(action.target)
+                }
+                is com.cahangir.launcher.core.cahangir.Command.Action.PlanUpkeep -> Unit // handled by the repository after sync
+            }
         }
     }
 
@@ -262,7 +277,24 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
         AnimatedVisibility(visible = hub == Hub.Settings, enter = enterPanel, exit = exitPanel) {
             SettingsPage(hubActions, onBack = vm::back)
         }
-        // Cahangir menu (C logo) and the explanation page of an entry that has no screen yet.
+        // The C logo opens the Workspace; its "More" key stacks the old Cahangir menu on top.
+        AnimatedVisibility(visible = hub == Hub.Workspace, enter = enterPanel, exit = exitPanel) {
+            com.cahangir.launcher.feature.cahangir.WorkspacePage(
+                cahangir,
+                onBack = vm::back,
+                links = com.cahangir.launcher.feature.cahangir.WorkspaceLinks(
+                    tasks = vm::openTasks,
+                    plan = vm::openPlan,
+                    timetable = vm::openTimetable,
+                    alarms = vm::openAlarms,
+                    devices = vm::openDevices,
+                    more = vm::openCahangirMoreMenu,
+                    command = vm::openAssistant,
+                    voice = vm::openVoice,
+                ),
+            )
+        }
+        // Cahangir menu and the explanation page of an entry that has no screen yet.
         AnimatedVisibility(visible = hub == Hub.Cahangir, enter = enterSheet, exit = exitSheet) {
             val connection by cahangir.connection.collectAsStateWithLifecycle()
             CahangirMenuSheet(connected = connection is Connection.Paired, onDestination = vm::openCahangirDestination, onClose = vm::closeHub)
@@ -306,7 +338,7 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
             AssistantPanel(cahangir, onDismiss = vm::closeAssistant)
         }
         if (voiceOpen) {
-            VoicePanel(onDismiss = vm::closeVoice)
+            AssistantPanel(cahangir, onDismiss = vm::closeVoice, startWithVoice = true)
         }
 
         pendingLaunch?.let { entry ->
