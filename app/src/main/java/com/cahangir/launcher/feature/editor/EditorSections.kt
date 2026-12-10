@@ -333,6 +333,11 @@ fun LazyListScope.modulesSection(home: HomeLayout, edit: ConfigEdit) {
                 stringResource(R.string.layout_grid_columns), home.gridColumns.toFloat(), HomeGrid.MIN_COLUMNS.toFloat()..HomeGrid.MAX_COLUMNS.toFloat(),
                 "${home.gridColumns}", { v -> e("home.cols") { it.copy(gridColumns = v.roundToInt()) } }, steps = HomeGrid.MAX_COLUMNS - HomeGrid.MIN_COLUMNS - 1,
             )
+            SettingSlider(
+                stringResource(R.string.layout_pages), home.pages.toFloat(), 1f..HomeGrid.MAX_PAGES.toFloat(),
+                "${home.pages}", { v -> e("home.pages") { it.copy(pages = v.roundToInt()) } }, steps = HomeGrid.MAX_PAGES - 2,
+            )
+            if (home.pages > 1) HintText(stringResource(R.string.layout_pages_hint))
             PillButton(stringResource(R.string.layout_tidy), { e(null) { HomeGrid.reflow(it) } }, primary = false)
         }
     }

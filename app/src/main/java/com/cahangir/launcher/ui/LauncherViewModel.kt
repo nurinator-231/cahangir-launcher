@@ -52,7 +52,7 @@ enum class Screen { Home, Apps, Focus }
  * Hub pages over home. [Cahangir] is the C-logo menu; [CahangirInfo] is an entry's explanation page;
  * [Tasks], [Devices], [Status] and [Memory] are the Cahangir pages (their data: CahangirViewModel).
  */
-enum class Hub { None, Tools, Settings, Workspace, Cahangir, CahangirInfo, Tasks, Devices, Status, Memory, Plan, Alarms, Timetable }
+enum class Hub { None, Tools, Settings, Widgets, Workspace, Cahangir, CahangirInfo, Tasks, Devices, Status, Memory, Plan, Alarms, Timetable }
 
 data class UiMessage(@StringRes val text: Int, val arg: String? = null)
 
@@ -70,7 +70,11 @@ class LauncherViewModel(
     private val defaultApps: DefaultAppResolver,
     val wallpaperPrimary: StateFlow<Int?>,
     val wallpaperDarkText: StateFlow<Boolean?>,
+    private val widgetHost: () -> com.cahangir.launcher.data.widgets.WidgetHost,
 ) : ViewModel() {
+    /** Created on first use (not at launcher start). */
+    val widgets: com.cahangir.launcher.data.widgets.WidgetHost get() = widgetHost()
+
 
     val apps: StateFlow<List<AppEntry>> = appRepository.apps
     val appsLoaded: StateFlow<Boolean> = appRepository.loaded
@@ -242,6 +246,87 @@ class LauncherViewModel(
     }
 
     fun closeHub() { _hubStack.value = emptyList() }
+
+    // --- Widgets (Tools → Widgets) -------------------------------------------
+
+    /** A step of adding a widget that needs the Activity: the system bind dialog, then the widget's own setup. */
+    sealed interface WidgetStep {
+        data class Bind(val id: Int, val intent: android.content.Intent) : WidgetStep
+        data class Configure(val id: Int) : WidgetStep
+    }
+
+    private val _widgetStep = MutableStateFlow<WidgetStep?>(null)
+    val widgetStep: StateFlow<WidgetStep?> = _widgetStep.asStateFlow()
+    private var pendingWidget: Pair<Int, String>? = null
+
+    fun openWidgets() { _hubStack.value = HubStack.push(_hubStack.value, Hub.Widgets) }
+
+    fun addWidget(info: android.appwidget.AppWidgetProviderInfo) {
+        val w = widgets
+        val id = w.allocate()
+        pendingWidget = id to info.provider.flattenToString()
+        if (w.bindIfAllowed(id, info)) afterBind(id, info)
+        else _widgetStep.value = WidgetStep.Bind(id, w.bindIntent(id, info))
+    }
+
+    fun onWidgetBound(ok: Boolean) {
+        val (id, _) = pendingWidget ?: return
+        _widgetStep.value = null
+        val info = widgets.info(id)
+        if (!ok || info == null) cancelWidget() else afterBind(id, info)
+    }
+
+    private fun afterBind(id: Int, info: android.appwidget.AppWidgetProviderInfo) {
+        if (widgets.needsConfiguration(info)) _widgetStep.value = WidgetStep.Configure(id) else commitWidget()
+    }
+
+    /** The widget's own setup screen closed ([ok] = the user finished it). */
+    fun onWidgetConfigured(ok: Boolean) {
+        _widgetStep.value = null
+        if (ok) commitWidget() else cancelWidget()
+    }
+
+    private fun commitWidget() {
+        val (id, provider) = pendingWidget ?: return
+        pendingWidget = null
+        viewModelScope.launch {
+            configRepository.update { c ->
+                if (c.home.widgets.size >= com.cahangir.launcher.core.config.HomeLayout.MAX_WIDGETS) c
+                else c.copy(home = c.home.copy(widgets = c.home.widgets + com.cahangir.launcher.core.config.HomeWidget(id, provider)))
+            }
+        }
+        _messages.tryEmit(UiMessage(R.string.message_added_to_home))
+    }
+
+    private fun cancelWidget() {
+        pendingWidget?.let { widgets.delete(it.first) }
+        pendingWidget = null
+        _widgetStep.value = null
+    }
+
+    fun removeWidget(id: Int) {
+        widgets.delete(id)
+        viewModelScope.launch { configRepository.update { c -> c.copy(home = c.home.copy(widgets = c.home.widgets.filterNot { it.id == id })) } }
+    }
+
+    fun moveWidget(id: Int, by: Int) {
+        viewModelScope.launch {
+            configRepository.update { c ->
+                val list = c.home.widgets.toMutableList()
+                val i = list.indexOfFirst { it.id == id }
+                val j = i + by
+                if (i < 0 || j !in list.indices) return@update c
+                list.add(j, list.removeAt(i))
+                c.copy(home = c.home.copy(widgets = list))
+            }
+        }
+    }
+
+    fun setWidgetHeight(id: Int, heightDp: Float) {
+        viewModelScope.launch {
+            configRepository.update { c -> c.copy(home = c.home.copy(widgets = c.home.widgets.map { if (it.id == id) it.copy(heightDp = heightDp) else it })) }
+        }
+    }
 
     private val _appsInGames = MutableStateFlow(false)
     /** All apps should open on the Games view (Tools → Games). Reset when All apps closes. */
@@ -597,6 +682,7 @@ class LauncherViewModel(
                     container.defaultApps,
                     container.wallpaperPalette.primaryColor,
                     container.wallpaperPalette.supportsDarkText,
+                    { container.widgets },
                 )
             }
         }

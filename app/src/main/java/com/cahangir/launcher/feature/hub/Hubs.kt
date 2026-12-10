@@ -60,6 +60,7 @@ class HubActions(
     val editLayout: () -> Unit,
     val openSection: (EditorSection) -> Unit,
     val openSettings: () -> Unit,
+    val openWidgets: () -> Unit,
     val openWallpaper: () -> Unit,
     val openGames: () -> Unit,
     val openFocus: () -> Unit,
@@ -139,6 +140,7 @@ fun ToolsSheet(config: LauncherConfig, actions: HubActions) {
                 QuickTile(CahangirIcons.Move, stringResource(R.string.tools_edit_layout), Modifier.weight(1f), actions.editLayout)
                 QuickTile(CahangirIcons.Sparkle, stringResource(R.string.tools_theme), Modifier.weight(1f)) { actions.openSection(EditorSection.THEME) }
                 QuickTile(CahangirIcons.Eye, stringResource(R.string.tools_wallpaper), Modifier.weight(1f), actions.openWallpaper)
+                QuickTile(CahangirIcons.Apps, stringResource(R.string.widgets_title), Modifier.weight(1f), actions.openWidgets)
             }
             Spacer(Modifier.height(Spacing.s))
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {

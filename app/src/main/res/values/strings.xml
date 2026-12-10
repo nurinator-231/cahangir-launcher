@@ -191,6 +191,8 @@
     <string name="layout_edit_hint">Drag an item to move it. Drag its corner handle to resize it.</string>
     <string name="layout_grid">Home grid</string>
     <string name="layout_grid_rows">Rows</string>
+    <string name="layout_pages">Home screens</string>
+    <string name="layout_pages_hint">Scroll home to reach the next screen. The dock stays in place.</string>
     <string name="layout_grid_columns">Columns</string>
     <string name="layout_hidden">Not on home</string>
     <string name="layout_no_space">Waiting for free space</string>
@@ -806,4 +808,19 @@
     <string name="stats_sessions">sessions done</string>
     <string name="stats_free_week">free this week</string>
     <string name="stats_free_week_needs_server">free this week (needs the server)</string>
+
+    <!-- Widgets -->
+    <string name="widgets_title">Widgets</string>
+    <string name="widgets_empty">No widgets yet. They appear below your home items; scroll home to reach them.</string>
+    <string name="widgets_add">Add widget</string>
+    <string name="widgets_hide_list">Hide list</string>
+    <string name="widgets_full">Home holds up to %d widgets.</string>
+    <string name="widgets_none_installed">No installed app offers widgets.</string>
+    <string name="widgets_missing">Widget unavailable (its app was removed)</string>
+    <string name="widgets_small">Small</string>
+    <string name="widgets_medium">Medium</string>
+    <string name="widgets_large">Large</string>
+    <string name="widgets_up">Up</string>
+    <string name="widgets_down">Down</string>
+    <string name="widgets_remove">Remove</string>
 </resources>

@@ -22,6 +22,7 @@ object HomeGrid {
     const val MAX_COLUMNS = 5
     const val MIN_ROWS = 4
     const val MAX_ROWS = 8
+    const val MAX_PAGES = 3
 
     fun spec(type: ModuleType?, columns: Int, rows: Int): SpanSpec = when (type) {
         ModuleType.CLOCK -> SpanSpec(2, 1, columns, 3, columns, 2)
@@ -36,11 +37,11 @@ object HomeGrid {
         layout.modules.filter { it.id != exceptId && it.visible && it.moduleType != null && it.isPlaced }.map { it.rect }
 
     fun canPlace(layout: HomeLayout, id: String?, rect: GridRect): Boolean =
-        rect.fitsIn(layout.gridColumns, layout.gridRows) && occupied(layout, id).none { it.overlaps(rect) }
+        rect.fitsIn(layout.gridColumns, layout.totalRows) && occupied(layout, id).none { it.overlaps(rect) }
 
     /** First free space of [colSpan]×[rowSpan], scanning rows top to bottom, then columns. */
     fun findFree(layout: HomeLayout, id: String?, colSpan: Int, rowSpan: Int): GridRect? {
-        for (r in 0..layout.gridRows - rowSpan) for (c in 0..layout.gridColumns - colSpan) {
+        for (r in 0..layout.totalRows - rowSpan) for (c in 0..layout.gridColumns - colSpan) {
             val rect = GridRect(c, r, colSpan, rowSpan)
             if (canPlace(layout, id, rect)) return rect
         }
@@ -55,7 +56,8 @@ object HomeGrid {
      */
     fun place(layout: HomeLayout): HomeLayout {
         val cols = layout.gridColumns
-        val rows = layout.gridRows
+        val rows = layout.gridRows // a module is at most one screen tall
+        val bottom = layout.totalRows
         var current = layout.copy(modules = layout.modules.map { m ->
             val s = spec(m.moduleType, cols, rows)
             if (!m.isPlaced) m else m.copy(colSpan = m.colSpan.coerceIn(s.minCols, s.maxCols), rowSpan = m.rowSpan.coerceIn(s.minRows, s.maxRows))
@@ -64,7 +66,7 @@ object HomeGrid {
         val kept = ArrayList<GridRect>()
         current = current.copy(modules = current.modules.map { m ->
             if (!m.visible || m.moduleType == null || !m.isPlaced) m
-            else if (m.rect.fitsIn(cols, rows) && kept.none { it.overlaps(m.rect) }) { kept += m.rect; m }
+            else if (m.rect.fitsIn(cols, bottom) && kept.none { it.overlaps(m.rect) }) { kept += m.rect; m }
             else m.copy(col = -1, row = -1)
         })
         // Pass 2: place everything visible that has no valid place.

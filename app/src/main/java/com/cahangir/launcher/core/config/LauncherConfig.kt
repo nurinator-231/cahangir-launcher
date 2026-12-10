@@ -326,6 +326,15 @@ data class ModuleInstance(
     val rect: GridRect get() = GridRect(col, row, colSpan, rowSpan)
 }
 
+/**
+ * A native app widget on home. [id] is the AppWidgetHost id on this device (the config is never backed up, so it
+ * never travels to another device); [provider] is the flattened component, kept to tell the user what was there.
+ */
+@Serializable
+data class HomeWidget(val id: Int, val provider: String, val heightDp: Float = 180f) {
+    fun sanitized() = copy(heightDp = heightDp.clampTo(80f, 480f, 180f))
+}
+
 @Serializable
 data class HomeLayout(
     val modules: List<ModuleInstance> = defaultModules(),
@@ -336,7 +345,14 @@ data class HomeLayout(
     /** The free-layout home grid (modules are placed and resized on it, One UI style). */
     val gridColumns: Int = HomeGrid.DEFAULT_COLUMNS,
     val gridRows: Int = HomeGrid.DEFAULT_ROWS,
+    /** Home screens stacked vertically (1–3). The dock stays fixed; the module grid scrolls when there is more than one. */
+    val pages: Int = 1,
+    /** Native widgets, stacked below the module grid in the home scroll (Tools → Widgets). */
+    val widgets: List<HomeWidget> = emptyList(),
 ) {
+    /** Rows of the whole scrollable grid: [gridRows] per screen. */
+    val totalRows: Int get() = gridRows * pages
+
     fun sanitized(): HomeLayout {
         val base = copy(
             // One instance per type for now (each type has a single config); unknown types are kept
@@ -346,6 +362,8 @@ data class HomeLayout(
             horizontalPaddingDp = horizontalPaddingDp.clampTo(0f, 48f, 16f),
             gridColumns = gridColumns.coerceIn(HomeGrid.MIN_COLUMNS, HomeGrid.MAX_COLUMNS),
             gridRows = gridRows.coerceIn(HomeGrid.MIN_ROWS, HomeGrid.MAX_ROWS),
+            pages = pages.coerceIn(1, HomeGrid.MAX_PAGES),
+            widgets = widgets.distinctBy { it.id }.take(MAX_WIDGETS).map { it.sanitized() },
         )
         return HomeGrid.place(base)
     }
@@ -370,6 +388,8 @@ data class HomeLayout(
         if (type !in addableTypes()) this else HomeGrid.place(copy(modules = modules + ModuleInstance(id = type.key, type = type.key)))
 
     companion object {
+        const val MAX_WIDGETS = 12
+
         fun defaultModules() = listOf(
             ModuleInstance(id = "clock", type = ModuleType.CLOCK.key),
             ModuleInstance(id = "focus", type = ModuleType.FOCUS.key, size = ModuleSize.LARGE),

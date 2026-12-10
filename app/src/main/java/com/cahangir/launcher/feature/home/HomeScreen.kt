@@ -17,6 +17,9 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import com.cahangir.launcher.core.model.HomeSwipe
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -149,8 +152,14 @@ fun HomeScreen(
                 // Pulling back down while tracking shrinks the surface before any module scrolls.
                 if (source == NestedScrollSource.UserInput && swipe.active && available.y > 0f) Offset(0f, swipe.drag(available.y)) else Offset.Zero
 
+            // What the home scroll (or a module) could not use: up at the bottom → Applications, down at the top → shade.
             override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset =
-                if (source == NestedScrollSource.UserInput && available.y < 0f) Offset(0f, swipe.drag(available.y)) else Offset.Zero
+                if (source == NestedScrollSource.UserInput && available.y != 0f) Offset(0f, swipe.drag(available.y)) else Offset.Zero
+
+            override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
+                swipe.release(available.y)
+                return Velocity.Zero
+            }
 
             override suspend fun onPreFling(available: Velocity): Velocity {
                 if (swipe.active) { swipe.release(available.y); return available }
@@ -220,15 +229,25 @@ private fun HomeCanvas(
     content: @Composable (ModuleInstance, DpSize) -> Unit,
 ) {
     val layout = config.home
+    // One screen of rows fills the space above the fixed dock; more screens continue below it and scroll.
     BoxWithConstraints(modifier) {
         val cols = layout.gridColumns
-        val rows = layout.gridRows
+        val rows = layout.totalRows
         val cellW = maxWidth / cols
-        val cellH = maxHeight / rows
-        if (editing != null) GridGuides(cols, rows, cellW, cellH)
-        layout.modules.filter { it.visible && it.moduleType != null && it.isPlaced }.forEach { m ->
-            key(m.id) {
-                PlacedModule(m, config, cellW, cellH, editing) { size -> content(m, size) }
+        val cellH = maxHeight / layout.gridRows
+        val scroll = rememberScrollState()
+        Column(Modifier.fillMaxWidth().verticalScroll(scroll, enabled = layout.pages > 1 || layout.widgets.isNotEmpty())) {
+            Box(Modifier.fillMaxWidth().height(cellH * rows)) {
+                if (editing != null) GridGuides(cols, rows, cellW, cellH)
+                layout.modules.filter { it.visible && it.moduleType != null && it.isPlaced }.forEach { m ->
+                    key(m.id) {
+                        PlacedModule(m, config, cellW, cellH, editing) { size -> content(m, size) }
+                    }
+                }
+            }
+            if (layout.widgets.isNotEmpty()) {
+                HomeWidgetStack(layout.widgets, interactive = editing == null, onEdit = { editing?.onSelect?.invoke(EditorSection.MODULES) })
+                Spacer(Modifier.height(Spacing.m))
             }
         }
     }
@@ -450,43 +469,37 @@ private val SWIPE_DISTANCE = 360.dp
 /** A downward drag on home this long opens the notification shade. */
 private val SHADE_DISTANCE = 48.dp
 
-/** Finger-driven Home → Applications expansion. Only upward drags start it; it then follows the finger both ways. */
+/** Finger-driven Home → Applications expansion; the gesture rules live in [HomeSwipe] (unit-tested). */
 private class SwipeToApps(
     private val expansion: AppsExpansion,
-    private val distancePx: Float,
-    private val shadePx: Float,
+    distancePx: Float,
+    shadePx: Float,
     private val scope: CoroutineScope,
     private val open: () -> Unit,
     private val openShade: () -> Unit,
 ) {
-    private var pulled = 0f
-    private var down = 0f
-    var active = false
-        private set
+    private val model = HomeSwipe(distancePx, shadePx)
+    val active: Boolean get() = model.active
 
     /** [deltaY] in px (negative = up). Returns the part it consumed. */
     fun drag(deltaY: Float): Float {
-        if (!active) {
-            if (deltaY >= 0f) {
-                // Downward on home: once per gesture, the notification shade.
-                if (down >= 0f) { down += deltaY; if (down > shadePx) { down = Float.NEGATIVE_INFINITY; openShade() } }
-                return 0f
+        val step = model.drag(deltaY)
+        when (val e = step.event) {
+            is HomeSwipe.Event.Track -> {
+                if (e.begin) expansion.beginTracking(fromPanel = false)
+                scope.launch { expansion.track(e.progress) }
             }
-            active = true
-            pulled = 0f
-            expansion.beginTracking(fromPanel = false)
+            HomeSwipe.Event.Shade -> openShade()
+            else -> Unit
         }
-        val before = pulled
-        pulled = (pulled - deltaY).coerceIn(0f, distancePx)
-        val value = pulled / distancePx
-        scope.launch { expansion.track(value) }
-        return -(pulled - before)
+        return step.consumed
     }
 
     fun release(velocityY: Float) {
-        down = 0f
-        if (!active) return
-        active = false
-        if (expansion.shouldOpen(velocityY)) open() else scope.launch { expansion.animateTo(false) }
+        when (model.release(velocityY, expansion::shouldOpen)) {
+            HomeSwipe.Event.Open -> open()
+            HomeSwipe.Event.Return -> scope.launch { expansion.animateTo(false) }
+            else -> Unit
+        }
     }
 }

@@ -44,4 +44,6 @@ class AppContainer(app: Application) {
     val defaultApps = DefaultAppResolver(app.packageManager)
     /** CahangirAI connection, local tasks/reminders and sync. Created on first use (not at launcher start). */
     val cahangir: CahangirRepository by lazy { CahangirRepository(app, appScope) }
+    /** Native widgets on home (AppWidgetHost). */
+    val widgets: com.cahangir.launcher.data.widgets.WidgetHost by lazy { com.cahangir.launcher.data.widgets.WidgetHost(app) }
 }

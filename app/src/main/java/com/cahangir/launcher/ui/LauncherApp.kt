@@ -58,7 +58,7 @@ import com.cahangir.launcher.feature.hub.ToolsSheet
 import com.cahangir.launcher.core.system.SystemActions
 
 /** Hub pages that cover home completely (home content fades out under them). */
-private val FULL_PAGES = setOf(Hub.Workspace, Hub.Settings, Hub.CahangirInfo, Hub.Tasks, Hub.Devices, Hub.Status, Hub.Memory, Hub.Plan, Hub.Alarms, Hub.Timetable)
+private val FULL_PAGES = setOf(Hub.Widgets, Hub.Workspace, Hub.Settings, Hub.CahangirInfo, Hub.Tasks, Hub.Devices, Hub.Status, Hub.Memory, Hub.Plan, Hub.Alarms, Hub.Timetable)
 
 private val enterPanel = fadeIn(tween(160)) + slideInVertically(tween(220)) { it / 12 }
 private val exitPanel = fadeOut(tween(120)) + slideOutVertically(tween(160)) { it / 12 }
@@ -109,6 +109,22 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
                 }
                 is com.cahangir.launcher.core.cahangir.Command.Action.PlanUpkeep -> Unit // handled by the repository after sync
             }
+        }
+    }
+
+    // Adding a widget: the system's bind permission dialog, then the widget's own setup screen.
+    val widgetStep by vm.widgetStep.collectAsStateWithLifecycle()
+    val bindWidget = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult(),
+    ) { r -> vm.onWidgetBound(r.resultCode == android.app.Activity.RESULT_OK) }
+    LaunchedEffect(widgetStep) {
+        when (val step = widgetStep) {
+            is LauncherViewModel.WidgetStep.Bind -> runCatching { bindWidget.launch(step.intent) }.onFailure { vm.onWidgetBound(false) }
+            is LauncherViewModel.WidgetStep.Configure -> {
+                val activity = context as? android.app.Activity
+                if (activity == null || !vm.widgets.startConfiguration(activity, step.id)) vm.onWidgetConfigured(false)
+            }
+            null -> Unit
         }
     }
 
@@ -188,6 +204,7 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
             editLayout = { vm.openEditor(EditorSection.MODULES) },
             openSection = vm::openEditor,
             openSettings = vm::openSettings,
+            openWidgets = vm::openWidgets,
             openWallpaper = { vm.closeHub(); SystemActions.openWallpaperPicker(hubContext) },
             openGames = {
                 vm.closeHub()
@@ -276,6 +293,17 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
         }
         AnimatedVisibility(visible = hub == Hub.Settings, enter = enterPanel, exit = exitPanel) {
             SettingsPage(hubActions, onBack = vm::back)
+        }
+        AnimatedVisibility(visible = hub == Hub.Widgets, enter = enterPanel, exit = exitPanel) {
+            com.cahangir.launcher.feature.hub.WidgetsPage(
+                host = vm.widgets,
+                placed = c.home.widgets,
+                onAdd = vm::addWidget,
+                onRemove = vm::removeWidget,
+                onMove = vm::moveWidget,
+                onHeight = vm::setWidgetHeight,
+                onBack = vm::back,
+            )
         }
         // The C logo opens the Workspace; its "More" key stacks the old Cahangir menu on top.
         AnimatedVisibility(visible = hub == Hub.Workspace, enter = enterPanel, exit = exitPanel) {
