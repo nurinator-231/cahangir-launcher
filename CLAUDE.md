@@ -28,15 +28,16 @@ System navigation gestures must never be altered.
 | Yearly reminders, birthdays/anniversaries at 00:00 | DONE (device) | special-date manager page: NOT STARTED (low priority per user) |
 | Planner engine (priority, deadline, deps, breaks, capacity, replan, undo, no duplicates) | DONE (unit + device) | 41 planner tests, 47 fixtures |
 | Plan page (preview diff, undo, banner, session actions) | PARTIAL | device-tested except "Busy then, move it" and Week tab |
-| Planner NLU (az/en) | PARTIAL | rule-based parse works; no "what should I do today?" answers, no plan commands from text |
-| Timetable OCR + Timetable page + version diff + planner fixed events | NOT STARTED | user's timetable (group 636s) transcribed in Claude memory; events already block planner time |
+| Planner NLU (az/en) | PARTIAL (unit) | server pipeline `/api/assistant/command` (4.3.0, not deployed): create/complete/postpone/move/delete, free-time and plan questions, clarification, confirmation; offline: planner.js parse preview |
+| Timetable OCR + Timetable page + version diff + planner fixed events | PARTIAL (unit) | on-device OCR page (feature/timetable); server OCR (Tesseract, optional) → Workspace › Sources review → keep/skip lessons → new timetable version (old kept inactive) |
 | Home ↔ Applications finger-driven | DONE (device) | PR #6; 99th pct frame 31-38 ms |
 | Full S25 UI/UX audit + redesign (fewer words, unified buttons) | NOT STARTED | |
-| Home + Tools customization (reorder, hide/restore, persistent) | PARTIAL | home modules: drag/resize/hide exist; Tools entries are not reorderable/hideable |
-| Native widgets (AppWidgetHost) | NOT STARTED | |
+| Home + Tools customization (reorder, hide/restore, persistent) | PARTIAL | home modules: drag/resize/hide; 1–3 scrolling home screens with a fixed dock (unit); Tools entries are not reorderable/hideable |
+| Native widgets (AppWidgetHost) | PARTIAL (build only) | Tools › Widgets: add (system bind dialog + widget setup), reorder, 3 heights, remove; widgets stack below the home grid. Never run on a device |
 | Daily Briefing, Knowledge Base, Automation, Analytics, File Search | NOT STARTED | Memory page is read-only |
-| Azerbaijani voice (STT/TTS) | NOT STARTED | voice panel is an honest "unavailable" page |
+| Azerbaijani voice (STT/TTS) | PARTIAL (build only) | mic = the phone's speech recognizer (RecognizerIntent az-AZ, no RECORD_AUDIO), transcript goes through the same command pipeline; quality depends on the phone's recognizer; no TTS |
 | Windows companion | NOT STARTED | contract-first, after Android + backend |
+| Cahangir Workspace (C logo): Today ribbon, reminders/birthdays/holidays, Sources inbox, waking hours, progress | DONE (unit + render), not device-tested | 2026-12-10, see §2 "Workspace" |
 | Backend schema v4 in production | BLOCKED | needs the user's go-ahead + sudo restart (backup + rehearsal first) |
 
 **S25 UI audit findings (2026-11-29, screenshots of Home, Tools, Cahangir menu, Applications, Settings, Tasks, Plan):**
@@ -102,6 +103,27 @@ UI redesign/customization → widgets → Daily Briefing → Knowledge Base → 
     live test).
   - 170 unit tests pass, including `OwnerApprovalIntegrationTest` against a real local CahangirAI 4.2.0.
     Release APK 5.20 MB unsigned (code scanner +0.7 MB).
+  **2026-12-10 (master directive, branch `claude/elegant-cori-kp5wrs`, NOT tested on a device; needs CahangirAI 4.3.0 /
+  schema 6 for the server features, which is NOT deployed):**
+  - **Workspace** (`feature/cahangir/WorkspacePage.kt`, `Hub.Workspace`): the C logo opens it; "More" stacks the old
+    Cahangir menu. Today = `TimeRibbon` (busy = solid raised slabs, planned work = accent slabs, free = wells carved into
+    the bar, all-day birthdays/holidays = flags above the bar that never take time), computed by the server
+    (`/api/planning/availability`) or, offline, by planner.js `dayAgenda` (`SavedMark` says which). Reminders with
+    Birthdays and Holidays as separate tabs; Sources inbox (text, file, timetable photo → review → import);
+    waking hours per weekday; week progress.
+  - **Universal command input:** home chat box and mic → `AssistantPanel` → `CahangirRepository.command` →
+    `/api/assistant/command`. Replies (`core/cahangir/Command.kt`, unit-tested): saved on the server only when the server
+    says so; offline/404 → planner.js preview, saved **on this phone** only after confirmation. Voice = system
+    recognizer (`assistant/VoiceInput.kt`). `VoicePanel.kt` was removed.
+  - **Depth components** (`designsystem/Depth.kt`): `Keycap` (raised key, sinks when pressed/selected), `TimeRibbon`,
+    `SavedMark`, `KeyRow`, `Hairline`.
+  - **Home:** `HomeLayout.pages` (1–3) scrolls the module grid under a fixed dock; `HomeSwipe` (pure, unit-tested)
+    decides leftover drags (up at the bottom → Applications, down at the top → shade). `HomeLayout.widgets` +
+    `data/widgets/WidgetHost.kt` + Tools › Widgets.
+  - Sync covers birthdays/holidays/schedules (`LocalStore.SYNCED`, re-pull once via `ensureEntitySet`).
+  - planner.js re-synced from CahangirAI (time_behavior, waking windows). **Rule learned:** the launcher's copy had the
+    yearly/birthday parsing that CahangirAI lacked; it is now canonical there. Never edit the launcher copy alone.
+  - 198 unit tests pass (2 live skipped); debug + release build; release APK 5.95 MB unsigned.
 - **Version:** 0.1.0 (versionCode 1); not bumped yet.
 
 ### Completed milestones
@@ -182,10 +204,11 @@ com.cahangir.launcher
 ├── feature/editor/          HomeEditorPanel (+ live preview of the real Dock/AppsPanel), EditorSections
 │                            (Clock/Apps panel/Dock/Modules/Applications/Theme/General), EditorControls
 ├── feature/focus/           FocusScreen
-├── feature/hub/             Hubs.kt: ToolsSheet (top-right Tools hub) and SettingsPage (category list)
+├── feature/hub/             Hubs.kt: ToolsSheet (top-right Tools hub) and SettingsPage (category list); WidgetsPage
+├── data/widgets/            WidgetHost (AppWidgetHost: bind, configure, create views)
 ├── feature/cahangir/        CahangirMenu.kt (menu sheet, info page), CahangirViewModel (Cahangir data/UI state, separate from
 │                            LauncherViewModel), TasksPage, ConnectionPages (Devices, Status, Memory), CahangirWidgets
-├── assistant/               AssistantPanel (chat through the server's AI router) + VoicePanel (voice-unavailable state)
+├── assistant/               AssistantPanel (universal command sheet: text + voice, replies, previews), VoiceInput (RecognizerIntent)
 └── ui/                      LauncherViewModel (state, back stack, editor session), LauncherApp root, AppItem
 ```
 
@@ -247,9 +270,15 @@ While editing, the home screen is inert (no launches, no gestures), and tapping 
   in the ViewModel; Back pops one page (see Back order above).
 - **Assistant capsule:** `AssistantModule` in `HomeModules.kt`; `AssistantCapsule.layoutFor(colSpan)` = `LOGO_ONLY` at one
   column, else `FULL`. The capsule container is not clickable; each target is its own ≥ 48 dp button, disabled in edit mode.
-- **Cahangir menu honesty:** `CahangirMenu.availability` — only AI Assistant (offline chat) and Settings lead to working
-  screens; every other entry opens its explanation page. Voice always leads to `VoicePanel` (unit-tested). No networking,
-  no microphone APIs, no `RECORD_AUDIO`.
+- **Cahangir menu honesty:** `CahangirMenu.availability` — entries without a working screen open their explanation page.
+  Voice opens the command sheet in voice mode (system recognizer through `RecognizerIntent`; the launcher never records
+  audio and has no `RECORD_AUDIO`).
+- **Command replies honesty** (`Command.parse`, tested): `Saved.SERVER` only for `executed` + `saved=server`; offline items are
+  previewed first and labelled "saved on this phone"; a lost server session is reported, never silently re-run.
+- **Widgets:** no `BIND_APPWIDGET` (the system bind dialog asks); configure results come through `MainActivity.onActivityResult`
+  (AppWidgetHost has no Activity Result API form); cancelled adds delete their id; host listens only between onStart/onStop.
+  Widget ids are device-local (config is never backed up). Compose pitfall: `return@key` inside `key {}` produced a method
+  D8 cannot dex (`$$$$$NON_LOCAL_RETURN$$$$$`); use `if (...) key(...) { }`.
 - **Games:** `AppsScreenConfig.isGame` = system `CATEGORY_GAME` (0) or `markedGames`, minus `unmarkedGames`.
   `separateGames` (default on) moves them to a Games tile/chip; search still finds them.
 - **Drag-and-drop in All apps:** `AppItem` with an `AppDrag` uses a custom gesture (tap = launch, long-press = menu,
@@ -482,6 +511,14 @@ VS Code: `.vscode/settings.json` (git-ignored, machine-local) points the Java ex
   real QR approval of Copilot worked at 17:00. If sync stops again, check that Tailscale (not another VPN) is active.
 
 ### Verification log
+- 2026-12-10 (cloud session, master directive): launcher `testDebugUnitTest assembleDebug assembleRelease` **succeeded**:
+  198 tests, 0 failed, 2 skipped (live). Release APK 5.95 MB. Merged manifest: no RECORD_AUDIO, no QUERY_ALL_PACKAGES, no
+  BIND_APPWIDGET. A temporary Robolectric render (not committed) of the Today ribbon, flags, SavedMark and Keycaps found
+  hollow busy slabs (fixed: solid). CahangirAI: pytest 144 passed, node 52 passed, migration rehearsal 4.2.0 → 4.3.0 15/15.
+  **No device, no emulator, nothing deployed.** Device checklist: Workspace on the real wallpaper; command sheet text + mic
+  (Samsung recognizer in Azerbaijani); offline preview → save on phone → sync after the server upgrade; widgets (bind dialog,
+  a configurable widget, reorder, remove, reboot); 2–3 home screens scroll with the dock fixed; swipe up at the bottom and
+  down at the top; Sources (needs 4.3.0).
 - 2026-11-23 (university/dev PC): `assembleDebug testDebugUnitTest` **succeeded**. 13/13 unit tests pass.
 - 2026-11-23: emulator verification **NOT done**. The emulator refused to start with
   "not enough disk space" because C: had only 0.7 GB free. Still pending: app start, HOME chooser

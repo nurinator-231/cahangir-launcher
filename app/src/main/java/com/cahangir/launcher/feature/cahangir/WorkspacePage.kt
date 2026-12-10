@@ -434,7 +434,7 @@ private fun SourceReview(source: JsonObject, vm: CahangirViewModel) {
                     selected = idx in keep, enabled = complete)
             }
         }
-        if (lessons.isNotEmpty()) Quiet(stringResource(R.string.sources_timetable_found, lessons.size))
+        if (lessons.isNotEmpty()) TimetableReview(lessons, vm)
         Spacer(Modifier.height(Spacing.s))
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
             if (items.isNotEmpty()) PillButton(stringResource(R.string.sources_import, keep.size), { vm.confirmSource(keep) })
@@ -442,6 +442,41 @@ private fun SourceReview(source: JsonObject, vm: CahangirViewModel) {
             TextButton(vm::closeSource) { Text(stringResource(R.string.close)) }
         }
     }
+}
+
+/** Lessons read from a timetable photo: keep/skip each, pick the semester, import as a new timetable version. */
+@Composable
+private fun TimetableReview(lessons: List<JsonObject>, vm: CahangirViewModel) {
+    val context = LocalContext.current
+    var keep by remember(lessons) { mutableStateOf(lessons.indices.filter { CahangirViewModel.lessonComplete(lessons[it]) }.toSet()) }
+    var start by rememberSaveable { mutableStateOf(LocalDate.now().toString()) }
+    var end by rememberSaveable { mutableStateOf<String?>(null) }
+    fun pick(from: String?, set: (String) -> Unit) {
+        val d = from?.let(LocalDate::parse) ?: LocalDate.now()
+        DatePickerDialog(context, { _, y, m, dd -> set(LocalDate.of(y, m + 1, dd).toString()) }, d.year, d.monthValue - 1, d.dayOfMonth).show()
+    }
+    Spacer(Modifier.height(Spacing.s))
+    Text(stringResource(R.string.sources_timetable_found, lessons.size), style = MaterialTheme.typography.titleSmall, color = CahangirColors.TextPrimary)
+    lessons.forEachIndexed { i, l ->
+        val ok = CahangirViewModel.lessonComplete(l)
+        Row(Modifier.fillMaxWidth().padding(vertical = Spacing.xs), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(l.str("title")?.ifBlank { null } ?: stringResource(R.string.sources_incomplete), style = MaterialTheme.typography.bodyLarge, color = CahangirColors.TextPrimary)
+                val day = l.long("weekday")?.toInt()?.takeIf { it in 1..7 }?.let { java.time.DayOfWeek.of(it).getDisplayName(TextStyle.SHORT, Locale.getDefault()) }
+                Text(listOfNotNull(day, listOfNotNull(l.str("start"), l.str("end")).joinToString("–").ifBlank { null }, l.str("room")?.ifBlank { null }).joinToString("  "),
+                    style = MaterialTheme.typography.bodySmall, color = CahangirColors.TextSecondary)
+            }
+            Keycap(stringResource(if (i in keep) R.string.sources_keep else R.string.sources_skip), { keep = if (i in keep) keep - i else keep + i },
+                selected = i in keep, enabled = ok)
+        }
+    }
+    KeyRow {
+        Keycap(stringResource(R.string.sources_semester_start, start), { pick(start) { start = it } })
+        Keycap(end?.let { stringResource(R.string.sources_semester_end, it) } ?: stringResource(R.string.sources_semester_end_optional), { pick(end ?: start) { end = it } })
+    }
+    PillButton(stringResource(R.string.sources_import_timetable, keep.size), {
+        vm.confirmTimetable(keep, context.getString(R.string.sources_timetable_title), LocalDate.parse(start), end?.let(LocalDate::parse))
+    })
 }
 
 // ---- Planning hours ------------------------------------------------------------------------------

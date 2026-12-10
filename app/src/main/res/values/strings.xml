@@ -794,7 +794,12 @@
     <string name="sources_incomplete">Missing details</string>
     <string name="sources_keep">Keep</string>
     <string name="sources_skip">Skip</string>
-    <string name="sources_timetable_found">%d lessons found. Review them on the Timetable page.</string>
+    <string name="sources_timetable_found">%d lessons found</string>
+    <string name="sources_semester_start">Semester from %1$s</string>
+    <string name="sources_semester_end">until %1$s</string>
+    <string name="sources_semester_end_optional">Semester end (optional)</string>
+    <string name="sources_import_timetable">Import timetable (%d lessons)</string>
+    <string name="sources_timetable_title">University timetable</string>
     <string name="sources_import">Import %d</string>
     <string name="sources_reject">Skip all</string>
     <string name="planning_intro">The planner only uses the hours you are awake. Set a different window for any day.</string>

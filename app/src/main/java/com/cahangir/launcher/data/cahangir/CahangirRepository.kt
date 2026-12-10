@@ -750,6 +750,10 @@ class CahangirRepository(private val context: Context, private val scope: Corout
     suspend fun confirmSource(id: String, items: kotlinx.serialization.json.JsonArray): SourceResult = withContext(io) {
         sourceCall { api -> SourceResult.Ok(api.confirmSource(id, items)).also { scope.launch { syncNow() } } }
     }
+    /** Saves the kept timetable lessons as a new timetable version on the server (the previous one stays, inactive). */
+    suspend fun confirmTimetable(sourceId: String, title: String, lessons: kotlinx.serialization.json.JsonArray, start: String, end: String?): SourceResult =
+        withContext(io) { sourceCall { api -> SourceResult.Ok(api.confirmTimetable(title, lessons, start, end, sourceId)).also { scope.launch { syncNow() } } } }
+
     suspend fun rejectSource(id: String): SourceResult = withContext(io) { sourceCall { it.rejectSource(id); SourceResult.Ok(JsonObject(emptyMap())) } }
 
     /** Rows for the alarm engine (receivers run this off the main thread). */

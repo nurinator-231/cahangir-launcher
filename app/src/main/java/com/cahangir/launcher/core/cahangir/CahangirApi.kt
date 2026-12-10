@@ -254,8 +254,8 @@ class CahangirApi(private val transport: HttpTransport, private val baseUrl: Str
     fun rejectSource(sourceId: String) { call("POST", Paths.SOURCES_REJECT, jsonObjectOf("source_id" to sourceId), timeoutMs = 10_000) }
 
     /** Saves a timetable version (header + weekly lessons). Dates are YYYY-MM-DD. */
-    fun confirmTimetable(title: String, lessons: JsonArray, semesterStart: String, semesterEnd: String?): JsonObject =
-        call("POST", Paths.TIMETABLE_CONFIRM, jsonObjectOf("title" to title, "lessons" to lessons, "semester_start" to semesterStart,
+    fun confirmTimetable(title: String, lessons: JsonArray, semesterStart: String, semesterEnd: String?, sourceId: String? = null): JsonObject =
+        call("POST", Paths.TIMETABLE_CONFIRM + (sourceId?.let { "?source_id=" + java.net.URLEncoder.encode(it, "UTF-8") } ?: ""), jsonObjectOf("title" to title, "lessons" to lessons, "semester_start" to semesterStart,
             "semester_end" to semesterEnd), timeoutMs = 20_000).obj()
 
     companion object {

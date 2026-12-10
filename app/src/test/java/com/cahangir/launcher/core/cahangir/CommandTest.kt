@@ -124,6 +124,15 @@ class DayRibbonTest {
         assertFalse(DayRibbon.holidayOn(once, LocalDate.of(2027, 12, 10)))
     }
 
+    @Test fun onlyCompleteLessonsCanBeImported() {
+        val vm = com.cahangir.launcher.feature.cahangir.CahangirViewModel
+        assertTrue(vm.lessonComplete(obj("""{"weekday":1,"start":"09:00","end":"10:20","title":"Riyaziyyat","confidence":0.6}""")))
+        assertFalse(vm.lessonComplete(obj("""{"weekday":1,"start":"09:00","end":"10:20","title":""}""")))
+        assertFalse(vm.lessonComplete(obj("""{"weekday":8,"start":"09:00","end":"10:20","title":"X"}""")))
+        assertFalse(vm.lessonComplete(obj("""{"weekday":2,"start":"9:00","end":"10:20","title":"X"}""")))
+        assertFalse(vm.lessonComplete(obj("""{"weekday":2,"start":"11:00","end":"10:20","title":"X"}""")))
+    }
+
     @Test fun wakingWindowPerWeekday() {
         val w = obj("""{"default":["07:00","23:00"],"6":["10:00","01:00"],"7":null}""")
         assertEquals(7 * 60 to 23 * 60, WorkspaceUi.window(w, 1))

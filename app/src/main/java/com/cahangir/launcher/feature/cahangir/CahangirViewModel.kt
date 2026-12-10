@@ -444,6 +444,20 @@ class CahangirViewModel(private val repo: CahangirRepository) : ViewModel() {
             loadSources()
         }
     }
+    /** Imports the kept lessons ([keep] = their positions in the extracted list) as this semester's timetable. */
+    fun confirmTimetable(keep: Set<Int>, title: String, start: java.time.LocalDate, end: java.time.LocalDate?) {
+        val src = _sources.value.open ?: return
+        val id = src.str("id") ?: return
+        val lessons = ((src["extracted"] as? kotlinx.serialization.json.JsonObject)?.get("lessons") as? kotlinx.serialization.json.JsonArray).orEmpty()
+            .filterIndexed { i, l -> i in keep && (l as? kotlinx.serialization.json.JsonObject)?.let(::lessonComplete) == true }
+        if (lessons.isEmpty()) return
+        viewModelScope.launch {
+            _sources.update { it.copy(busy = true) }
+            onSource(repo.confirmTimetable(id, title, kotlinx.serialization.json.JsonArray(lessons), start.toString(), end?.takeIf { !it.isBefore(start) }?.toString()), false)
+            loadSources()
+        }
+    }
+
     fun rejectSource() {
         val id = _sources.value.open?.str("id") ?: return
         viewModelScope.launch { onSource(repo.rejectSource(id), false); loadSources() }
@@ -451,6 +465,15 @@ class CahangirViewModel(private val repo: CahangirRepository) : ViewModel() {
 
     companion object {
         const val MAX_CHAT = 30
+        private val HM = Regex("^([01]\\d|2[0-3]):[0-5]\\d$")
+
+        /** A lesson the server accepts: weekday 1–7, HH:MM start before end, a title. Others can't be kept. */
+        fun lessonComplete(l: kotlinx.serialization.json.JsonObject): Boolean {
+            val wd = l.long("weekday") ?: return false
+            val s = l.str("start") ?: return false
+            val e = l.str("end") ?: return false
+            return wd in 1..7 && HM.matches(s) && HM.matches(e) && s < e && !l.str("title").isNullOrBlank()
+        }
         fun factory(container: AppContainer) = viewModelFactory { initializer { CahangirViewModel(container.cahangir) } }
     }
 }

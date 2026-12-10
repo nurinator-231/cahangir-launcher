@@ -147,8 +147,9 @@ fun TimeRibbon(
     description: String,
 ) {
     val bar = CahangirColors.SurfaceMuted
-    val raisedTop = CahangirColors.RaisedTop
-    val raisedBottom = CahangirColors.RaisedBottom
+    // Commitments are solid, light-bodied blocks: occupied time must look fuller than free time, not hollow.
+    val busyTop = CahangirColors.TextSecondary.copy(alpha = 0.62f)
+    val busyBottom = CahangirColors.TextSecondary.copy(alpha = 0.40f)
     val edge = CahangirColors.EdgeLight
     val shadow = CahangirColors.Shadow
     val accent = CahangirColors.Accent
@@ -170,7 +171,7 @@ fun TimeRibbon(
             when (s.kind) {
                 "free" -> drawWell(x0, barTop, w, barH, shadow)
                 "work" -> drawSlab(x0, barTop - 6.dp.toPx(), w, barH + 6.dp.toPx(), accent.copy(alpha = 0.9f), accentMuted.copy(alpha = 0.9f), edge, shadow)
-                else -> drawSlab(x0, barTop - 10.dp.toPx(), w, barH + 10.dp.toPx(), raisedTop, raisedBottom, edge, shadow)
+                else -> drawSlab(x0, barTop - 10.dp.toPx(), w, barH + 10.dp.toPx(), busyTop, busyBottom, edge, shadow)
             }
         }
         nowMin?.takeIf { it in wakeMin..sleepMin }?.let { m ->
