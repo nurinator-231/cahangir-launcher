@@ -514,7 +514,7 @@ VS Code: `.vscode/settings.json` (git-ignored, machine-local) points the Java ex
 - 2026-12-10 (cloud session, master directive): launcher `testDebugUnitTest assembleDebug assembleRelease` **succeeded**:
   198 tests, 0 failed, 2 skipped (live). Release APK 5.95 MB. Merged manifest: no RECORD_AUDIO, no QUERY_ALL_PACKAGES, no
   BIND_APPWIDGET. A temporary Robolectric render (not committed) of the Today ribbon, flags, SavedMark and Keycaps found
-  hollow busy slabs (fixed: solid). CahangirAI: pytest 144 passed, node 52 passed, migration rehearsal 4.2.0 → 4.3.0 15/15.
+  hollow busy slabs (fixed: solid). CahangirAI: pytest 155 passed, node 52 passed, migration rehearsal 4.2.0 → 4.3.0 15/15.
   **No device, no emulator, nothing deployed.** Device checklist: Workspace on the real wallpaper; command sheet text + mic
   (Samsung recognizer in Azerbaijani); offline preview → save on phone → sync after the server upgrade; widgets (bind dialog,
   a configurable widget, reorder, remove, reboot); 2–3 home screens scroll with the dock fixed; swipe up at the bottom and
