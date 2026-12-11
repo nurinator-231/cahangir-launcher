@@ -642,6 +642,7 @@
     <string name="join_title">Add this phone</string>
     <string name="join_address_body">Enter your Cahangir server. This phone then shows a QR code for one of your connected devices to scan.</string>
     <string name="join_show_code">Show QR code</string>
+    <string name="join_need_address">Enter the server address first. A connected phone shows it in Devices, next to "Server".</string>
     <string name="join_preparing">Preparing a code…</string>
     <string name="join_scan_title">Scan to add this phone</string>
     <string name="join_scan_body">On a connected device, open Devices, tap Add a device and scan this code.</string>

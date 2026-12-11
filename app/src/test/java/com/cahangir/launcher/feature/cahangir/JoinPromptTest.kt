@@ -60,6 +60,14 @@ class JoinPromptTest {
         assertEquals(listOf("100.64.0.1:8000" to false), started)
     }
 
+    @Test fun anEmptyAddressSaysWhatIsMissing() {
+        host()
+        ui = JoinUi(visible = true)
+        compose.onNodeWithText("Show QR code").performScrollTo().performClick()
+        compose.onNodeWithText("Enter the server address first", substring = true).assertExists()
+        assertEquals(emptyList<Pair<String, Boolean>>(), started)
+    }
+
     @Test fun problemsAreShownOnTheAddressStage() {
         host()
         ui = JoinUi(visible = true, problem = JoinProblem.OLD_SERVER, address = "https://x.ts.net")

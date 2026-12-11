@@ -111,20 +111,25 @@ private fun ColumnScope.AddressStage(
 ) {
     var address by remember(ui.address) { mutableStateOf(ui.address) }
     var lan by remember(ui.lan) { mutableStateOf(ui.lan) }
+    var needAddress by remember { mutableStateOf(false) } // "Show QR code" with an empty field says so, never nothing
     Body(stringResource(R.string.join_address_body))
     Spacer(Modifier.height(Spacing.l))
-    CahangirField(address, { address = it }, stringResource(R.string.devices_address_hint), Modifier.fillMaxWidth(), uri = true)
+    CahangirField(address, { address = it; needAddress = false }, stringResource(R.string.devices_address_hint), Modifier.fillMaxWidth(), uri = true)
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Checkbox(lan, { lan = it }, colors = CheckboxDefaults.colors(checkedColor = CahangirColors.Accent))
         Text(stringResource(R.string.devices_lan_consent), style = MaterialTheme.typography.bodySmall, color = CahangirColors.TextSecondary)
     }
-    ui.problem?.let {
+    if (needAddress) {
+        Spacer(Modifier.height(Spacing.xs))
+        Text(stringResource(R.string.join_need_address), style = MaterialTheme.typography.bodyMedium, color = CahangirColors.Danger, textAlign = TextAlign.Center,
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+    } else ui.problem?.let {
         Spacer(Modifier.height(Spacing.xs))
         Text(joinProblemText(it), style = MaterialTheme.typography.bodyMedium, color = CahangirColors.Danger, textAlign = TextAlign.Center,
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
     }
     Spacer(Modifier.height(Spacing.l))
-    LitKey(stringResource(R.string.join_show_code), { if (address.isNotBlank()) onStart(address.trim(), lan) }, accent, companion)
+    LitKey(stringResource(R.string.join_show_code), { if (address.isBlank()) needAddress = true else onStart(address.trim(), lan) }, accent, companion)
     Spacer(Modifier.height(Spacing.m))
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
         Keycap(stringResource(R.string.join_use_code), onUseCode, Modifier.weight(1f), fill = true)
