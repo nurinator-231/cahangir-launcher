@@ -124,6 +124,14 @@ UI redesign/customization → widgets → Daily Briefing → Knowledge Base → 
   - planner.js re-synced from CahangirAI (time_behavior, waking windows). **Rule learned:** the launcher's copy had the
     yearly/birthday parsing that CahangirAI lacked; it is now canonical there. Never edit the launcher copy alone.
   - 198 unit tests pass (2 live skipped); debug + release build; release APK 5.95 MB unsigned.
+  **2026-12-11 (glass QR popup, same branch, NOT tested on a device):** Devices › Add a device › "Scan QR code" now
+  opens `ScanPromptPopup` (`feature/cahangir/ScanPrompt.kt`): a glass card over a deck of two plates, a viewfinder
+  carved into the glass (faint made-up QR, lit corners, one scan-beam sweep on open, no loop), "Open scanner" (lit key),
+  "Paste link", "Not now". The Devices page blurs behind it (Android 12+) and is hidden from TalkBack. Presentation only:
+  "Open scanner" calls the unchanged `scanPairingCode` (Google code scanner, no CAMERA permission) and the unchanged
+  approval flow follows. No protocol, backend or contract change. Back closes the popup before leaving Devices
+  (`ScanPromptTest`, Robolectric). The green is the theme accent turned 52° (`companionOf`), not a new token.
+  `Keycap(fill = true)` makes the cap fill a weighted key (default off: existing keys unchanged).
 - **Version:** 0.1.0 (versionCode 1); not bumped yet.
 
 ### Completed milestones
@@ -268,6 +276,10 @@ While editing, the home screen is inert (no launches, no gestures), and tapping 
   gesture otherwise steals the drag (seen on the S25).
 - **Tools / Settings / Cahangir menu:** `Hub` (`None/Tools/Settings/Cahangir/CahangirInfo`) is the top of a hub-page stack
   in the ViewModel; Back pops one page (see Back order above).
+- **Scan popup** (`ScanPromptPopup`): an in-tree overlay (not a Dialog window), wrapped with the page in a Box; its
+  `BackHandler` registers when it appears, so it wins over `LauncherApp`'s. State `CahangirViewModel.scanPrompt` (memory
+  only), cleared when Devices leaves composition and on unpair. The card scrolls, so short screens / large fonts never
+  squeeze its keys (found by the test at 320×470 px).
 - **Assistant capsule:** `AssistantModule` in `HomeModules.kt`; `AssistantCapsule.layoutFor(colSpan)` = `LOGO_ONLY` at one
   column, else `FULL`. The capsule container is not clickable; each target is its own ≥ 48 dp button, disabled in edit mode.
 - **Cahangir menu honesty:** `CahangirMenu.availability` — entries without a working screen open their explanation page.
@@ -511,6 +523,13 @@ VS Code: `.vscode/settings.json` (git-ignored, machine-local) points the Java ex
   real QR approval of Copilot worked at 17:00. If sync stops again, check that Tailscale (not another VPN) is active.
 
 ### Verification log
+- 2026-12-11 (cloud session, glass QR popup): `testDebugUnitTest assembleDebug assembleRelease` **succeeded**: 206 tests,
+  0 failed, 2 skipped (live); `ScanPromptTest` 8/8 (open, Back closes the popup before Devices' Back, Open scanner /
+  Paste link / Not now / scrim, reopen, 320×470 px screen). Release APK 5.99 MB unsigned. Merged release manifest: no
+  CAMERA, no RECORD_AUDIO. A temporary Robolectric render (not committed) found narrow keys in the weighted row
+  (fixed: `Keycap(fill)`), a sparse QR glyph and a hard-edged beam glow (fixed). **No device, nothing deployed.**
+  Device checklist: Devices › Scan QR code → popup on the real wallpaper (blur behind on One UI), Open scanner →
+  Google scanner → Copilot's QR → owner sign-in → approve; Back with the popup open; Not now; TalkBack.
 - 2026-12-10 (cloud session, master directive): launcher `testDebugUnitTest assembleDebug assembleRelease` **succeeded**:
   198 tests, 0 failed, 2 skipped (live). Release APK 5.95 MB. Merged manifest: no RECORD_AUDIO, no QUERY_ALL_PACKAGES, no
   BIND_APPWIDGET. A temporary Robolectric render (not committed) of the Today ribbon, flags, SavedMark and Keycaps found

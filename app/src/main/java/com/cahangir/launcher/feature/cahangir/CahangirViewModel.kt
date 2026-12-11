@@ -215,7 +215,7 @@ class CahangirViewModel(private val repo: CahangirRepository) : ViewModel() {
     }
 
     fun clearPairResult() { _pairing.value = null }
-    fun unpair(wipe: Boolean) = viewModelScope.launch { repo.unpair(wipe); _devices.value = null; _chat.value = ChatUi(); closeApproval() }
+    fun unpair(wipe: Boolean) = viewModelScope.launch { repo.unpair(wipe); _devices.value = null; _chat.value = ChatUi(); closeApproval(); hideScanPrompt() }
     fun rotateToken(done: (Boolean) -> Unit) = viewModelScope.launch { done(repo.rotateToken()) }
     fun syncNow() = viewModelScope.launch { repo.syncNow() }
     fun loadDevices() = viewModelScope.launch { _devices.value = repo.devices() }
@@ -238,6 +238,12 @@ class CahangirViewModel(private val repo: CahangirRepository) : ViewModel() {
 
     private val _approval = MutableStateFlow(ApprovalUi())
     val approval: StateFlow<ApprovalUi> = _approval.asStateFlow()
+
+    // The glass "Scan a QR code" popup on Devices (ScanPrompt.kt). Memory only; it only leads into the flow below.
+    private val _scanPrompt = MutableStateFlow(false)
+    val scanPrompt: StateFlow<Boolean> = _scanPrompt.asStateFlow()
+    fun showScanPrompt() { _scanPrompt.value = true }
+    fun hideScanPrompt() { _scanPrompt.value = false }
 
     fun openApproval() { _approval.value = ApprovalUi(active = true) }
     fun closeApproval() { _approval.value = ApprovalUi() }

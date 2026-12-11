@@ -74,7 +74,6 @@ fun scanPairingCode(context: Context, onCode: (String?) -> Unit, onUnavailable: 
 /** Entry point on the Devices page (only when this phone is paired). */
 @Composable
 fun AddDeviceCard(vm: CahangirViewModel) {
-    val context = LocalContext.current
     GlassCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(CahangirIcons.Scan, null, tint = CahangirColors.Accent)
@@ -85,10 +84,8 @@ fun AddDeviceCard(vm: CahangirViewModel) {
         Text(stringResource(R.string.approve_add_body), style = MaterialTheme.typography.bodyMedium, color = CahangirColors.TextSecondary)
         Spacer(Modifier.height(Spacing.m))
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
-            PillButton(stringResource(R.string.approve_scan), {
-                vm.openApproval()
-                scanPairingCode(context, vm::onPairingCode, vm::scannerUnavailable)
-            })
+            // Opens the glass popup (ScanPrompt.kt); its "Open scanner" starts the scanner exactly as before.
+            PillButton(stringResource(R.string.approve_scan), vm::showScanPrompt)
             OutlinePill(stringResource(R.string.approve_paste), { vm.openApproval() })
         }
     }

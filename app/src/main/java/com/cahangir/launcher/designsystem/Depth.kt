@@ -69,6 +69,8 @@ fun Keycap(
     enabled: Boolean = true,
     minHeight: Dp = 44.dp,
     role: Role = Role.Button,
+    /** The cap fills the key's width (for keys given a width or weight); off by default, so existing keys are unchanged. */
+    fill: Boolean = false,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
@@ -89,6 +91,7 @@ fun Keycap(
         Box(
             Modifier
                 .graphicsLayer { translationY = down * KEY_TRAVEL.toPx() }
+                .then(if (fill) Modifier.fillMaxWidth() else Modifier)
                 .heightIn(min = minHeight)
                 .glass(shape, level = GlassLevel.Raised, shadow = false)
                 .then(if (selected) Modifier.border(1.5.dp, accent.copy(alpha = 0.85f), shape) else Modifier)

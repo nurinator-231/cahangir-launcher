@@ -634,6 +634,11 @@
     <string name="approve_add_body">Approve a new Cahangir device, such as Copilot on your PC, by scanning the QR code it shows. The scanner runs in Google Play services: this launcher never gets camera access.</string>
     <string name="approve_scan">Scan QR code</string>
     <string name="approve_paste">Paste link</string>
+    <string name="scan_prompt_title">Scan a QR code</string>
+    <string name="scan_prompt_body">Show the QR code on the new device, then point this phone\'s camera at it.</string>
+    <string name="scan_prompt_trust">The camera opens in Google\'s scanner, not in this launcher. Nothing joins until you approve it.</string>
+    <string name="scan_prompt_open">Open scanner</string>
+    <string name="scan_prompt_later">Not now</string>
     <string name="approve_title">Approve a device</string>
     <string name="approve_paste_hint">cahangir://pair?v=1&amp;r=…</string>
     <string name="approve_paste_go">Review</string>
