@@ -15,6 +15,11 @@ import com.cahangir.launcher.core.cahangir.PlannerEngine
 import com.cahangir.launcher.core.cahangir.Proposals
 import com.cahangir.launcher.core.cahangir.ReminderRules
 import com.cahangir.launcher.core.cahangir.ServerAddress
+import com.cahangir.launcher.core.cahangir.SelfPairing
+import com.cahangir.launcher.core.cahangir.JoinRequest
+import com.cahangir.launcher.core.cahangir.JoinProblem
+import com.cahangir.launcher.core.cahangir.DeviceSigner
+import com.cahangir.launcher.core.cahangir.ClaimOutcome
 import com.cahangir.launcher.core.cahangir.StoredRow
 import com.cahangir.launcher.core.cahangir.SyncEngine
 import com.cahangir.launcher.core.cahangir.UrlConnectionTransport
@@ -457,7 +462,7 @@ class CahangirRepository(private val context: Context, private val scope: Corout
         val authed = CahangirApi(UrlConnectionTransport(), parsed.baseUrl) { paired.token }
         val caps = try { authed.capabilities() } catch (_: ApiError) { null }
         if (caps == null || caps.syncProtocol < 2 || caps.apiContract < 1) return@withContext PairResult.IncompatibleServer
-        vault.write(vault.read().copy(serverUrl = parsed.baseUrl, token = paired.token, encryptedTransport = parsed.encrypted))
+        vault.write(vault.read().copy(serverUrl = parsed.baseUrl, token = paired.token, encryptedTransport = parsed.encrypted, lastServerLan = allowInsecureLan))
         if (store.cursor == AUTH_LOST_MARK) store.cursor = 0
         _capabilities.value = caps
         _connection.value = Connection.Paired(parsed.baseUrl, parsed.encrypted)
@@ -465,6 +470,88 @@ class CahangirRepository(private val context: Context, private val scope: Corout
         SyncScheduler.requestSoon(context, delayMs = 0)
         PairResult.Ok
     }
+
+    // ---- This phone joining by QR (Devices popup; same protocol as Copilot) ----------------------------------
+
+    sealed interface JoinStart {
+        data class Showing(val request: JoinRequest) : JoinStart
+        data class Problem(val problem: JoinProblem) : JoinStart
+    }
+
+    sealed interface JoinPoll {
+        data class Waiting(val nextDelayMs: Long) : JoinPoll
+        data object Connected : JoinPoll
+        data object Rejected : JoinPoll
+        data object Expired : JoinPoll
+        data class Problem(val problem: JoinProblem) : JoinPoll
+    }
+
+    /** The open request. Memory only: never in the vault, SQLite, DataStore or logs. */
+    private class PendingJoin(val baseUrl: String, val encrypted: Boolean, val lan: Boolean, val address: String, val request: JoinRequest) {
+        var lastTs = 0L
+    }
+    @Volatile private var join: PendingJoin? = null
+    private val deviceKey: DeviceSigner? by lazy { try { DeviceKey() } catch (e: Exception) { Log.w(TAG, "Device key unavailable: ${e.javaClass.simpleName}"); null } }
+
+    /** The address to offer when joining: the last one used on this phone, if any. */
+    fun lastServer(): Pair<String, Boolean>? = vault.read().let { v -> (v.serverUrl ?: v.lastServer)?.let { it to v.lastServerLan } }
+
+    /** Opens a pairing request on [address]; its QR code is what another device scans. */
+    suspend fun startJoin(address: String, allowInsecureLan: Boolean, deviceName: String, appVersion: String): JoinStart = withContext(io) {
+        join = null
+        val parsed = ServerAddress.parse(address, allowInsecureLan)
+        if (parsed is ServerAddress.Result.Rejected) return@withContext JoinStart.Problem(
+            if (parsed.problem == ServerAddress.Problem.LAN_HTTP_NEEDS_CONSENT) JoinProblem.LAN_CONSENT else JoinProblem.BAD_ADDRESS)
+        parsed as ServerAddress.Result.Ok
+        val key = deviceKey ?: return@withContext JoinStart.Problem(JoinProblem.KEY_UNAVAILABLE)
+        val publicKey = try { key.publicKey } catch (e: Exception) { return@withContext JoinStart.Problem(JoinProblem.KEY_UNAVAILABLE) }
+        val api = CahangirApi(UrlConnectionTransport(), parsed.baseUrl) { null }
+        try {
+            val request = api.pairingCreate(vault.read().deviceId, deviceName, appVersion, publicKey, SelfPairing.SCOPES)
+            join = PendingJoin(parsed.baseUrl, parsed.encrypted, allowInsecureLan, address.trim(), request)
+            JoinStart.Showing(request)
+        } catch (e: ApiError) {
+            JoinStart.Problem(SelfPairing.createProblem(e))
+        }
+    }
+
+    /** One signed claim for the open request. On approval the token is stored and this phone is paired. */
+    suspend fun pollJoin(): JoinPoll = withContext(io) {
+        val j = join ?: return@withContext JoinPoll.Expired
+        val key = deviceKey ?: return@withContext JoinPoll.Problem(JoinProblem.KEY_UNAVAILABLE)
+        val api = CahangirApi(UrlConnectionTransport(), j.baseUrl) { null }
+        val ts = SelfPairing.nextTimestamp(j.lastTs, System.currentTimeMillis()).also { j.lastTs = it }
+        val outcome = try {
+            api.pairingClaim(j.request.requestId, ts, key.sign(SelfPairing.claimMessage(j.request.requestId, ts).toByteArray()))
+        } catch (e: ApiError) {
+            val fatal = SelfPairing.fatalClaimProblem(e)
+            if (fatal != null) { join = null; return@withContext JoinPoll.Problem(fatal) }
+            return@withContext JoinPoll.Waiting(SelfPairing.pollDelayMs(j.request.pollIntervalMs, (e as? ApiError.RateLimited)?.retryAfterSeconds))
+        } catch (e: Exception) {
+            join = null // Keystore failure while signing
+            return@withContext JoinPoll.Problem(JoinProblem.KEY_UNAVAILABLE)
+        }
+        when (outcome) {
+            is ClaimOutcome.Pending -> JoinPoll.Waiting(SelfPairing.pollDelayMs(j.request.pollIntervalMs, null))
+            is ClaimOutcome.Approved -> {
+                join = null
+                // The token is handed out once: store it before anything else can fail.
+                vault.write(vault.read().copy(serverUrl = j.baseUrl, token = outcome.token, encryptedTransport = j.encrypted,
+                    lastServer = j.address, lastServerLan = j.lan))
+                if (store.cursor == AUTH_LOST_MARK) store.cursor = 0
+                _capabilities.value = try { CahangirApi(UrlConnectionTransport(), j.baseUrl) { outcome.token }.capabilities() } catch (_: ApiError) { null }
+                _connection.value = Connection.Paired(j.baseUrl, j.encrypted)
+                SyncScheduler.schedulePeriodic(context)
+                SyncScheduler.requestSoon(context, delayMs = 0)
+                JoinPoll.Connected
+            }
+            ClaimOutcome.Rejected -> { join = null; JoinPoll.Rejected }
+            ClaimOutcome.Expired, ClaimOutcome.Consumed -> { join = null; JoinPoll.Expired }
+        }
+    }
+
+    /** Stops waiting; the server lets the request expire on its own. */
+    fun cancelJoin() { join = null }
 
     /** Unpairs on the server (best effort) and forgets the credential. With [wipe], local data is deleted too. */
     suspend fun unpair(wipe: Boolean) = withContext(io) {

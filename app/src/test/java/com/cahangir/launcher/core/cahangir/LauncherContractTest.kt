@@ -37,7 +37,9 @@ class LauncherContractTest {
     @Test fun requestBodiesUseOnlyContractFields() {
         val seen = mutableMapOf<String, HttpRequest>()
         val api = CahangirApi({ req ->
-            val path = req.url.removePrefix("http://100.64.0.1:8000").substringBefore('?')
+            val raw = req.url.removePrefix("http://100.64.0.1:8000").substringBefore('?')
+            // Templated paths are recorded under their contract form.
+            val path = raw.replace(Regex("^/api/pairing/requests/pr_[0-9a-f]{16}/claim$"), CahangirApi.Paths.PAIRING_CLAIM)
             seen[req.method + " " + path] = req
             HttpResponse(200, when (path) {
                 CahangirApi.Paths.PAIR -> """{"device_id":"d","api_token":"cg_x"}"""
@@ -48,6 +50,8 @@ class LauncherContractTest {
                 CahangirApi.Paths.PAIRING_INSPECT -> """{"request_id":"pr_0123456789abcdef","device_id":"d2","requested_scopes":[],"expires_at":1}"""
                 CahangirApi.Paths.PAIRING_APPROVE, CahangirApi.Paths.PAIRING_REJECT -> """{"request_id":"pr_0123456789abcdef","status":"approved"}"""
                 CahangirApi.Paths.SOURCES -> "[]"
+                CahangirApi.Paths.PAIRING_CREATE -> """{"request_id":"pr_0123456789abcdef","secret":"AbCdEfGhIjKlMnOpQrStUv","qr_payload":"cahangir://pair?v=1&r=pr_0123456789abcdef&s=AbCdEfGhIjKlMnOpQrStUv&f=0123456789abcdef","expires_at":1,"poll_interval_s":2,"fingerprint":"0123456789abcdef","fingerprint_short":"0123 4567 89AB CDEF"}"""
+                CahangirApi.Paths.PAIRING_CLAIM -> """{"status":"pending","expires_at":1}"""
                 else -> """{"device_id":"d","api_token":"cg_y","api_contract":1,"sync_protocol":2,"schema_version":3,"server_version":"4","features":{}}"""
             })
         }, "http://100.64.0.1:8000") { "cg_token" }
@@ -58,6 +62,8 @@ class LauncherContractTest {
         val owner = api.ownerLogin("owner", "pw", "123456", null)
         val ref = PairingPayload.parse("cahangir://pair?v=1&r=pr_0123456789abcdef&s=AbCdEfGhIjKlMnOpQrStUv&f=0123456789abcdef")!!
         api.pairingInspect(owner, ref); api.pairingApprove(owner, ref, listOf("devices.read"), "PC"); api.pairingReject(owner, ref)
+        val join = api.pairingCreate("d", "S25", "0.1.0", "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE" + "A".repeat(88), SelfPairing.SCOPES)
+        api.pairingClaim(join.requestId, 1L, "MEUCIQ" + "A".repeat(90))
         api.command("Sabah saat 10-da görüş", "voice", "cmd_1", "Asia/Baku", 1L)
         api.availability("2026-12-10", 7); api.planningSettings()
         api.updatePlanningSettings(null, jsonObjectOf("default" to listOf("08:00", "22:00")), null)
@@ -73,6 +79,7 @@ class LauncherContractTest {
             val auth = endpoints[id]!!.str("auth")
             assertEquals("$id auth", auth == "device" || auth == "owner", req.headers["Authorization"] == "Bearer cg_token")
             assertEquals("$id owner session", auth == "owner", req.headers["X-Owner-Session"] == "os")
+            if (auth == "none" || auth == "device_key") assertTrue("$id sends no credential", req.headers.keys.none { it == "Authorization" || it == "X-Admin-Token" })
         }
         assertTrue("pairing code is sent in the body, not as admin token", seen["POST " + CahangirApi.Paths.PAIR]!!.headers["X-Admin-Token"] == null)
     }

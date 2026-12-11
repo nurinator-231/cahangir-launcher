@@ -24,6 +24,10 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import com.cahangir.launcher.core.cahangir.JoinProblem
+import com.cahangir.launcher.core.cahangir.JoinRequest
 import com.cahangir.launcher.core.cahangir.AlarmSettings
 import com.cahangir.launcher.core.cahangir.ReminderStyle
 
@@ -215,7 +219,7 @@ class CahangirViewModel(private val repo: CahangirRepository) : ViewModel() {
     }
 
     fun clearPairResult() { _pairing.value = null }
-    fun unpair(wipe: Boolean) = viewModelScope.launch { repo.unpair(wipe); _devices.value = null; _chat.value = ChatUi(); closeApproval(); hideScanPrompt() }
+    fun unpair(wipe: Boolean) = viewModelScope.launch { repo.unpair(wipe); _devices.value = null; _chat.value = ChatUi(); closeApproval(); hideScanPrompt(); hideJoin() }
     fun rotateToken(done: (Boolean) -> Unit) = viewModelScope.launch { done(repo.rotateToken()) }
     fun syncNow() = viewModelScope.launch { repo.syncNow() }
     fun loadDevices() = viewModelScope.launch { _devices.value = repo.devices() }
@@ -238,6 +242,63 @@ class CahangirViewModel(private val repo: CahangirRepository) : ViewModel() {
 
     private val _approval = MutableStateFlow(ApprovalUi())
     val approval: StateFlow<ApprovalUi> = _approval.asStateFlow()
+
+    // ---- This phone joining by QR (JoinPrompt.kt): it shows its own code, another device approves it ----------
+    enum class JoinStage { ADDRESS, PREPARING, WAITING, EXPIRED, REJECTED, CONNECTED }
+    data class JoinUi(
+        val visible: Boolean = false,
+        val stage: JoinStage = JoinStage.ADDRESS,
+        val request: JoinRequest? = null,
+        val problem: JoinProblem? = null,
+        val address: String = "",
+        val lan: Boolean = false,
+    )
+    private val _join = MutableStateFlow(JoinUi())
+    val join: StateFlow<JoinUi> = _join.asStateFlow()
+    private var joinJob: Job? = null
+
+    /** Opens the join popup; with a remembered server the code is requested at once. */
+    fun showJoin(deviceName: String, appVersion: String) {
+        val last = repo.lastServer()
+        _join.value = JoinUi(visible = true, address = last?.first ?: "", lan = last?.second ?: false)
+        if (last != null) startJoin(last.first, last.second, deviceName, appVersion)
+    }
+
+    /** Back to the address form ("Change server"); the open request is dropped. */
+    fun editJoinAddress() { joinJob?.cancel(); repo.cancelJoin(); _join.update { it.copy(stage = JoinStage.ADDRESS, request = null, problem = null) } }
+
+    fun startJoin(address: String, lan: Boolean, deviceName: String, appVersion: String) {
+        joinJob?.cancel()
+        _join.update { it.copy(stage = JoinStage.PREPARING, request = null, problem = null, address = address, lan = lan) }
+        joinJob = viewModelScope.launch {
+            when (val r = repo.startJoin(address, lan, deviceName, appVersion)) {
+                is CahangirRepository.JoinStart.Problem -> _join.update { it.copy(stage = JoinStage.ADDRESS, problem = r.problem) }
+                is CahangirRepository.JoinStart.Showing -> {
+                    _join.update { it.copy(stage = JoinStage.WAITING, request = r.request) }
+                    var wait = r.request.pollIntervalMs
+                    while (true) {
+                        delay(wait)
+                        // The server is the authority on expiry, but a code that is visibly over is not shown as live.
+                        if (System.currentTimeMillis() > r.request.expiresAt + 3_000) { repo.cancelJoin(); _join.update { it.copy(stage = JoinStage.EXPIRED) }; break }
+                        when (val p = repo.pollJoin()) {
+                            is CahangirRepository.JoinPoll.Waiting -> wait = p.nextDelayMs
+                            CahangirRepository.JoinPoll.Connected -> { _join.update { it.copy(stage = JoinStage.CONNECTED, request = null) }; break }
+                            CahangirRepository.JoinPoll.Rejected -> { _join.update { it.copy(stage = JoinStage.REJECTED, request = null) }; break }
+                            CahangirRepository.JoinPoll.Expired -> { _join.update { it.copy(stage = JoinStage.EXPIRED) }; break }
+                            is CahangirRepository.JoinPoll.Problem -> { _join.update { it.copy(stage = JoinStage.ADDRESS, request = null, problem = p.problem) }; break }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /** Closes the popup and stops waiting (a "Connected" popup just closes). */
+    fun hideJoin() {
+        joinJob?.cancel(); joinJob = null
+        repo.cancelJoin()
+        _join.value = JoinUi()
+    }
 
     // The glass "Scan a QR code" popup on Devices (ScanPrompt.kt). Memory only; it only leads into the flow below.
     private val _scanPrompt = MutableStateFlow(false)

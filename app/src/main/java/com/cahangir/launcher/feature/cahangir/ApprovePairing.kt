@@ -43,6 +43,7 @@ import com.cahangir.launcher.core.cahangir.OwnerProblem
 import com.cahangir.launcher.designsystem.CahangirColors
 import com.cahangir.launcher.designsystem.CahangirIcons
 import com.cahangir.launcher.designsystem.GlassCard
+import com.cahangir.launcher.designsystem.MenuRow
 import com.cahangir.launcher.designsystem.OutlinePill
 import com.cahangir.launcher.designsystem.PillButton
 import com.cahangir.launcher.designsystem.SectionLabel
@@ -71,24 +72,10 @@ fun scanPairingCode(context: Context, onCode: (String?) -> Unit, onUnavailable: 
         }
 }
 
-/** Entry point on the Devices page (only when this phone is paired). */
+/** Entry point on the Devices page (only when this phone is paired): "Add a device" opens the glass scan popup. */
 @Composable
 fun AddDeviceCard(vm: CahangirViewModel) {
-    GlassCard {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(CahangirIcons.Scan, null, tint = CahangirColors.Accent)
-            Spacer(Modifier.width(Spacing.m))
-            Text(stringResource(R.string.approve_add_title), style = MaterialTheme.typography.titleMedium, color = CahangirColors.TextPrimary)
-        }
-        Spacer(Modifier.height(Spacing.s))
-        Text(stringResource(R.string.approve_add_body), style = MaterialTheme.typography.bodyMedium, color = CahangirColors.TextSecondary)
-        Spacer(Modifier.height(Spacing.m))
-        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
-            // Opens the glass popup (ScanPrompt.kt); its "Open scanner" starts the scanner exactly as before.
-            PillButton(stringResource(R.string.approve_scan), vm::showScanPrompt)
-            OutlinePill(stringResource(R.string.approve_paste), { vm.openApproval() })
-        }
-    }
+    MenuRow(CahangirIcons.Scan, stringResource(R.string.approve_add_title), vm::showScanPrompt, subtitle = stringResource(R.string.approve_add_sub))
 }
 
 /** Replaces the Devices list while a pairing request is being reviewed. */

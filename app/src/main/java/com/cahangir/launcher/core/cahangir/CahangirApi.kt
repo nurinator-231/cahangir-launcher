@@ -63,6 +63,9 @@ class CahangirApi(private val transport: HttpTransport, private val baseUrl: Str
         const val PAIRING_INSPECT = "/api/pairing/inspect"
         const val PAIRING_APPROVE = "/api/pairing/approve"
         const val PAIRING_REJECT = "/api/pairing/reject"
+        // This phone joining by QR (the new-device side; same protocol as Copilot).
+        const val PAIRING_CREATE = "/api/pairing/requests"
+        const val PAIRING_CLAIM = "/api/pairing/requests/{request_id}/claim"
         // Server schema 6: universal command input, availability, sources inbox (a 404 = older server).
         const val COMMAND = "/api/assistant/command"
         const val AVAILABILITY = "/api/planning/availability"
@@ -79,6 +82,7 @@ class CahangirApi(private val transport: HttpTransport, private val baseUrl: Str
             "sync" to ("POST" to SYNC), "devices" to ("GET" to DEVICES), "ai_chat" to ("POST" to AI_CHAT),
             "owner_login" to ("POST" to OWNER_LOGIN), "pairing_inspect" to ("POST" to PAIRING_INSPECT),
             "pairing_approve" to ("POST" to PAIRING_APPROVE), "pairing_reject" to ("POST" to PAIRING_REJECT),
+            "pairing_create" to ("POST" to PAIRING_CREATE), "pairing_claim" to ("POST" to PAIRING_CLAIM),
             "assistant_command" to ("POST" to COMMAND), "planning_availability" to ("GET" to AVAILABILITY),
             "planning_settings" to ("GET" to PLANNING_SETTINGS), "planning_settings_update" to ("PUT" to PLANNING_SETTINGS),
             "sources_list" to ("GET" to SOURCES), "sources_text" to ("POST" to SOURCES_TEXT), "sources_file" to ("POST" to SOURCES_FILE),
@@ -179,6 +183,41 @@ class CahangirApi(private val transport: HttpTransport, private val baseUrl: Str
         val messages = JsonArray(history.takeLast(MAX_CHAT_CONTEXT).map { (role, text) -> jsonObjectOf("role" to role, "content" to text.take(8000)) })
         val o = call("POST", Paths.AI_CHAT, jsonObjectOf("messages" to messages, "task" to "chat"), timeoutMs = 60_000).obj()
         return ChatReply(o.str("text") ?: throw ApiError.BadResponse(), o.str("provider") ?: "")
+    }
+
+    // ---- This phone joining by QR (no credential yet) -----------------------------------------
+
+    /** Opens a pairing request for this phone. The answer's QR payload is checked to name the same request. */
+    fun pairingCreate(deviceId: String, deviceName: String, appVersion: String, publicKey: String, scopes: List<String>): JoinRequest {
+        val body = jsonObjectOf(
+            "device_id" to deviceId, "device_name" to deviceName.take(80), "device_type" to "phone",
+            "app_id" to SelfPairing.APP_ID, "app_version" to appVersion.take(40), "platform" to SelfPairing.PLATFORM,
+            "public_key" to publicKey, "scopes" to scopes,
+        )
+        val o = call("POST", Paths.PAIRING_CREATE, body, auth = false, timeoutMs = 10_000).obj()
+        val id = o.str("request_id")?.takeIf { SelfPairing.validRequestId(it) } ?: throw ApiError.BadResponse()
+        val payload = o.str("qr_payload") ?: throw ApiError.BadResponse()
+        if (PairingPayload.parse(payload)?.requestId != id) throw ApiError.BadResponse()
+        return JoinRequest(id, payload, o.long("expires_at") ?: throw ApiError.BadResponse(),
+            (o.long("poll_interval_s") ?: 2) * 1000, o.str("fingerprint_short") ?: "")
+    }
+
+    /** One signed poll. No bearer token: the signature over [timestamp] is the proof. */
+    fun pairingClaim(requestId: String, timestamp: Long, signature: String): ClaimOutcome {
+        if (!SelfPairing.validRequestId(requestId)) throw ApiError.BadResponse() // never put foreign text into the path
+        val o = call("POST", Paths.PAIRING_CLAIM.replace("{request_id}", requestId),
+            jsonObjectOf("timestamp" to timestamp, "signature" to signature), auth = false, timeoutMs = 10_000).obj()
+        return when (o.str("status")) {
+            "pending" -> ClaimOutcome.Pending(o.long("expires_at"))
+            "approved" -> ClaimOutcome.Approved(
+                o.str("device_id") ?: throw ApiError.BadResponse(), o.str("api_token") ?: throw ApiError.BadResponse(),
+                (o["scopes"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull },
+            )
+            "rejected" -> ClaimOutcome.Rejected
+            "expired" -> ClaimOutcome.Expired
+            "consumed" -> ClaimOutcome.Consumed
+            else -> throw ApiError.BadResponse()
+        }
     }
 
     // ---- Owner approval of new devices (QR pairing) -------------------------------------------

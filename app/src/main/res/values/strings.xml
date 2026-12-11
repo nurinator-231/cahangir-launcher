@@ -631,7 +631,6 @@
     <string name="reminder_style_default">Default (%1$s)</string>
     <!-- Approving a new device by QR (Devices › Scan QR) -->
     <string name="approve_add_title">Add a device</string>
-    <string name="approve_add_body">Approve a new Cahangir device, such as Copilot on your PC, by scanning the QR code it shows. The scanner runs in Google Play services: this launcher never gets camera access.</string>
     <string name="approve_scan">Scan QR code</string>
     <string name="approve_paste">Paste link</string>
     <string name="scan_prompt_title">Scan a QR code</string>
@@ -639,6 +638,32 @@
     <string name="scan_prompt_trust">The camera opens in Google\'s scanner, not in this launcher. Nothing joins until you approve it.</string>
     <string name="scan_prompt_open">Open scanner</string>
     <string name="scan_prompt_later">Not now</string>
+    <string name="approve_add_sub">Scan the QR code the new device shows</string>
+    <string name="join_title">Add this phone</string>
+    <string name="join_address_body">Enter your Cahangir server. This phone then shows a QR code for one of your connected devices to scan.</string>
+    <string name="join_show_code">Show QR code</string>
+    <string name="join_preparing">Preparing a code…</string>
+    <string name="join_scan_title">Scan to add this phone</string>
+    <string name="join_scan_body">On a connected device, open Devices, tap Add a device and scan this code.</string>
+    <string name="join_key_label">The other device should show this key</string>
+    <string name="join_waiting">Waiting for approval</string>
+    <string name="join_expires_in">Expires in %1$s</string>
+    <string name="join_expired_title">This code expired</string>
+    <string name="join_expired_body">A code lasts two minutes. Show a new one when the other device is ready to scan.</string>
+    <string name="join_new_code">Show a new code</string>
+    <string name="join_rejected_title">Not approved</string>
+    <string name="join_rejected_body">The other device declined this phone. You can try again.</string>
+    <string name="join_try_again">Try again</string>
+    <string name="join_connected_title">Connected</string>
+    <string name="join_connected_body">This phone is now part of your Cahangir. Syncing starts now.</string>
+    <string name="join_done">Done</string>
+    <string name="join_change_server">Change server</string>
+    <string name="join_use_code">Pairing code</string>
+    <string name="join_p_offline">Can\'t reach the server. Check the address, and that Tailscale (not another VPN) is on.</string>
+    <string name="join_p_old_server">This server can\'t pair by QR code yet (it needs CahangirAI 4.2 or newer). Use a pairing code.</string>
+    <string name="join_p_clock">The server didn\'t accept this phone\'s signature. Check that the date and time are set automatically, then try again.</string>
+    <string name="join_p_key">This phone\'s secure key store isn\'t available. Use a pairing code instead.</string>
+    <string name="join_p_failed">Something went wrong. Try again.</string>
     <string name="approve_title">Approve a device</string>
     <string name="approve_paste_hint">cahangir://pair?v=1&amp;r=…</string>
     <string name="approve_paste_go">Review</string>

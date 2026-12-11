@@ -17,6 +17,8 @@ rhino = "1.9.2"
 mlkitTextRecognition = "19.0.1"
 # ML Kit Google code scanner: the scanning UI runs in Google Play services, so the launcher needs NO camera permission.
 codeScanner = "16.1.0"
+# Draws this phone's own pairing QR code (encoder only; pure Java, no Android permission; R8 keeps the encoder).
+zxing = "3.5.4"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -40,6 +42,7 @@ androidx-compose-ui-test-manifest = { group = "androidx.compose.ui", name = "ui-
 rhino = { group = "org.mozilla", name = "rhino", version.ref = "rhino" }
 mlkit-text-recognition = { group = "com.google.android.gms", name = "play-services-mlkit-text-recognition", version.ref = "mlkitTextRecognition" }
 play-services-code-scanner = { group = "com.google.android.gms", name = "play-services-code-scanner", version.ref = "codeScanner" }
+zxing-core = { group = "com.google.zxing", name = "core", version.ref = "zxing" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

@@ -18,6 +18,7 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -65,6 +66,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.cahangir.launcher.R
+import com.cahangir.launcher.core.cahangir.QrMatrix
 import com.cahangir.launcher.designsystem.CahangirColors
 import com.cahangir.launcher.designsystem.CahangirIcons
 import com.cahangir.launcher.designsystem.GlassLevel
@@ -99,90 +101,8 @@ fun ScanPromptPopup(
     onPaste: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    // Registered when the popup appears, so it runs before the Devices page's own Back (which leaves the page).
-    BackHandler(enabled = visible, onBack = onDismiss)
-    val state = remember { MutableTransitionState(false) }
-    state.targetState = visible
-
-    AnimatedVisibility(visibleState = state, enter = fadeIn(tween(Motion.MEDIUM)), exit = fadeOut(tween(Motion.MEDIUM))) {
-        val rise by transition.animateFloat({ tween(Motion.EXPAND, easing = Motion.Emphasized) }, label = "rise") { shown(it) }
-        // The plates settle a beat after the card, so the stack reads as layers rather than one picture.
-        val settle by transition.animateFloat(
-            { tween(Motion.EXPAND + 120, delayMillis = if (targetState == EnterExitState.Visible) 70 else 0, easing = Motion.Emphasized) },
-            label = "settle",
-        ) { shown(it) }
-        val title = stringResource(R.string.scan_prompt_title)
-        val scrimTop = CahangirColors.OverlayTop
-        val scrimBottom = CahangirColors.OverlayBottom
-
-        Box(Modifier.fillMaxSize().testTag(ScanPromptTags.POPUP)) {
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .testTag(ScanPromptTags.SCRIM)
-                    .background(Brush.verticalGradient(listOf(scrimTop.copy(alpha = 0.64f), scrimBottom.copy(alpha = 0.82f))))
-                    .clickable(remember { MutableInteractionSource() }, indication = null, onClick = onDismiss)
-                    .clearAndSetSemantics { }, // "Not now" is the accessible way out
-            )
-            Box(Modifier.fillMaxSize().systemBarsPadding().padding(Spacing.l), contentAlignment = Alignment.Center) {
-                Box(
-                    Modifier
-                        .widthIn(max = 380.dp)
-                        .fillMaxWidth()
-                        .graphicsLayer {
-                            alpha = rise
-                            translationY = (1f - rise) * 32.dp.toPx()
-                            val s = 0.94f + 0.06f * rise
-                            scaleX = s; scaleY = s
-                            transformOrigin = TransformOrigin(0.5f, 1f)
-                        },
-                    contentAlignment = Alignment.TopCenter,
-                ) {
-                    val shape = RoundedCornerShape(Radii.sheet)
-                    // Two plates under the card: the deck.
-                    DeckPlate(inset = 30.dp, drop = 22.dp, settle = settle, opacity = 0.45f, shape = shape)
-                    DeckPlate(inset = 15.dp, drop = 11.dp, settle = settle, opacity = 0.75f, shape = shape)
-                    PromptCard(title, shape, onScan, onPaste, onDismiss)
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun androidx.compose.foundation.layout.BoxScope.DeckPlate(
-    inset: androidx.compose.ui.unit.Dp, drop: androidx.compose.ui.unit.Dp, settle: Float, opacity: Float,
-    shape: RoundedCornerShape,
-) {
-    Box(
-        Modifier
-            .matchParentSize()
-            .padding(horizontal = inset)
-            .graphicsLayer { translationY = drop.toPx() * settle; alpha = settle }
-            .glass(shape, opacity = opacity, level = GlassLevel.Card),
-    )
-}
-
-@Composable
-private fun PromptCard(title: String, shape: RoundedCornerShape, onScan: () -> Unit, onPaste: () -> Unit, onDismiss: () -> Unit) {
-    val accent = CahangirColors.Accent
-    val companion = remember(accent) { companionOf(accent) }
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .semantics { paneTitle = title }
-            .glass(shape, opacity = 1.4f)
-            .clip(shape)
-            // A cool light from the top left (the Cahangir green) and the accent pooling bottom right.
-            .drawBehind {
-                drawRect(Brush.radialGradient(listOf(companion.copy(alpha = 0.16f), Color.Transparent), center = Offset(size.width * 0.12f, 0f), radius = size.width * 0.95f))
-                drawRect(Brush.radialGradient(listOf(accent.copy(alpha = 0.10f), Color.Transparent), center = Offset(size.width, size.height), radius = size.width * 0.9f))
-            }
-            // Short screens, landscape or a large font: the card scrolls instead of squeezing its keys.
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = Spacing.xl, vertical = Spacing.xl),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
+    val title = stringResource(R.string.scan_prompt_title)
+    GlassPopup(visible, title, onDismiss, ScanPromptTags.POPUP, ScanPromptTags.SCRIM) { accent, companion ->
         Viewfinder(accent, companion)
         Spacer(Modifier.height(Spacing.xl))
         Text(title, style = MaterialTheme.typography.headlineSmall, color = CahangirColors.TextPrimary, textAlign = TextAlign.Center)
@@ -206,19 +126,136 @@ private fun PromptCard(title: String, shape: RoundedCornerShape, onScan: () -> U
     }
 }
 
-/** A viewfinder carved into the glass: dark well, faint QR, four lit corners and the scan beam. Decorative. */
+/**
+ * The shared glass popup: scrim, two plates under the card (the deck), the card with its light, and the one-shot
+ * rise. Back closes it first: its BackHandler registers when it appears, after the page's own.
+ */
 @Composable
-private fun Viewfinder(accent: Color, companion: Color) {
-    val beam = remember { Animatable(0f) }
-    LaunchedEffect(Unit) {
-        beam.animateTo(1f, tween(1300, delayMillis = 180, easing = Motion.Standard))
-        beam.animateTo(0.5f, tween(700, easing = Motion.Emphasized))
+internal fun GlassPopup(
+    visible: Boolean,
+    title: String,
+    onDismiss: () -> Unit,
+    tag: String,
+    scrimTag: String,
+    content: @Composable ColumnScope.(accent: Color, companion: Color) -> Unit,
+) {
+    BackHandler(enabled = visible, onBack = onDismiss)
+    val state = remember { MutableTransitionState(false) }
+    state.targetState = visible
+
+    AnimatedVisibility(visibleState = state, enter = fadeIn(tween(Motion.MEDIUM)), exit = fadeOut(tween(Motion.MEDIUM))) {
+        val rise by transition.animateFloat({ tween(Motion.EXPAND, easing = Motion.Emphasized) }, label = "rise") { shown(it) }
+        // The plates settle a beat after the card, so the stack reads as layers rather than one picture.
+        val settle by transition.animateFloat(
+            { tween(Motion.EXPAND + 120, delayMillis = if (targetState == EnterExitState.Visible) 70 else 0, easing = Motion.Emphasized) },
+            label = "settle",
+        ) { shown(it) }
+        val scrimTop = CahangirColors.OverlayTop
+        val scrimBottom = CahangirColors.OverlayBottom
+
+        Box(Modifier.fillMaxSize().testTag(tag)) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .testTag(scrimTag)
+                    .background(Brush.verticalGradient(listOf(scrimTop.copy(alpha = 0.64f), scrimBottom.copy(alpha = 0.82f))))
+                    .clickable(remember { MutableInteractionSource() }, indication = null, onClick = onDismiss)
+                    .clearAndSetSemantics { }, // the card's own close key is the accessible way out
+            )
+            Box(Modifier.fillMaxSize().systemBarsPadding().padding(Spacing.l), contentAlignment = Alignment.Center) {
+                Box(
+                    Modifier
+                        .widthIn(max = 380.dp)
+                        .fillMaxWidth()
+                        .graphicsLayer {
+                            alpha = rise
+                            translationY = (1f - rise) * 32.dp.toPx()
+                            val s = 0.94f + 0.06f * rise
+                            scaleX = s; scaleY = s
+                            transformOrigin = TransformOrigin(0.5f, 1f)
+                        },
+                    contentAlignment = Alignment.TopCenter,
+                ) {
+                    val shape = RoundedCornerShape(Radii.sheet)
+                    DeckPlate(inset = 30.dp, drop = 22.dp, settle = settle, opacity = 0.45f, shape = shape)
+                    DeckPlate(inset = 15.dp, drop = 11.dp, settle = settle, opacity = 0.75f, shape = shape)
+                    GlassCard(title, shape, content)
+                }
+            }
+        }
     }
+}
+
+@Composable
+private fun androidx.compose.foundation.layout.BoxScope.DeckPlate(
+    inset: androidx.compose.ui.unit.Dp, drop: androidx.compose.ui.unit.Dp, settle: Float, opacity: Float,
+    shape: RoundedCornerShape,
+) {
+    Box(
+        Modifier
+            .matchParentSize()
+            .padding(horizontal = inset)
+            .graphicsLayer { translationY = drop.toPx() * settle; alpha = settle }
+            .glass(shape, opacity = opacity, level = GlassLevel.Card),
+    )
+}
+
+@Composable
+private fun GlassCard(title: String, shape: RoundedCornerShape, content: @Composable ColumnScope.(accent: Color, companion: Color) -> Unit) {
+    val accent = CahangirColors.Accent
+    val companion = remember(accent) { companionOf(accent) }
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .semantics { paneTitle = title }
+            .glass(shape, opacity = 1.4f)
+            .clip(shape)
+            // A cool light from the top left (the Cahangir green) and the accent pooling bottom right.
+            .drawBehind {
+                drawRect(Brush.radialGradient(listOf(companion.copy(alpha = 0.16f), Color.Transparent), center = Offset(size.width * 0.12f, 0f), radius = size.width * 0.95f))
+                drawRect(Brush.radialGradient(listOf(accent.copy(alpha = 0.10f), Color.Transparent), center = Offset(size.width, size.height), radius = size.width * 0.9f))
+            }
+            // Short screens, landscape or a large font: the card scrolls instead of squeezing its keys.
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = Spacing.xl, vertical = Spacing.xl),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        content(accent, companion)
+    }
+}
+
+/**
+ * A viewfinder carved into the glass: dark well, lit corners and one scan-beam sweep.
+ * Without [code] it shows a faint made-up QR (decorative, scanning side) and the beam rests in the middle.
+ * With [code] it shows this phone's real QR code on a light raised tile with a quiet zone, dark on light for every
+ * scanner whatever the theme; its beam sweeps once and then fades, so nothing is left drawn over the code.
+ * [dim] (0–1) veils an expired code; [done] replaces it with a check.
+ */
+@Composable
+internal fun Viewfinder(
+    accent: Color,
+    companion: Color,
+    modifier: Modifier = Modifier,
+    code: QrMatrix? = null,
+    dim: Float = 0f,
+    done: Boolean = false,
+    side: androidx.compose.ui.unit.Dp = 196.dp,
+) {
+    val beam = remember(code) { Animatable(0f) }
+    val beamAlpha = remember(code) { Animatable(1f) }
+    LaunchedEffect(code, done) {
+        if (done) { beamAlpha.snapTo(0f); return@LaunchedEffect }
+        beam.animateTo(1f, tween(1300, delayMillis = 180, easing = Motion.Standard))
+        if (code == null) beam.animateTo(0.5f, tween(700, easing = Motion.Emphasized))
+        else beamAlpha.animateTo(0f, tween(Motion.MEDIUM))
+    }
+    val veil by animateFloatAsState(dim, tween(Motion.MEDIUM), label = "veil")
+    val check by animateFloatAsState(if (done) 1f else 0f, tween(Motion.EXPAND, easing = Motion.Emphasized), label = "check")
     val text = CahangirColors.TextPrimary
     val shadow = CahangirColors.Shadow
     val edge = CahangirColors.EdgeLight
     val well = CahangirColors.OverlayBottom
-    Canvas(Modifier.size(196.dp).clearAndSetSemantics { }) {
+    Canvas(modifier.size(side).clearAndSetSemantics { }) {
         val r = CornerRadius(26.dp.toPx())
         // The well: darker toward the top, as if the light falls into it; the lit edge is the bottom one.
         drawRoundRect(Brush.verticalGradient(listOf(shadow.copy(alpha = 0.62f), well.copy(alpha = 0.42f))), cornerRadius = r)
@@ -226,15 +263,56 @@ private fun Viewfinder(accent: Color, companion: Color) {
             Brush.verticalGradient(0f to shadow.copy(alpha = 0.55f), 0.25f to Color.Transparent, 0.8f to Color.Transparent, 1f to edge.copy(alpha = edge.alpha * 0.9f)),
             cornerRadius = r, style = Stroke(1.5.dp.toPx()),
         )
-        drawQr(text, beam.value, accent, companion)
+        when {
+            check > 0f -> drawCheck(check, accent, companion)
+            code != null -> drawRealQr(code, veil, well)
+            else -> drawQr(text, beam.value, accent, companion)
+        }
         drawCorners(accent, companion)
-        drawBeam(beam.value, accent, companion)
-        // A reflection across the glass that covers the well.
-        drawRoundRect(
+        if (beamAlpha.value > 0f && check == 0f) drawBeam(beam.value, accent, companion, beamAlpha.value)
+        // A reflection across the glass that covers the well (kept off a live code's tile).
+        if (code == null || check > 0f) drawRoundRect(
             Brush.linearGradient(0f to Color.White.copy(alpha = 0.07f), 0.35f to Color.Transparent, start = Offset.Zero, end = Offset(size.width, size.height)),
             cornerRadius = r,
         )
     }
+}
+
+/** Paper and ink of a live QR code: fixed, because a scanner needs dark on light whatever the theme. */
+private val QR_PAPER = Color(0xFFF1F5FB)
+private val QR_INK = Color(0xFF0D1626)
+
+private fun DrawScope.drawRealQr(code: QrMatrix, veil: Float, well: Color) {
+    val tile = size.minDimension * 0.76f
+    val origin = Offset((size.width - tile) / 2f, (size.height - tile) / 2f)
+    val corner = CornerRadius(14.dp.toPx())
+    // The tile stands up out of the well: a soft drop under it, then the paper with a light top lip.
+    for ((dy, a) in listOf(2.dp.toPx() to 0.35f, 5.dp.toPx() to 0.18f)) {
+        drawRoundRect(Color.Black.copy(alpha = a), Offset(origin.x, origin.y + dy), Size(tile, tile), corner)
+    }
+    drawRoundRect(QR_PAPER, origin, Size(tile, tile), corner)
+    drawRoundRect(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.9f), Color.Transparent), startY = origin.y, endY = origin.y + 10.dp.toPx()),
+        origin, Size(tile, tile), corner, style = Stroke(1.dp.toPx()))
+    val quiet = 4 // modules of light margin on every side, as the QR standard asks
+    val cell = tile / (code.size + 2 * quiet)
+    val start = Offset(origin.x + quiet * cell, origin.y + quiet * cell)
+    val seam = 0.6f // a hair of overlap, so neighbouring modules never show a light line between them
+    for (y in 0 until code.size) for (x in 0 until code.size) {
+        if (code[x, y]) drawRect(QR_INK, Offset(start.x + x * cell, start.y + y * cell), Size(cell + seam, cell + seam))
+    }
+    if (veil > 0f) drawRoundRect(well.copy(alpha = 0.86f * veil), origin, Size(tile, tile), corner)
+}
+
+private fun DrawScope.drawCheck(t: Float, accent: Color, companion: Color) {
+    val c = Offset(size.width / 2f, size.height / 2f)
+    val rad = size.minDimension * 0.24f
+    drawCircle(Brush.radialGradient(listOf(companion.copy(alpha = 0.28f * t), Color.Transparent), center = c, radius = rad * 1.9f), rad * 1.9f, c)
+    drawCircle(Brush.linearGradient(listOf(companion, accent), start = Offset(c.x - rad, c.y - rad), end = Offset(c.x + rad, c.y + rad)),
+        rad, c, alpha = t, style = Stroke(3.dp.toPx()))
+    val path = Path().apply {
+        moveTo(c.x - rad * 0.42f, c.y + rad * 0.02f); lineTo(c.x - rad * 0.1f, c.y + rad * 0.34f); lineTo(c.x + rad * 0.46f, c.y - rad * 0.3f)
+    }
+    drawPath(path, Brush.linearGradient(listOf(companion, accent)), alpha = t, style = Stroke(5.dp.toPx(), cap = StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
 }
 
 private fun shown(s: EnterExitState): Float = if (s == EnterExitState.Visible) 1f else 0f
@@ -299,7 +377,7 @@ private fun DrawScope.beamY(beam: Float): Float {
     return m + (size.height - 2 * m) * beam
 }
 
-private fun DrawScope.drawBeam(beam: Float, accent: Color, companion: Color) {
+private fun DrawScope.drawBeam(beam: Float, accent: Color, companion: Color, alpha: Float = 1f) {
     val y = beamY(beam)
     val m = 26.dp.toPx()
     val trail = 26.dp.toPx()
@@ -307,17 +385,17 @@ private fun DrawScope.drawBeam(beam: Float, accent: Color, companion: Color) {
     val center = Offset(size.width / 2f, y)
     val radius = size.width / 2f - m
     withTransform({ scale(1f, trail / radius, pivot = center) }) {
-        drawCircle(Brush.radialGradient(listOf(companion.copy(alpha = 0.26f), Color.Transparent), center = center, radius = radius), radius, center)
+        drawCircle(Brush.radialGradient(listOf(companion.copy(alpha = 0.26f), Color.Transparent), center = center, radius = radius), radius, center, alpha = alpha)
     }
     drawLine(
         Brush.horizontalGradient(0f to Color.Transparent, 0.3f to companion, 0.7f to accent, 1f to Color.Transparent, startX = m, endX = size.width - m),
-        Offset(m, y), Offset(size.width - m, y), strokeWidth = 2.dp.toPx(), cap = StrokeCap.Round,
+        Offset(m, y), Offset(size.width - m, y), strokeWidth = 2.dp.toPx(), cap = StrokeCap.Round, alpha = alpha,
     )
 }
 
 /** The primary key: lit from inside (accent to green), with a skirt it sinks onto when pressed. */
 @Composable
-private fun LitKey(text: String, onClick: () -> Unit, accent: Color, companion: Color) {
+internal fun LitKey(text: String, onClick: () -> Unit, accent: Color, companion: Color, icon: androidx.compose.ui.graphics.vector.ImageVector? = CahangirIcons.Scan) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val down by animateFloatAsState(if (pressed) 1f else 0f, tween(Motion.SHORT, easing = Motion.Standard), label = "litkey")
@@ -351,8 +429,10 @@ private fun LitKey(text: String, onClick: () -> Unit, accent: Color, companion: 
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(CahangirIcons.Scan, null, tint = onAccent, modifier = Modifier.size(Sizes.iconSmall))
-            Spacer(Modifier.width(Spacing.s))
+            if (icon != null) {
+                Icon(icon, null, tint = onAccent, modifier = Modifier.size(Sizes.iconSmall))
+                Spacer(Modifier.width(Spacing.s))
+            }
             Text(text, style = MaterialTheme.typography.titleMedium, color = onAccent)
         }
     }

@@ -132,6 +132,16 @@ UI redesign/customization → widgets → Daily Briefing → Knowledge Base → 
   approval flow follows. No protocol, backend or contract change. Back closes the popup before leaving Devices
   (`ScanPromptTest`, Robolectric). The green is the theme accent turned 52° (`companionOf`), not a new token.
   `Keycap(fill = true)` makes the cap fill a weighted key (default off: existing keys unchanged).
+  **2026-12-11 (QR join, the other side; same branch, NOT tested on a device):** a phone that is NOT connected opens
+  Devices with `JoinPromptPopup` (`feature/cahangir/JoinPrompt.kt`): server address (remembered after the first time,
+  then the code appears at once) → this phone's own QR code on a light tile in the glass viewfinder, its key (4 groups,
+  same as the approver's review screen), a countdown → another device approves → "Connected". It is Copilot's protocol,
+  unchanged (`core/cahangir/SelfPairing.kt`): ECDSA P-256 key in the Android Keystore (`data/cahangir/DeviceKey.kt`,
+  Ed25519 is not in the Keystore on API 29; the server accepts both), `POST /api/pairing/requests`, signed claims with
+  increasing timestamps, token once. Scopes requested: sync, ai, devices.read. On a connected phone, "Add a device" (one
+  row) opens the scan popup. Contract: `pairing_create` + `pairing_claim` (auth `none` / `device_key`), byte-identical in
+  CahangirAI. New dependency: ZXing core 3.5.4 (QR encoder only, +0.06 MB release). No backend code change (production
+  4.2.0 already serves both endpoints).
 - **Version:** 0.1.0 (versionCode 1); not bumped yet.
 
 ### Completed milestones
@@ -280,6 +290,13 @@ While editing, the home screen is inert (no launches, no gestures), and tapping 
   `BackHandler` registers when it appears, so it wins over `LauncherApp`'s. State `CahangirViewModel.scanPrompt` (memory
   only), cleared when Devices leaves composition and on unpair. The card scrolls, so short screens / large fonts never
   squeeze its keys (found by the test at 320×470 px).
+- **QR join** (this phone = new device): the open request (its QR payload holds the one-time secret) lives only in
+  `CahangirRepository.join` (memory) and the ViewModel; never in the vault, SQLite, DataStore or logs (`JoinRequest` and
+  `ClaimOutcome.Approved` hide secrets in `toString`). The token is written to the vault BEFORE any other call (it is
+  handed out once). `TokenVault.Identity.lastServer/lastServerLan` remember the address (not a secret) across unpairing.
+  A refused claim signature is reported as "check the clock" (the key is ours). The live code is drawn dark on light
+  (`QR_PAPER`/`QR_INK`, fixed, not theme colours) with a 4-module quiet zone; the scan beam fades off it after one sweep.
+  A Robolectric render of the whole popup decoded back to the exact payload with ZXing.
 - **Assistant capsule:** `AssistantModule` in `HomeModules.kt`; `AssistantCapsule.layoutFor(colSpan)` = `LOGO_ONLY` at one
   column, else `FULL`. The capsule container is not clickable; each target is its own ≥ 48 dp button, disabled in edit mode.
 - **Cahangir menu honesty:** `CahangirMenu.availability` — entries without a working screen open their explanation page.
@@ -523,6 +540,14 @@ VS Code: `.vscode/settings.json` (git-ignored, machine-local) points the Java ex
   real QR approval of Copilot worked at 17:00. If sync stops again, check that Tailscale (not another VPN) is active.
 
 ### Verification log
+- 2026-12-11 (cloud session, QR join): `testDebugUnitTest assembleDebug assembleRelease` **succeeded**: 220 tests, 0 failed,
+  3 skipped (live). With a DISPOSABLE local CahangirAI 4.3.0 (temp data dir, test owner, stopped afterwards; the pairing
+  endpoints are those of 4.2.0): `SelfPairingTest.liveJoinApprovedByAnotherLauncher` (ECDSA P-256 request → another
+  launcher's owner session inspects/approves → claim → token → whoami/capabilities; second claim = consumed),
+  `OwnerApprovalIntegrationTest` and `SyncIntegrationTest` **passed**. CahangirAI pytest 156 passed (new
+  `test_launcher_self_pairing_with_ecdsa_key`). Release APK 6.05 MB. **No device, nothing deployed.** Device checklist:
+  a second phone (or the S25 after Unpair › keep data) opens Devices → its QR popup; the S25 scans it via Add a device →
+  sign in → approve → the other phone shows Connected and syncs; expiry after 2 min; Not now / Back; wrong address.
 - 2026-12-11 (cloud session, glass QR popup): `testDebugUnitTest assembleDebug assembleRelease` **succeeded**: 206 tests,
   0 failed, 2 skipped (live); `ScanPromptTest` 8/8 (open, Back closes the popup before Devices' Back, Open scanner /
   Paste link / Not now / scrim, reopen, 320×470 px screen). Release APK 5.99 MB unsigned. Merged release manifest: no

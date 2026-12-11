@@ -58,6 +58,7 @@ dependencies {
     implementation(libs.rhino)
     implementation(libs.mlkit.text.recognition)
     implementation(libs.play.services.code.scanner)
+    implementation(libs.zxing.core)
 
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)

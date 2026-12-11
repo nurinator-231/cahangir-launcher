@@ -90,15 +90,24 @@ fun DevicesPage(vm: CahangirViewModel, onBack: () -> Unit) {
 
     val scanPrompt by vm.scanPrompt.collectAsStateWithLifecycle()
     val promptShown = scanPrompt && connection is Connection.Paired && !approval.active
-    DisposableEffect(Unit) { onDispose { vm.hideScanPrompt() } } // leaving Devices never leaves the popup armed
-    // The page sinks behind the popup: a soft blur (Android 12+, ignored before) and no TalkBack focus.
-    val blur by animateDpAsState(if (promptShown) 12.dp else 0.dp, tween(Motion.MEDIUM), label = "devicesBlur")
+    val join by vm.join.collectAsStateWithLifecycle()
+    val deviceName = remember { "${Build.MANUFACTURER} ${Build.MODEL} (Launcher)" }
+    val appVersion = remember { runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "" }
+    // Not connected yet: Devices opens with this phone's own QR code (once per visit; "Show QR code" reopens it).
+    var joinOffered by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(connection is Connection.Paired) {
+        if (connection !is Connection.Paired && !joinOffered) { joinOffered = true; vm.showJoin(deviceName, appVersion) }
+    }
+    DisposableEffect(Unit) { onDispose { vm.hideScanPrompt(); vm.hideJoin() } } // leaving Devices never leaves a popup armed
+    val anyPopup = promptShown || join.visible
+    // The page sinks behind a popup: a soft blur (Android 12+, ignored before) and no TalkBack focus.
+    val blur by animateDpAsState(if (anyPopup) 12.dp else 0.dp, tween(Motion.MEDIUM), label = "devicesBlur")
     Box(Modifier.fillMaxSize()) {
     OverlaySurface(
         Modifier
             .imePadding()
             .then(if (blur > 0.dp) Modifier.blur(blur) else Modifier)
-            .then(if (promptShown) Modifier.clearAndSetSemantics { } else Modifier),
+            .then(if (anyPopup) Modifier.clearAndSetSemantics { } else Modifier),
     ) {
         PanelHeader(stringResource(R.string.cahangir_devices), onBack, stringResource(R.string.back))
         LazyColumn(Modifier.fillMaxWidth().navigationBarsPadding(), contentPadding = PaddingValues(Spacing.l), verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
@@ -156,10 +165,13 @@ fun DevicesPage(vm: CahangirViewModel, onBack: () -> Unit) {
                             }
                             result?.let { Text(pairMessage(it), style = MaterialTheme.typography.bodyMedium, color = if (it == PairResult.Ok) CahangirColors.Accent else CahangirColors.TextPrimary) }
                             Spacer(Modifier.height(Spacing.s))
-                            PillButton(stringResource(if (busy) R.string.devices_pairing else R.string.devices_pair), {
-                                vm.pair(address, lan, secret, "${Build.MANUFACTURER} ${Build.MODEL} (Launcher)")
-                                secret = ""
-                            })
+                            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                                PillButton(stringResource(if (busy) R.string.devices_pairing else R.string.devices_pair), {
+                                    vm.pair(address, lan, secret, deviceName)
+                                    secret = ""
+                                })
+                                OutlinePill(stringResource(R.string.join_show_code), { vm.showJoin(deviceName, appVersion) }, icon = CahangirIcons.Scan)
+                            }
                         }
                     }
                 }
@@ -175,6 +187,13 @@ fun DevicesPage(vm: CahangirViewModel, onBack: () -> Unit) {
         },
         onPaste = { vm.hideScanPrompt(); vm.openApproval() },
         onDismiss = vm::hideScanPrompt,
+    )
+    JoinPromptPopup(
+        ui = join,
+        onStart = { address, lan -> vm.startJoin(address, lan, deviceName, appVersion) },
+        onChangeServer = vm::editJoinAddress,
+        onUseCode = vm::hideJoin, // the pairing-code form is right behind the popup
+        onDismiss = vm::hideJoin,
     )
     }
     if (confirmUnpair) {
