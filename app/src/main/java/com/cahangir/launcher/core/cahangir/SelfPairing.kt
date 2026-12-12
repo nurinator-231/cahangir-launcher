@@ -48,7 +48,60 @@ sealed interface ClaimOutcome {
     data object Consumed : ClaimOutcome
 }
 
-enum class JoinProblem { BAD_ADDRESS, LAN_CONSENT, OFFLINE, THROTTLED, OLD_SERVER, CLOCK, KEY_UNAVAILABLE, FAILED }
+enum class JoinProblem {
+    BAD_ADDRESS, LAN_CONSENT, OFFLINE, THROTTLED, OLD_SERVER, CLOCK, KEY_UNAVAILABLE, FAILED,
+    // Joining with an invite scanned from a connected device:
+    NOT_AN_INVITE, APPROVAL_CODE, SCANNER_UNAVAILABLE, INVITE_INVALID, INVITE_USED, INVITE_EXPIRED, DEVICE_EXISTS,
+}
+
+/**
+ * The join QR a connected device shows (contract `join_payload`):
+ * `cahangir://join?v=1&u=<server URL, percent-encoded>[&l=1][&i=pi_…&s=…]`.
+ * With [inviteId]/[secret] the new device joins with one scan; without them it only learns the server address.
+ * [lan] = the inviting device was allowed plain http on a home network for this address.
+ */
+class JoinLink(val serverUrl: String, val lan: Boolean, val inviteId: String?, val secret: String?) {
+    val hasInvite: Boolean get() = inviteId != null && secret != null
+    override fun toString(): String = "JoinLink($serverUrl, invite=${inviteId ?: "none"})" // never print the secret
+
+    companion object {
+        private const val PREFIX = "cahangir://join?"
+        private val INVITE_ID = Regex("^pi_[0-9a-f]{16}$")
+        private val SECRET = Regex("^[A-Za-z0-9_-]{16,64}$")
+        private val URL = Regex("^https?://[^\\s/?#]+(/[^\\s?#]*)?$")
+
+        fun parse(input: String?): JoinLink? {
+            val text = input?.trim() ?: return null
+            if (!text.startsWith(PREFIX) || text.length > 600) return null
+            val params = HashMap<String, String>()
+            for (part in text.removePrefix(PREFIX).split('&')) {
+                if (part.isEmpty()) continue
+                val i = part.indexOf('=')
+                val key = if (i < 0) part else part.substring(0, i)
+                if (params.containsKey(key)) return null
+                params[key] = if (i < 0) "" else part.substring(i + 1)
+            }
+            if (params["v"] != "1") return null
+            val url = try { java.net.URLDecoder.decode(params["u"] ?: return null, "UTF-8") } catch (_: IllegalArgumentException) { return null }
+            if (!URL.matches(url)) return null
+            val id = params["i"]; val secret = params["s"]
+            if ((id == null) != (secret == null)) return null
+            if (id != null && (!INVITE_ID.matches(id) || !SECRET.matches(secret!!))) return null
+            return JoinLink(url, params["l"] == "1", id, secret)
+        }
+
+        fun build(serverUrl: String, lan: Boolean, inviteId: String?, secret: String?): String = buildString {
+            append(PREFIX).append("v=1&u=").append(java.net.URLEncoder.encode(serverUrl, "UTF-8"))
+            if (lan) append("&l=1")
+            if (inviteId != null && secret != null) append("&i=").append(inviteId).append("&s=").append(secret)
+        }
+    }
+}
+
+/** An invite this (connected) device made. Memory only: [secret] is a short-lived bearer invite. */
+class Invite(val inviteId: String, val secret: String, val expiresAt: Long) {
+    override fun toString(): String = "Invite($inviteId)"
+}
 
 object SelfPairing {
     const val APP_ID = "com.cahangir.launcher"
@@ -58,6 +111,9 @@ object SelfPairing {
     private val REQUEST_ID = Regex("^pr_[0-9a-f]{16}$")
 
     fun claimMessage(requestId: String, timestamp: Long): String = "cahangir-pairing-claim:v1\n$requestId\n$timestamp"
+
+    /** What the joining device signs when it redeems an invite (proves it holds the key it registers). */
+    fun redeemMessage(inviteId: String, deviceId: String): String = "cahangir-invite-redeem:v1\n$inviteId\n$deviceId"
 
     /** The server accepts each signed claim once and only with a newer timestamp than the last accepted one. */
     fun nextTimestamp(last: Long, now: Long): Long = maxOf(now, last + 1)
@@ -73,6 +129,19 @@ object SelfPairing {
     /** Polling waits at least the server's interval, longer when it asked us to slow down. */
     fun pollDelayMs(intervalMs: Long, retryAfterSeconds: Long?): Long =
         maxOf(intervalMs.coerceIn(1_000, 10_000), (retryAfterSeconds ?: 0) * 1000)
+
+    /** What a failed invite redemption means for the person holding the new phone. */
+    fun redeemProblem(e: ApiError): JoinProblem = when {
+        e is ApiError.Network -> JoinProblem.OFFLINE
+        e is ApiError.RateLimited -> JoinProblem.THROTTLED
+        e is ApiError.Unauthorized -> JoinProblem.KEY_UNAVAILABLE // the server refused our own signature: key trouble
+        e is ApiError.Rejected && e.code == 410 -> JoinProblem.INVITE_EXPIRED
+        e is ApiError.Rejected && e.code == 409 && e.error == "device_exists" -> JoinProblem.DEVICE_EXISTS
+        e is ApiError.Rejected && e.code == 409 -> JoinProblem.INVITE_USED
+        e is ApiError.Rejected && e.code == 404 && e.error == "invalid_invite" -> JoinProblem.INVITE_INVALID
+        e is ApiError.Rejected && e.code == 404 -> JoinProblem.OLD_SERVER
+        else -> JoinProblem.FAILED
+    }
 
     fun createProblem(e: ApiError): JoinProblem = when {
         e is ApiError.Network -> JoinProblem.OFFLINE

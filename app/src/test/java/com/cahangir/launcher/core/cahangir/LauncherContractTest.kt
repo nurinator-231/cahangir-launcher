@@ -40,6 +40,8 @@ class LauncherContractTest {
             val raw = req.url.removePrefix("http://100.64.0.1:8000").substringBefore('?')
             // Templated paths are recorded under their contract form.
             val path = raw.replace(Regex("^/api/pairing/requests/pr_[0-9a-f]{16}/claim$"), CahangirApi.Paths.PAIRING_CLAIM)
+                .replace(Regex("^/api/pairing/invites/pi_[0-9a-f]{16}/cancel$"), CahangirApi.Paths.INVITE_CANCEL)
+                .replace(Regex("^/api/pairing/invites/pi_[0-9a-f]{16}$"), CahangirApi.Paths.INVITE_STATUS)
             seen[req.method + " " + path] = req
             HttpResponse(200, when (path) {
                 CahangirApi.Paths.PAIR -> """{"device_id":"d","api_token":"cg_x"}"""
@@ -52,6 +54,9 @@ class LauncherContractTest {
                 CahangirApi.Paths.SOURCES -> "[]"
                 CahangirApi.Paths.PAIRING_CREATE -> """{"request_id":"pr_0123456789abcdef","secret":"AbCdEfGhIjKlMnOpQrStUv","qr_payload":"cahangir://pair?v=1&r=pr_0123456789abcdef&s=AbCdEfGhIjKlMnOpQrStUv&f=0123456789abcdef","expires_at":1,"poll_interval_s":2,"fingerprint":"0123456789abcdef","fingerprint_short":"0123 4567 89AB CDEF"}"""
                 CahangirApi.Paths.PAIRING_CLAIM -> """{"status":"pending","expires_at":1}"""
+                CahangirApi.Paths.INVITE_CREATE -> """{"invite_id":"pi_0123456789abcdef","secret":"AbCdEfGhIjKlMnOpQrStUv","expires_at":1,"scopes":["sync"]}"""
+                CahangirApi.Paths.INVITE_STATUS, CahangirApi.Paths.INVITE_CANCEL -> """{"invite_id":"pi_0123456789abcdef","status":"pending","expires_at":1}"""
+                CahangirApi.Paths.INVITE_REDEEM -> """{"device_id":"d","device_name":"n","api_token":"cg_z","scopes":["sync"]}"""
                 else -> """{"device_id":"d","api_token":"cg_y","api_contract":1,"sync_protocol":2,"schema_version":3,"server_version":"4","features":{}}"""
             })
         }, "http://100.64.0.1:8000") { "cg_token" }
@@ -64,6 +69,10 @@ class LauncherContractTest {
         api.pairingInspect(owner, ref); api.pairingApprove(owner, ref, listOf("devices.read"), "PC"); api.pairingReject(owner, ref)
         val join = api.pairingCreate("d", "S25", "0.1.0", "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE" + "A".repeat(88), SelfPairing.SCOPES)
         api.pairingClaim(join.requestId, 1L, "MEUCIQ" + "A".repeat(90))
+        val invite = api.inviteCreate(owner)
+        api.inviteStatus(owner, invite.inviteId); api.inviteCancel(owner, invite.inviteId)
+        val signer = object : DeviceSigner { override val publicKey = "MFkw" + "A".repeat(120); override fun sign(message: ByteArray) = "MEUCIQ" + "A".repeat(90) }
+        api.inviteRedeem(JoinLink.parse(JoinLink.build("http://100.64.0.1:8000", false, invite.inviteId, invite.secret))!!, "d", "S25", "0.1.0", signer)
         api.command("Sabah saat 10-da görüş", "voice", "cmd_1", "Asia/Baku", 1L)
         api.availability("2026-12-10", 7); api.planningSettings()
         api.updatePlanningSettings(null, jsonObjectOf("default" to listOf("08:00", "22:00")), null)

@@ -96,10 +96,11 @@ fun DevicesPage(vm: CahangirViewModel, onBack: () -> Unit) {
     // Not connected yet: Devices opens with this phone's own QR code (once per visit; "Show QR code" reopens it).
     var joinOffered by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(connection is Connection.Paired) {
-        if (connection !is Connection.Paired && !joinOffered) { joinOffered = true; vm.showJoin(deviceName, appVersion) }
+        if (connection !is Connection.Paired && !joinOffered) { joinOffered = true; vm.showJoin() }
     }
     DisposableEffect(Unit) { onDispose { vm.hideScanPrompt(); vm.hideJoin() } } // leaving Devices never leaves a popup armed
-    val anyPopup = promptShown || join.visible
+    val inviteShown = approval.inviting && approval.invite != null && connection is Connection.Paired
+    val anyPopup = promptShown || join.visible || inviteShown
     // The page sinks behind a popup: a soft blur (Android 12+, ignored before) and no TalkBack focus.
     val blur by animateDpAsState(if (anyPopup) 12.dp else 0.dp, tween(Motion.MEDIUM), label = "devicesBlur")
     Box(Modifier.fillMaxSize()) {
@@ -170,7 +171,7 @@ fun DevicesPage(vm: CahangirViewModel, onBack: () -> Unit) {
                                     vm.pair(address, lan, secret, deviceName)
                                     secret = ""
                                 })
-                                OutlinePill(stringResource(R.string.join_show_code), { vm.showJoin(deviceName, appVersion) }, icon = CahangirIcons.Scan)
+                                OutlinePill(stringResource(R.string.join_open), { vm.showJoin() }, icon = CahangirIcons.Scan)
                             }
                         }
                     }
@@ -187,6 +188,14 @@ fun DevicesPage(vm: CahangirViewModel, onBack: () -> Unit) {
         },
         onPaste = { vm.hideScanPrompt(); vm.openApproval() },
         onDismiss = vm::hideScanPrompt,
+        onInvite = { vm.hideScanPrompt(); vm.startInvite() },
+    )
+    InvitePromptPopup(
+        invite = if (inviteShown) approval.invite else null,
+        onNewInvite = vm::startInvite,
+        // Older server: the new phone now shows its own code; this phone scans it as before.
+        onScanItsCode = { vm.closeApproval(); vm.openApproval(); scanPairingCode(context, vm::onPairingCode, vm::scannerUnavailable) },
+        onClose = vm::closeApproval,
     )
     JoinPromptPopup(
         ui = join,
@@ -194,6 +203,9 @@ fun DevicesPage(vm: CahangirViewModel, onBack: () -> Unit) {
         onChangeServer = vm::editJoinAddress,
         onUseCode = vm::hideJoin, // the pairing-code form is right behind the popup
         onDismiss = vm::hideJoin,
+        onScanInvite = { scanPairingCode(context, { vm.onJoinScanned(it, deviceName, appVersion) }, vm::joinScannerUnavailable) },
+        onConfirm = { vm.confirmJoin(deviceName, appVersion) },
+        onRestart = vm::restartJoin,
     )
     }
     if (confirmUnpair) {

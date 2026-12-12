@@ -87,6 +87,10 @@ fun ApprovalPanel(vm: CahangirViewModel) {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
         val d = s.details
         when {
+            // Invite a phone: sign-in and problems here; the invite itself is the glass popup (InvitePrompt.kt).
+            s.inviting && s.problem != null -> ProblemCard(s.problem!!, onAgain = vm::startInvite, onClose = vm::closeApproval)
+            s.inviting && s.signIn -> OwnerSignInCard(vm, s.mfa, s.busy, s.signInProblem)
+            s.inviting -> GlassCard { Text(stringResource(R.string.invite_preparing), color = CahangirColors.TextSecondary) }
             s.decided != null -> DecidedCard(s.decided == true, d?.deviceName ?: "", onAgain = {
                 vm.openApproval(); scanPairingCode(context, vm::onPairingCode, vm::scannerUnavailable)
             }, onClose = vm::closeApproval)

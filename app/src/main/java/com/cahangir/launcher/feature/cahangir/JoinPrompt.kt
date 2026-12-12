@@ -58,9 +58,14 @@ fun JoinPromptPopup(
     onChangeServer: () -> Unit,
     onUseCode: () -> Unit,
     onDismiss: () -> Unit,
+    onScanInvite: () -> Unit = {},
+    onConfirm: () -> Unit = {},
+    onRestart: () -> Unit = {},
 ) {
     val title = stringResource(
         when (ui.stage) {
+            JoinStage.CONFIRM -> R.string.join_confirm_title
+            JoinStage.CONNECTING -> R.string.join_connecting
             JoinStage.WAITING -> R.string.join_scan_title
             JoinStage.EXPIRED -> R.string.join_expired_title
             JoinStage.REJECTED -> R.string.join_rejected_title
@@ -83,6 +88,29 @@ fun JoinPromptPopup(
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
         Spacer(Modifier.height(Spacing.s))
         when (ui.stage) {
+            JoinStage.START -> {
+                Body(stringResource(R.string.join_start_body))
+                ui.problem?.let { Problem(it) }
+                Spacer(Modifier.height(Spacing.xl))
+                LitKey(stringResource(R.string.join_scan_invite), onScanInvite, accent, companion)
+                Spacer(Modifier.height(Spacing.m))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                    Keycap(stringResource(R.string.join_enter_address), onChangeServer, Modifier.weight(1f), fill = true)
+                    Keycap(stringResource(R.string.scan_prompt_later), onDismiss, Modifier.weight(1f), fill = true)
+                }
+            }
+            JoinStage.CONFIRM, JoinStage.CONNECTING -> {
+                val connecting = ui.stage == JoinStage.CONNECTING
+                Body(stringResource(R.string.join_confirm_body))
+                Spacer(Modifier.height(Spacing.m))
+                // The address the code points at, shown before anything is sent to it.
+                Text(ui.link?.serverUrl ?: "", style = MaterialTheme.typography.titleMedium.copy(fontFamily = FontFamily.Monospace),
+                    color = CahangirColors.TextPrimary, textAlign = TextAlign.Center)
+                Spacer(Modifier.height(Spacing.xl))
+                LitKey(stringResource(if (connecting) R.string.join_connecting else R.string.join_join), { if (!connecting) onConfirm() }, accent, companion, icon = null)
+                Spacer(Modifier.height(Spacing.m))
+                Keycap(stringResource(R.string.approve_cancel), onRestart, Modifier.fillMaxWidth(), fill = true, enabled = !connecting)
+            }
             JoinStage.ADDRESS -> AddressStage(ui, accent, companion, onStart, onUseCode, onDismiss)
             JoinStage.PREPARING -> {
                 Body(stringResource(R.string.join_preparing))
@@ -99,6 +127,13 @@ fun JoinPromptPopup(
             }
         }
     }
+}
+
+@Composable
+private fun Problem(p: JoinProblem) {
+    Spacer(Modifier.height(Spacing.s))
+    Text(joinProblemText(p), style = MaterialTheme.typography.bodyMedium, color = CahangirColors.Danger, textAlign = TextAlign.Center,
+        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
 }
 
 @Composable
@@ -185,4 +220,11 @@ private fun joinProblemText(p: JoinProblem): String = stringResource(when (p) {
     JoinProblem.CLOCK -> R.string.join_p_clock
     JoinProblem.KEY_UNAVAILABLE -> R.string.join_p_key
     JoinProblem.FAILED -> R.string.join_p_failed
+    JoinProblem.NOT_AN_INVITE -> R.string.join_p_not_invite
+    JoinProblem.APPROVAL_CODE -> R.string.join_p_approval_code
+    JoinProblem.SCANNER_UNAVAILABLE -> R.string.approve_scanner_unavailable
+    JoinProblem.INVITE_INVALID -> R.string.join_p_invite_invalid
+    JoinProblem.INVITE_USED -> R.string.join_p_invite_used
+    JoinProblem.INVITE_EXPIRED -> R.string.join_p_invite_expired
+    JoinProblem.DEVICE_EXISTS -> R.string.join_p_device_exists
 })

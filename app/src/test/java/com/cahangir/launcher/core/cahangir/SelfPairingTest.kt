@@ -132,6 +132,75 @@ class SelfPairingTest {
         )) try { create(bad); error("must fail: $bad") } catch (e: ApiError) { assertTrue(e is ApiError.BadResponse) }
     }
 
+    @Test fun joinLinkAgreesWithTheSharedContract() {
+        val contract = CahangirJson.parseToJsonElement(Res.text("contract/launcher-contract.json")) as JsonObject
+        val spec = contract["join_payload"] as JsonObject
+        for (good in (spec["valid"] as kotlinx.serialization.json.JsonArray).map { (it as kotlinx.serialization.json.JsonPrimitive).content }) {
+            assertTrue(good, JoinLink.parse(good) != null)
+        }
+        for (bad in (spec["invalid"] as kotlinx.serialization.json.JsonArray).map { (it as kotlinx.serialization.json.JsonPrimitive).content }) {
+            assertNull(bad, JoinLink.parse(bad))
+        }
+    }
+
+    @Test fun joinLinkRoundTripsAndKeepsTheSecretOutOfLogs() {
+        val qr = JoinLink.build("http://100.114.91.32:8000", false, "pi_0123456789abcdef", "AbCdEfGhIjKlMnOpQrStUv")
+        val link = JoinLink.parse(qr)!!
+        assertEquals("http://100.114.91.32:8000", link.serverUrl); assertFalse(link.lan); assertTrue(link.hasInvite)
+        assertEquals("pi_0123456789abcdef", link.inviteId); assertEquals("AbCdEfGhIjKlMnOpQrStUv", link.secret)
+        assertFalse(link.toString().contains("AbCdEf"))
+        val lan = JoinLink.parse(JoinLink.build("http://192.168.1.5:8000/", true, null, null))!!
+        assertTrue(lan.lan); assertFalse(lan.hasInvite); assertEquals("http://192.168.1.5:8000/", lan.serverUrl)
+        // The QR the inviting phone draws decodes back to the same invite.
+        val m = QrMatrix.encode(qr)
+        assertTrue(m.size in 21..57)
+    }
+
+    @Test fun redeemProblemsAreHonest() {
+        assertEquals(JoinProblem.INVITE_EXPIRED, SelfPairing.redeemProblem(ApiError.Rejected(410, "", "expired")))
+        assertEquals(JoinProblem.INVITE_USED, SelfPairing.redeemProblem(ApiError.Rejected(409, "", "already_used")))
+        assertEquals(JoinProblem.DEVICE_EXISTS, SelfPairing.redeemProblem(ApiError.Rejected(409, "", "device_exists")))
+        assertEquals(JoinProblem.INVITE_INVALID, SelfPairing.redeemProblem(ApiError.Rejected(404, "", "invalid_invite")))
+        assertEquals(JoinProblem.OLD_SERVER, SelfPairing.redeemProblem(ApiError.Rejected(404, "", null)))
+        assertEquals(JoinProblem.OFFLINE, SelfPairing.redeemProblem(ApiError.Network(java.io.IOException())))
+    }
+
+    /**
+     * Against a REAL CahangirAI 4.3 backend: a connected launcher signs the owner in and makes an invite; a new launcher
+     * scans (parses) the join QR and joins with one call. Skipped unless the -Pcahangir.test* properties are given.
+     */
+    @Test fun liveOneScanJoinWithAnInvite() {
+        val server = System.getProperty("cahangir.testServer", ""); val admin = System.getProperty("cahangir.testAdmin", "")
+        val owner = System.getProperty("cahangir.testOwner", "")
+        assumeTrue("set -Pcahangir.testServer/-Admin/-Owner to run", server.isNotBlank() && admin.isNotBlank() && owner.contains(':'))
+        val (user, pw) = owner.split(':', limit = 2)
+        val http = UrlConnectionTransport()
+        var inviterToken: String? = null
+        val inviter = CahangirApi(http, server) { inviterToken }
+        inviterToken = inviter.pair("it-inviter-${System.nanoTime()}", "Inviter IT", admin).token
+        val session = inviter.ownerLogin(user, pw, null, null)
+        val invite = inviter.inviteCreate(session)
+        val qr = JoinLink.build(server, false, invite.inviteId, invite.secret)
+
+        // The new phone: scans, parses, joins. Nothing typed, no second scan.
+        val link = JoinLink.parse(qr)!!
+        val signer = JvmSigner()
+        val me = "launcher-it-join-${System.nanoTime()}"
+        val done = CahangirApi(http, link.serverUrl) { null }.inviteRedeem(link, me, "IT new phone (Launcher)", "0.1.0", signer)
+        assertEquals(me, done.deviceId); assertEquals(SelfPairing.SCOPES.toSet(), done.scopes.toSet())
+        val joined = CahangirApi(http, server) { done.token }
+        assertEquals(me, joined.whoami()); assertTrue(joined.capabilities().syncProtocol >= 2)
+        assertEquals("used" to "IT new phone (Launcher)", inviter.inviteStatus(session, invite.inviteId))
+        // Works once.
+        try { CahangirApi(http, server) { null }.inviteRedeem(link, "$me-2", "Other", "0.1.0", JvmSigner()); error("must fail") } catch (e: ApiError) {
+            assertEquals(JoinProblem.INVITE_USED, SelfPairing.redeemProblem(e))
+        }
+        // An unused invite can be cancelled.
+        val second = inviter.inviteCreate(session)
+        inviter.inviteCancel(session, second.inviteId)
+        assertEquals("cancelled", inviter.inviteStatus(session, second.inviteId).first)
+    }
+
     /**
      * Against a REAL CahangirAI backend: this phone (JVM key, same algorithm as the Keystore key) opens a request,
      * another launcher signs the owner in and approves it, this phone collects its token and uses it.

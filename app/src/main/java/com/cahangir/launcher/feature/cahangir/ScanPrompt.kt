@@ -100,6 +100,7 @@ fun ScanPromptPopup(
     onScan: () -> Unit,
     onPaste: () -> Unit,
     onDismiss: () -> Unit,
+    onInvite: () -> Unit = {},
 ) {
     val title = stringResource(R.string.scan_prompt_title)
     GlassPopup(visible, title, onDismiss, ScanPromptTags.POPUP, ScanPromptTags.SCRIM) { accent, companion ->
@@ -119,6 +120,9 @@ fun ScanPromptPopup(
         Spacer(Modifier.height(Spacing.xl))
         LitKey(stringResource(R.string.scan_prompt_open), onScan, accent, companion)
         Spacer(Modifier.height(Spacing.m))
+        // The other direction: this phone shows a code and the new phone scans it (one scan, nothing to type there).
+        Keycap(stringResource(R.string.invite_phone), onInvite, Modifier.fillMaxWidth(), icon = CahangirIcons.Devices, fill = true)
+        Spacer(Modifier.height(Spacing.s))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
             Keycap(stringResource(R.string.approve_paste), onPaste, Modifier.weight(1f), fill = true)
             Keycap(stringResource(R.string.scan_prompt_later), onDismiss, Modifier.weight(1f), fill = true)

@@ -16,6 +16,8 @@ import com.cahangir.launcher.core.cahangir.Proposals
 import com.cahangir.launcher.core.cahangir.ReminderRules
 import com.cahangir.launcher.core.cahangir.ServerAddress
 import com.cahangir.launcher.core.cahangir.SelfPairing
+import com.cahangir.launcher.core.cahangir.JoinLink
+import com.cahangir.launcher.core.cahangir.Invite
 import com.cahangir.launcher.core.cahangir.JoinRequest
 import com.cahangir.launcher.core.cahangir.JoinProblem
 import com.cahangir.launcher.core.cahangir.DeviceSigner
@@ -535,14 +537,7 @@ class CahangirRepository(private val context: Context, private val scope: Corout
             is ClaimOutcome.Pending -> JoinPoll.Waiting(SelfPairing.pollDelayMs(j.request.pollIntervalMs, null))
             is ClaimOutcome.Approved -> {
                 join = null
-                // The token is handed out once: store it before anything else can fail.
-                vault.write(vault.read().copy(serverUrl = j.baseUrl, token = outcome.token, encryptedTransport = j.encrypted,
-                    lastServer = j.address, lastServerLan = j.lan))
-                if (store.cursor == AUTH_LOST_MARK) store.cursor = 0
-                _capabilities.value = try { CahangirApi(UrlConnectionTransport(), j.baseUrl) { outcome.token }.capabilities() } catch (_: ApiError) { null }
-                _connection.value = Connection.Paired(j.baseUrl, j.encrypted)
-                SyncScheduler.schedulePeriodic(context)
-                SyncScheduler.requestSoon(context, delayMs = 0)
+                completeJoin(j.baseUrl, j.encrypted, j.lan, j.address, outcome.token)
                 JoinPoll.Connected
             }
             ClaimOutcome.Rejected -> { join = null; JoinPoll.Rejected }
@@ -552,6 +547,80 @@ class CahangirRepository(private val context: Context, private val scope: Corout
 
     /** Stops waiting; the server lets the request expire on its own. */
     fun cancelJoin() { join = null }
+
+    /** A device token was just handed out (once): store it before anything else can fail, then start syncing. */
+    private fun completeJoin(baseUrl: String, encrypted: Boolean, lan: Boolean, address: String, token: String) {
+        vault.write(vault.read().copy(serverUrl = baseUrl, token = token, encryptedTransport = encrypted, lastServer = address, lastServerLan = lan))
+        if (store.cursor == AUTH_LOST_MARK) store.cursor = 0
+        _capabilities.value = try { CahangirApi(UrlConnectionTransport(), baseUrl) { token }.capabilities() } catch (_: ApiError) { null }
+        _connection.value = Connection.Paired(baseUrl, encrypted)
+        SyncScheduler.schedulePeriodic(context)
+        SyncScheduler.requestSoon(context, delayMs = 0)
+    }
+
+    /** This (new) phone joins with an invite scanned from a connected device: one call, no approval to wait for. */
+    suspend fun redeemInvite(link: JoinLink, deviceName: String, appVersion: String): JoinProblem? = withContext(io) {
+        join = null
+        if (!link.hasInvite) return@withContext JoinProblem.NOT_AN_INVITE
+        val parsed = ServerAddress.parse(link.serverUrl, link.lan)
+        if (parsed is ServerAddress.Result.Rejected) {
+            return@withContext if (parsed.problem == ServerAddress.Problem.LAN_HTTP_NEEDS_CONSENT) JoinProblem.LAN_CONSENT else JoinProblem.BAD_ADDRESS
+        }
+        parsed as ServerAddress.Result.Ok
+        val key = deviceKey ?: return@withContext JoinProblem.KEY_UNAVAILABLE
+        val done = try {
+            CahangirApi(UrlConnectionTransport(), parsed.baseUrl) { null }.inviteRedeem(link, vault.read().deviceId, deviceName, appVersion, key)
+        } catch (e: ApiError) {
+            return@withContext SelfPairing.redeemProblem(e)
+        } catch (e: Exception) {
+            return@withContext JoinProblem.KEY_UNAVAILABLE
+        }
+        completeJoin(parsed.baseUrl, parsed.encrypted, link.lan, link.serverUrl, done.token)
+        null
+    }
+
+    // ---- Invites made on this (connected) phone ---------------------------------------------------------------
+
+    sealed interface InviteResult {
+        /** [qr] holds the server address and the one-time invite. */
+        class Created(val invite: Invite, val qr: String) : InviteResult
+        /** Server older than 4.3: [qr] holds only the address; the new phone then shows its own code. */
+        class AddressOnly(val qr: String) : InviteResult
+        data class Problem(val problem: ApprovalProblem) : InviteResult
+    }
+
+    suspend fun createInvite(): InviteResult = withContext(io) {
+        val v = vault.read()
+        val base = v.serverUrl ?: return@withContext InviteResult.Problem(ApprovalProblem.NOT_PAIRED)
+        val api = api() ?: return@withContext InviteResult.Problem(ApprovalProblem.NOT_PAIRED)
+        val session = ownerSession?.takeIf { it.valid() } ?: return@withContext InviteResult.Problem(ApprovalProblem.SIGN_IN_NEEDED)
+        // The new phone needs the same plain-http consent this phone was given for a home-network address.
+        val lan = ServerAddress.parse(base, false).let { it is ServerAddress.Result.Rejected && it.problem == ServerAddress.Problem.LAN_HTTP_NEEDS_CONSENT }
+        try {
+            val invite = api.inviteCreate(session)
+            InviteResult.Created(invite, JoinLink.build(base, lan, invite.inviteId, invite.secret))
+        } catch (e: ApiError) {
+            if (e is ApiError.Rejected && e.code == 404) return@withContext InviteResult.AddressOnly(JoinLink.build(base, lan, null, null))
+            val p = PairingApproval.problem(e)
+            if (p == ApprovalProblem.SIGN_IN_NEEDED) ownerSession = null
+            if (e.authLost) onAuthLost(e is ApiError.Forbidden)
+            InviteResult.Problem(p)
+        }
+    }
+
+    /** (status, joined device name), or null when it can't be read right now (the caller just asks again). */
+    suspend fun inviteStatus(inviteId: String): Pair<String, String?>? = withContext(io) {
+        val api = api() ?: return@withContext null
+        val session = ownerSession?.takeIf { it.valid() } ?: return@withContext null
+        try { api.inviteStatus(session, inviteId) } catch (_: ApiError) { null }
+    }
+
+    /** Best effort: an unused invite also ends by itself after ~3 minutes. */
+    suspend fun cancelInvite(inviteId: String) = withContext(io) {
+        val api = api() ?: return@withContext
+        val session = ownerSession?.takeIf { it.valid() } ?: return@withContext
+        try { api.inviteCancel(session, inviteId) } catch (_: ApiError) { }
+    }
 
     /** Unpairs on the server (best effort) and forgets the credential. With [wipe], local data is deleted too. */
     suspend fun unpair(wipe: Boolean) = withContext(io) {

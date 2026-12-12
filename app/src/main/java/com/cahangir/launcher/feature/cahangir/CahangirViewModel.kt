@@ -28,6 +28,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import com.cahangir.launcher.core.cahangir.JoinProblem
 import com.cahangir.launcher.core.cahangir.JoinRequest
+import com.cahangir.launcher.core.cahangir.JoinLink
 import com.cahangir.launcher.core.cahangir.AlarmSettings
 import com.cahangir.launcher.core.cahangir.ReminderStyle
 
@@ -238,16 +239,61 @@ class CahangirViewModel(private val repo: CahangirRepository) : ViewModel() {
         val problem: ApprovalProblem? = null,
         val decided: Boolean? = null, // true approved, false rejected
         val scannerUnavailable: Boolean = false,
+        /** This flow makes an invite for a new phone (after owner sign-in) instead of approving a scanned code. */
+        val inviting: Boolean = false,
+        val invite: InviteView? = null,
     )
+
+    /**
+     * An invite on screen. [inviteId] null = the server can't make invites (older than 4.3): [qr] carries only the address.
+     * [joinedName] = the device that used it; [ended] = expired or cancelled without being used.
+     */
+    data class InviteView(val qr: String, val inviteId: String?, val expiresAt: Long?, val joinedName: String? = null, val ended: Boolean = false)
+    private var inviteJob: Job? = null
+
+    /** Devices > Add a device > Invite a phone. The owner signs in first (same card as for approvals). */
+    fun startInvite() {
+        inviteJob?.cancel()
+        _approval.value = ApprovalUi(active = true, inviting = true)
+        if (repo.ownerSignedIn()) createInvite() else _approval.update { it.copy(signIn = true) }
+    }
+
+    private fun createInvite() {
+        inviteJob?.cancel()
+        _approval.update { it.copy(busy = true, problem = null, invite = null) }
+        inviteJob = viewModelScope.launch {
+            when (val r = repo.createInvite()) {
+                is CahangirRepository.InviteResult.AddressOnly -> _approval.update { it.copy(busy = false, invite = InviteView(r.qr, null, null)) }
+                is CahangirRepository.InviteResult.Problem -> _approval.update {
+                    if (r.problem == ApprovalProblem.SIGN_IN_NEEDED) it.copy(busy = false, signIn = true) else it.copy(busy = false, problem = r.problem)
+                }
+                is CahangirRepository.InviteResult.Created -> {
+                    val id = r.invite.inviteId
+                    _approval.update { it.copy(busy = false, invite = InviteView(r.qr, id, r.invite.expiresAt)) }
+                    while (true) {
+                        delay(2_000)
+                        if (System.currentTimeMillis() > r.invite.expiresAt + 3_000) { _approval.update { it.copy(invite = it.invite?.copy(ended = true)) }; break }
+                        val (status, name) = repo.inviteStatus(id) ?: continue
+                        when (status) {
+                            "used" -> { _approval.update { it.copy(invite = it.invite?.copy(joinedName = name ?: "")) }; loadDevices(); break }
+                            "expired", "cancelled" -> { _approval.update { it.copy(invite = it.invite?.copy(ended = true)) }; break }
+                        }
+                    }
+                }
+            }
+        }
+    }
 
     private val _approval = MutableStateFlow(ApprovalUi())
     val approval: StateFlow<ApprovalUi> = _approval.asStateFlow()
 
     // ---- This phone joining by QR (JoinPrompt.kt): it shows its own code, another device approves it ----------
-    enum class JoinStage { ADDRESS, PREPARING, WAITING, EXPIRED, REJECTED, CONNECTED }
+    /** START = scan an invite (or other ways in); CONFIRM/CONNECTING = joining with a scanned invite; ADDRESS = typing it. */
+    enum class JoinStage { START, CONFIRM, CONNECTING, ADDRESS, PREPARING, WAITING, EXPIRED, REJECTED, CONNECTED }
     data class JoinUi(
         val visible: Boolean = false,
-        val stage: JoinStage = JoinStage.ADDRESS,
+        val stage: JoinStage = JoinStage.START,
+        val link: JoinLink? = null,
         val request: JoinRequest? = null,
         val problem: JoinProblem? = null,
         val address: String = "",
@@ -258,11 +304,39 @@ class CahangirViewModel(private val repo: CahangirRepository) : ViewModel() {
     private var joinJob: Job? = null
 
     /** Opens the join popup; with a remembered server the code is requested at once. */
-    fun showJoin(deviceName: String, appVersion: String) {
+    /** Opens the join popup on its first step: scan the invite a connected phone shows. */
+    fun showJoin() {
         val last = repo.lastServer()
         _join.value = JoinUi(visible = true, address = last?.first ?: "", lan = last?.second ?: false)
-        if (last != null) startJoin(last.first, last.second, deviceName, appVersion)
     }
+
+    /** A code scanned on the join popup. Only a Cahangir join code is acted on; the server is confirmed before connecting. */
+    fun onJoinScanned(text: String?, deviceName: String, appVersion: String) {
+        val link = JoinLink.parse(text)
+        when {
+            link == null -> _join.update { it.copy(stage = JoinStage.START, problem = if (PairingPayload.parse(text) != null) JoinProblem.APPROVAL_CODE else JoinProblem.NOT_AN_INVITE) }
+            link.hasInvite -> _join.update { it.copy(stage = JoinStage.CONFIRM, link = link, problem = null) }
+            // Server older than 4.3: the code only carried the address; show this phone's own code for the other one to scan.
+            else -> startJoin(link.serverUrl, link.lan, deviceName, appVersion)
+        }
+    }
+
+    fun joinScannerUnavailable() { _join.update { it.copy(stage = JoinStage.START, problem = JoinProblem.SCANNER_UNAVAILABLE) } }
+
+    /** Joins with the confirmed invite: one call, nothing to wait for. */
+    fun confirmJoin(deviceName: String, appVersion: String) {
+        val link = _join.value.link ?: return
+        if (_join.value.stage == JoinStage.CONNECTING) return
+        joinJob?.cancel()
+        _join.update { it.copy(stage = JoinStage.CONNECTING, problem = null) }
+        joinJob = viewModelScope.launch {
+            val p = repo.redeemInvite(link, deviceName, appVersion)
+            _join.update { if (p == null) it.copy(stage = JoinStage.CONNECTED, link = null) else it.copy(stage = JoinStage.START, link = null, problem = p) }
+        }
+    }
+
+    /** Back to the first step (the scanned invite is dropped). */
+    fun restartJoin() { joinJob?.cancel(); repo.cancelJoin(); _join.update { it.copy(stage = JoinStage.START, link = null, request = null, problem = null) } }
 
     /** Back to the address form ("Change server"); the open request is dropped. */
     fun editJoinAddress() { joinJob?.cancel(); repo.cancelJoin(); _join.update { it.copy(stage = JoinStage.ADDRESS, request = null, problem = null) } }
@@ -307,7 +381,12 @@ class CahangirViewModel(private val repo: CahangirRepository) : ViewModel() {
     fun hideScanPrompt() { _scanPrompt.value = false }
 
     fun openApproval() { _approval.value = ApprovalUi(active = true) }
-    fun closeApproval() { _approval.value = ApprovalUi() }
+    fun closeApproval() {
+        inviteJob?.cancel(); inviteJob = null
+        // An invite closed before it was used is cancelled at once (it would also expire on its own).
+        _approval.value.invite?.let { inv -> if (inv.inviteId != null && inv.joinedName == null && !inv.ended) viewModelScope.launch { repo.cancelInvite(inv.inviteId) } }
+        _approval.value = ApprovalUi()
+    }
     fun scannerUnavailable() { _approval.value = ApprovalUi(active = true, scannerUnavailable = true) }
 
     /** A scanned or pasted code. Anything that is not a Cahangir pairing code is refused before any network call. */
@@ -324,7 +403,7 @@ class CahangirViewModel(private val repo: CahangirRepository) : ViewModel() {
         viewModelScope.launch {
             val p = repo.ownerSignIn(username, password, otp, recovery)
             when (p) {
-                null -> { _approval.update { it.copy(busy = false, signIn = false, mfa = false) }; inspect() }
+                null -> { _approval.update { it.copy(busy = false, signIn = false, mfa = false) }; if (_approval.value.inviting) createInvite() else inspect() }
                 OwnerProblem.MFA_REQUIRED -> _approval.update { it.copy(busy = false, mfa = true) }
                 else -> _approval.update { it.copy(busy = false, signInProblem = p) }
             }

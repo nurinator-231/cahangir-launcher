@@ -66,6 +66,11 @@ class CahangirApi(private val transport: HttpTransport, private val baseUrl: Str
         // This phone joining by QR (the new-device side; same protocol as Copilot).
         const val PAIRING_CREATE = "/api/pairing/requests"
         const val PAIRING_CLAIM = "/api/pairing/requests/{request_id}/claim"
+        // Invites (server 4.3+): a connected device shows one, a new device scans it and joins with one scan.
+        const val INVITE_CREATE = "/api/pairing/invites"
+        const val INVITE_STATUS = "/api/pairing/invites/{invite_id}"
+        const val INVITE_CANCEL = "/api/pairing/invites/{invite_id}/cancel"
+        const val INVITE_REDEEM = "/api/pairing/invites/redeem"
         // Server schema 6: universal command input, availability, sources inbox (a 404 = older server).
         const val COMMAND = "/api/assistant/command"
         const val AVAILABILITY = "/api/planning/availability"
@@ -83,6 +88,8 @@ class CahangirApi(private val transport: HttpTransport, private val baseUrl: Str
             "owner_login" to ("POST" to OWNER_LOGIN), "pairing_inspect" to ("POST" to PAIRING_INSPECT),
             "pairing_approve" to ("POST" to PAIRING_APPROVE), "pairing_reject" to ("POST" to PAIRING_REJECT),
             "pairing_create" to ("POST" to PAIRING_CREATE), "pairing_claim" to ("POST" to PAIRING_CLAIM),
+            "pairing_invite_create" to ("POST" to INVITE_CREATE), "pairing_invite_status" to ("GET" to INVITE_STATUS),
+            "pairing_invite_cancel" to ("POST" to INVITE_CANCEL), "pairing_invite_redeem" to ("POST" to INVITE_REDEEM),
             "assistant_command" to ("POST" to COMMAND), "planning_availability" to ("GET" to AVAILABILITY),
             "planning_settings" to ("GET" to PLANNING_SETTINGS), "planning_settings_update" to ("PUT" to PLANNING_SETTINGS),
             "sources_list" to ("GET" to SOURCES), "sources_text" to ("POST" to SOURCES_TEXT), "sources_file" to ("POST" to SOURCES_FILE),
@@ -218,6 +225,42 @@ class CahangirApi(private val transport: HttpTransport, private val baseUrl: Str
             "consumed" -> ClaimOutcome.Consumed
             else -> throw ApiError.BadResponse()
         }
+    }
+
+    // ---- Invites: the reverse direction (this connected device invites a new one) -------------
+
+    private val inviteIdRe = Regex("^pi_[0-9a-f]{16}$")
+
+    /** The signed-in owner makes a single-use invite (shown here as a QR code). A 404 = server older than 4.3. */
+    fun inviteCreate(owner: OwnerSession): Invite {
+        val o = call("POST", Paths.INVITE_CREATE, jsonObjectOf("scopes" to SelfPairing.SCOPES), owner = owner, timeoutMs = 10_000).obj()
+        val id = o.str("invite_id")?.takeIf { inviteIdRe.matches(it) } ?: throw ApiError.BadResponse()
+        return Invite(id, o.str("secret") ?: throw ApiError.BadResponse(), o.long("expires_at") ?: throw ApiError.BadResponse())
+    }
+
+    /** (status, name of the device that joined). Status: pending | used | expired | cancelled. */
+    fun inviteStatus(owner: OwnerSession, inviteId: String): Pair<String, String?> {
+        if (!inviteIdRe.matches(inviteId)) throw ApiError.BadResponse()
+        val o = call("GET", Paths.INVITE_STATUS.replace("{invite_id}", inviteId), owner = owner, timeoutMs = 8_000).obj()
+        return (o.str("status") ?: throw ApiError.BadResponse()) to o.str("device_name")
+    }
+
+    fun inviteCancel(owner: OwnerSession, inviteId: String) {
+        if (!inviteIdRe.matches(inviteId)) return
+        call("POST", Paths.INVITE_CANCEL.replace("{invite_id}", inviteId), owner = owner, timeoutMs = 8_000)
+    }
+
+    /** The new device joins with a scanned invite and its own key. No credential: the invite and the signature are the proof. */
+    fun inviteRedeem(link: JoinLink, deviceId: String, deviceName: String, appVersion: String, signer: DeviceSigner): ClaimOutcome.Approved {
+        val id = link.inviteId?.takeIf { inviteIdRe.matches(it) } ?: throw ApiError.BadResponse()
+        val body = jsonObjectOf(
+            "invite_id" to id, "secret" to link.secret, "device_id" to deviceId, "device_name" to deviceName.take(80),
+            "device_type" to "phone", "app_id" to SelfPairing.APP_ID, "app_version" to appVersion.take(40), "platform" to SelfPairing.PLATFORM,
+            "public_key" to signer.publicKey, "signature" to signer.sign(SelfPairing.redeemMessage(id, deviceId).toByteArray()),
+        )
+        val o = call("POST", Paths.INVITE_REDEEM, body, auth = false, timeoutMs = 10_000).obj()
+        return ClaimOutcome.Approved(o.str("device_id") ?: throw ApiError.BadResponse(), o.str("api_token") ?: throw ApiError.BadResponse(),
+            (o["scopes"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull })
     }
 
     // ---- Owner approval of new devices (QR pairing) -------------------------------------------

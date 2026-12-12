@@ -142,6 +142,12 @@ UI redesign/customization → widgets → Daily Briefing → Knowledge Base → 
   row) opens the scan popup. Contract: `pairing_create` + `pairing_claim` (auth `none` / `device_key`), byte-identical in
   CahangirAI. New dependency: ZXing core 3.5.4 (QR encoder only, +0.06 MB release). No backend code change (production
   4.2.0 already serves both endpoints).
+  **2026-12-12 (one-scan join with invites; same branch, NOT tested on a device):** the user joined a second phone by
+  typing the server address and asked for scanning only. Now: connected phone › Devices › Add a device › **Invite a
+  phone** (owner sign-in) → `InvitePromptPopup` shows `cahangir://join?v=1&u=<server>&i=<invite>&s=<secret>`; the new
+  phone's popup opens on **Scan invite** → "Join this server?" (address shown) → joined. Server: CahangirAI 4.3.0
+  `/api/pairing/invites` (+ status, cancel, redeem), table `pairing_invites` in schema 6. With a 4.2.0 server the
+  invite falls back to an address-only code (two scans, nothing typed). "Enter address" stays as the manual path.
 - **Version:** 0.1.0 (versionCode 1); not bumped yet.
 
 ### Completed milestones
@@ -297,6 +303,11 @@ While editing, the home screen is inert (no launches, no gestures), and tapping 
   A refused claim signature is reported as "check the clock" (the key is ours). The live code is drawn dark on light
   (`QR_PAPER`/`QR_INK`, fixed, not theme colours) with a 4-module quiet zone; the scan beam fades off it after one sweep.
   A Robolectric render of the whole popup decoded back to the exact payload with ZXing.
+- **Join invites:** `JoinLink` (core, contract `join_payload`, same examples as the backend's reference parser) parses
+  and builds the join QR. The invite secret lives only in memory (`Invite`/`JoinLink.toString` hide it). The new phone
+  shows the server address and asks before contacting it (a foreign QR must not silently point the phone elsewhere).
+  Redeem signs `cahangir-invite-redeem:v1\n{invite}\n{device}` with the Keystore key, so key-token recovery works later.
+  An open invite is cancelled when its popup closes. The inviting phone polls the invite status every 2 s while shown.
 - **Assistant capsule:** `AssistantModule` in `HomeModules.kt`; `AssistantCapsule.layoutFor(colSpan)` = `LOGO_ONLY` at one
   column, else `FULL`. The capsule container is not clickable; each target is its own ≥ 48 dp button, disabled in edit mode.
 - **Cahangir menu honesty:** `CahangirMenu.availability` — entries without a working screen open their explanation page.
@@ -540,6 +551,15 @@ VS Code: `.vscode/settings.json` (git-ignored, machine-local) points the Java ex
   real QR approval of Copilot worked at 17:00. If sync stops again, check that Tailscale (not another VPN) is active.
 
 ### Verification log
+- 2026-12-12 (cloud session, join invites): launcher `testDebugUnitTest assembleDebug assembleRelease` **succeeded**:
+  232 tests, 0 failed, 4 skipped (live). Against a DISPOSABLE local CahangirAI 4.3.0 (temp data dir, test owner, stopped
+  and deleted afterwards): `SelfPairingTest.liveOneScanJoinWithAnInvite` (owner invite → join QR → parse → redeem with an
+  ECDSA P-256 key → whoami; status "used" with the name; second redeem refused; cancel), the QR-request live test,
+  `OwnerApprovalIntegrationTest` and `SyncIntegrationTest` **passed**. A temporary render of the invite popup decoded
+  back to the exact join link with ZXing. CahangirAI: pytest 167 passed, migration rehearsal 4.2.0 → 4.3.0 15/15.
+  Release APK 6.09 MB. **No device, nothing deployed.** One-scan needs 4.3.0 on the server; with 4.2.0 the fallback is
+  two scans. Device checklist: S25 › Add a device › Invite a phone → sign in → QR; second phone › Devices › Scan invite
+  → Join → Connected on both; expiry after 3 min; Cancel closes and cancels; a random QR is refused with a message.
 - 2026-12-11 (cloud session, QR join): `testDebugUnitTest assembleDebug assembleRelease` **succeeded**: 220 tests, 0 failed,
   3 skipped (live). With a DISPOSABLE local CahangirAI 4.3.0 (temp data dir, test owner, stopped afterwards; the pairing
   endpoints are those of 4.2.0): `SelfPairingTest.liveJoinApprovedByAnotherLauncher` (ECDSA P-256 request → another
