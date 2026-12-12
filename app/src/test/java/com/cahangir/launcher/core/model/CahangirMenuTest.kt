@@ -80,4 +80,11 @@ class HubStackAndBackOrderTest {
         assertEquals(BackStep.CANCEL_EDITOR, next(editor = true))
         assertEquals(BackStep.NOTHING, next())
     }
+
+    @Test fun moreListsOnlyWhatTheWorkspaceLacks() {
+        // Chat and Voice are in the Workspace header; Tasks and Devices are its destinations; Flight Mode does not exist yet.
+        assertEquals(listOf(CahangirEntry.MEMORY, CahangirEntry.SYSTEM_STATUS, CahangirEntry.SETTINGS), CahangirMenu.more)
+        assertTrue(CahangirMenu.more.none { CahangirMenu.availability(it, connected = true) == EntryAvailability.NOT_AVAILABLE })
+        assertTrue(CahangirMenu.more.none { CahangirMenu.destination(it) == CahangirDestination.TextChat })
+    }
 }

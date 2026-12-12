@@ -40,6 +40,27 @@ class WidgetHost(private val context: Context) {
         return providers().firstOrNull { it.provider == c }
     }
 
+    /**
+     * The sizes [info]'s app allows, in cells of a [columns]×[rows] home grid. Provider sizes are in px (the system
+     * converts the app's dp); the cell size is this screen's width per column and the home grid's share of its height.
+     */
+    fun spans(info: AppWidgetProviderInfo, columns: Int, rows: Int): com.cahangir.launcher.core.config.SpanSpec {
+        val dm = context.resources.displayMetrics
+        fun dp(px: Int) = if (px <= 0) 0 else (px / dm.density).toInt()
+        val cellW = dm.widthPixels / dm.density / columns
+        val cellH = dm.heightPixels / dm.density * GRID_SHARE / rows
+        val api31 = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+        return com.cahangir.launcher.core.config.WidgetSpans.compute(
+            minWidthDp = dp(info.minWidth), minHeightDp = dp(info.minHeight),
+            minResizeWidthDp = dp(info.minResizeWidth), minResizeHeightDp = dp(info.minResizeHeight),
+            maxResizeWidthDp = if (api31) dp(info.maxResizeWidth) else 0, maxResizeHeightDp = if (api31) dp(info.maxResizeHeight) else 0,
+            targetCols = if (api31) info.targetCellWidth else 0, targetRows = if (api31) info.targetCellHeight else 0,
+            resizeHorizontal = info.resizeMode and AppWidgetProviderInfo.RESIZE_HORIZONTAL != 0,
+            resizeVertical = info.resizeMode and AppWidgetProviderInfo.RESIZE_VERTICAL != 0,
+            cellWidthDp = cellW, cellHeightDp = cellH, columns = columns, rows = rows,
+        )
+    }
+
     fun allocate(): Int = host.allocateAppWidgetId()
 
     fun bindIfAllowed(id: Int, info: AppWidgetProviderInfo): Boolean =
@@ -74,5 +95,7 @@ class WidgetHost(private val context: Context) {
     companion object {
         const val HOST_ID = 0xCA11
         const val REQUEST_CONFIGURE = 0xCA12
+        /** The home grid's share of the screen height (above it the top bar, below it the dock). */
+        const val GRID_SHARE = 0.68f
     }
 }

@@ -1,6 +1,57 @@
 package com.cahangir.launcher.feature.cahangir
 
 import android.text.format.DateFormat
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import com.cahangir.launcher.core.cahangir.PlanCalendar
+import com.cahangir.launcher.data.cahangir.TaskItem
+import com.cahangir.launcher.designsystem.GlassLevel
+import com.cahangir.launcher.designsystem.IconAction
+import com.cahangir.launcher.designsystem.Keycap
+import com.cahangir.launcher.designsystem.Motion
+import com.cahangir.launcher.designsystem.OptionsDivider
+import com.cahangir.launcher.designsystem.OptionsItem
+import com.cahangir.launcher.designsystem.OptionsMenu
+import com.cahangir.launcher.designsystem.Radii
+import com.cahangir.launcher.designsystem.glass
+import kotlin.math.abs
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -59,105 +110,445 @@ import kotlinx.serialization.json.JsonObject
 import java.util.Date
 
 /**
- * The plan (Phases 3.4-3.5): what is next, today's timeline with fixed events and planned sessions (each
- * with its reason), the week, and what could not be planned. "Make my plan" and every change to a session
- * produce a PREVIEW (with the planner's checks and an honest capacity warning) that is saved only on Confirm;
- * the last applied change can be undone. Planning runs offline on the phone (shared planner.js).
+ * My plan, as a calendar (layout idea: a month on top, the agenda by day below; drawn in Cahangir's glass and depth).
+ *
+ * - The month is a glass slab; under each day up to three markers say what it holds (deadline, fixed event, planned
+ *   session, reminder). Swipe it sideways for the next/previous month; its handle folds it to the selected week.
+ * - Agenda: the selected day and the six after it, each "Nothing planned" or its items with times on the left.
+ *   Day: the selected day as a timeline, overlapping items side by side, a line at "now".
+ * - "Make plan" (or "Update plan" when tasks changed) and every change to a session produce a PREVIEW that is saved
+ *   only on Confirm; the last change can be undone (⋮). "+" opens the command sheet (type or speak to add).
+ * Planning runs offline on the phone (shared planner.js); the calendar reads planner.js dayAgenda per day.
  */
 @Composable
-fun PlanPage(vm: CahangirViewModel, onBack: () -> Unit, onOpenTimetable: () -> Unit = {}) {
+fun PlanPage(vm: CahangirViewModel, onBack: () -> Unit, onOpenTimetable: () -> Unit = {}, onAdd: () -> Unit = {}) {
     val ui by vm.plan.collectAsStateWithLifecycle()
     val tasks by vm.tasks.collectAsStateWithLifecycle()
     val canUndo by vm.canUndoPlan.collectAsStateWithLifecycle()
-    var mode by rememberSaveable { mutableStateOf(0) } // 0 = today, 1 = week
-    var openSession by remember { mutableStateOf<String?>(null) }
-    var editTask by remember { mutableStateOf<String?>(null) }
     val stale by vm.planStale.collectAsStateWithLifecycle()
+    var editTask by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(Unit) { vm.onPageOpened(); vm.refreshAgenda() }
     LaunchedEffect(tasks) { vm.refreshAgenda() }
-    val titles = remember(tasks) { tasks.associate { it.id to it.title } }
-    val priorities = remember(tasks) { tasks.associate { it.id to it.priority } }
-    val now = System.currentTimeMillis()
-
-    OverlaySurface {
-        PanelHeader(stringResource(R.string.plan_title), onBack, stringResource(R.string.back))
-        LazyColumn(Modifier.fillMaxWidth().navigationBarsPadding(), contentPadding = PaddingValues(Spacing.l), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
-            item { NextUp(ui.today, now) }
-            item {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.s), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
-                    PillButton(stringResource(if (ui.working) R.string.plan_working else R.string.plan_make), { vm.proposePlan() })
-                    OutlinePill(stringResource(R.string.plan_move_unfinished), { vm.proposeReplan(jsonObjectOf("type" to "move_unfinished", "to" to "tomorrow")) })
-                    if (canUndo) OutlinePill(stringResource(R.string.plan_undo), { vm.undoPlan() }, icon = CahangirIcons.Undo)
-                    OutlinePill(stringResource(R.string.timetable_title), onOpenTimetable, icon = CahangirIcons.Timer)
-                }
-            }
-            if (stale && ui.preview == null) item {
-                GlassCard(contentPadding = PaddingValues(Spacing.m)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(stringResource(R.string.plan_stale), style = MaterialTheme.typography.bodyMedium, color = CahangirColors.TextPrimary, modifier = Modifier.weight(1f))
-                        Spacer(Modifier.width(Spacing.s))
-                        PillButton(stringResource(R.string.plan_update), { vm.proposePlan() })
-                    }
-                }
-            }
-            if (ui.failed) item { Text(stringResource(R.string.plan_failed), style = MaterialTheme.typography.bodySmall, color = CahangirColors.TextMuted) }
-            ui.preview?.let { p -> item { PreviewCard(p, titles, onConfirm = vm::confirmPreview, onDiscard = vm::discardPreview) } }
-            item {
-                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s), modifier = Modifier.padding(top = Spacing.m)) {
-                    ChoiceChip(stringResource(R.string.plan_today), mode == 0, { mode = 0 })
-                    ChoiceChip(stringResource(R.string.plan_week), mode == 1, { mode = 1 })
-                }
-            }
-            if (mode == 0) {
-                val items = (ui.today?.get("items") as? JsonArray)?.mapNotNull { it as? JsonObject }.orEmpty()
-                // planner.js counts the whole day's free hours; on the Plan page only what is still ahead matters.
-                ui.today?.let { remainingFreeMinutes(it, now) }?.let { free ->
-                    item { Text(stringResource(R.string.plan_free_today, minutesText(free)), style = MaterialTheme.typography.bodySmall, color = CahangirColors.TextSecondary) }
-                }
-                if (items.isEmpty()) item { EmptyState(CahangirIcons.Timer, stringResource(R.string.plan_empty_today), stringResource(R.string.plan_empty_today_body)) }
-                items(items, key = { (it.str("type") ?: "") + (it.str("id") ?: "") + (it.long("start") ?: 0) }) { item ->
-                    AgendaRow(item, now, expanded = openSession == item.str("id"), onTap = {
-                        if (item.str("type") == "block") openSession = if (openSession == item.str("id")) null else item.str("id")
-                    }, onEditTask = { id -> editTask = id }, priority = item.str("task_id")?.let { priorities[it] }, vm = vm)
-                }
-            } else {
-                val days = ui.week?.mapNotNull { it as? JsonObject }.orEmpty()
-                items(days, key = { it.long("day") ?: 0 }) { d -> WeekRow(d, now) }
-            }
-            // What could not be planned: open tasks without any session this week, and overdue ones.
-            val plannedTasks = ui.plannedTasks
-            val open = tasks.filter { !it.done }
-            val overdue = open.filter { it.deadline != null && it.deadline < now }
-            val unplanned = open.filter { it.id !in plannedTasks && it !in overdue }
-            if (overdue.isNotEmpty()) {
-                item { SectionLabel(stringResource(R.string.plan_overdue), Modifier.padding(top = Spacing.m)) }
-                items(overdue, key = { "o" + it.id }) { t -> SimpleTaskRow(t.title, t.deadline?.let { formatShort(it) }, emphasized = true) { editTask = t.id } }
-            }
-            if (unplanned.isNotEmpty()) {
-                item { SectionLabel(stringResource(R.string.plan_unplanned), Modifier.padding(top = Spacing.m)) }
-                items(unplanned, key = { "u" + it.id }) { t -> SimpleTaskRow(t.title, t.deadline?.let { formatShort(it) }, emphasized = false) { editTask = t.id } }
-            }
-        }
-    }
+    PlanScreen(ui, tasks, canUndo, stale, PlanActions(
+        propose = vm::proposePlan, replan = vm::proposeReplan, undo = { vm.undoPlan() }, select = vm::calendarSelect,
+        shiftMonth = vm::calendarShiftMonth, today = { vm.calendarToday() }, onTime = { vm.sessionOnTime(it) },
+        lock = { id, l -> vm.sessionLocked(id, l) }, confirm = vm::confirmPreview, discard = { vm.discardPreview() },
+        editTask = { editTask = it }, openTimetable = onOpenTimetable, add = onAdd,
+    ))
     editTask?.let { id -> tasks.firstOrNull { it.id == id } }?.let { t ->
         TaskEditDialog(t, onSave = { title, deadline, priority, minutes -> vm.updateTask(t.id, title, deadline, priority, minutes); editTask = null },
             onDelete = { vm.deleteTask(t.id); editTask = null }, onDismiss = { editTask = null })
     }
 }
 
+/** Everything the Plan screen can ask for; the page wires it to the ViewModel (tests and previews pass their own). */
+class PlanActions(
+    val propose: () -> Unit, val replan: (JsonObject) -> Unit, val undo: () -> Unit, val select: (Long) -> Unit, val shiftMonth: (Int) -> Unit,
+    val today: () -> Unit, val onTime: (String) -> Unit, val lock: (String, Boolean) -> Unit, val confirm: () -> Unit, val discard: () -> Unit,
+    val editTask: (String) -> Unit, val openTimetable: () -> Unit, val add: () -> Unit,
+)
+
+/** The Plan screen itself, stateless apart from what is purely visual (fold, Agenda/Day, the open session). */
 @Composable
-private fun NextUp(today: JsonObject?, now: Long) {
-    val items = (today?.get("items") as? JsonArray)?.mapNotNull { it as? JsonObject }.orEmpty()
-    val next = items.firstOrNull { (it.long("end") ?: 0) > now && (it.str("type") == "block" || it.str("type") == "event") && it.str("status") != "done" }
-    GlassCard(contentPadding = PaddingValues(Spacing.l)) {
-        Text(stringResource(R.string.plan_next), style = MaterialTheme.typography.labelMedium, color = CahangirColors.Accent)
-        if (next == null) {
-            Text(stringResource(R.string.plan_nothing_next), style = MaterialTheme.typography.titleMedium, color = CahangirColors.TextPrimary)
-        } else {
-            Text(next.str("title") ?: "", style = MaterialTheme.typography.titleLarge, color = CahangirColors.TextPrimary)
-            Text(timeRange(next), style = MaterialTheme.typography.bodyMedium, color = CahangirColors.TextSecondary)
-            next.str("reason")?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = CahangirColors.TextMuted) }
+fun PlanScreen(ui: PlanUi, tasks: List<TaskItem>, canUndo: Boolean, stale: Boolean, actions: PlanActions, nowMs: Long = System.currentTimeMillis()) {
+    var dayView by rememberSaveable { mutableStateOf(false) }
+    var folded by rememberSaveable { mutableStateOf(false) }
+    var menu by remember { mutableStateOf(false) }
+    var openSession by remember { mutableStateOf<String?>(null) }
+    var showOpen by rememberSaveable { mutableStateOf(false) }
+    val titles = remember(tasks) { tasks.associate { it.id to it.title } }
+    val priorities = remember(tasks) { tasks.associate { it.id to it.priority } }
+    val now = nowMs
+    val today = PlanCalendar.dayStart(now)
+    val selected = ui.selected.takeIf { it > 0 } ?: today
+    val month = ui.month.takeIf { it > 0 } ?: PlanCalendar.monthStart(now)
+    val firstDow = remember { java.util.Calendar.getInstance().firstDayOfWeek }
+    val accent = CahangirColors.Accent
+    val companion = remember(accent) { companionOf(accent) }
+
+    Box(Modifier.fillMaxSize()) {
+        OverlaySurface {
+            // Header: the month, the plan's main action, its options. Back = the system gesture.
+            Row(Modifier.fillMaxWidth().statusBarsPadding().padding(start = Spacing.xl, end = Spacing.s, top = Spacing.m), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f).semantics { heading() }) {
+                    Text(DateFormat.format("LLLL", Date(month)).toString().replaceFirstChar { it.uppercase() },
+                        style = MaterialTheme.typography.headlineMedium, color = CahangirColors.TextPrimary)
+                    if (!PlanCalendar.sameMonth(month, now) || java.util.Calendar.getInstance().apply { timeInMillis = month }.get(java.util.Calendar.YEAR) != java.util.Calendar.getInstance().get(java.util.Calendar.YEAR))
+                        Text(DateFormat.format("yyyy", Date(month)).toString(), style = MaterialTheme.typography.labelMedium, color = CahangirColors.TextMuted)
+                }
+                Keycap(stringResource(when { ui.working -> R.string.plan_working; stale -> R.string.plan_update; else -> R.string.plan_make_short }),
+                    actions.propose, icon = CahangirIcons.Sparkle, selected = stale && ui.preview == null)
+                Box {
+                    IconAction(CahangirIcons.More, stringResource(R.string.plan_options), { menu = true })
+                    OptionsMenu(menu, { menu = false }) {
+                        OptionsItem(stringResource(R.string.plan_move_unfinished), { menu = false; actions.replan(jsonObjectOf("type" to "move_unfinished", "to" to "tomorrow")) }, CahangirIcons.Move)
+                        OptionsItem(stringResource(R.string.plan_undo_last), { menu = false; actions.undo() }, CahangirIcons.Undo, enabled = canUndo)
+                        OptionsDivider()
+                        OptionsItem(stringResource(R.string.timetable_title), { menu = false; actions.openTimetable() }, CahangirIcons.Timer)
+                    }
+                }
+            }
+            // Agenda | Day, and a way back to today when another day is selected.
+            Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.l, vertical = Spacing.s), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                Keycap(stringResource(R.string.plan_agenda), { dayView = false }, selected = !dayView, minHeight = 40.dp)
+                Keycap(stringResource(R.string.plan_day_view), { dayView = true }, selected = dayView, minHeight = 40.dp)
+                Spacer(Modifier.weight(1f))
+                if (selected != today) OutlinePill(stringResource(R.string.plan_today), actions.today)
+            }
+            MonthSlab(
+                // Day view shows only the selected week (the handle still unfolds the month).
+                month = month, selected = selected, today = today, firstDow = firstDow, folded = folded != dayView, days = ui.days,
+                accent = accent, companion = companion,
+                onSelect = { actions.select(it); openSession = null },
+                onSwipe = { dir -> if (folded != dayView) actions.select(PlanCalendar.addDays(selected, 7 * dir)) else actions.shiftMonth(dir) },
+                onFold = { folded = it != dayView },
+            )
+            val open = tasks.filter { !it.done }
+            val overdue = open.filter { it.deadline != null && it.deadline < now }
+            val unplanned = open.filter { it.id !in ui.plannedTasks && it !in overdue }
+            val header: LazyListScope.() -> Unit = {
+                if (ui.failed) item { Text(stringResource(R.string.plan_failed), style = MaterialTheme.typography.bodySmall, color = CahangirColors.TextMuted) }
+                ui.preview?.let { p -> item { PreviewCard(p, titles, onConfirm = actions.confirm, onDiscard = actions.discard) } }
+                if (overdue.isNotEmpty() || unplanned.isNotEmpty()) item {
+                    NeedsTime(overdue.size, unplanned.size, showOpen) { showOpen = !showOpen }
+                }
+                if (showOpen) {
+                    items(overdue, key = { "o" + it.id }) { t -> SimpleTaskRow(t.title, t.deadline?.let { formatShort(it) }, emphasized = true) { actions.editTask(t.id) } }
+                    items(unplanned, key = { "u" + it.id }) { t -> SimpleTaskRow(t.title, t.deadline?.let { formatShort(it) }, emphasized = false) { actions.editTask(t.id) } }
+                }
+            }
+            val itemUi: @Composable (JsonObject) -> Unit = { item ->
+                PlanItem(item, now, accent, companion, expanded = openSession == item.str("id") && item.str("type") == "block",
+                    onTap = { if (item.str("type") == "block") openSession = if (openSession == item.str("id")) null else item.str("id") },
+                    onEditTask = actions.editTask, priority = item.str("task_id")?.let { priorities[it] }, actions = actions)
+            }
+            if (dayView) DayTimeline(selected, ui.days[selected], now, accent, companion, header, itemUi, onTap = { item ->
+                if (item.str("type") == "block") openSession = if (openSession == item.str("id")) null else item.str("id")
+            }, open = openSession)
+            else AgendaList(selected, today, ui.days, header, itemUi)
         }
+        // "+": add by typing or speaking (the command sheet), above the list like a raised glass key.
+        AddKey(accent, companion, actions.add, Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(Spacing.xl))
+    }
+}
+
+/** The month (or, folded, the selected week) as a glass slab: day numbers, markers, a raised selected day. */
+@Composable
+private fun MonthSlab(
+    month: Long, selected: Long, today: Long, firstDow: Int, folded: Boolean, days: Map<Long, JsonObject>,
+    accent: Color, companion: Color, onSelect: (Long) -> Unit, onSwipe: (Int) -> Unit, onFold: (Boolean) -> Unit,
+) {
+    val shape = RoundedCornerShape(Radii.card)
+    val swipe = with(LocalDensity.current) { 56.dp.toPx() }
+    val weekdays = remember(firstDow) {
+        val loc = java.util.Locale.getDefault()
+        List(7) { java.time.DayOfWeek.of(((firstDow + it + 5) % 7) + 1).getDisplayName(java.time.format.TextStyle.SHORT, loc).trimEnd('.').take(3) }
+    }
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = Spacing.l).glass(shape).clip(shape)
+            .pointerInput(folded) {
+                var total = 0f
+                detectHorizontalDragGestures(onDragStart = { total = 0f }, onDragEnd = { if (abs(total) > swipe) onSwipe(if (total < 0) 1 else -1) }) { c, dx -> c.consume(); total += dx }
+            }
+            .animateContentSize(tween(Motion.MEDIUM, easing = Motion.Emphasized)),
+    ) {
+        Row(Modifier.fillMaxWidth().padding(top = Spacing.s)) {
+            weekdays.forEach { Text(it, Modifier.weight(1f), style = MaterialTheme.typography.labelSmall, color = CahangirColors.TextMuted, textAlign = TextAlign.Center) }
+        }
+        AnimatedContent(targetState = if (folded) -selected else month, transitionSpec = {
+            val dir = if (abs(targetState) > abs(initialState)) 1 else -1
+            (slideInHorizontally(tween(Motion.MEDIUM, easing = Motion.Emphasized)) { it / 4 * dir } + fadeIn(tween(Motion.MEDIUM))) togetherWith fadeOut(tween(Motion.SHORT))
+        }, label = "month") { key ->
+            val grid = if (key < 0) PlanCalendar.weekOf(-key, firstDow) else PlanCalendar.monthGrid(key, firstDow)
+            Column {
+                grid.chunked(7).forEach { week ->
+                    Row(Modifier.fillMaxWidth()) {
+                        week.forEach { d -> DayCell(d, inMonth = key < 0 || PlanCalendar.sameMonth(d, key), selected = d == selected, today = d == today,
+                            marks = PlanCalendar.marks(days[d]), accent = accent, companion = companion, onClick = { onSelect(d) }, modifier = Modifier.weight(1f)) }
+                    }
+                }
+            }
+        }
+        // The handle: drag or tap to fold the month into the selected week and back.
+        val foldLabel = stringResource(if (folded) R.string.plan_show_month else R.string.plan_show_week)
+        Box(
+            Modifier.fillMaxWidth().height(28.dp)
+                .pointerInput(folded) { detectVerticalDragGestures { c, dy -> c.consume(); if (dy < -6 && !folded) onFold(true) else if (dy > 6 && folded) onFold(false) } }
+                .clickable(onClickLabel = foldLabel, role = Role.Button) { onFold(!folded) }
+                .semantics { contentDescription = foldLabel },
+            contentAlignment = Alignment.Center,
+        ) {
+            Box(Modifier.width(40.dp).height(4.dp).clip(RoundedCornerShape(2.dp)).background(CahangirColors.TextMuted.copy(alpha = 0.55f)))
+        }
+    }
+}
+
+@Composable
+private fun DayCell(day: Long, inMonth: Boolean, selected: Boolean, today: Boolean, marks: PlanCalendar.Marks, accent: Color, companion: Color,
+                    onClick: () -> Unit, modifier: Modifier) {
+    val number = PlanCalendar.dayOfMonth(day)
+    val shadow = CahangirColors.Shadow
+    val description = DateFormat.format("EEEE d MMMM", Date(day)).toString()
+    Column(
+        modifier
+            .height(50.dp)
+            // Days of the next or previous month sit on a carved, quieter plane.
+            .then(if (!inMonth) Modifier.background(shadow.copy(alpha = 0.22f)) else Modifier)
+            .clickable(role = Role.Button, onClickLabel = description, onClick = onClick)
+            .semantics { this.selected = selected; contentDescription = description },
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        val disc = 34.dp
+        Box(
+            Modifier.size(disc)
+                .drawBehind {
+                    if (selected) {
+                        // A raised disc: soft contact shadow, the lit body, a light top lip.
+                        drawCircle(shadow.copy(alpha = 0.45f), size.minDimension / 2f, center.copy(y = center.y + 2.dp.toPx()))
+                        drawCircle(Brush.linearGradient(listOf(accent, lerp(accent, companion, 0.55f)), start = Offset.Zero, end = Offset(size.width, size.height)))
+                        drawCircle(Brush.verticalGradient(0f to Color.White.copy(alpha = 0.28f), 0.5f to Color.Transparent))
+                    } else if (today) {
+                        drawCircle(accent, size.minDimension / 2f - 1.dp.toPx(), style = Stroke(1.5.dp.toPx()))
+                    }
+                },
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(number.toString(), style = MaterialTheme.typography.bodyLarge,
+                color = when { selected -> CahangirColors.OnAccent; !inMonth -> CahangirColors.TextMuted; else -> CahangirColors.TextPrimary })
+        }
+        Row(Modifier.height(8.dp), horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
+            marks.dots().forEach { k -> Box(Modifier.size(4.dp).clip(CircleShape).background(kindColor(k, accent, companion).copy(alpha = if (inMonth) 1f else 0.5f))) }
+        }
+    }
+}
+
+@Composable
+private fun kindColor(k: PlanCalendar.Kind?, accent: Color, companion: Color): Color = when (k) {
+    PlanCalendar.Kind.EVENT -> accent
+    PlanCalendar.Kind.SESSION -> companion
+    PlanCalendar.Kind.DEADLINE -> CahangirColors.Danger
+    PlanCalendar.Kind.REMINDER, null -> CahangirColors.TextSecondary
+}
+
+/** The selected day and the six after it, each with its items or "Nothing planned". */
+@Composable
+private fun ColumnScope.AgendaList(selected: Long, today: Long, days: Map<Long, JsonObject>, header: LazyListScope.() -> Unit, itemUi: @Composable (JsonObject) -> Unit) {
+    val range = remember(selected) { List(7) { PlanCalendar.addDays(selected, it) } }
+    LazyColumn(Modifier.fillMaxWidth().weight(1f), contentPadding = PaddingValues(start = Spacing.l, end = Spacing.l, top = Spacing.m, bottom = 112.dp),
+        verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+        header()
+        range.forEach { day ->
+            item(key = "h$day") { DayHeader(day, today) }
+            val items = (days[day]?.get("items") as? JsonArray)?.mapNotNull { it as? JsonObject }
+            when {
+                items == null -> item(key = "l$day") { Spacer(Modifier.height(Spacing.l)) } // still loading: no flicker of "nothing"
+                items.isEmpty() -> item(key = "n$day") {
+                    Text(stringResource(R.string.plan_nothing), style = MaterialTheme.typography.bodyMedium, color = CahangirColors.TextMuted,
+                        modifier = Modifier.padding(bottom = Spacing.m))
+                }
+                else -> items(items, key = { "i$day" + (it.str("type") ?: "") + (it.str("id") ?: "") + (it.long("start") ?: 0) }) { itemUi(it) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DayHeader(day: Long, today: Long) {
+    val rel = PlanCalendar.relative(day, today)
+    Row(Modifier.padding(top = Spacing.m, bottom = Spacing.xs).semantics(mergeDescendants = true) { heading() }, verticalAlignment = Alignment.Bottom) {
+        Text(DateFormat.format("MMM d", Date(day)).toString(), style = MaterialTheme.typography.titleLarge, color = CahangirColors.TextPrimary)
+        Spacer(Modifier.width(Spacing.m))
+        Text(when (rel) { 0 -> stringResource(R.string.plan_today); 1 -> stringResource(R.string.plan_tomorrow); -1 -> stringResource(R.string.plan_yesterday)
+            else -> DateFormat.format("EEEE", Date(day)).toString() },
+            style = MaterialTheme.typography.bodyMedium, color = if (rel == 0) CahangirColors.Accent else CahangirColors.TextMuted)
+    }
+}
+
+/** One item: its time on the left, then a raised glass slab with a coloured edge (what kind of thing it is). */
+@Composable
+private fun PlanItem(item: JsonObject, now: Long, accent: Color, companion: Color, expanded: Boolean, onTap: () -> Unit,
+                     onEditTask: (String) -> Unit, priority: String?, actions: PlanActions) {
+    val type = item.str("type")
+    val kind = PlanCalendar.kindOf(item)
+    val done = item.str("status") == "done" || item.flag("done")
+    val start = item.long("start") ?: 0; val end = item.long("end") ?: start
+    val color = kindColor(kind, accent, companion)
+    val shape = RoundedCornerShape(Radii.small)
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+        Column(Modifier.width(64.dp).padding(top = Spacing.m)) {
+            when {
+                item.flag("all_day") -> Text(stringResource(R.string.plan_all_day), style = MaterialTheme.typography.bodySmall, color = CahangirColors.TextSecondary)
+                else -> {
+                    Text(clock(start), style = MaterialTheme.typography.bodyMedium, color = CahangirColors.TextPrimary)
+                    if (end > start) Text(clock(end), style = MaterialTheme.typography.bodySmall, color = CahangirColors.TextMuted)
+                }
+            }
+        }
+        Column(
+            Modifier.weight(1f).glass(shape, level = GlassLevel.Raised).clip(shape)
+                .then(if (type == "block") Modifier.clickable(onClick = onTap, role = Role.Button) else Modifier)
+                .drawBehind { drawRect(Brush.verticalGradient(listOf(color, color.copy(alpha = 0.55f))), size = androidx.compose.ui.geometry.Size(4.dp.toPx(), size.height)) }
+                .padding(start = Spacing.l, end = Spacing.m, top = Spacing.m, bottom = Spacing.m),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(item.str("title") ?: "", style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    color = if (done) CahangirColors.TextMuted else CahangirColors.TextPrimary, modifier = Modifier.weight(1f))
+                if (done) StatusChip(stringResource(R.string.plan_done))
+                else if (item.flag("locked")) StatusChip(stringResource(R.string.plan_pinned))
+            }
+            val length = if (type == "block") minutesText((end - start) / 60_000) else null
+            val meta = listOfNotNull(labelFor(type)?.let { stringResource(it) }, length,
+                priority?.takeIf { type == "block" }?.let { stringResource(R.string.plan_priority_short, stringResource(priorityLabel(it))) })
+            if (meta.isNotEmpty()) Text(meta.joinToString("  ·  "), style = MaterialTheme.typography.bodySmall, color = CahangirColors.TextSecondary)
+            if (type == "block" && expanded) item.str("reason")?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = CahangirColors.TextMuted) }
+            AnimatedVisibility(expanded && type == "block" && !done) { SessionActions(item, now, onEditTask, actions) }
+        }
+    }
+}
+
+@Composable
+private fun SessionActions(item: JsonObject, now: Long, onEditTask: (String) -> Unit, actions: PlanActions) {
+    val id = item.str("id") ?: ""
+    val planned = (((item.long("end") ?: 0) - (item.long("start") ?: 0)) / 60_000).toInt()
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.s), verticalArrangement = Arrangement.spacedBy(Spacing.s), modifier = Modifier.padding(top = Spacing.s)) {
+        val start = item.long("start") ?: 0
+        if (start <= now) {
+            // What happened in a session that has started: recorded for learning, later sessions adapt.
+            ChoiceChip(stringResource(R.string.plan_done_on_time), false, { actions.onTime(id) }, role = Role.Button)
+            for (extra in listOf(15, 30, 60)) ChoiceChip(stringResource(R.string.plan_took_longer, extra), false,
+                { actions.replan(jsonObjectOf("type" to "overrun", "block_id" to id, "actual_minutes" to planned + extra)) }, role = Role.Button)
+            if (planned > 20) ChoiceChip(stringResource(R.string.plan_finished_early), false,
+                { actions.replan(jsonObjectOf("type" to "early", "block_id" to id, "actual_minutes" to maxOf(5, planned - 15))) }, role = Role.Button)
+            ChoiceChip(stringResource(R.string.plan_missed), false, { actions.replan(jsonObjectOf("type" to "missed", "block_id" to id)) }, role = Role.Button)
+        } else if (!item.flag("locked")) {
+            // Not started yet: the user is busy then, so the planner proposes another time (shown as "Moved").
+            ChoiceChip(stringResource(R.string.plan_cant_then), false, { actions.replan(jsonObjectOf("type" to "unavailable",
+                "start" to start, "end" to (item.long("end") ?: start), "label" to (item.str("title") ?: ""))) }, role = Role.Button)
+        }
+        ChoiceChip(stringResource(if (item.flag("locked")) R.string.plan_unpin else R.string.plan_pin), item.flag("locked"),
+            { actions.lock(id, !item.flag("locked")) }, role = Role.Button)
+        item.str("task_id")?.let { taskId -> ChoiceChip(stringResource(R.string.task_edit_open), false, { onEditTask(taskId) }, role = Role.Button) }
+    }
+}
+
+/**
+ * The selected day as a timeline: an hour rail, items placed by time (overlaps side by side), all-day items on top,
+ * a line at "now". Tapping a session shows its actions under the timeline.
+ */
+@Composable
+private fun ColumnScope.DayTimeline(day: Long, agenda: JsonObject?, now: Long, accent: Color, companion: Color, header: LazyListScope.() -> Unit,
+                                    itemUi: @Composable (JsonObject) -> Unit, onTap: (JsonObject) -> Unit, open: String?) {
+    val items = (agenda?.get("items") as? JsonArray)?.mapNotNull { it as? JsonObject }.orEmpty()
+    val allDay = items.filter { it.flag("all_day") }
+    val timed = items.filter { !it.flag("all_day") }
+    val hour = 64.dp
+    val lanes = remember(timed) { PlanCalendar.lanes(timed.map { (it.long("start") ?: 0) to (it.long("end") ?: 0) }) }
+    val firstHour = remember(timed, day) {
+        val fromItems = timed.minOfOrNull { (((it.long("start") ?: day) - day) / 3_600_000).toInt() }
+        val fromNow = if (now in day until day + 86_400_000L) ((now - day) / 3_600_000).toInt() else null
+        (listOfNotNull(fromItems, fromNow).minOrNull() ?: 8).coerceIn(0, 23).let { maxOf(0, it - 1) }
+    }
+    val list = rememberLazyListState()
+    LazyColumn(Modifier.fillMaxWidth().weight(1f), state = list, contentPadding = PaddingValues(start = Spacing.l, end = Spacing.l, top = Spacing.m, bottom = 112.dp),
+        verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+        header()
+        item(key = "dayhead") {
+            Text(DateFormat.format("EEEE, d MMMM", Date(day)).toString(), style = MaterialTheme.typography.titleLarge, color = CahangirColors.TextPrimary,
+                modifier = Modifier.padding(top = Spacing.s).semantics { heading() })
+        }
+        if (allDay.isNotEmpty()) items(allDay, key = { "a" + (it.str("id") ?: "") }) { itemUi(it) }
+        if (timed.isEmpty() && allDay.isEmpty()) item(key = "none") {
+            Text(stringResource(R.string.plan_nothing), style = MaterialTheme.typography.bodyMedium, color = CahangirColors.TextMuted)
+        }
+        item(key = "rail") {
+            val hours = (firstHour until 24)
+            val railTop = day + firstHour * 3_600_000L
+            val lineColor = CahangirColors.Hairline
+            BoxWithConstraints(Modifier.fillMaxWidth().height(hour * hours.count())) {
+                val labelW = 68.dp
+                val laneArea = maxWidth - labelW
+                // Hour lines and labels.
+                hours.forEachIndexed { i, h ->
+                    Row(Modifier.offset(y = hour * i).fillMaxWidth(), verticalAlignment = Alignment.Top) {
+                        Text(clock(day + h * 3_600_000L), Modifier.width(labelW).offset(y = (-7).dp), style = MaterialTheme.typography.labelSmall,
+                            color = CahangirColors.TextMuted, maxLines = 1, softWrap = false)
+                        Box(Modifier.weight(1f).height(1.dp).background(lineColor))
+                    }
+                }
+                // Items.
+                timed.forEachIndexed { i, it ->
+                    val s = (it.long("start") ?: railTop); val e = maxOf(it.long("end") ?: s, s + 20 * 60_000L)
+                    val top = hour * ((s - railTop) / 3_600_000f)
+                    val height = (hour * ((e - s) / 3_600_000f)).coerceAtLeast(28.dp)
+                    val (lane, count) = lanes[i]
+                    val w = laneArea / count
+                    TimelineBlock(it, kindColor(PlanCalendar.kindOf(it), accent, companion), selected = open == it.str("id"),
+                        modifier = Modifier.offset(x = labelW + w * lane, y = top).width(w - 2.dp).height(height - 2.dp), onTap = { onTap(it) })
+                }
+                // Now.
+                if (now in railTop until day + 86_400_000L) {
+                    val y = hour * ((now - railTop) / 3_600_000f)
+                    Box(Modifier.offset(x = labelW - 4.dp, y = y - 4.dp).size(8.dp).clip(CircleShape).background(accent))
+                    Box(Modifier.offset(x = labelW, y = y - 1.dp).width(laneArea).height(2.dp).background(accent))
+                }
+            }
+        }
+        // The tapped session, with its actions.
+        timed.firstOrNull { it.str("id") == open && it.str("type") == "block" }?.let { s -> item(key = "open") { itemUi(s) } }
+    }
+    LaunchedEffect(day) { list.scrollToItem(0) }
+}
+
+@Composable
+private fun TimelineBlock(item: JsonObject, color: Color, selected: Boolean, modifier: Modifier, onTap: () -> Unit) {
+    val shape = RoundedCornerShape(10.dp)
+    Column(
+        modifier.glass(shape, level = GlassLevel.Raised).clip(shape)
+            .then(if (selected) Modifier.border(1.5.dp, color, shape) else Modifier)
+            .background(color.copy(alpha = 0.14f))
+            .clickable(role = Role.Button, onClick = onTap)
+            .drawBehind { drawRect(color, size = androidx.compose.ui.geometry.Size(3.dp.toPx(), size.height)) }
+            .padding(start = 10.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
+    ) {
+        Text(item.str("title") ?: "", style = MaterialTheme.typography.labelLarge, color = CahangirColors.TextPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(timeRange(item), style = MaterialTheme.typography.labelSmall, color = CahangirColors.TextSecondary, maxLines = 1)
+    }
+}
+
+/** Open tasks without a session: one quiet line that unfolds into the list. */
+@Composable
+private fun NeedsTime(overdue: Int, unplanned: Int, open: Boolean, onToggle: () -> Unit) {
+    val shape = RoundedCornerShape(Radii.small)
+    Row(Modifier.fillMaxWidth().glass(shape, level = GlassLevel.Raised).clip(shape).clickable(role = Role.Button, onClick = onToggle)
+        .padding(horizontal = Spacing.l, vertical = Spacing.m), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            if (overdue > 0) Text(pluralStringResource(R.plurals.plan_overdue_n, overdue, overdue), style = MaterialTheme.typography.bodyMedium, color = CahangirColors.Danger)
+            if (unplanned > 0) Text(pluralStringResource(R.plurals.plan_unplanned_n, unplanned, unplanned), style = MaterialTheme.typography.bodyMedium, color = CahangirColors.TextSecondary)
+        }
+        Icon(if (open) CahangirIcons.ChevronUp else CahangirIcons.ChevronDown, null, tint = CahangirColors.TextMuted)
+    }
+}
+
+/** "+": a round raised key lit from inside, the same material as the popups' main keys. */
+@Composable
+private fun AddKey(accent: Color, companion: Color, onClick: () -> Unit, modifier: Modifier) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val down by animateFloatAsState(if (pressed) 1f else 0f, tween(Motion.SHORT), label = "add")
+    val shadow = CahangirColors.Shadow
+    Box(
+        modifier.size(64.dp)
+            .drawBehind { drawCircle(shadow.copy(alpha = 0.5f), size.minDimension / 2f, center.copy(y = center.y + (5 - 3 * down).dp.toPx())) }
+            .graphicsLayer { translationY = down * 3.dp.toPx() }
+            .clip(CircleShape)
+            .background(Brush.linearGradient(listOf(accent, lerp(accent, companion, 0.6f))))
+            .drawBehind { drawCircle(Brush.verticalGradient(0f to Color.White.copy(alpha = 0.3f), 0.55f to Color.Transparent)) }
+            .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(CahangirIcons.Plus, stringResource(R.string.plan_add), tint = CahangirColors.OnAccent, modifier = Modifier.size(28.dp))
     }
 }
 
@@ -206,70 +597,6 @@ private fun PreviewCard(p: PlanBridge.Preview, titles: Map<String, String>, onCo
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
             if (!p.isEmpty) PillButton(stringResource(R.string.plan_confirm), onConfirm)
             OutlinePill(stringResource(if (p.isEmpty) R.string.close else R.string.plan_discard), onDiscard)
-        }
-    }
-}
-
-@Composable
-private fun AgendaRow(item: JsonObject, now: Long, expanded: Boolean, onTap: () -> Unit, onEditTask: (String) -> Unit, priority: String?, vm: CahangirViewModel) {
-    val type = item.str("type")
-    val done = item.str("status") == "done" || item.flag("done")
-    val accent = when (type) { "event" -> CahangirColors.Accent; "deadline" -> CahangirColors.Danger; "block" -> CahangirColors.AccentContainer; else -> CahangirColors.TextMuted }
-    GlassCard(contentPadding = PaddingValues(Spacing.m), onClick = if (type == "block") onTap else null) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.width(4.dp).height(40.dp).clip(RoundedCornerShape(2.dp)).background(accent))
-            Spacer(Modifier.width(Spacing.m))
-            Column(Modifier.weight(1f)) {
-                Text(item.str("title") ?: "", style = MaterialTheme.typography.bodyLarge, color = if (done) CahangirColors.TextMuted else CahangirColors.TextPrimary)
-                val length = if (type == "block") minutesText(((item.long("end") ?: 0) - (item.long("start") ?: 0)) / 60_000) else null
-                Text(listOfNotNull(timeRange(item), labelFor(type)?.let { stringResource(it) }, length,
-                    priority?.takeIf { type == "block" }?.let { stringResource(R.string.plan_priority_short, stringResource(priorityLabel(it))) }).joinToString(" · "),
-                    style = MaterialTheme.typography.bodySmall, color = CahangirColors.TextSecondary)
-                if (type == "block") item.str("reason")?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = CahangirColors.TextMuted) }
-            }
-            if (done) StatusChip(stringResource(R.string.plan_done))
-            else if (item.flag("locked")) StatusChip(stringResource(R.string.plan_pinned))
-        }
-        AnimatedVisibility(expanded && type == "block" && !done) {
-            val id = item.str("id") ?: ""
-            val planned = (((item.long("end") ?: 0) - (item.long("start") ?: 0)) / 60_000).toInt()
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.s), verticalArrangement = Arrangement.spacedBy(Spacing.s), modifier = Modifier.padding(top = Spacing.s)) {
-                val start = item.long("start") ?: 0
-                if (start <= now) {
-                    // What happened in a session that has started: recorded for learning, later sessions adapt.
-                    ChoiceChip(stringResource(R.string.plan_done_on_time), false, { vm.sessionOnTime(id) }, role = Role.Button)
-                    for (extra in listOf(15, 30, 60)) ChoiceChip(stringResource(R.string.plan_took_longer, extra), false,
-                        { vm.proposeReplan(jsonObjectOf("type" to "overrun", "block_id" to id, "actual_minutes" to planned + extra)) }, role = Role.Button)
-                    if (planned > 20) ChoiceChip(stringResource(R.string.plan_finished_early), false,
-                        { vm.proposeReplan(jsonObjectOf("type" to "early", "block_id" to id, "actual_minutes" to maxOf(5, planned - 15))) }, role = Role.Button)
-                    ChoiceChip(stringResource(R.string.plan_missed), false, { vm.proposeReplan(jsonObjectOf("type" to "missed", "block_id" to id)) }, role = Role.Button)
-                } else if (!item.flag("locked")) {
-                    // Not started yet: the user is busy then, so the planner proposes another time (shown as "Moved").
-                    ChoiceChip(stringResource(R.string.plan_cant_then), false, { vm.proposeReplan(jsonObjectOf("type" to "unavailable",
-                        "start" to start, "end" to (item.long("end") ?: start), "label" to (item.str("title") ?: ""))) }, role = Role.Button)
-                }
-                ChoiceChip(stringResource(if (item.flag("locked")) R.string.plan_unpin else R.string.plan_pin), item.flag("locked"),
-                    { vm.sessionLocked(id, !item.flag("locked")) }, role = Role.Button)
-                item.str("task_id")?.let { taskId -> ChoiceChip(stringResource(R.string.task_edit_open), false, { onEditTask(taskId) }, role = Role.Button) }
-            }
-        }
-    }
-}
-
-@Composable
-private fun WeekRow(d: JsonObject, now: Long) {
-    val day = d.long("day") ?: 0
-    val isToday = now >= day && now < day + 86_400_000L
-    GlassCard(contentPadding = PaddingValues(Spacing.m)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(DateFormat.format("EEEE, d MMM", Date(day)).toString(), style = MaterialTheme.typography.bodyLarge,
-                    color = if (isToday) CahangirColors.Accent else CahangirColors.TextPrimary)
-                Text(stringResource(R.string.plan_week_line, minutesText(d.long("planned_minutes") ?: 0), (d.long("events") ?: 0).toInt(), minutesText(d.long("free_minutes") ?: 0)),
-                    style = MaterialTheme.typography.bodySmall, color = CahangirColors.TextSecondary)
-                val deadlines = (d["deadlines"] as? JsonArray)?.mapNotNull { (it as? kotlinx.serialization.json.JsonPrimitive)?.content }.orEmpty()
-                if (deadlines.isNotEmpty()) Text(stringResource(R.string.plan_due, deadlines.joinToString(", ")), style = MaterialTheme.typography.bodySmall, color = CahangirColors.Danger)
-            }
         }
     }
 }

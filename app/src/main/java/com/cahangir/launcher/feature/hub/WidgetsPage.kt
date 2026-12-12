@@ -59,12 +59,10 @@ import com.cahangir.launcher.designsystem.glass
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** The three widget heights offered (dp). Any stored value between 80 and 480 still works. */
-private val HEIGHTS = listOf(120f to R.string.widgets_small, 180f to R.string.widgets_medium, 280f to R.string.widgets_large)
-
 /**
- * Tools → Widgets: the native widgets below the home modules. Add one from the system's widget list (the system
- * asks for permission the first time), then reorder, resize or remove it here.
+ * Tools → Widgets: add a native widget from the system's list (the system asks for permission the first time); it
+ * lands on the home grid at the size its app prefers. Moving and resizing happen on home (Edit layout), within the
+ * sizes the widget's app allows; this page lists them and removes them.
  */
 @Composable
 fun WidgetsPage(
@@ -72,8 +70,6 @@ fun WidgetsPage(
     placed: List<HomeWidget>,
     onAdd: (AppWidgetProviderInfo) -> Unit,
     onRemove: (Int) -> Unit,
-    onMove: (Int, Int) -> Unit,
-    onHeight: (Int, Float) -> Unit,
     onBack: () -> Unit,
 ) {
     var picking by rememberSaveable { mutableStateOf(placed.isEmpty()) }
@@ -89,9 +85,10 @@ fun WidgetsPage(
             verticalArrangement = Arrangement.spacedBy(Spacing.s),
         ) {
             if (placed.isEmpty()) item { Quiet(stringResource(R.string.widgets_empty)) }
+            else item { Quiet(stringResource(R.string.widgets_arrange_hint)) }
             items(placed, key = { it.id }) { w ->
                 val info = remember(w.id) { host.info(w.id) }
-                PlacedRow(host, w, info, first = w == placed.first(), last = w == placed.last(), onRemove, onMove, onHeight)
+                PlacedRow(host, w, info, onRemove)
             }
             item {
                 KeyRow {
@@ -117,26 +114,21 @@ fun WidgetsPage(
 }
 
 @Composable
-private fun PlacedRow(
-    host: WidgetHost, w: HomeWidget, info: AppWidgetProviderInfo?, first: Boolean, last: Boolean,
-    onRemove: (Int) -> Unit, onMove: (Int, Int) -> Unit, onHeight: (Int, Float) -> Unit,
-) {
+private fun PlacedRow(host: WidgetHost, w: HomeWidget, info: AppWidgetProviderInfo?, onRemove: (Int) -> Unit) {
     val context = LocalContext.current
     val shape = RoundedCornerShape(Radii.card)
-    Column(Modifier.fillMaxWidth().glass(shape).clip(shape).padding(Spacing.m), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-        Text(
-            info?.loadLabel(context.packageManager) ?: stringResource(R.string.widgets_missing),
-            style = MaterialTheme.typography.titleMedium, color = CahangirColors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis,
-        )
-        info?.let { Text(host.appLabel(it), style = MaterialTheme.typography.bodyMedium, color = CahangirColors.TextSecondary, maxLines = 1) }
-        KeyRow {
-            HEIGHTS.forEach { (h, label) -> Keycap(stringResource(label), { onHeight(w.id, h) }, selected = w.heightDp == h, role = Role.RadioButton) }
+    Row(Modifier.fillMaxWidth().glass(shape).clip(shape).padding(start = Spacing.l, end = Spacing.s, top = Spacing.m, bottom = Spacing.m),
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(
+                info?.loadLabel(context.packageManager) ?: stringResource(R.string.widgets_missing),
+                style = MaterialTheme.typography.titleMedium, color = CahangirColors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+            val where = if (w.isPlaced) stringResource(R.string.widgets_size, w.colSpan, w.rowSpan) else stringResource(R.string.widgets_waiting)
+            Text(listOfNotNull(info?.let { host.appLabel(it) }, where).joinToString("  ·  "), style = MaterialTheme.typography.bodyMedium,
+                color = CahangirColors.TextSecondary, maxLines = 1)
         }
-        KeyRow {
-            Keycap(stringResource(R.string.widgets_up), { onMove(w.id, -1) }, icon = CahangirIcons.ChevronUp, enabled = !first)
-            Keycap(stringResource(R.string.widgets_down), { onMove(w.id, 1) }, icon = CahangirIcons.ChevronDown, enabled = !last)
-            Keycap(stringResource(R.string.widgets_remove), { onRemove(w.id) }, icon = CahangirIcons.Trash)
-        }
+        Keycap(stringResource(R.string.widgets_remove), { onRemove(w.id) }, icon = CahangirIcons.Trash)
     }
 }
 

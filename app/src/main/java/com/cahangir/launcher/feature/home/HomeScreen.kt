@@ -1,5 +1,6 @@
 package com.cahangir.launcher.feature.home
 
+import com.cahangir.launcher.core.config.SpanSpec
 import com.cahangir.launcher.core.system.SystemActions
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.launch
@@ -236,18 +237,24 @@ private fun HomeCanvas(
         val cellW = maxWidth / cols
         val cellH = maxHeight / layout.gridRows
         val scroll = rememberScrollState()
-        Column(Modifier.fillMaxWidth().verticalScroll(scroll, enabled = layout.pages > 1 || layout.widgets.isNotEmpty())) {
+        Column(Modifier.fillMaxWidth().verticalScroll(scroll, enabled = layout.pages > 1)) {
             Box(Modifier.fillMaxWidth().height(cellH * rows)) {
                 if (editing != null) GridGuides(cols, rows, cellW, cellH)
                 layout.modules.filter { it.visible && it.moduleType != null && it.isPlaced }.forEach { m ->
                     key(m.id) {
-                        PlacedModule(m, config, cellW, cellH, editing) { size -> content(m, size) }
+                        val section = if (m.moduleType == ModuleType.CLOCK) EditorSection.CLOCK
+                            else if (m.moduleType == ModuleType.APPS_PANEL) EditorSection.APPS_PANEL else EditorSection.MODULES
+                        PlacedItem(m.id, m.rect, HomeGrid.spec(m.moduleType, cols, layout.gridRows), section, config, cellW, cellH, editing) { size -> content(m, size) }
                     }
                 }
-            }
-            if (layout.widgets.isNotEmpty()) {
-                HomeWidgetStack(layout.widgets, interactive = editing == null, onEdit = { editing?.onSelect?.invoke(EditorSection.MODULES) })
-                Spacer(Modifier.height(Spacing.m))
+                // Native widgets on the same grid: placed, moved and resized like modules, within their app's own sizes.
+                layout.widgets.filter { it.isPlaced }.forEach { w ->
+                    key(w.gridId) {
+                        PlacedItem(w.gridId, w.rect, w.spec(cols, layout.gridRows), EditorSection.MODULES, config, cellW, cellH, editing) { size ->
+                            HomeWidgetView(w, size, interactive = editing == null)
+                        }
+                    }
+                }
             }
         }
     }
@@ -264,20 +271,32 @@ private fun GridGuides(cols: Int, rows: Int, cellW: Dp, cellH: Dp) {
     }
 }
 
+/** What [PlacedItem] needs of a module or widget: its grid id and rectangle. */
+private data class GridItem(val id: String, val rect: GridRect) {
+    val col get() = rect.col
+    val row get() = rect.row
+    val colSpan get() = rect.colSpan
+    val rowSpan get() = rect.rowSpan
+}
+
 /**
- * One module on the grid. In edit mode: tap selects it, dragging the body moves it, dragging the
+ * One module or widget on the grid. In edit mode: tap selects it, dragging the body moves it, dragging the
  * corner handle resizes it. The snapped target is previewed live (accent = fits, red = blocked);
  * an invalid drop simply snaps back.
  */
 @Composable
-private fun PlacedModule(
-    m: ModuleInstance,
+private fun PlacedItem(
+    id: String,
+    rect: GridRect,
+    spec: SpanSpec,
+    section: EditorSection,
     config: LauncherConfig,
     cellW: Dp,
     cellH: Dp,
     editing: HomeEditing?,
     content: @Composable (DpSize) -> Unit,
 ) {
+    val m = GridItem(id, rect)
     val density = LocalDensity.current
     val haptics = LocalHapticFeedback.current
     val cellWpx = with(density) { cellW.toPx() }
@@ -286,7 +305,6 @@ private fun PlacedModule(
     var resizeBy by remember { mutableStateOf(Offset.Zero) }
     var moving by remember { mutableStateOf(false) }
     var resizing by remember { mutableStateOf(false) }
-    val spec = HomeGrid.spec(m.moduleType, config.home.gridColumns, config.home.gridRows)
     // Gesture handlers outlive recompositions: they must read the *current* module and layout,
     // not the ones captured when the gesture detector started (e.g. before a resize).
     val currentM by rememberUpdatedState(m)
@@ -306,8 +324,6 @@ private fun PlacedModule(
     // While resizing, the module itself takes the new size (if it fits) so the content reflows live.
     val shown: GridRect = if (resizing && valid) candidate else m.rect
     val size = DpSize(cellW * shown.colSpan, cellH * shown.rowSpan)
-    val section = if (m.moduleType == ModuleType.CLOCK) EditorSection.CLOCK
-        else if (m.moduleType == ModuleType.APPS_PANEL) EditorSection.APPS_PANEL else EditorSection.MODULES
 
     // Drop target preview (edit mode, while moving or resizing).
     if (editing != null && (moving || resizing)) {

@@ -32,9 +32,24 @@ object HomeGrid {
         null -> SpanSpec(1, 1, columns, rows, 1, 1)
     }
 
-    /** Visible, placed, known modules except [exceptId]. */
+    /** Visible, placed, known modules and placed widgets, except [exceptId] (a module id or a widget's [HomeWidget.gridId]). */
     private fun occupied(layout: HomeLayout, exceptId: String?): List<GridRect> =
-        layout.modules.filter { it.id != exceptId && it.visible && it.moduleType != null && it.isPlaced }.map { it.rect }
+        layout.modules.filter { it.id != exceptId && it.visible && it.moduleType != null && it.isPlaced }.map { it.rect } +
+            layout.widgets.filter { it.gridId != exceptId && it.isPlaced }.map { it.rect }
+
+    /** The allowed spans of the item [id] (module or widget), or null when there is no such item. */
+    fun specOf(layout: HomeLayout, id: String): SpanSpec? {
+        layout.widgets.firstOrNull { it.gridId == id }?.let { return it.spec(layout.gridColumns, layout.gridRows) }
+        val m = layout.modules.firstOrNull { it.id == id } ?: return null
+        return spec(m.moduleType, layout.gridColumns, layout.gridRows)
+    }
+
+    private fun rectOf(layout: HomeLayout, id: String): GridRect? =
+        layout.widgets.firstOrNull { it.gridId == id }?.rect ?: layout.modules.firstOrNull { it.id == id }?.rect
+
+    private fun setRect(layout: HomeLayout, id: String, r: GridRect): HomeLayout =
+        if (layout.widgets.any { it.gridId == id }) layout.updateWidget(id) { it.copy(col = r.col, row = r.row, colSpan = r.colSpan, rowSpan = r.rowSpan) }
+        else layout.update(id) { it.copy(col = r.col, row = r.row, colSpan = r.colSpan, rowSpan = r.rowSpan) }
 
     fun canPlace(layout: HomeLayout, id: String?, rect: GridRect): Boolean =
         rect.fitsIn(layout.gridColumns, layout.totalRows) && occupied(layout, id).none { it.overlaps(rect) }
@@ -83,25 +98,76 @@ object HomeGrid {
                 current = current.update(m.id) { it.copy(col = rect.col, row = rect.row, colSpan = rect.colSpan, rowSpan = rect.rowSpan) }
             }
         }
+        // Widgets after modules (modules win conflicts): keep a valid place, clamp to the app's limits, else first free space.
+        current = current.copy(widgets = current.widgets.map { w ->
+            val ws = w.spec(cols, rows)
+            if (!w.isPlaced) w else w.copy(colSpan = w.colSpan.coerceIn(ws.minCols, ws.maxCols), rowSpan = w.rowSpan.coerceIn(ws.minRows, ws.maxRows))
+        })
+        val taken = ArrayList(current.modules.filter { it.visible && it.moduleType != null && it.isPlaced }.map { it.rect })
+        current = current.copy(widgets = current.widgets.map { w ->
+            if (w.isPlaced && w.rect.fitsIn(cols, bottom) && taken.none { it.overlaps(w.rect) }) { taken += w.rect; w }
+            else w.copy(col = -1, row = -1)
+        })
+        for (w in current.widgets) {
+            if (w.col >= 0) continue
+            val ws = w.spec(cols, rows)
+            val wantCols = (if (w.colSpan > 0) w.colSpan else ws.defCols).coerceIn(ws.minCols, ws.maxCols)
+            val wantRows = (if (w.rowSpan > 0) w.rowSpan else ws.defRows).coerceIn(ws.minRows, ws.maxRows)
+            val rect = sequence {
+                yield(wantCols to wantRows)
+                for (h in wantRows downTo ws.minRows) for (c in wantCols downTo ws.minCols) yield(c to h)
+            }.firstNotNullOfOrNull { (c, h) -> findFree(current, w.gridId, c, h) }
+            if (rect != null) current = setRect(current, w.gridId, rect)
+        }
         return current
     }
 
-    /** Moves module [id] to ([col], [row]) if that is valid; otherwise returns the layout unchanged. */
+    /** Moves item [id] (module or widget) to ([col], [row]) if that is valid; otherwise returns the layout unchanged. */
     fun move(layout: HomeLayout, id: String, col: Int, row: Int): HomeLayout {
-        val m = layout.modules.firstOrNull { it.id == id } ?: return layout
-        val rect = GridRect(col, row, m.colSpan, m.rowSpan)
-        return if (canPlace(layout, id, rect)) layout.update(id) { it.copy(col = col, row = row) } else layout
+        val r = rectOf(layout, id) ?: return layout
+        val rect = GridRect(col, row, r.colSpan, r.rowSpan)
+        return if (canPlace(layout, id, rect)) setRect(layout, id, rect) else layout
     }
 
-    /** Resizes module [id] within its type's limits if that is valid; otherwise unchanged. */
+    /** Resizes item [id] within its limits (a module's type, a widget's app) if that is valid; otherwise unchanged. */
     fun resize(layout: HomeLayout, id: String, colSpan: Int, rowSpan: Int): HomeLayout {
-        val m = layout.modules.firstOrNull { it.id == id } ?: return layout
-        val s = spec(m.moduleType, layout.gridColumns, layout.gridRows)
-        val rect = GridRect(m.col, m.row, colSpan.coerceIn(s.minCols, s.maxCols), rowSpan.coerceIn(s.minRows, s.maxRows))
-        return if (canPlace(layout, id, rect)) layout.update(id) { it.copy(colSpan = rect.colSpan, rowSpan = rect.rowSpan) } else layout
+        val r = rectOf(layout, id) ?: return layout
+        val s = specOf(layout, id) ?: return layout
+        val rect = GridRect(r.col, r.row, colSpan.coerceIn(s.minCols, s.maxCols), rowSpan.coerceIn(s.minRows, s.maxRows))
+        return if (canPlace(layout, id, rect)) setRect(layout, id, rect) else layout
     }
 
     /** Puts every module back to its default size, stacked from the top (the "restore layout" action). */
     fun reflow(layout: HomeLayout): HomeLayout =
-        place(layout.copy(modules = layout.modules.map { it.copy(col = -1, row = -1, colSpan = 0, rowSpan = 0) }))
+        place(layout.copy(modules = layout.modules.map { it.copy(col = -1, row = -1, colSpan = 0, rowSpan = 0) },
+            widgets = layout.widgets.map { it.copy(col = -1, row = -1, colSpan = 0, rowSpan = 0) }))
+}
+
+
+/**
+ * A widget's allowed sizes in home-grid cells, from its provider's declared sizes in dp (AppWidgetProviderInfo).
+ * Pure, unit-tested (WidgetSpansTest). The rules a widget's app sets are kept: it never gets smaller than its minimum
+ * (or minimum-resize) size, never larger than its maximum-resize size (Android 12+), and only grows in the directions
+ * its resizeMode allows; the preferred size is its target cells (Android 12+) or what its minimum size needs.
+ */
+object WidgetSpans {
+    /** Cells needed for [dp] on cells of [cellDp]; a few dp of slack so a widget made for N cells is not pushed to N+1. */
+    fun cells(dp: Int, cellDp: Float): Int = if (dp <= 0 || cellDp <= 0f) 1 else kotlin.math.max(1, kotlin.math.ceil((dp - 8) / cellDp).toInt())
+
+    fun compute(
+        minWidthDp: Int, minHeightDp: Int, minResizeWidthDp: Int, minResizeHeightDp: Int,
+        maxResizeWidthDp: Int, maxResizeHeightDp: Int, targetCols: Int, targetRows: Int,
+        resizeHorizontal: Boolean, resizeVertical: Boolean,
+        cellWidthDp: Float, cellHeightDp: Float, columns: Int, rows: Int,
+    ): SpanSpec {
+        val baseC = cells(minWidthDp, cellWidthDp).coerceIn(1, columns)
+        val baseR = cells(minHeightDp, cellHeightDp).coerceIn(1, rows)
+        val defC = (if (targetCols > 0) targetCols else baseC).coerceIn(1, columns)
+        val defR = (if (targetRows > 0) targetRows else baseR).coerceIn(1, rows)
+        val minC = if (!resizeHorizontal) defC else (if (minResizeWidthDp > 0) cells(minResizeWidthDp, cellWidthDp) else baseC).coerceIn(1, defC)
+        val minR = if (!resizeVertical) defR else (if (minResizeHeightDp > 0) cells(minResizeHeightDp, cellHeightDp) else baseR).coerceIn(1, defR)
+        val maxC = if (!resizeHorizontal) defC else (if (maxResizeWidthDp > 0) kotlin.math.max(defC, (maxResizeWidthDp / cellWidthDp).toInt()) else columns).coerceIn(defC, columns)
+        val maxR = if (!resizeVertical) defR else (if (maxResizeHeightDp > 0) kotlin.math.max(defR, (maxResizeHeightDp / cellHeightDp).toInt()) else rows).coerceIn(defR, rows)
+        return SpanSpec(minC, minR, maxC, maxR, defC, defR)
+    }
 }

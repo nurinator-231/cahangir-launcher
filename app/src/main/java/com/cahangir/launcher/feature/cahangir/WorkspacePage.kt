@@ -1,5 +1,9 @@
 package com.cahangir.launcher.feature.cahangir
 
+import com.cahangir.launcher.designsystem.pressDepth
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.heightIn
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -102,10 +106,10 @@ fun WorkspacePage(vm: CahangirViewModel, onBack: () -> Unit, links: WorkspaceLin
     val connection by vm.connection.collectAsStateWithLifecycle()
 
     OverlaySurface(Modifier.imePadding()) {
-        Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = Spacing.s, vertical = Spacing.s), verticalAlignment = Alignment.CenterVertically) {
-            IconAction(CahangirIcons.Back, stringResource(R.string.back), onBack, tint = CahangirColors.TextPrimary)
-            Text(stringResource(R.string.workspace_title), style = MaterialTheme.typography.titleLarge, color = CahangirColors.TextPrimary,
-                modifier = Modifier.weight(1f).padding(start = Spacing.xs).semantics { heading() })
+        // No back arrow: Back (the system gesture) closes the Workspace, as everywhere else in the launcher.
+        Row(Modifier.fillMaxWidth().statusBarsPadding().padding(start = Spacing.xl, end = Spacing.s, top = Spacing.s, bottom = Spacing.s), verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.workspace_title), style = MaterialTheme.typography.headlineSmall, color = CahangirColors.TextPrimary,
+                modifier = Modifier.weight(1f).semantics { heading() })
             IconAction(CahangirIcons.Chat, stringResource(R.string.command_title), links.command)
             IconAction(CahangirIcons.Mic, stringResource(R.string.command_speak), links.voice)
         }
@@ -123,15 +127,16 @@ fun WorkspacePage(vm: CahangirViewModel, onBack: () -> Unit, links: WorkspaceLin
                 WorkspaceSection.STATS -> item { StatsSection(ws) }
             }
             item { Spacer(Modifier.height(Spacing.s)); Hairline(); Spacer(Modifier.height(Spacing.s)) }
+            // Every other page, once each, as an even grid of glass tiles (no destination appears twice on this page).
             item {
-                KeyRow {
-                    Keycap(stringResource(R.string.cahangir_tasks), links.tasks, icon = CahangirIcons.Checklist)
-                    Keycap(stringResource(R.string.workspace_plan_week), links.plan, icon = CahangirIcons.Timer)
-                    Keycap(stringResource(R.string.workspace_timetable), links.timetable, icon = CahangirIcons.Sort)
-                    Keycap(stringResource(R.string.workspace_alarms), links.alarms, icon = CahangirIcons.Pulse)
-                    Keycap(stringResource(R.string.workspace_devices), links.devices, icon = CahangirIcons.Devices)
-                    Keycap(stringResource(R.string.workspace_more), links.more, icon = CahangirIcons.Tools)
-                }
+                DestinationGrid(listOf(
+                    Destination(CahangirIcons.Timer, R.string.workspace_plan_week, links.plan),
+                    Destination(CahangirIcons.Checklist, R.string.cahangir_tasks, links.tasks),
+                    Destination(CahangirIcons.Sort, R.string.workspace_timetable, links.timetable),
+                    Destination(CahangirIcons.Pulse, R.string.workspace_alarms, links.alarms),
+                    Destination(CahangirIcons.Devices, R.string.workspace_devices, links.devices),
+                    Destination(CahangirIcons.More, R.string.workspace_more, links.more),
+                ))
             }
         }
     }
@@ -217,7 +222,6 @@ private fun LazyListScope.today(ws: WorkspaceUi, links: WorkspaceLinks) {
         item { Spacer(Modifier.height(Spacing.s)); Text(stringResource(R.string.workspace_coming_up), style = MaterialTheme.typography.titleMedium, color = CahangirColors.TextPrimary) }
         items(ws.upcoming.take(8)) { u -> UpcomingRow(u) }
     }
-    item { Spacer(Modifier.height(Spacing.s)); OutlinePill(stringResource(R.string.workspace_open_plan), links.plan, icon = CahangirIcons.ArrowUpRight) }
 }
 
 @Composable
@@ -243,7 +247,8 @@ private fun RemindersSection(vm: CahangirViewModel, ws: WorkspaceUi, links: Work
     var adding by remember { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
         KeyRow {
-            Keycap(stringResource(R.string.workspace_reminders), { tab = ReminderTab.REMINDERS }, selected = tab == ReminderTab.REMINDERS, role = androidx.compose.ui.semantics.Role.Tab)
+            // "Alerts", not "Reminders": the section above is already called Reminders (no two identical keys in one window).
+            Keycap(stringResource(R.string.workspace_alerts), { tab = ReminderTab.REMINDERS }, selected = tab == ReminderTab.REMINDERS, role = androidx.compose.ui.semantics.Role.Tab)
             Keycap(stringResource(R.string.workspace_birthdays), { tab = ReminderTab.BIRTHDAYS }, selected = tab == ReminderTab.BIRTHDAYS, role = androidx.compose.ui.semantics.Role.Tab)
             Keycap(stringResource(R.string.workspace_holidays), { tab = ReminderTab.HOLIDAYS }, selected = tab == ReminderTab.HOLIDAYS, role = androidx.compose.ui.semantics.Role.Tab)
         }
@@ -255,7 +260,6 @@ private fun RemindersSection(vm: CahangirViewModel, ws: WorkspaceUi, links: Work
                     ListRow(r.text, r.due?.let { java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT).format(java.util.Date(it)) } ?: "",
                         trailing = if (r.notifyHere) stringResource(R.string.workspace_alerts_here) else null)
                 }
-                PillButton(stringResource(R.string.workspace_manage_reminders), links.tasks, primary = false)
             }
             ReminderTab.BIRTHDAYS -> {
                 val sorted = ws.birthdays.sortedBy { nextDate(it)?.toEpochDay() ?: Long.MAX_VALUE }
@@ -507,7 +511,6 @@ private fun PlanningSection(vm: CahangirViewModel, ws: WorkspaceUi, links: Works
         }
         if (ws.settingsProblem) Text(stringResource(R.string.planning_not_saved), style = MaterialTheme.typography.bodyMedium, color = CahangirColors.Danger)
         else if (ws.settingsOnServer) SavedMark(true, stringResource(R.string.command_saved_server))
-        OutlinePill(stringResource(R.string.workspace_open_plan), links.plan, icon = CahangirIcons.ArrowUpRight)
     }
 }
 
@@ -541,5 +544,35 @@ private fun Stat(value: String, label: String) {
     Row(verticalAlignment = Alignment.Bottom) {
         Text(value, style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.SemiBold), color = CahangirColors.TextPrimary, modifier = Modifier.width(112.dp))
         Text(label, style = MaterialTheme.typography.bodyMedium, color = CahangirColors.TextSecondary)
+    }
+}
+
+
+private class Destination(val icon: androidx.compose.ui.graphics.vector.ImageVector, @androidx.annotation.StringRes val label: Int, val onClick: () -> Unit)
+
+/** Three raised glass tiles per row: icon over a one-line label. */
+@Composable
+private fun DestinationGrid(items: List<Destination>) {
+    val shape = RoundedCornerShape(Radii.small)
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+        items.chunked(3).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                row.forEach { d ->
+                    val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+                    Column(
+                        Modifier.weight(1f).heightIn(min = 76.dp).pressDepth(interaction).glass(shape, level = GlassLevel.Raised).clip(shape)
+                            .clickable(interactionSource = interaction, indication = androidx.compose.material3.ripple(), role = androidx.compose.ui.semantics.Role.Button, onClick = d.onClick)
+                            .padding(vertical = Spacing.m, horizontal = Spacing.s),
+                        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
+                    ) {
+                        androidx.compose.material3.Icon(d.icon, null, tint = CahangirColors.Accent, modifier = Modifier.size(22.dp))
+                        Spacer(Modifier.height(Spacing.s))
+                        Text(stringResource(d.label), style = MaterialTheme.typography.labelLarge, color = CahangirColors.TextPrimary, maxLines = 1,
+                            overflow = TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    }
+                }
+                repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
     }
 }

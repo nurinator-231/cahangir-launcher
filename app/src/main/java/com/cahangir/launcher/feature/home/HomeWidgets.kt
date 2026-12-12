@@ -1,5 +1,17 @@
 package com.cahangir.launcher.feature.home
 
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.DpSize
+import com.cahangir.launcher.R
+import com.cahangir.launcher.designsystem.CahangirColors
+import com.cahangir.launcher.designsystem.glass
 import android.appwidget.AppWidgetHostView
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -32,39 +44,32 @@ import com.cahangir.launcher.designsystem.Spacing
 val LocalWidgetHost = compositionLocalOf<WidgetHost?> { null }
 
 /**
- * Native widgets stacked below the module grid. A widget whose provider is gone (app uninstalled) is skipped
- * and stays listed in Tools → Widgets, where it can be removed. While editing, a layer takes the taps so no
- * widget reacts.
+ * One native widget at its grid size. The provider is told the exact size in dp, so its app picks the layout it made
+ * for that size (as on any launcher). While editing, a layer above it takes the touches, so the widget never reacts
+ * and the drag moves it. A widget whose app is gone shows a quiet note while editing (and nothing otherwise).
  */
 @Composable
-fun HomeWidgetStack(widgets: List<HomeWidget>, interactive: Boolean, onEdit: () -> Unit) {
+fun HomeWidgetView(w: HomeWidget, size: DpSize, interactive: Boolean) {
     val host = LocalWidgetHost.current ?: return
-    val density = LocalDensity.current
-    Column(Modifier.fillMaxWidth()) {
-        widgets.forEach { w ->
-            val info = remember(w.id) { host.info(w.id) }
-            if (info != null) key(w.id) {
-                Spacer(Modifier.height(Spacing.s))
-                // The widget's size in dp, told to the provider so it can pick a layout that fits.
-                var sizeDp by remember { mutableStateOf<IntSize?>(null) }
-                Box(Modifier.fillMaxWidth().height(w.heightDp.dp).clip(RoundedCornerShape(Radii.card))) {
-                    AndroidView(
-                        factory = { ctx -> host.createView(ctx, w.id, info) },
-                        modifier = Modifier.matchParentSize().onSizeChanged { s ->
-                            sizeDp = IntSize((s.width / density.density).toInt(), (s.height / density.density).toInt())
-                        },
-                        update = { v: AppWidgetHostView ->
-                            sizeDp?.let { d ->
-                                @Suppress("DEPRECATION") // the Bundle/SizeF overload needs API 31; minSdk is 29
-                                v.updateAppWidgetSize(null, d.width, d.height, d.width, d.height)
-                            }
-                        },
-                    )
-                    if (!interactive) {
-                        Box(Modifier.matchParentSize().clickable(remember { MutableInteractionSource() }, null, onClick = onEdit))
-                    }
-                }
-            }
+    val info = remember(w.id) { host.info(w.id) }
+    val shape = RoundedCornerShape(Radii.card)
+    if (info == null) {
+        if (!interactive) Box(Modifier.fillMaxSize().padding(4.dp).glass(shape).clip(shape).padding(Spacing.m), contentAlignment = Alignment.Center) {
+            Text(stringResource(R.string.widget_unavailable), style = MaterialTheme.typography.bodySmall, color = CahangirColors.TextSecondary)
         }
+        return
+    }
+    Box(Modifier.fillMaxSize().padding(4.dp).clip(shape)) {
+        AndroidView(
+            factory = { ctx -> host.createView(ctx, w.id, info) },
+            modifier = Modifier.matchParentSize(),
+            update = { v: AppWidgetHostView ->
+                val wDp = (size.width.value - 8f).toInt().coerceAtLeast(1); val hDp = (size.height.value - 8f).toInt().coerceAtLeast(1)
+                @Suppress("DEPRECATION") // the Bundle/SizeF overload needs API 31; minSdk is 29, and this one works on all
+                v.updateAppWidgetSize(null, wDp, hDp, wDp, hDp)
+            },
+        )
+        // Editing: the topmost sibling takes the touches (the widget below gets none); the parent's drag still works.
+        if (!interactive) Box(Modifier.matchParentSize().pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent(PointerEventPass.Initial) } })
     }
 }

@@ -363,6 +363,23 @@ class CahangirRepository(private val context: Context, private val scope: Corout
         CahangirJson.parseToJsonElement(planner.callJson("dayAgenda", PlannerEngine.jsonArg(CahangirJson.encodeToString(JsonObject.serializer(), data)), dayMs.toDouble())) as JsonObject
     }
 
+    /**
+     * [count] consecutive days from [firstDayMs] (local midnights), each as planner.js dayAgenda sees it: the Plan page's
+     * month markers and agenda. One planner session, the data serialised once.
+     */
+    suspend fun agendaDays(firstDayMs: Long, count: Int): Map<Long, JsonObject> = withPlanner(emptyMap()) {
+        val data = jsonObjectOf("tasks" to kotlinx.serialization.json.JsonArray(liveRows("tasks")), "events" to kotlinx.serialization.json.JsonArray(liveRows("events")),
+            "blocks" to kotlinx.serialization.json.JsonArray(liveRows("plan_blocks")), "reminders" to kotlinx.serialization.json.JsonArray(liveRows("reminders")))
+        val arg = PlannerEngine.jsonArg(CahangirJson.encodeToString(JsonObject.serializer(), data))
+        val out = LinkedHashMap<Long, JsonObject>()
+        var day = com.cahangir.launcher.core.cahangir.PlanCalendar.dayStart(firstDayMs)
+        repeat(count.coerceIn(1, 62)) {
+            (CahangirJson.parseToJsonElement(planner.callJson("dayAgenda", arg, day.toDouble())) as? JsonObject)?.let { out[day] = it }
+            day = com.cahangir.launcher.core.cahangir.PlanCalendar.addDays(day, 1)
+        }
+        out
+    }
+
     /** Week starting on Monday of [anyDayMs]: per-day planned minutes, events, deadlines and free time. */
     suspend fun week(anyDayMs: Long): kotlinx.serialization.json.JsonArray? = withPlanner(null) {
         val data = jsonObjectOf("tasks" to kotlinx.serialization.json.JsonArray(liveRows("tasks")), "events" to kotlinx.serialization.json.JsonArray(liveRows("events")),

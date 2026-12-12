@@ -126,19 +126,14 @@ fun CahangirMenuSheet(connected: Boolean, onDestination: (CahangirDestination) -
                 Monogram(stringResource(R.string.assistant_monogram), size = 40.dp)
                 Spacer(Modifier.width(Spacing.m))
                 Text(
-                    stringResource(R.string.cahangir_menu_title), style = MaterialTheme.typography.titleLarge, color = CahangirColors.TextPrimary,
+                    stringResource(R.string.workspace_more), style = MaterialTheme.typography.titleLarge, color = CahangirColors.TextPrimary,
                     modifier = Modifier.weight(1f).semantics { heading() },
                 )
                 IconTile(CahangirIcons.Close, stringResource(R.string.close), onClose, size = 44.dp)
             }
             Spacer(Modifier.height(Spacing.m))
-            // Quick actions: the same two functions as the capsule's label and microphone.
-            Row(Modifier.staggeredEntrance(0), horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
-                QuickAction(CahangirIcons.Chat, stringResource(R.string.cahangir_quick_chat), Modifier.weight(1f)) { onDestination(CahangirMenu.quickChat) }
-                QuickAction(CahangirIcons.Mic, stringResource(R.string.cahangir_quick_voice), Modifier.weight(1f)) { onDestination(CahangirMenu.quickVoice) }
-            }
-            Spacer(Modifier.height(Spacing.m))
-            CahangirMenu.entries.forEachIndexed { i, entry ->
+            // Only what the Workspace behind this sheet does not already offer (Chat, Voice, Tasks, Devices are there).
+            CahangirMenu.more.forEachIndexed { i, entry ->
                 val ui = entry.ui()
                 val availability = CahangirMenu.availability(entry, connected)
                 MenuRow(
@@ -147,7 +142,7 @@ fun CahangirMenuSheet(connected: Boolean, onDestination: (CahangirDestination) -
                     subtitle = stringResource(ui.subtitle),
                     status = availability.label()?.let { stringResource(it) },
                     onClick = { onDestination(CahangirMenu.destination(entry)) },
-                    modifier = Modifier.staggeredEntrance(i + 1),
+                    modifier = Modifier.staggeredEntrance(i),
                 )
                 Spacer(Modifier.height(Spacing.s))
             }

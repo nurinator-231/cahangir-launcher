@@ -220,6 +220,12 @@ object CahangirIcons {
             moveTo(4f, 12f); lineTo(20f, 12f)
         }
     }
+    /** Three dots in a column: a screen's own options (⋮). */
+    val More by lazy {
+        icon("more") {
+            for (y in listOf(5f, 12f, 19f)) { moveTo(12f, y - 1f); arcToRelative(1f, 1f, 0f, true, true, 0f, 2f); arcToRelative(1f, 1f, 0f, true, true, 0f, -2f) }
+        }
+    }
     val Pulse by lazy { icon("pulse") { moveTo(3f, 12f); lineTo(7.5f, 12f); lineTo(9.5f, 7f); lineTo(13.5f, 17f); lineTo(15.5f, 12f); lineTo(21f, 12f) } }
     val Chat by lazy {
         icon("chat") {

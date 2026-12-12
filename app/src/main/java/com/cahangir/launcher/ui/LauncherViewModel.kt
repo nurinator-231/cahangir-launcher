@@ -289,13 +289,23 @@ class LauncherViewModel(
     private fun commitWidget() {
         val (id, provider) = pendingWidget ?: return
         pendingWidget = null
+        val info = widgets.info(id)
         viewModelScope.launch {
+            var placed = true
             configRepository.update { c ->
-                if (c.home.widgets.size >= com.cahangir.launcher.core.config.HomeLayout.MAX_WIDGETS) c
-                else c.copy(home = c.home.copy(widgets = c.home.widgets + com.cahangir.launcher.core.config.HomeWidget(id, provider)))
+                if (c.home.widgets.size >= com.cahangir.launcher.core.config.HomeLayout.MAX_WIDGETS) return@update c
+                // The widget's own size rules (in cells of this grid), then the first free space; a new home screen if none.
+                val s = info?.let { widgets.spans(it, c.home.gridColumns, c.home.gridRows) }
+                val w = com.cahangir.launcher.core.config.HomeWidget(id, provider,
+                    minCols = s?.minCols ?: 0, minRows = s?.minRows ?: 0, maxCols = s?.maxCols ?: 0, maxRows = s?.maxRows ?: 0,
+                    defCols = s?.defCols ?: 0, defRows = s?.defRows ?: 0)
+                var home = HomeGrid.place(c.home.copy(widgets = c.home.widgets + w))
+                while (home.widgets.first { it.id == id }.col < 0 && home.pages < HomeGrid.MAX_PAGES) home = HomeGrid.place(home.copy(pages = home.pages + 1))
+                placed = home.widgets.first { it.id == id }.col >= 0
+                c.copy(home = home)
             }
+            _messages.tryEmit(UiMessage(if (placed) R.string.message_added_to_home else R.string.widgets_no_room))
         }
-        _messages.tryEmit(UiMessage(R.string.message_added_to_home))
     }
 
     private fun cancelWidget() {
@@ -309,24 +319,6 @@ class LauncherViewModel(
         viewModelScope.launch { configRepository.update { c -> c.copy(home = c.home.copy(widgets = c.home.widgets.filterNot { it.id == id })) } }
     }
 
-    fun moveWidget(id: Int, by: Int) {
-        viewModelScope.launch {
-            configRepository.update { c ->
-                val list = c.home.widgets.toMutableList()
-                val i = list.indexOfFirst { it.id == id }
-                val j = i + by
-                if (i < 0 || j !in list.indices) return@update c
-                list.add(j, list.removeAt(i))
-                c.copy(home = c.home.copy(widgets = list))
-            }
-        }
-    }
-
-    fun setWidgetHeight(id: Int, heightDp: Float) {
-        viewModelScope.launch {
-            configRepository.update { c -> c.copy(home = c.home.copy(widgets = c.home.widgets.map { if (it.id == id) it.copy(heightDp = heightDp) else it })) }
-        }
-    }
 
     private val _appsInGames = MutableStateFlow(false)
     /** All apps should open on the Games view (Tools → Games). Reset when All apps closes. */
@@ -470,6 +462,11 @@ class LauncherViewModel(
         val hiding = savedConfig.value?.applications?.hiddenApps?.contains(entry.key) == false
         viewModelScope.launch { configRepository.update { it.copy(applications = it.applications.toggleHidden(entry.key)) } }
         if (hiding) _messages.tryEmit(UiMessage(R.string.message_app_hidden, entry.label))
+    }
+
+    /** All apps › ⋮ › Layout: the Applications grid's own settings, saved at once. */
+    fun updateApplications(change: (com.cahangir.launcher.core.config.AppsScreenConfig) -> com.cahangir.launcher.core.config.AppsScreenConfig) {
+        viewModelScope.launch { configRepository.update { it.copy(applications = change(it.applications)) } }
     }
 
     fun setAppSort(sort: AppSort) {

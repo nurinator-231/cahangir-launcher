@@ -29,6 +29,7 @@ import kotlinx.coroutines.delay
 import com.cahangir.launcher.core.cahangir.JoinProblem
 import com.cahangir.launcher.core.cahangir.JoinRequest
 import com.cahangir.launcher.core.cahangir.JoinLink
+import com.cahangir.launcher.core.cahangir.PlanCalendar
 import com.cahangir.launcher.core.cahangir.AlarmSettings
 import com.cahangir.launcher.core.cahangir.ReminderStyle
 
@@ -158,6 +159,39 @@ class CahangirViewModel(private val repo: CahangirRepository) : ViewModel() {
     fun refreshAgenda() = viewModelScope.launch {
         val now = System.currentTimeMillis()
         _plan.update { it.copy(today = repo.agenda(now), week = repo.week(now), plannedTasks = repo.plannedTaskIds(now)) }
+        if (_plan.value.month == 0L) _plan.update { it.copy(month = PlanCalendar.monthStart(now), selected = PlanCalendar.dayStart(now)) }
+        loadCalendar()
+    }
+
+    // ---- The Plan page's calendar: a month on top, the agenda of the selected day and the following ones below ----
+    private var calendarJob: Job? = null
+
+    fun calendarSelect(dayMs: Long) {
+        val d = PlanCalendar.dayStart(dayMs)
+        _plan.update { it.copy(selected = d, month = if (PlanCalendar.sameMonth(d, it.month)) it.month else PlanCalendar.monthStart(d)) }
+        loadCalendar()
+    }
+
+    /** Swipe: the previous/next month; the selection follows to the 1st (or to today in the current month). */
+    fun calendarShiftMonth(shift: Int) {
+        val now = System.currentTimeMillis()
+        val m = PlanCalendar.monthStart(_plan.value.month.takeIf { it > 0 } ?: now, shift)
+        _plan.update { it.copy(month = m, selected = if (PlanCalendar.sameMonth(m, now)) PlanCalendar.dayStart(now) else m) }
+        loadCalendar()
+    }
+
+    fun calendarToday() = calendarSelect(System.currentTimeMillis())
+
+    private fun loadCalendar() {
+        val ui = _plan.value
+        if (ui.month == 0L) return
+        val grid = PlanCalendar.monthGrid(ui.month, java.util.Calendar.getInstance().firstDayOfWeek)
+        val from = minOf(grid.first(), ui.selected)
+        val to = maxOf(PlanCalendar.addDays(grid.last(), 1), PlanCalendar.addDays(ui.selected, 7))
+        var n = 0; var d = from
+        while (d < to && n < 62) { d = PlanCalendar.addDays(d, 1); n++ }
+        calendarJob?.cancel()
+        calendarJob = viewModelScope.launch { val days = repo.agendaDays(from, n); _plan.update { it.copy(days = days) } }
     }
     fun proposePlan() {
         if (_plan.value.working) return
@@ -633,6 +667,10 @@ data class PlanUi(
     val week: kotlinx.serialization.json.JsonArray? = null,
     /** Tasks with a session still ahead, in any week. */
     val plannedTasks: Set<String> = emptySet(),
+    /** Calendar: first day of the month shown, the selected day (local midnights), and dayAgenda per loaded day. */
+    val month: Long = 0L,
+    val selected: Long = 0L,
+    val days: Map<Long, kotlinx.serialization.json.JsonObject> = emptyMap(),
 )
 
 /** Timetable page state. [choice]: per cell (see [key]) the chosen option index, -1 = not a class of mine; unset = undecided. */

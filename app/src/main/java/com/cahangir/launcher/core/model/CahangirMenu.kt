@@ -42,6 +42,13 @@ object CahangirMenu {
     val entries: List<CahangirEntry> = CahangirEntry.entries
 
     /**
+     * What the "More" sheet shows. It opens from the Workspace, which already has Chat and Voice (header), Tasks &
+     * reminders and Devices (its destinations), so only what the Workspace lacks is listed: no action twice in one
+     * window, and Flight Mode stays hidden until it exists.
+     */
+    val more: List<CahangirEntry> = listOf(CahangirEntry.MEMORY, CahangirEntry.SYSTEM_STATUS, CahangirEntry.SETTINGS)
+
+    /**
      * [connected]: paired with a CahangirAI server. Tasks, devices (pairing) and status always work;
      * chat and memory need the server; Flight Mode does not exist yet anywhere.
      */

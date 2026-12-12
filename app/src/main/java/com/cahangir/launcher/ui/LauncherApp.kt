@@ -150,6 +150,7 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
             renameFolder = vm::requestRenameFolder,
             deleteFolder = vm::requestDeleteFolder,
             drop = vm::dropOnGridItem,
+            update = vm::updateApplications,
         )
     }
     val actions = remember(vm, expansion) {
@@ -300,8 +301,6 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
                 placed = c.home.widgets,
                 onAdd = vm::addWidget,
                 onRemove = vm::removeWidget,
-                onMove = vm::moveWidget,
-                onHeight = vm::setWidgetHeight,
                 onBack = vm::back,
             )
         }
@@ -331,7 +330,7 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
             cahangirInfo?.let { CahangirInfoPage(it, onBack = vm::back) }
         }
         AnimatedVisibility(visible = hub == Hub.Tasks, enter = enterPanel, exit = exitPanel) { TasksPage(cahangir, onBack = vm::back, onOpenPlan = vm::openPlan, onOpenAlarms = vm::openAlarms, onOpenTimetable = vm::openTimetable) }
-        AnimatedVisibility(visible = hub == Hub.Plan, enter = enterPanel, exit = exitPanel) { com.cahangir.launcher.feature.cahangir.PlanPage(cahangir, onBack = vm::back, onOpenTimetable = vm::openTimetable) }
+        AnimatedVisibility(visible = hub == Hub.Plan, enter = enterPanel, exit = exitPanel) { com.cahangir.launcher.feature.cahangir.PlanPage(cahangir, onBack = vm::back, onOpenTimetable = vm::openTimetable, onAdd = vm::openAssistant) }
         AnimatedVisibility(visible = hub == Hub.Timetable, enter = enterPanel, exit = exitPanel) { com.cahangir.launcher.feature.cahangir.TimetablePage(cahangir, onBack = vm::back) }
         AnimatedVisibility(visible = hub == Hub.Alarms, enter = enterPanel, exit = exitPanel) { com.cahangir.launcher.feature.alarm.AlarmSettingsPage(cahangir, onBack = vm::back) }
         AnimatedVisibility(visible = hub == Hub.Devices, enter = enterPanel, exit = exitPanel) { DevicesPage(cahangir, onBack = vm::back) }

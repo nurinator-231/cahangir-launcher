@@ -148,6 +148,20 @@ UI redesign/customization → widgets → Daily Briefing → Knowledge Base → 
   phone's popup opens on **Scan invite** → "Join this server?" (address shown) → joined. Server: CahangirAI 4.3.0
   `/api/pairing/invites` (+ status, cancel, redeem), table `pairing_invites` in schema 6. With a 4.2.0 server the
   invite falls back to an address-only code (two scans, nothing typed). "Enter address" stays as the manual path.
+  **2026-12-12 (calendar Plan, calmer All apps and Workspace, real widgets; same branch, NOT tested on a device):**
+  - **Plan page** = a calendar (layout idea from Teams, drawn in our glass): month as a glass slab with markers per day
+    (deadline / fixed event / planned session / reminder), raised selected day, next month on a carved plane, swipe for
+    months, a handle folds it to the selected week; Agenda (selected day + 6, "Nothing planned") or Day (timeline, lanes,
+    now line); lit "Make plan" / "Update plan" key, ⋮ (unfinished → tomorrow, undo, timetable), "+" = command sheet.
+    `PlanScreen` is stateless (`PlanActions`); the page reads planner.js dayAgenda per day (`agendaDays`, one session).
+  - **All apps:** no title, no back arrow (swipe down / Back closes); the top is the filter chips + ⋮; ⋮ = app count,
+    order, Arrange apps, Hidden apps, Layout (an Applications-only glass sheet: columns, rows, icon size, names, games,
+    categories). It no longer opens the Home editor. Search is a slim carved pill.
+  - **Workspace:** no back arrow; destinations as a 3×2 glass tile grid (each once); no "Open plan"/"Manage reminders"
+    duplicates; the inner reminders tab is "Alerts"; "More" lists only Memory, System status, Settings (`CahangirMenu.more`).
+  - **Widgets are on the home grid** like modules: placed, moved and resized in edit mode within the sizes their app
+    declares (`WidgetSpans` from AppWidgetProviderInfo: min / min-resize, max-resize on Android 12+, resize directions,
+    target cells), told their exact size (`updateAppWidgetSize`). Old stacked widgets are placed once from `heightDp`.
 - **Version:** 0.1.0 (versionCode 1); not bumped yet.
 
 ### Completed milestones
@@ -308,6 +322,13 @@ While editing, the home screen is inert (no launches, no gestures), and tapping 
   shows the server address and asks before contacting it (a foreign QR must not silently point the phone elsewhere).
   Redeem signs `cahangir-invite-redeem:v1\n{invite}\n{device}` with the Keystore key, so key-token recovery works later.
   An open invite is cancelled when its popup closes. The inviting phone polls the invite status every 2 s while shown.
+- **Grid items:** `HomeGrid` treats modules and widgets alike (`occupied`, `specOf`, `move`, `resize`, `place`); a widget's
+  grid id is `w:<appWidgetId>` (`HomeWidget.gridId`), so edit-mode moves go through the same editor session (undo, Save,
+  Cancel). Modules win placement conflicts; a widget with no room stays unplaced ("waiting for space") and adding one adds
+  a home screen when needed (≤ 3). In edit mode a sibling layer above the AndroidView takes the touches (topmost sibling
+  wins in Compose), so a widget never reacts while being dragged.
+- **Options menus** (`designsystem/Menus.kt`): a screen's own actions only, never repeated from the screen; the menu is
+  the raised tone composited over the opaque base (a translucent menu let text read through, seen in a render).
 - **Assistant capsule:** `AssistantModule` in `HomeModules.kt`; `AssistantCapsule.layoutFor(colSpan)` = `LOGO_ONLY` at one
   column, else `FULL`. The capsule container is not clickable; each target is its own ≥ 48 dp button, disabled in edit mode.
 - **Cahangir menu honesty:** `CahangirMenu.availability` — entries without a working screen open their explanation page.
@@ -551,6 +572,15 @@ VS Code: `.vscode/settings.json` (git-ignored, machine-local) points the Java ex
   real QR approval of Copilot worked at 17:00. If sync stops again, check that Tailscale (not another VPN) is active.
 
 ### Verification log
+- 2026-12-12 (cloud session, calendar Plan / All apps / Workspace / widgets): `testDebugUnitTest assembleDebug
+  assembleRelease` **succeeded**: 248 tests, 0 failed, 4 skipped (live). New: `PlanCalendarTest`, `PlanScreenTest`
+  (Robolectric), `WidgetGridTest`, `CahangirMenuTest.moreListsOnlyWhatTheWorkspaceLacks`. Temporary renders (not
+  committed) of Plan (Agenda, Day) and All apps (grid, ⋮, Layout) found and fixed: wrapped hour labels, the now line past
+  the edge, the month too tall in Day view (now folded to the week), a see-through menu, unaligned sort rows, a too-dark
+  search pill. Not rendered: the Workspace tiles, a real widget (Robolectric has no widget providers). Release APK 6.17 MB;
+  no new permission (still no BIND_APPWIDGET). **No device.** Device checklist: Plan (swipe months, fold, Day view, + opens
+  the command sheet), All apps ⋮ and Layout, Workspace tiles, a resizable widget (e.g. Clock/Calendar) resized to its
+  limits, a fixed-size widget that refuses to resize, widgets after a reboot.
 - 2026-12-12 (cloud session, join invites): launcher `testDebugUnitTest assembleDebug assembleRelease` **succeeded**:
   232 tests, 0 failed, 4 skipped (live). Against a DISPOSABLE local CahangirAI 4.3.0 (temp data dir, test owner, stopped
   and deleted afterwards): `SelfPairingTest.liveOneScanJoinWithAnInvite` (owner invite → join QR → parse → redeem with an

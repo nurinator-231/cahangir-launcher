@@ -28,6 +28,16 @@
     <string name="clear_text">Clear text</string>
     <string name="apps_title">Applications</string>
     <string name="apps_settings">Applications settings</string>
+    <string name="apps_options">Applications options</string>
+    <string name="apps_layout">Layout</string>
+    <string name="apps_order">Order</string>
+    <string name="apps_layout_columns">Columns</string>
+    <string name="apps_layout_rows">Rows per page</string>
+    <string name="apps_layout_auto">Auto</string>
+    <string name="apps_layout_icon">Icon size</string>
+    <string name="apps_layout_labels">App names</string>
+    <string name="apps_layout_games">Games in their own place</string>
+    <string name="apps_layout_categories">Category filters</string>
     <plurals name="apps_count">
         <item quantity="one">%1$d app</item>
         <item quantity="other">%1$d apps</item>
@@ -575,6 +585,26 @@
     <string name="reminder_edit">Edit</string>
     <string name="plan_stale">Your tasks changed since the last plan.</string>
     <string name="plan_update">Update plan</string>
+    <string name="plan_make_short">Make plan</string>
+    <string name="plan_options">Plan options</string>
+    <string name="plan_undo_last">Undo last change</string>
+    <string name="plan_agenda">Agenda</string>
+    <string name="plan_day_view">Day</string>
+    <string name="plan_show_month">Show the month</string>
+    <string name="plan_show_week">Show only this week</string>
+    <string name="plan_nothing">Nothing planned</string>
+    <string name="plan_tomorrow">Tomorrow</string>
+    <string name="plan_yesterday">Yesterday</string>
+    <string name="plan_all_day">All day</string>
+    <string name="plan_add">Add a task or event</string>
+    <plurals name="plan_overdue_n">
+        <item quantity="one">%d task is overdue</item>
+        <item quantity="other">%d tasks are overdue</item>
+    </plurals>
+    <plurals name="plan_unplanned_n">
+        <item quantity="one">%d task has no time yet</item>
+        <item quantity="other">%d tasks have no time yet</item>
+    </plurals>
     <string name="plan_moved_title">Moved</string>
     <string name="plan_moved_line">%1$s → %2$s</string>
     <string name="plan_removed">%1$d planned sessions will be removed</string>
@@ -792,6 +822,7 @@
     <string name="workspace_more">More</string>
     <string name="workspace_today">Today</string>
     <string name="workspace_reminders">Reminders</string>
+    <string name="workspace_alerts">Alerts</string>
     <string name="workspace_sources">Sources</string>
     <string name="workspace_planning">Hours</string>
     <string name="workspace_stats">Progress</string>
@@ -886,5 +917,10 @@
     <string name="widgets_large">Large</string>
     <string name="widgets_up">Up</string>
     <string name="widgets_down">Down</string>
+    <string name="widgets_arrange_hint">On home, Edit layout moves a widget and its corner handle resizes it, as far as the widget\'s app allows.</string>
+    <string name="widgets_size">%1$d × %2$d</string>
+    <string name="widgets_waiting">waiting for space on home</string>
+    <string name="widgets_no_room">No room for this widget on home. Make space or add a home screen in Edit layout.</string>
+    <string name="widget_unavailable">Widget unavailable. Remove it in Tools, then Widgets.</string>
     <string name="widgets_remove">Remove</string>
 </resources>
