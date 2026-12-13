@@ -48,6 +48,7 @@ import kotlinx.serialization.json.JsonObject
 import com.cahangir.launcher.core.cahangir.PlanBridge
 import com.cahangir.launcher.core.cahangir.PlanUpkeep
 import com.cahangir.launcher.core.cahangir.Timetable
+import com.cahangir.launcher.core.cahangir.ImportFormat
 import com.cahangir.launcher.core.cahangir.CahangirJson
 import com.cahangir.launcher.core.cahangir.with
 import java.util.UUID
@@ -882,6 +883,58 @@ class CahangirRepository(private val context: Context, private val scope: Corout
 
     // ---- Goals (schema 7: weekly study, cyber, sport... goals; free time is offered to them) -------------------
 
+    /**
+     * Saves the lines the user kept from a "Paste from Claude" list ([ImportFormat]) on this phone, in one go (pending
+     * sync, so it works with any server and offline). Lessons are added to the current timetable (an identical lesson
+     * is not added twice). Marks the plan stale, so the Plan page offers a new preview.
+     */
+    suspend fun importEntries(entries: List<ImportFormat.Entry>, notifyHere: Boolean) = mutate {
+        val zone = java.time.ZoneId.systemDefault()
+        val me = vault.read().deviceId
+        fun at(d: java.time.LocalDate, minute: Int) = d.atStartOfDay(zone).plusMinutes(minute.toLong()).toInstant().toEpochMilli()
+        store.daoTransaction {
+            val lessons = ArrayList<Timetable.Lesson>()
+            for (e in entries) when (e.kind) {
+                ImportFormat.Kind.TASK -> {
+                    val day = e.date ?: if (e.start != null) java.time.LocalDate.now(zone) else null
+                    val deadline = if (e.optional) null else day?.let { at(it, e.start ?: (23 * 60 + 59)) }
+                    store.saveLocal("tasks", newId("tasks"), jsonObjectOf("title" to e.title, "deadline" to deadline,
+                        "priority" to (if (e.optional) "low" else e.priority?.takeIf { it in PRIORITIES } ?: "medium"),
+                        "estimated_minutes" to e.minutes, "status" to "todo", "category" to (e.category ?: "general"), "source" to IMPORT_SOURCE,
+                        "description" to listOfNotNull(if (e.optional) "Vaxt qalsa." else null, e.note).joinToString(" ")))
+                }
+                ImportFormat.Kind.EVENT -> {
+                    val day = e.date ?: continue
+                    val start = e.start ?: continue
+                    store.saveLocal("events", newId("events"), jsonObjectOf("title" to e.title, "start_at" to at(day, start),
+                        "end_at" to at(day, e.endMinute ?: (start + 60)), "all_day" to 0, "location" to (e.place ?: ""), "recurrence" to null,
+                        "notes" to (e.note ?: ""), "source" to IMPORT_SOURCE, "confirmed" to 1))
+                }
+                ImportFormat.Kind.REMINDER -> {
+                    val day = e.date ?: continue
+                    val start = e.start ?: continue
+                    store.saveLocal("reminders", newId("reminders"), jsonObjectOf("text" to e.title, "due" to at(day, start), "snooze" to null,
+                        "done" to 0, "timer" to 0, "repeat" to null, "kind" to "custom", "notify_devices" to if (notifyHere) "[\"$me\"]" else null))
+                }
+                ImportFormat.Kind.LESSON -> {
+                    val day = e.weekday ?: continue
+                    val start = e.start ?: continue
+                    val end = e.endMinute ?: continue
+                    lessons += Timetable.Lesson(day, start, end, e.title, room = e.place)
+                }
+                ImportFormat.Kind.GOAL -> store.saveLocal("goals", newId("goals"), jsonObjectOf("title" to e.title.take(300),
+                    "category" to (e.category?.takeIf { it in GOAL_CATEGORIES } ?: "study"), "weekly_minutes" to (e.weeklyMinutes ?: 0),
+                    "deadline" to e.date?.let { at(it, 23 * 60 + 59) }, "priority" to (e.priority?.takeIf { it in PRIORITIES } ?: "medium"), "active" to true))
+            }
+            if (lessons.isNotEmpty()) {
+                val have = liveRows("events").mapNotNull { Timetable.fromEvent(it, zone) }.map { Triple(it.day, it.start, it.title.lowercase()) }.toSet()
+                val monday = java.time.LocalDate.now(zone).with(java.time.DayOfWeek.MONDAY)
+                lessons.filter { Triple(it.day, it.start, it.title.lowercase()) !in have }.distinctBy { Triple(it.day, it.start, it.title.lowercase()) }
+                    .forEach { store.saveLocal("events", newId("events"), Timetable.toEvent(it, monday, zone)) }
+            }
+        }
+    }
+
     /** Saves a goal on this phone (pending sync). A server older than CahangirAI 4.4.0 ignores goals: they stay here. */
     suspend fun saveGoal(id: String?, title: String, category: String, weeklyMinutes: Int, deadline: Long?, priority: String) = mutate {
         store.saveLocal("goals", id ?: newId("goals"), jsonObjectOf("title" to title.trim().take(300),
@@ -998,6 +1051,7 @@ class CahangirRepository(private val context: Context, private val scope: Corout
         private const val META_TIMETABLE_HISTORY = "timetable_history"
         private const val TIMETABLE_HISTORY = 5
         private val PRIORITIES = setOf("low", "medium", "high", "urgent")
+        const val IMPORT_SOURCE = "import"
         val GOAL_CATEGORIES = listOf("study", "cyber", "sport", "growth", "work", "health", "general")
         const val PLANNER_IDLE_MS = 60_000L
         /** Same limit as the server's Sources inbox. */

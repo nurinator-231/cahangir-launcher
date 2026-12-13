@@ -982,4 +982,37 @@
     <string name="home_extend_pull">Pull to add space</string>
     <string name="home_extend_release">Release to add a screen</string>
     <string name="home_extend_done">Space added</string>
+    <!-- Paste from Claude (Sources) -->
+    <string name="import_title">Paste from Claude</string>
+    <string name="import_intro">Tell Claude your tasks and ask for a Cahangir list. Paste the list here: every line is shown before anything is added, and it works without the server.</string>
+    <string name="import_paste_hint">#cahangir v1\ntapşırıq | … | 2026-12-14 | 90 dəq</string>
+    <string name="import_read">Read the list</string>
+    <string name="import_paste">Paste</string>
+    <string name="import_copy_format">Copy the format</string>
+    <string name="import_format_copied">Format copied. Send it to Claude with your tasks.</string>
+    <string name="import_no_header">A Cahangir list starts with the line #cahangir v1.</string>
+    <string name="import_nothing">No lines to add were found.</string>
+    <string name="import_open_plan">Open the plan</string>
+    <string name="import_kind_lesson">Lesson</string>
+    <string name="import_kind_goal">Goal</string>
+    <string name="import_weekly">%1$d min a week</string>
+    <plurals name="import_add">
+        <item quantity="one">Add %1$d item</item>
+        <item quantity="other">Add %1$d items</item>
+    </plurals>
+    <plurals name="import_saved">
+        <item quantity="one">%1$d item added on this phone. The plan can use it now.</item>
+        <item quantity="other">%1$d items added on this phone. The plan can use them now.</item>
+    </plurals>
+    <string name="import_problem_kind">Unknown kind \"%1$s\". Use tapşırıq, görüş, xatırlat, dərs or hədəf.</string>
+    <string name="import_problem_title">No title.</string>
+    <string name="import_problem_field">Not understood: \"%1$s\".</string>
+    <string name="import_problem_date">Not a real date: \"%1$s\".</string>
+    <string name="import_problem_day_time">Needs a day and a start time.</string>
+    <string name="import_problem_lesson">Needs a weekday, a start and an end (or a length).</string>
+    <string name="import_problem_weekly">Needs the weekly time, e.g. həftədə 300 dəq.</string>
+    <string name="import_problem_length">The length or the end time is not right.</string>
+    <string name="import_problem_past">This time has already passed.</string>
+    <string name="import_problem_too_many">Only the first %1$d lines are read.</string>
+    <string name="import_format_template">Turn what I tell you into a Cahangir list. Reply with only the list, one item per line, in this format (kind | title | fields), dates as YYYY-MM-DD and times as HH:MM:\n\n#cahangir v1\ntapşırıq | Title | 2026-12-14 | 90 dəq | yüksək\ntapşırıq | Title | vaxt qalsa | 60 dəq\ngörüş | Title | 2026-12-15 10:00-11:00 | yer: Place\nxatırlat | Text | 2026-12-16 09:00\ndərs | Title | bazar ertəsi 09:00-10:30 | otaq 3-205\nhədəf | Title | həftədə 300 dəq | kiber\n\nPriorities: təcili, yüksək, orta, aşağı. Tasks without a day have no deadline. Use \"vaxt qalsa\" for things to do only if time is left. Goal categories: oxu, kiber, idman, inkişaf, iş, sağlamlıq.\n\nMy tasks:</string>
 </resources>

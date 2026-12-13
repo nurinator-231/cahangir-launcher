@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.cahangir.launcher.R
 import com.cahangir.launcher.core.cahangir.DayRibbon
+import com.cahangir.launcher.core.cahangir.ImportFormat
 import com.cahangir.launcher.core.cahangir.long
 import com.cahangir.launcher.core.cahangir.str
 import com.cahangir.launcher.data.cahangir.Connection
@@ -379,6 +380,8 @@ private fun SourcesSection(vm: CahangirViewModel, paired: Boolean, links: Worksp
         OutlinePill(stringResource(R.string.sources_add_timetable), { pickTimetable.launch("image/*") }, icon = CahangirIcons.Scan)
         Quiet(stringResource(R.string.sources_timetable_on_phone))
         Spacer(Modifier.height(Spacing.s))
+        ImportFromClaude(vm, links)
+        Spacer(Modifier.height(Spacing.s))
         Quiet(stringResource(R.string.sources_intro))
         if (!paired || ui.needsServer) {
             Quiet(stringResource(if (!paired) R.string.sources_needs_pairing else R.string.sources_needs_upgrade))
@@ -405,6 +408,105 @@ private fun SourcesSection(vm: CahangirViewModel, paired: Boolean, links: Worksp
                 }
             }
         }
+    }
+}
+
+/**
+ * "Paste from Claude": a list the user gets from a chat with Claude (format in [ImportFormat], docs/import-format.md),
+ * read on this phone. Every line is shown with what was understood, or why it can't be added; kept lines are saved
+ * here (they sync later) and the Plan page offers a new plan. Works without a server.
+ */
+@Composable
+private fun ImportFromClaude(vm: CahangirViewModel, links: WorkspaceLinks) {
+    val context = LocalContext.current
+    val ui by vm.importList.collectAsStateWithLifecycle()
+    var text by rememberSaveable { mutableStateOf("") }
+    val clipboard = remember { context.getSystemService(android.content.ClipboardManager::class.java) }
+    GlassCard(Modifier.fillMaxWidth()) {
+        Text(stringResource(R.string.import_title), style = MaterialTheme.typography.titleMedium, color = CahangirColors.TextPrimary)
+        Quiet(stringResource(R.string.import_intro))
+        Spacer(Modifier.height(Spacing.s))
+        val parsed = ui.parsed
+        if (parsed == null) {
+            CahangirTextField(text, { text = it }, stringResource(R.string.import_paste_hint), leadingIcon = CahangirIcons.Edit, singleLine = false)
+            Spacer(Modifier.height(Spacing.s))
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                PillButton(stringResource(R.string.import_read), { if (text.isNotBlank()) vm.readImport(text) })
+                OutlinePill(stringResource(R.string.import_paste), {
+                    clipboard?.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString()?.let { text = it }
+                })
+                OutlinePill(stringResource(R.string.import_copy_format), {
+                    clipboard?.setPrimaryClip(android.content.ClipData.newPlainText("Cahangir", context.getString(R.string.import_format_template)))
+                    android.widget.Toast.makeText(context, R.string.import_format_copied, android.widget.Toast.LENGTH_SHORT).show()
+                })
+            }
+            if (text.isNotBlank() && !ImportFormat.looksLikeImport(text)) Quiet(stringResource(R.string.import_no_header))
+            ui.saved?.let { n ->
+                Spacer(Modifier.height(Spacing.s))
+                Text(pluralStringResource(R.plurals.import_saved, n, n), style = MaterialTheme.typography.bodyLarge, color = CahangirColors.TextPrimary)
+                TextButton(links.plan) { Text(stringResource(R.string.import_open_plan)) }
+            }
+            return@GlassCard
+        }
+        val good = parsed.lines.filter { it.entry != null }
+        var keep by remember(parsed) { mutableStateOf(good.map { it.number }.toSet()) }
+        parsed.lines.forEach { line ->
+            val e = line.entry
+            Row(Modifier.fillMaxWidth().padding(vertical = Spacing.xs), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(e?.title ?: line.text, style = MaterialTheme.typography.bodyLarge,
+                        color = if (e != null) CahangirColors.TextPrimary else CahangirColors.TextSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(if (e != null) importMeta(e) else importProblem(line), style = MaterialTheme.typography.bodySmall,
+                        color = if (e != null) CahangirColors.TextSecondary else CahangirColors.Danger)
+                }
+                if (e != null) Keycap(stringResource(if (line.number in keep) R.string.sources_keep else R.string.sources_skip),
+                    { keep = if (line.number in keep) keep - line.number else keep + line.number }, selected = line.number in keep)
+            }
+        }
+        if (parsed.lines.isEmpty()) Quiet(stringResource(R.string.import_nothing))
+        Spacer(Modifier.height(Spacing.s))
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+            if (keep.isNotEmpty() && !ui.saving) PillButton(pluralStringResource(R.plurals.import_add, keep.size, keep.size), {
+                vm.saveImport(keep, com.cahangir.launcher.data.cahangir.ReminderAlarms.notificationsAllowed(context))
+                text = ""
+            })
+            TextButton(vm::clearImport) { Text(stringResource(R.string.cancel)) }
+        }
+    }
+}
+
+@Composable
+private fun importMeta(e: ImportFormat.Entry): String {
+    fun hm(m: Int) = "%02d:%02d".format(m / 60, m % 60)
+    val parts = mutableListOf(stringResource(when (e.kind) {
+        ImportFormat.Kind.TASK -> R.string.item_kind_task; ImportFormat.Kind.EVENT -> R.string.item_kind_event; ImportFormat.Kind.REMINDER -> R.string.item_kind_reminder
+        ImportFormat.Kind.LESSON -> R.string.import_kind_lesson; ImportFormat.Kind.GOAL -> R.string.import_kind_goal
+    }))
+    e.weekday?.let { parts += java.time.DayOfWeek.of(it).getDisplayName(TextStyle.FULL, Locale.getDefault()) }
+    e.date?.let { parts += it.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)) }
+    e.start?.let { s -> parts += e.endMinute?.takeIf { e.kind != ImportFormat.Kind.TASK && e.kind != ImportFormat.Kind.REMINDER }?.let { "${hm(s)}–${hm(it)}" } ?: hm(s) }
+    if (e.kind == ImportFormat.Kind.TASK) e.minutes?.let { parts += stringResource(R.string.duration_m, it) }
+    e.weeklyMinutes?.let { parts += stringResource(R.string.import_weekly, it) }
+    if (e.optional) parts += stringResource(R.string.item_optional)
+    else e.priority?.let { parts += it }
+    e.place?.let { parts += it }
+    return parts.joinToString(" · ")
+}
+
+@Composable
+private fun importProblem(line: ImportFormat.Line): String {
+    return when (line.problem) {
+        ImportFormat.Problem.UNKNOWN_KIND -> stringResource(R.string.import_problem_kind, line.detail.orEmpty())
+        ImportFormat.Problem.NO_TITLE -> stringResource(R.string.import_problem_title)
+        ImportFormat.Problem.UNKNOWN_FIELD -> stringResource(R.string.import_problem_field, line.detail.orEmpty())
+        ImportFormat.Problem.BAD_DATE -> stringResource(R.string.import_problem_date, line.detail.orEmpty())
+        ImportFormat.Problem.NEEDS_DAY_AND_TIME -> stringResource(R.string.import_problem_day_time)
+        ImportFormat.Problem.NEEDS_WEEKDAY_AND_TIME -> stringResource(R.string.import_problem_lesson)
+        ImportFormat.Problem.NEEDS_WEEKLY -> stringResource(R.string.import_problem_weekly)
+        ImportFormat.Problem.BAD_LENGTH -> stringResource(R.string.import_problem_length)
+        ImportFormat.Problem.IN_THE_PAST -> stringResource(R.string.import_problem_past)
+        ImportFormat.Problem.TOO_MANY -> stringResource(R.string.import_problem_too_many, ImportFormat.MAX_ITEMS)
+        null -> ""
     }
 }
 

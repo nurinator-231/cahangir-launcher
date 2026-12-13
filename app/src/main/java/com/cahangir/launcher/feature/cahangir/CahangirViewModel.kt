@@ -76,6 +76,9 @@ data class WorkspaceUi(
     }
 }
 
+/** A pasted "Paste from Claude" list read on this phone ([parsed]), and how many lines were saved last time. */
+data class ImportUi(val parsed: com.cahangir.launcher.core.cahangir.ImportFormat.Parsed? = null, val saved: Int? = null, val saving: Boolean = false)
+
 data class SourcesUi(
     val busy: Boolean = false,
     val list: List<kotlinx.serialization.json.JsonObject> = emptyList(),
@@ -659,6 +662,27 @@ class CahangirViewModel(private val repo: CahangirRepository) : ViewModel() {
             }
         }
     }
+    // "Paste from Claude": read on this phone, every line shown before anything is saved.
+    private val _import = MutableStateFlow(ImportUi())
+    val importList: StateFlow<ImportUi> = _import.asStateFlow()
+    fun readImport(text: String) {
+        val now = java.time.LocalTime.now()
+        _import.value = ImportUi(com.cahangir.launcher.core.cahangir.ImportFormat.parse(text, java.time.LocalDate.now(), now.hour * 60 + now.minute))
+    }
+    fun clearImport() { _import.value = ImportUi() }
+    /** Saves the kept lines ([keep] = line numbers) and offers a new plan. */
+    fun saveImport(keep: Set<Int>, notifyHere: Boolean) {
+        val parsed = _import.value.parsed ?: return
+        val entries = parsed.lines.filter { it.entry != null && it.number in keep }.mapNotNull { it.entry }
+        if (entries.isEmpty()) return
+        _import.update { it.copy(saving = true) }
+        viewModelScope.launch {
+            repo.importEntries(entries, notifyHere)
+            _import.value = ImportUi(saved = entries.size)
+            refreshAgenda(); refreshWorkspace(); refreshGoals()
+        }
+    }
+
     fun loadSources() = viewModelScope.launch { _sources.update { it.copy(busy = true) }; onSource(repo.sources(), false) }
     fun addTextSource(text: String) { if (text.isBlank()) return; viewModelScope.launch { _sources.update { it.copy(busy = true) }; onSource(repo.addTextSource(text), true) } }
     fun addFileSource(uri: android.net.Uri, timetable: Boolean) = viewModelScope.launch {
