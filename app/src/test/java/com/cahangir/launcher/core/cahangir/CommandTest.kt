@@ -140,4 +140,50 @@ class DayRibbonTest {
         assertEquals(0 to 0, WorkspaceUi.window(w, 7)) // day off: no planning
         assertEquals(8 * 60 to 22 * 60, WorkspaceUi.window(obj("{}"), 3))
     }
+
+    @Test fun severalItemsToConfirmAndEdit() {
+        val r = Command.parse(obj("""{"status":"needs_confirmation","message":"Belə başa düşdüm","session_id":"s1","intent":"create_batch",
+            "items":[{"entity":"tasks","title":"Fizika","date":"2026-12-13","time":null,"minutes":null,"estimate":75,"priority":"high","optional":false,"category":"study","note":"Əsas iş"},
+                     {"entity":"tasks","title":"Cahangiri inkişaf etdirmək","date":"2026-12-13","priority":"low","optional":true,"earliest":"2026-12-13"},
+                     {"entity":"rm -rf","title":"x"},{"entity":"events","title":""}]}"""))
+        assertEquals(Command.Status.CONFIRM, r.status)
+        assertEquals("s1", r.sessionId)
+        assertEquals(2, r.items.size) // unknown kinds and empty titles are dropped
+        val (a, b) = r.items
+        assertEquals(75, a.estimate); assertNull(a.minutes); assertEquals("high", a.priority)
+        assertTrue(b.optional)
+        val sent = b.copy(title = "Cahangir: yeni ekran", minutes = 45, optional = false).toWire()
+        assertEquals("Cahangir: yeni ekran", sent.str("title"))
+        assertEquals(45L, sent.long("minutes"))
+        assertFalse(sent.flag("optional"))
+        assertEquals("2026-12-13", sent.str("earliest")) // fields this version does not know go back untouched
+    }
+
+    @Test fun meetingNeedsDayAndTime() {
+        assertFalse(Command.Item("events", "Həkim", date = "2026-12-14").complete)
+        assertTrue(Command.Item("events", "Həkim", date = "2026-12-14", time = "15:00").complete)
+        assertTrue(Command.Item("tasks", "Referat").complete)
+    }
+
+    @Test fun savedItemsCarryIdsAndReplan() {
+        val r = Command.parse(obj("""{"status":"executed","message":"Əlavə etdim","saved":"server","entity":"tasks","id":"t1",
+            "items":[{"entity":"tasks","title":"Fizika","id":"t1"},{"entity":"tasks","title":"Referat","id":"t2"}],
+            "client_action":{"type":"replan","change":null}}"""))
+        assertEquals(listOf("t1", "t2"), r.items.map { it.id })
+        assertEquals(Command.Action.Replan(null), r.action)
+    }
+
+    @Test fun dayChangeUpkeepReplansNow() {
+        val r = Command.parse(obj("""{"status":"answered","message":"m","client_action":{"type":"plan_upkeep","date":"2026-12-13"}}"""))
+        assertEquals(Command.Action.Replan(null), r.action)
+        val done = Command.parse(obj("""{"status":"executed","message":"m","client_action":{"type":"plan_upkeep","task_id":"t9"}}"""))
+        assertEquals(Command.Action.PlanUpkeep("t9"), done.action)
+    }
+
+    @Test fun awayNowBlocksTheTime() {
+        val r = Command.parse(obj("""{"status":"answered","message":"m","intent":"away_now",
+            "client_action":{"type":"replan","change":{"type":"unavailable","start":1,"end":2,"label":"Bərbər"}}}"""))
+        val a = r.action as Command.Action.Replan
+        assertEquals("unavailable", a.change?.str("type"))
+    }
 }

@@ -186,9 +186,19 @@ private fun ReplyBlock(m: ChatMessage, interactive: Boolean, vm: CahangirViewMod
         if (r == null) return@Column
         r.note?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = CahangirColors.TextMuted) }
         val offline = r.offline
-        if (r.title != null || offline != null || r.preview.isNotEmpty()) {
+        // Several things from one message: shown (and editable) before saving, tappable after.
+        var edited by remember(r) { mutableStateOf(r.items) }
+        if (r.items.isNotEmpty()) {
             Spacer(Modifier.height(Spacing.s))
-            Slip(r, offline)
+            val editable = interactive && r.status == Command.Status.CONFIRM
+            ItemsCard(if (editable) edited else r.items, editable,
+                onEdit = { i, item -> edited = edited.toMutableList().also { it[i] = item } },
+                onOpen = { item -> item.id?.let { vm.openItem(item.entity, it) } })
+        } else if (r.title != null || offline != null || r.preview.isNotEmpty()) {
+            Spacer(Modifier.height(Spacing.s))
+            // A created task or reminder opens on tap (its edit dialog); a meeting opens the plan.
+            val open = r.id?.takeIf { r.saved != Command.Saved.NONE && r.entity in OPENABLE }?.let { id -> { vm.openItem(r.entity!!, id) } }
+            Slip(r, offline, open)
         }
         when (r.saved) {
             Command.Saved.SERVER -> { Spacer(Modifier.height(Spacing.s)); SavedMark(true, stringResource(R.string.command_saved_server)) }
@@ -204,7 +214,9 @@ private fun ReplyBlock(m: ChatMessage, interactive: Boolean, vm: CahangirViewMod
             Command.Status.CONFIRM -> {
                 Spacer(Modifier.height(Spacing.m))
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
-                    PillButton(stringResource(R.string.command_yes), { vm.answer(Command.YES) })
+                    if (r.items.isNotEmpty()) PillButton(stringResource(R.string.command_items_yes),
+                        { if (edited.all { it.complete }) vm.confirmItems(edited) })
+                    else PillButton(stringResource(R.string.command_yes), { vm.answer(Command.YES) })
                     PillButton(stringResource(R.string.cancel), { vm.discardPending(discarded) }, primary = false)
                 }
             }
@@ -229,14 +241,19 @@ private fun ReplyBlock(m: ChatMessage, interactive: Boolean, vm: CahangirViewMod
  * The slip: a raised glass card with the item's name set large and its facts as aligned label/value lines.
  * The category sits as a quiet word on the right of the title, not as a coloured badge.
  */
+private val OPENABLE = setOf("tasks", "reminders", "events")
+
 @Composable
-private fun Slip(r: Command.Reply, offline: Proposals.Result?) {
+private fun Slip(r: Command.Reply, offline: Proposals.Result?, onOpen: (() -> Unit)? = null) {
     val shape = RoundedCornerShape(Radii.small)
-    Column(Modifier.fillMaxWidth().glass(shape, level = GlassLevel.Raised).clip(shape).padding(horizontal = Spacing.l, vertical = Spacing.m)) {
+    Column(Modifier.fillMaxWidth().glass(shape, level = GlassLevel.Raised).clip(shape)
+        .then(if (onOpen != null) Modifier.clickable(onClickLabel = stringResource(R.string.command_open_item), onClick = onOpen) else Modifier)
+        .padding(horizontal = Spacing.l, vertical = Spacing.m)) {
         Row(verticalAlignment = Alignment.Bottom) {
             Text(r.title ?: "", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold), color = CahangirColors.TextPrimary,
                 modifier = Modifier.weight(1f))
             r.category?.let { Text(it, style = MaterialTheme.typography.labelMedium, color = CahangirColors.Accent) }
+            if (onOpen != null) Icon(CahangirIcons.ChevronRight, null, tint = CahangirColors.TextMuted, modifier = Modifier.padding(start = Spacing.xs).size(18.dp))
         }
         val lines = if (offline != null) offline.items.map { (if (it is Proposals.TaskProposal) "task" else "reminder") to describe(it) }
         else r.preview.map { it.key to it.value }

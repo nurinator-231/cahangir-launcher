@@ -819,11 +819,12 @@ class CahangirRepository(private val context: Context, private val scope: Corout
      * arrives here through a sync started at once). Not paired, offline or an older server: the shared planner on
      * this phone understands the text, and nothing is saved until the user confirms (then it waits to sync).
      */
-    suspend fun command(text: String, channel: Command.Channel, sessionId: String?): Command.Reply = withContext(io) {
+    suspend fun command(text: String, channel: Command.Channel, sessionId: String?, items: List<Command.Item>? = null): Command.Reply = withContext(io) {
         val api = api()
         if (api != null) {
             try {
-                val reply = Command.parse(api.command(text, channel.wire, sessionId, java.util.TimeZone.getDefault().id, System.currentTimeMillis()))
+                val reply = Command.parse(api.command(text, channel.wire, sessionId, java.util.TimeZone.getDefault().id, System.currentTimeMillis(),
+                    items?.map { it.toWire() }))
                 if (reply.saved == Command.Saved.SERVER || reply.status == Command.Status.EXECUTED) scope.launch { syncNow() }
                 return@withContext reply
             } catch (e: ApiError) {

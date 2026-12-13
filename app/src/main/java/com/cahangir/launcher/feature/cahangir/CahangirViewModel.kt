@@ -491,14 +491,14 @@ class CahangirViewModel(private val repo: CahangirRepository) : ViewModel() {
     /** Navigation the command asked for (open the Plan preview, a Workspace section). Collected by the launcher. */
     val commandEvents: kotlinx.coroutines.flow.SharedFlow<Command.Action> = _commandEvents
 
-    fun send(text: String, channel: Command.Channel = Command.Channel.TEXT) {
+    fun send(text: String, channel: Command.Channel = Command.Channel.TEXT, items: List<Command.Item>? = null) {
         val t = text.trim()
         if (t.isEmpty() || _chat.value.sending) return
         val session = _chat.value.pending?.sessionId
         val withUser = (_chat.value.messages + ChatMessage(true, t, voice = channel == Command.Channel.VOICE)).takeLast(MAX_CHAT)
         _chat.value = ChatUi(withUser, sending = true)
         viewModelScope.launch {
-            val reply = repo.command(t, channel, session)
+            val reply = repo.command(t, channel, session, items)
             _chat.update { ui -> ChatUi((ui.messages + ChatMessage(false, reply.message, reply)).takeLast(MAX_CHAT)) }
             reply.action?.let { _commandEvents.tryEmit(it) }
             if (reply.status == Command.Status.EXECUTED) refreshAgenda()
@@ -507,6 +507,18 @@ class CahangirViewModel(private val repo: CahangirRepository) : ViewModel() {
 
     /** A tapped option or a confirmation button: sent like a typed answer (same pipeline, same session). */
     fun answer(text: String) = send(text)
+
+    /** "Belə başa düşdüm": the user's yes, with the list as they left it (edited or not). */
+    fun confirmItems(items: List<Command.Item>) = send(Command.YES, items = items)
+
+    /** A created item was tapped: open it where it can be edited. */
+    fun openItem(entity: String, id: String) { _commandEvents.tryEmit(Command.Action.OpenItem(entity, id)) }
+
+    private val _focusItem = MutableStateFlow<Pair<String, String>?>(null)
+    /** The task or reminder the Tasks page should open in its edit dialog (entity to id); consumed once. */
+    val focusItem: StateFlow<Pair<String, String>?> = _focusItem.asStateFlow()
+    fun focus(entity: String, id: String) { _focusItem.value = entity to id }
+    fun focusConsumed() { _focusItem.value = null }
 
     /** Offline preview confirmed: the items are saved on this phone and wait to sync (said exactly so). */
     fun saveOfflinePreview(notifyHere: Boolean, savedMessage: String) {

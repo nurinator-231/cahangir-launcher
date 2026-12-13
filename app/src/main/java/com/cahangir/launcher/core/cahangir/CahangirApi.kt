@@ -314,9 +314,10 @@ class CahangirApi(private val transport: HttpTransport, private val baseUrl: Str
      * same call; only [channel] differs (it is kept as provenance, never in the created entity).
      * [sessionId] answers the server's pending question or confirmation.
      */
-    fun command(text: String, channel: String, sessionId: String?, timezone: String?, clientTime: Long): JsonObject =
-        call("POST", Paths.COMMAND, jsonObjectOf("text" to text.take(2000), "channel" to channel, "session_id" to sessionId,
-            "timezone" to timezone, "client_time" to clientTime), timeoutMs = 20_000).obj()
+    fun command(text: String, channel: String, sessionId: String?, timezone: String?, clientTime: Long, items: List<JsonObject>? = null): JsonObject =
+        call("POST", Paths.COMMAND, JsonObject(jsonObjectOf("text" to text.take(2000), "channel" to channel, "session_id" to sessionId,
+            "timezone" to timezone, "client_time" to clientTime) + (items?.let { mapOf("items" to JsonArray(it.take(10))) } ?: emptyMap())),
+            timeoutMs = 20_000).obj()
 
     /** Free / busy / work intervals and all-day information per day ([start] = YYYY-MM-DD, null = today). */
     fun availability(start: String?, days: Int): JsonObject =

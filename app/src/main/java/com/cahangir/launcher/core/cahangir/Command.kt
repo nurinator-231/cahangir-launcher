@@ -30,6 +30,60 @@ object Command {
         data class Open(val target: String) : Action
         /** A task was completed on the server: its future sessions go (PlanUpkeep) after the next sync. */
         data class PlanUpkeep(val taskId: String) : Action
+        /** The user tapped a created item: open it (a task or reminder in its edit dialog, a meeting in the plan). */
+        data class OpenItem(val entity: String, val id: String) : Action
+    }
+
+    /**
+     * One thing the server understood from a message ("Belə başa düşdüm …"), shown before anything is saved and
+     * editable by the user. After saving, [id] is set. [estimate] is a learned hint only; [minutes] is what the user
+     * stated or chose, and only that is stored. [raw] keeps fields this version does not know, sent back untouched.
+     */
+    data class Item(
+        val entity: String,
+        val title: String,
+        val date: String? = null,
+        val time: String? = null,
+        val minutes: Int? = null,
+        val estimate: Int? = null,
+        val priority: String = "medium",
+        val optional: Boolean = false,
+        val note: String? = null,
+        val problem: String? = null,
+        val id: String? = null,
+        val raw: JsonObject = JsonObject(emptyMap()),
+    ) {
+        val isTask: Boolean get() = entity == TASKS
+        /** Meetings and reminders need a day and a time; a task needs only a name. */
+        val complete: Boolean get() = title.isNotBlank() && (isTask || (date != null && time != null))
+
+        /** What goes back to the server: the original object with the user's edits on top. */
+        fun toWire(): JsonObject = raw.with("entity" to entity, "title" to title.trim().take(300), "date" to date, "time" to time,
+            "minutes" to minutes, "priority" to priority, "optional" to (optional && isTask))
+
+        companion object {
+            const val TASKS = "tasks"
+            const val EVENTS = "events"
+            const val REMINDERS = "reminders"
+            val PRIORITIES = listOf("low", "medium", "high", "urgent")
+            private val DATE = Regex("""^\d{4}-\d{2}-\d{2}$""")
+            private val TIME = Regex("""^([01]\d|2[0-3]):[0-5]\d$""")
+
+            fun parse(o: JsonObject): Item? {
+                val entity = o.str("entity")?.takeIf { it == TASKS || it == EVENTS || it == REMINDERS } ?: return null
+                val title = o.str("title")?.takeIf { it.isNotBlank() } ?: return null
+                return Item(
+                    entity = entity, title = title,
+                    date = o.str("date")?.takeIf { DATE.matches(it) },
+                    time = o.str("time")?.takeIf { TIME.matches(it) },
+                    minutes = o.long("minutes")?.toInt()?.takeIf { it in 5..720 },
+                    estimate = o.long("estimate")?.toInt()?.takeIf { it in 5..720 },
+                    priority = o.str("priority")?.takeIf { it in PRIORITIES } ?: "medium",
+                    optional = o.flag("optional"),
+                    note = o.str("note"), problem = o.str("problem"), id = o.str("id"), raw = o,
+                )
+            }
+        }
     }
 
     data class Reply(
@@ -47,6 +101,8 @@ object Command {
         val note: String? = null,
         /** Offline fallback only: what would be saved on this phone if the user confirms. */
         val offline: Proposals.Result? = null,
+        /** Several things from one message: to confirm (and edit) when [status] is CONFIRM, with ids when EXECUTED. */
+        val items: List<Item> = emptyList(),
     ) {
         val waitsForUser: Boolean get() = status == Status.CLARIFY || status == Status.CONFIRM || status == Status.OFFLINE_PREVIEW
     }
@@ -70,7 +126,8 @@ object Command {
         val action = when (a?.str("type")) {
             "replan" -> Action.Replan(a["change"] as? JsonObject)
             "open" -> a.str("target")?.let { Action.Open(it) }
-            "plan_upkeep" -> a.str("task_id")?.let { Action.PlanUpkeep(it) }
+            // With task_id: a finished task's sessions go after sync. With date (a changed day): re-plan now.
+            "plan_upkeep" -> a.str("task_id")?.let { Action.PlanUpkeep(it) } ?: a.str("date")?.let { Action.Replan(null) }
             else -> null
         }
         val saved = if (status == Status.EXECUTED && o.str("saved") == "server") Saved.SERVER else Saved.NONE
@@ -87,6 +144,7 @@ object Command {
             saved = saved,
             action = action,
             note = o.str("note"),
+            items = (o["items"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonObject)?.let(Item::parse) }.take(10),
         )
     }
 

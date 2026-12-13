@@ -116,6 +116,11 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
                     vm.closeAssistant(); vm.closeVoice(); vm.openCommandTarget(action.target)
                 }
                 is com.cahangir.launcher.core.cahangir.Command.Action.PlanUpkeep -> Unit // handled by the repository after sync
+                is com.cahangir.launcher.core.cahangir.Command.Action.OpenItem -> {
+                    vm.closeAssistant(); vm.closeVoice()
+                    if (action.entity == "events") vm.openCommandTarget("plan")
+                    else { cahangir.focus(action.entity, action.id); vm.openCommandTarget("tasks") }
+                }
             }
         }
     }
