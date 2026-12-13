@@ -261,7 +261,8 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
         )
     }
     val editing = editor?.let { e ->
-        HomeEditing(selected = e.section, onSelect = vm::selectEditorSection, onMove = vm::moveModule, onResize = vm::resizeModule)
+        HomeEditing(selected = e.section, onSelect = vm::selectEditorSection, onMove = vm::moveModule, onResize = vm::resizeModule,
+            onAddPage = vm::addHomePage)
     }
 
     // Overlays are translucent so the wallpaper still shows; the home *content* fades out under

@@ -979,4 +979,7 @@
     <string name="goal_cat_health">Health</string>
     <string name="goal_cat_general">General</string>
     <string name="sources_timetable_on_phone">Read on this phone and saved here; it reaches your other devices and the server when they connect.</string>
+    <string name="home_extend_pull">Pull to add space</string>
+    <string name="home_extend_release">Release to add a screen</string>
+    <string name="home_extend_done">Space added</string>
 </resources>

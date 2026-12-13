@@ -37,6 +37,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -80,6 +82,7 @@ import com.cahangir.launcher.data.apps.AppEntry
 import com.cahangir.launcher.designsystem.CahangirColors
 import com.cahangir.launcher.designsystem.CahangirIcons
 import com.cahangir.launcher.designsystem.IconTile
+import com.cahangir.launcher.designsystem.Motion
 import com.cahangir.launcher.designsystem.Radii
 import com.cahangir.launcher.designsystem.SectionHeader
 import com.cahangir.launcher.designsystem.Spacing
@@ -99,6 +102,8 @@ data class HomeEditing(
     val onSelect: (EditorSection) -> Unit,
     val onMove: (id: String, col: Int, row: Int) -> Unit = { _, _, _ -> },
     val onResize: (id: String, colSpan: Int, rowSpan: Int) -> Unit = { _, _, _ -> },
+    /** Pull the grid up past its end ("+" ring) to add one more screen of space below. */
+    val onAddPage: (() -> Unit)? = null,
 )
 
 /** Home-level navigation and Focus controls, passed down once. */
@@ -237,7 +242,29 @@ private fun HomeCanvas(
         val cellW = maxWidth / cols
         val cellH = maxHeight / layout.gridRows
         val scroll = rememberScrollState()
-        Column(Modifier.fillMaxWidth().verticalScroll(scroll, enabled = layout.pages > 1)) {
+        // Scrolling down to more screens is for placing widgets: in normal use the home only scrolls when something
+        // actually sits below the first screen (so nothing is ever out of reach), and empty extra screens stay hidden.
+        val firstScreenOnly = layout.modules.none { it.visible && it.isPlaced && it.rect.bottom > layout.gridRows } &&
+            layout.widgets.none { it.isPlaced && it.rect.bottom > layout.gridRows }
+        val scrolls = if (editing != null) true else layout.pages > 1 && !firstScreenOnly
+        val density = LocalDensity.current
+        val haptics = LocalHapticFeedback.current
+        val scope = rememberCoroutineScope()
+        val canExtend by rememberUpdatedState(editing?.onAddPage != null && layout.pages < HomeGrid.MAX_PAGES)
+        val addPage by rememberUpdatedState(editing?.onAddPage)
+        val extend = remember(scope) {
+            PullToExtend(with(density) { 112.dp.toPx() }, scope, canExtend = { canExtend }, onExtend = { addPage?.invoke() },
+                onArmed = { haptics.performHapticFeedback(ArmedHaptic) })
+        }
+        // A new screen was added: glide down to it.
+        var lastPages by remember { mutableIntStateOf(layout.pages) }
+        LaunchedEffect(layout.pages) {
+            if (editing != null && layout.pages > lastPages) { withFrameNanos { }; scroll.animateScrollTo(scroll.maxValue, Motion.surfaceSpring()) }
+            lastPages = layout.pages
+        }
+        Box(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxWidth().then(if (editing != null) Modifier.nestedScroll(extend.connection) else Modifier)
+            .verticalScroll(scroll, enabled = scrolls)) {
             Box(Modifier.fillMaxWidth().height(cellH * rows)) {
                 if (editing != null) GridGuides(cols, rows, cellW, cellH)
                 layout.modules.filter { it.visible && it.moduleType != null && it.isPlaced }.forEach { m ->
@@ -256,6 +283,9 @@ private fun HomeCanvas(
                     }
                 }
             }
+        }
+        if (editing != null) PullToExtendIndicator(extend.progress, extend.pull, extend.settle.value,
+            Modifier.align(Alignment.BottomCenter).padding(bottom = Spacing.s))
         }
     }
 }

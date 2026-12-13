@@ -600,6 +600,9 @@ class LauncherViewModel(
         _editor.update { it?.copy(session = it.session.edit(coalesceKey, transform)) }
     }
 
+    /** One more screen of space below the home grid (the "+" ring pull while placing widgets). */
+    fun addHomePage() = editDraft(null) { it.copy(home = it.home.copy(pages = (it.home.pages + 1).coerceAtMost(HomeGrid.MAX_PAGES))) }
+
     fun undoEdit() = _editor.update { it?.copy(session = it.session.undo()) }
 
     fun redoEdit() = _editor.update { it?.copy(session = it.session.redo()) }
