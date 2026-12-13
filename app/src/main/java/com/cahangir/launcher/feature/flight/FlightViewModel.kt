@@ -10,10 +10,19 @@ import com.cahangir.launcher.data.flight.FlightRepository
 import com.cahangir.launcher.data.flight.FlightRepository.PairResult
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-data class PairUi(val working: Boolean = false, val result: PairResult? = null)
+data class PairUi(
+    val working: Boolean = false,
+    val result: PairResult? = null,
+    /** The automatic connection through the CahangirAI server. */
+    val auto: FlightRepository.AutoState = FlightRepository.AutoState.Idle,
+    /** The current link came from the server (no code). */
+    val viaServer: Boolean = false,
+)
 
 /**
  * Flight Mode UI state. Navigation (opening/closing Flight Mode) stays in LauncherViewModel; the Copilot
@@ -25,9 +34,20 @@ class FlightViewModel(private val repoProvider: () -> FlightRepository) : ViewMo
     val state: StateFlow<FlightState> get() = repo.state
 
     private val _pair = MutableStateFlow(PairUi())
-    val pair: StateFlow<PairUi> = _pair.asStateFlow()
+    val pair: StateFlow<PairUi> by lazy {
+        combine(_pair, repo.auto, repo.state) { p, a, _ -> p.copy(auto = a, viaServer = repo.viaServer) }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, PairUi())
+    }
 
     val savedAddress: String? get() = repo.savedAddress
+    val viaServer: Boolean get() = repo.viaServer
+
+    /** "Connect via my Cahangir server": finds Copilot in the server's device list, no code. */
+    fun connectViaServer() {
+        if (repo.auto.value is FlightRepository.AutoState.Working) return
+        _pair.value = PairUi()
+        viewModelScope.launch { repo.connectViaServer(force = true, replace = true) }
+    }
 
     /** Flight Mode visible and the launcher resumed. */
     fun start() = repo.start()

@@ -58,6 +58,7 @@ class CahangirApi(private val transport: HttpTransport, private val baseUrl: Str
         const val HEALTH = "/api/health"
         const val SYNC = "/api/sync"
         const val DEVICES = "/api/devices"
+        const val P2P_CREDENTIALS = "/api/p2p/credentials"
         const val AI_CHAT = "/api/ai/chat"
         const val OWNER_LOGIN = "/api/account/device-login"
         const val PAIRING_INSPECT = "/api/pairing/inspect"
@@ -90,7 +91,7 @@ class CahangirApi(private val transport: HttpTransport, private val baseUrl: Str
         val ALL = mapOf(
             "pair" to ("POST" to PAIR), "whoami" to ("GET" to WHOAMI), "capabilities" to ("GET" to CAPABILITIES),
             "rotate_token" to ("POST" to ROTATE), "unpair" to ("POST" to UNPAIR), "health" to ("GET" to HEALTH),
-            "sync" to ("POST" to SYNC), "devices" to ("GET" to DEVICES), "ai_chat" to ("POST" to AI_CHAT),
+            "sync" to ("POST" to SYNC), "devices" to ("GET" to DEVICES), "p2p_credentials" to ("GET" to P2P_CREDENTIALS), "ai_chat" to ("POST" to AI_CHAT),
             "owner_login" to ("POST" to OWNER_LOGIN), "pairing_inspect" to ("POST" to PAIRING_INSPECT),
             "pairing_approve" to ("POST" to PAIRING_APPROVE), "pairing_reject" to ("POST" to PAIRING_REJECT),
             "pairing_create" to ("POST" to PAIRING_CREATE), "pairing_claim" to ("POST" to PAIRING_CLAIM),
@@ -109,7 +110,14 @@ class CahangirApi(private val transport: HttpTransport, private val baseUrl: Str
 
     data class Paired(val deviceId: String, val token: String)
     data class Capabilities(val apiContract: Int, val syncProtocol: Int, val schemaVersion: Int, val serverVersion: String, val features: Map<String, Boolean>)
-    data class Device(val id: String, val name: String, val platform: String, val lastSeenAt: Long, val lastSyncAt: Long)
+    data class Device(
+        val id: String, val name: String, val platform: String, val lastSeenAt: Long, val lastSyncAt: Long,
+        val appId: String = "", val p2pHosts: List<String> = emptyList(), val p2pPort: Int = 0,
+    )
+    /** Shared key for direct device-to-device requests (HMAC); only paired, non-revoked devices with `p2p` get it. */
+    class MeshCredentials(val key: String, val keyId: Long, val deviceId: String) {
+        override fun toString() = "MeshCredentials(keyId=$keyId, deviceId=$deviceId)"
+    }
     data class ChatReply(val text: String, val provider: String)
 
     /** Short-lived owner sign-in bound to this device. Memory only: never stored, never logged. */
@@ -190,7 +198,18 @@ class CahangirApi(private val transport: HttpTransport, private val baseUrl: Str
     fun devices(): List<Device> = (call("GET", Paths.DEVICES, timeoutMs = 8_000) as? JsonArray ?: throw ApiError.BadResponse()).mapNotNull { e ->
         val o = e as? JsonObject ?: return@mapNotNull null
         if (o.flag("is_revoked")) return@mapNotNull null
-        Device(o.str("device_id") ?: return@mapNotNull null, o.str("device_name") ?: "", o.str("platform") ?: "", o.long("last_seen_at") ?: 0, o.long("last_sync_at") ?: 0)
+        Device(
+            o.str("device_id") ?: return@mapNotNull null, o.str("device_name") ?: "", o.str("platform") ?: "", o.long("last_seen_at") ?: 0, o.long("last_sync_at") ?: 0,
+            appId = o.str("app_id") ?: "",
+            p2pHosts = (o["p2p_hosts"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull?.takeIf(String::isNotBlank) }?.take(8) ?: emptyList(),
+            p2pPort = (o.long("p2p_port") ?: 0).toInt().coerceIn(0, 65535),
+        )
+    }
+
+    fun p2pCredentials(): MeshCredentials {
+        val o = call("GET", Paths.P2P_CREDENTIALS, timeoutMs = 8_000).obj()
+        val key = o.str("mesh_key")?.lowercase()?.takeIf { it.length == 64 && it.all { c -> c in '0'..'9' || c in 'a'..'f' } } ?: throw ApiError.BadResponse()
+        return MeshCredentials(key, o.long("key_id") ?: 0, o.str("device_id") ?: throw ApiError.BadResponse())
     }
 
     /** One chat turn. [history] are earlier turns of this conversation as (role, text), oldest first. */

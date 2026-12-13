@@ -49,5 +49,5 @@ class AppContainer(app: Application) {
     val widgets: com.cahangir.launcher.data.widgets.WidgetHost by lazy { com.cahangir.launcher.data.widgets.WidgetHost(app) }
 
     /** Flight Mode's link to Cahangir Copilot (local network). Created when Flight Mode is first opened. */
-    val flight: FlightRepository by lazy { FlightRepository(app, appScope) }
+    val flight: FlightRepository by lazy { FlightRepository(app, appScope) { cahangir.flightServerView() } }
 }

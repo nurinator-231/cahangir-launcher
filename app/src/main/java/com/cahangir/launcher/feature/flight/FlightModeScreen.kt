@@ -104,6 +104,7 @@ class FlightActions(
     val onPair: (host: String, port: String, code: String) -> Unit,
     val onClearPair: () -> Unit,
     val onForget: () -> Unit,
+    val onConnectViaServer: () -> Unit = {},
 )
 
 /**
@@ -129,7 +130,7 @@ fun FlightModeScreen(vm: FlightViewModel, onClose: () -> Unit) {
     val pair by vm.pair.collectAsStateWithLifecycle()
     FlightModeContent(
         state = state, pair = pair, savedAddress = vm.savedAddress,
-        actions = remember(vm) { FlightActions(onClose, vm::refresh, vm::pair, vm::clearPairResult, vm::forget) },
+        actions = remember(vm) { FlightActions(onClose, vm::refresh, vm::pair, vm::clearPairResult, vm::forget, vm::connectViaServer) },
     )
 }
 

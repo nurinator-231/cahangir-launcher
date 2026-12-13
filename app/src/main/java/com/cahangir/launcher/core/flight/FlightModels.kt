@@ -135,7 +135,11 @@ data class SimContact(val callsign: String, val bearingDeg: Double, val rangeNm:
 /** SIMULATED flight data: separate from the scanner, always labelled. */
 data class Simulation(val simulated: Boolean, val label: String, val notice: String, val paused: Boolean, val speed: Double, val state: SimState, val contacts: List<SimContact>)
 
-data class Health(val ok: Boolean, val service: String, val version: String, val authRequired: Boolean, val paired: Boolean, val scannerStatus: LinkStatus?)
+data class Health(
+    val ok: Boolean, val service: String, val version: String, val authRequired: Boolean, val paired: Boolean, val scannerStatus: LinkStatus?,
+    /** Copilot holds the CahangirAI mesh key (0.4+): phones paired with that server connect without a code. */
+    val cahangirMesh: Boolean = false,
+)
 
 data class Diagnostics(
     val version: String,

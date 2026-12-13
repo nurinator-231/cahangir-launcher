@@ -16,12 +16,20 @@ import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 
 /**
- * The Copilot connection: address and the device token from pairing. AES-256-GCM with a non-exportable
+ * The Copilot connection: address and either the device token from 6-digit pairing, or (connected through the
+ * CahangirAI server) the mesh key, this phone's server device id and Copilot's device id. AES-256-GCM with a non-exportable
  * Android Keystore key (its own alias, separate from the CahangirAI credential), in private storage that is
  * excluded from backups. The token is never logged or shown.
  */
 class CopilotVault(context: Context) {
-    data class Link(val baseUrl: String, val encrypted: Boolean, val token: String?, val deviceId: String?)
+    data class Link(
+        val baseUrl: String, val encrypted: Boolean, val token: String?, val deviceId: String?,
+        val meshKey: String? = null, val meshDeviceId: String? = null, val copilotId: String? = null,
+    ) {
+        /** Connected through the CahangirAI server (no 6-digit pairing). */
+        val viaServer: Boolean get() = token == null && meshKey != null && meshDeviceId != null
+        override fun toString() = "Link($baseUrl, viaServer=$viaServer)"
+    }
 
     private val file = File(context.filesDir, "flight/copilot.bin")
     private val lock = Any()
@@ -38,7 +46,8 @@ class CopilotVault(context: Context) {
             file.delete()
         } else {
             val json = jsonObjectOf("base_url" to link.baseUrl, "encrypted" to if (link.encrypted) 1 else 0,
-                "token" to link.token, "device_id" to link.deviceId)
+                "token" to link.token, "device_id" to link.deviceId,
+                "mesh_key" to link.meshKey, "mesh_device_id" to link.meshDeviceId, "copilot_id" to link.copilotId)
             file.parentFile?.mkdirs()
             val tmp = File(file.path + ".tmp")
             tmp.writeBytes(VaultCodec.seal(key(), json.toString().toByteArray()))
@@ -57,7 +66,8 @@ class CopilotVault(context: Context) {
             return null
         }
         val url = o.str("base_url") ?: return null
-        return Link(url, o.flag("encrypted"), o.str("token"), o.str("device_id"))
+        return Link(url, o.flag("encrypted"), o.str("token"), o.str("device_id"),
+            o.str("mesh_key"), o.str("mesh_device_id"), o.str("copilot_id"))
     }
 
     private fun key(): SecretKey {

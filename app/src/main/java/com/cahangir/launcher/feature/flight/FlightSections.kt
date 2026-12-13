@@ -56,6 +56,8 @@ import com.cahangir.launcher.core.flight.FlightState
 import com.cahangir.launcher.core.flight.LinkStatus
 import com.cahangir.launcher.core.flight.PointStatus
 import com.cahangir.launcher.core.flight.Zone
+import com.cahangir.launcher.core.flight.MeshConnect
+import com.cahangir.launcher.data.flight.FlightRepository.AutoState
 import com.cahangir.launcher.data.flight.FlightRepository.PairResult
 import java.time.Instant
 import java.time.ZoneId
@@ -306,6 +308,8 @@ fun ConnectionPanel(state: FlightState, pair: PairUi, savedAddress: String?, act
     ) {
         SubHeading(stringResource(R.string.flight_conn_copilot))
         Kv(stringResource(R.string.flight_k_address), state.baseUrl ?: stringResource(R.string.flight_not_set))
+        if (state.baseUrl != null) Kv(stringResource(R.string.flight_k_access),
+            stringResource(if (pair.viaServer) R.string.flight_access_server else R.string.flight_access_code))
         Kv(stringResource(R.string.flight_k_transport),
             if (state.baseUrl == null) "—" else stringResource(if (state.encrypted) R.string.flight_transport_tailnet else R.string.flight_transport_lan))
         Kv(stringResource(R.string.flight_k_last_response),
@@ -339,8 +343,34 @@ fun ConnectionPanel(state: FlightState, pair: PairUi, savedAddress: String?, act
             if (state.link != CopilotLink.NOT_CONFIGURED) FlightButton(stringResource(R.string.flight_retry), actions.onRefresh, Modifier.weight(1f), icon = FlightIcons.Refresh)
             if (!showForm) FlightButton(stringResource(R.string.flight_change), { editing = true }, Modifier.weight(1f))
         }
+        if (showForm || pair.auto is AutoState.Working) ServerConnect(pair, actions)
         if (showForm) PairForm(state, pair, savedAddress, actions, onDone = { editing = false })
     }
+}
+
+/** No code: the launcher is paired with the Cahangir server, which knows Copilot and hands out the shared key. */
+@Composable
+private fun ServerConnect(pair: PairUi, actions: FlightActions) {
+    val working = pair.auto is AutoState.Working
+    SubHeading(stringResource(R.string.flight_server_title))
+    Text(stringResource(R.string.flight_server_help), color = FlightColors.Muted, fontSize = 12.sp)
+    FlightButton(
+        stringResource(if (working) R.string.flight_server_working else R.string.flight_server_connect), actions.onConnectViaServer,
+        Modifier.fillMaxWidth().padding(top = 10.dp).testTag("server-connect"), primary = true, enabled = !working,
+    )
+    val outcome = (pair.auto as? AutoState.Done)?.outcome ?: return
+    val (text, color) = when (outcome) {
+        is MeshConnect.Outcome.Found -> stringResource(R.string.flight_server_found, outcome.candidate.name.ifBlank { "Copilot" }) to FlightColors.Green
+        MeshConnect.Outcome.NotPaired -> stringResource(R.string.flight_server_not_paired) to FlightColors.Amber
+        MeshConnect.Outcome.ServerOffline -> stringResource(R.string.flight_server_offline) to FlightColors.Red
+        MeshConnect.Outcome.NoMeshAccess -> stringResource(R.string.flight_server_no_access) to FlightColors.Amber
+        MeshConnect.Outcome.NoCopilot -> stringResource(R.string.flight_server_no_copilot) to FlightColors.Amber
+        is MeshConnect.Outcome.NoAddress -> stringResource(R.string.flight_server_no_address, outcome.name) to FlightColors.Amber
+        is MeshConnect.Outcome.NotUpdated -> stringResource(R.string.flight_server_not_updated, outcome.name) to FlightColors.Amber
+        is MeshConnect.Outcome.KeyMismatch -> stringResource(R.string.flight_server_key_mismatch, outcome.name) to FlightColors.Amber
+        is MeshConnect.Outcome.Unreachable -> stringResource(R.string.flight_server_unreachable, outcome.name) to FlightColors.Red
+    }
+    Text(text, color = color, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp).testTag("server-result"))
 }
 
 @Composable

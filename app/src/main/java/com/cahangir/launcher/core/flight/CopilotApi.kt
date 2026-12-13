@@ -30,6 +30,8 @@ class CopilotApi(
     private val baseUrl: String,
     private val token: () -> String?,
     private val timeoutMs: Int = 2_500,
+    /** Without a token: headers that sign the request with the CahangirAI mesh key ([MeshSigner]). */
+    private val signer: ((method: String, pathAndQuery: String) -> Map<String, String>?)? = null,
 ) {
     object Paths {
         const val HEALTH = "/api/v1/health"
@@ -45,7 +47,8 @@ class CopilotApi(
     private fun call(method: String, path: String, body: String? = null): String {
         val headers = buildMap {
             put("Accept", "application/json")
-            token()?.let { put("Authorization", "Bearer $it") }
+            val t = token()
+            if (t != null) put("Authorization", "Bearer $t") else signer?.invoke(method, path)?.let { putAll(it) }
             if (body != null) put("Content-Type", "application/json")
         }
         val resp: HttpResponse = try {

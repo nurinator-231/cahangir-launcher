@@ -140,7 +140,8 @@ object FlightParser {
         if (o.str("service") != "cahangir-copilot") throw FlightFormatException("not a Cahangir Copilot")
         val auth = o.o("auth")
         return Health(o.bool("ok") ?: false, o.str("service") ?: "", o.str("version") ?: "?",
-            auth?.bool("required") ?: true, auth?.bool("paired") ?: false, o.str("scanner_status")?.let { LinkStatus.of(it) })
+            auth?.bool("required") ?: true, auth?.bool("paired") ?: false, o.str("scanner_status")?.let { LinkStatus.of(it) },
+            cahangirMesh = auth?.bool("cahangir_mesh") ?: false)
     }
 
     fun diagnostics(text: String): Diagnostics {

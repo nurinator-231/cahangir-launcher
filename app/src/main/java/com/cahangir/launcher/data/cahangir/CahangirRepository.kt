@@ -49,6 +49,7 @@ import com.cahangir.launcher.core.cahangir.PlanBridge
 import com.cahangir.launcher.core.cahangir.PlanUpkeep
 import com.cahangir.launcher.core.cahangir.Timetable
 import com.cahangir.launcher.core.cahangir.ImportFormat
+import com.cahangir.launcher.core.flight.ServerView
 import com.cahangir.launcher.core.cahangir.CahangirJson
 import com.cahangir.launcher.core.cahangir.with
 import java.util.UUID
@@ -726,6 +727,21 @@ class CahangirRepository(private val context: Context, private val scope: Corout
 
     suspend fun devices(): List<CahangirApi.Device>? = withContext(io) {
         try { api()?.devices() } catch (e: ApiError) { if (e.authLost) onAuthLost(e is ApiError.Forbidden); null }
+    }
+
+    /** For Flight Mode: the mesh key and the device list, so the phone reaches Copilot without a second code. */
+    suspend fun flightServerView(): ServerView = withContext(io) {
+        val api = api() ?: return@withContext ServerView.NotPaired
+        val devices = try { api.devices() } catch (e: ApiError) {
+            if (e.authLost) { onAuthLost(e is ApiError.Forbidden); return@withContext ServerView.NotPaired }
+            return@withContext ServerView.Offline
+        }
+        try {
+            ServerView.Ready(api.p2pCredentials(), devices)
+        } catch (e: ApiError) {
+            // 403 here is a missing `p2p` permission: the device list above proved the phone is still paired.
+            when (e) { is ApiError.Forbidden -> ServerView.NoMeshAccess; is ApiError.Unauthorized -> ServerView.NotPaired; else -> ServerView.Offline }
+        }
     }
 
     suspend fun refreshCapabilities() = withContext(io) {

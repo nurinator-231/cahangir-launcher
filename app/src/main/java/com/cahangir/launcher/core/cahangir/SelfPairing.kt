@@ -106,8 +106,8 @@ class Invite(val inviteId: String, val secret: String, val expiresAt: Long) {
 object SelfPairing {
     const val APP_ID = "com.cahangir.launcher"
     const val PLATFORM = "android-launcher"
-    /** What the launcher needs: tasks/reminders sync, the assistant, and the device list (Devices page). */
-    val SCOPES = listOf("sync", "ai", "devices.read")
+    /** What the launcher needs: tasks/reminders sync, the assistant, the device list (Devices page) and the mesh key (Flight Mode reaches Copilot without a second code). */
+    val SCOPES = listOf("sync", "ai", "devices.read", "p2p")
     private val REQUEST_ID = Regex("^pr_[0-9a-f]{16}$")
 
     fun claimMessage(requestId: String, timestamp: Long): String = "cahangir-pairing-claim:v1\n$requestId\n$timestamp"
