@@ -79,6 +79,9 @@ class LauncherContractTest {
         api.sources(); api.addTextSource("text", ""); api.addFileSource("a.png", "AAAA", "timetable")
         api.confirmSource("src_1", kotlinx.serialization.json.JsonArray(emptyList())); api.rejectSource("src_1")
         api.confirmTimetable("T", kotlinx.serialization.json.JsonArray(emptyList()), "2027-02-15", null)
+        api.smartToday("2026-12-13", "Asia/Baku"); api.smartAsk("Fizika nə vaxtdır?", "text", "cmd_2", "Asia/Baku")
+        api.smartTeach("dərs", "cədvəl", "alias"); api.smartWorkHours(listOf(1, 2, 3, 4, 5), "09:00", "18:00", "İş", "Asia/Baku")
+        api.smartDayOverride("2026-12-14", "until", "15:00", null, "work", "Asia/Baku")
         for ((id, mp) in CahangirApi.Paths.ALL) {
             if (id == "health") continue // used by the status page only through capabilities/whoami
             val req = seen[mp.first + " " + mp.second] ?: error("client never called $id")

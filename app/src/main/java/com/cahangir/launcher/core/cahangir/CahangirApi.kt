@@ -81,6 +81,12 @@ class CahangirApi(private val transport: HttpTransport, private val baseUrl: Str
         const val SOURCES_CONFIRM = "/api/sources/confirm"
         const val SOURCES_REJECT = "/api/sources/reject"
         const val TIMETABLE_CONFIRM = "/api/sources/timetable-confirm"
+        // Server schema 7 (4.4+): smart schedule. Enrichment only: the phone answers the same offline (a 404 = older server).
+        const val SMART_TODAY = "/api/smart/today"
+        const val SMART_ASK = "/api/smart/ask"
+        const val SMART_TEACH = "/api/smart/teach"
+        const val SMART_WORK_HOURS = "/api/smart/work-hours"
+        const val SMART_DAY_OVERRIDE = "/api/smart/day-override"
         val ALL = mapOf(
             "pair" to ("POST" to PAIR), "whoami" to ("GET" to WHOAMI), "capabilities" to ("GET" to CAPABILITIES),
             "rotate_token" to ("POST" to ROTATE), "unpair" to ("POST" to UNPAIR), "health" to ("GET" to HEALTH),
@@ -95,6 +101,8 @@ class CahangirApi(private val transport: HttpTransport, private val baseUrl: Str
             "sources_list" to ("GET" to SOURCES), "sources_text" to ("POST" to SOURCES_TEXT), "sources_file" to ("POST" to SOURCES_FILE),
             "sources_confirm" to ("POST" to SOURCES_CONFIRM), "sources_reject" to ("POST" to SOURCES_REJECT),
             "timetable_confirm" to ("POST" to TIMETABLE_CONFIRM),
+            "smart_today" to ("GET" to SMART_TODAY), "smart_ask" to ("POST" to SMART_ASK), "smart_teach" to ("POST" to SMART_TEACH),
+            "smart_work_hours" to ("PUT" to SMART_WORK_HOURS), "smart_day_override" to ("POST" to SMART_DAY_OVERRIDE),
         )
         internal val OWNER_ERRORS = setOf("invalid_credentials", "mfa_required", "mfa_invalid", "session_required")
     }
@@ -339,6 +347,31 @@ class CahangirApi(private val transport: HttpTransport, private val baseUrl: Str
     fun confirmTimetable(title: String, lessons: JsonArray, semesterStart: String, semesterEnd: String?, sourceId: String? = null): JsonObject =
         call("POST", Paths.TIMETABLE_CONFIRM + (sourceId?.let { "?source_id=" + java.net.URLEncoder.encode(it, "UTF-8") } ?: ""), jsonObjectOf("title" to title, "lessons" to lessons, "semester_start" to semesterStart,
             "semester_end" to semesterEnd), timeoutMs = 20_000).obj()
+
+    /** The server's smart view of a day ([date] = YYYY-MM-DD, null = today): free-time suggestions, goals, learning. */
+    fun smartToday(date: String?, timezone: String?): JsonObject {
+        val q = listOfNotNull(date?.let { "date=$it" }, timezone?.let { "timezone=" + java.net.URLEncoder.encode(it, "UTF-8") })
+        return call("GET", Paths.SMART_TODAY + (if (q.isEmpty()) "" else "?" + q.joinToString("&")), timeoutMs = 10_000).obj()
+    }
+
+    /** A natural question ("when is physics", "am I free at 10"); same reply shape as [command]. */
+    fun smartAsk(text: String, channel: String, sessionId: String?, timezone: String?): JsonObject =
+        call("POST", Paths.SMART_ASK, jsonObjectOf("text" to text.take(2000), "channel" to channel, "session_id" to sessionId,
+            "timezone" to timezone), timeoutMs = 15_000).obj()
+
+    /** Teaches an answer: [kind] = alias (the phrase means another command) or answer (a fixed reply). */
+    fun smartTeach(phrase: String, meaning: String, kind: String): JsonObject =
+        call("POST", Paths.SMART_TEACH, jsonObjectOf("phrase" to phrase.take(300), "meaning" to meaning.take(2000), "kind" to kind), timeoutMs = 8_000).obj()
+
+    /** Weekly work hours ([weekdays] ISO 1..7, [start]/[end] HH:MM); stored as BUSY events that sync. */
+    fun smartWorkHours(weekdays: List<Int>, start: String, end: String, title: String, timezone: String?): JsonObject =
+        call("PUT", Paths.SMART_WORK_HOURS, jsonObjectOf("weekdays" to JsonArray(weekdays.map { JsonPrimitive(it) }), "start" to start,
+            "end" to end, "title" to title.take(200), "timezone" to timezone), timeoutMs = 10_000).obj()
+
+    /** One day differs: [mode] = until | leave_at | extend | skip | reset; [scope] = work | university | all. */
+    fun smartDayOverride(date: String, mode: String, at: String?, minutes: Int?, scope: String, timezone: String?): JsonObject =
+        call("POST", Paths.SMART_DAY_OVERRIDE, jsonObjectOf("date" to date, "mode" to mode, "at" to at, "minutes" to minutes,
+            "scope" to scope, "timezone" to timezone), timeoutMs = 10_000).obj()
 
     companion object {
         /** Only the last few turns are sent: enough context, bounded upload. */
