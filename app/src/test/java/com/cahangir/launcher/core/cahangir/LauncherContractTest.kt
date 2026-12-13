@@ -47,6 +47,7 @@ class LauncherContractTest {
                 CahangirApi.Paths.PAIR -> """{"device_id":"d","api_token":"cg_x"}"""
                 CahangirApi.Paths.AI_CHAT -> """{"text":"hi","provider":"groq","model":"m"}"""
                 CahangirApi.Paths.DEVICES -> "[]"
+                CahangirApi.Paths.P2P_CREDENTIALS -> """{"mesh_key":"${"ab".repeat(32)}","key_id":1,"device_id":"d"}"""
                 CahangirApi.Paths.SYNC -> """{"protocol":2,"server_rev":0,"has_more":false}"""
                 CahangirApi.Paths.OWNER_LOGIN -> """{"owner_session":"os","session_id":"s","expires_at":9999999999999}"""
                 CahangirApi.Paths.PAIRING_INSPECT -> """{"request_id":"pr_0123456789abcdef","device_id":"d2","requested_scopes":[],"expires_at":1}"""
@@ -62,7 +63,7 @@ class LauncherContractTest {
         }, "http://100.64.0.1:8000") { "cg_token" }
         api.pair("d", "S25", "ABCD-EFGH")
         api.chat(listOf("user" to "hi"))
-        api.devices(); api.whoami(); api.capabilities(); api.rotateToken(); api.unpair()
+        api.devices(); api.p2pCredentials(); api.whoami(); api.capabilities(); api.rotateToken(); api.unpair()
         SyncEngine(LocalStore(MemoryDao()), api, "d").run()
         val owner = api.ownerLogin("owner", "pw", "123456", null)
         val ref = PairingPayload.parse("cahangir://pair?v=1&r=pr_0123456789abcdef&s=AbCdEfGhIjKlMnOpQrStUv&f=0123456789abcdef")!!
