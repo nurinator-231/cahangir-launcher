@@ -143,7 +143,9 @@ private fun Modifier.tapHoldDrag(
         val result = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
             while (true) {
                 val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: return@withTimeoutOrNull Unit
-                if (!change.pressed) { released = true; return@withTimeoutOrNull Unit }
+                // A real lift-off opens the app. A cancelled press (the system took the finger for its back or home
+                // gesture) arrives as an already-consumed "up": that is not a tap, so nothing opens.
+                if (!change.pressed) { released = !change.isConsumed; return@withTimeoutOrNull Unit }
                 if (change.isConsumed || (change.position - down.position).getDistance() > slop) return@withTimeoutOrNull Unit
             }
         }
@@ -156,7 +158,10 @@ private fun Modifier.tapHoldDrag(
         try {
             while (true) {
                 val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
-                if (!change.pressed) break
+                if (!change.pressed) {
+                    if (change.isConsumed && dragging) { drag.onCancel(); return@awaitEachGesture } // cancelled: no drop
+                    break
+                }
                 val window = coordinates()?.takeIf { it.isAttached }?.localToWindow(change.position)
                 if (window == null) { if (dragging) { drag.onDetach(); return@awaitEachGesture } else break }
                 if (!dragging && (change.position - down.position).getDistance() > slop) {

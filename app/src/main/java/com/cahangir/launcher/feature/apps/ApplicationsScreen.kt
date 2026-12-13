@@ -464,7 +464,7 @@ private fun PagedGrid(
                         val event = awaitPointerEvent(PointerEventPass.Initial)
                         if (!drag.detached || drag.dragged == null) continue
                         val change = event.changes.firstOrNull() ?: continue
-                        if (change.pressed) { drag.pointer = origin + change.position; change.consume() } else finishDrag(drop = true)
+                        if (change.pressed) { drag.pointer = origin + change.position; change.consume() } else finishDrag(drop = !change.isConsumed) // a cancelled press drops nothing
                     }
                 }
             },
