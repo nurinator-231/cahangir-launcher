@@ -163,6 +163,20 @@ object CahangirIcons {
             moveTo(4f, 4f); lineTo(20f, 20f)
         }
     }
+    val Calendar by lazy {
+        icon("calendar") {
+            moveTo(5f, 6f); lineTo(19f, 6f); lineTo(19f, 20f); lineTo(5f, 20f); close()
+            moveTo(5f, 10f); lineTo(19f, 10f); moveTo(9f, 3.5f); lineTo(9f, 7.5f); moveTo(15f, 3.5f); lineTo(15f, 7.5f)
+            moveTo(9f, 14f); lineTo(10f, 14f); moveTo(14f, 14f); lineTo(15f, 14f); moveTo(9f, 17f); lineTo(10f, 17f)
+        }
+    }
+    val Target by lazy { icon("target") { circle(12f, 12f, 8f); circle(12f, 12f, 4.5f); circle(12f, 12f, 1f) } }
+    val Speaker by lazy {
+        icon("speaker") {
+            moveTo(4f, 9.5f); lineTo(8f, 9.5f); lineTo(12.5f, 5.5f); lineTo(12.5f, 18.5f); lineTo(8f, 14.5f); lineTo(4f, 14.5f); close()
+            moveTo(16f, 9f); quadTo(18f, 12f, 16f, 15f); moveTo(18.5f, 6.5f); quadTo(22.5f, 12f, 18.5f, 17.5f)
+        }
+    }
     val Sort by lazy { icon("sort") { moveTo(4f, 7f); lineTo(20f, 7f); moveTo(7f, 12f); lineTo(17f, 12f); moveTo(10f, 17f); lineTo(14f, 17f) } }
     val Pin by lazy { icon("pin") { roundSquare(4f, 4f); roundSquare(14f, 4f); roundSquare(4f, 14f); moveTo(17f, 14f); lineTo(17f, 20f); moveTo(14f, 17f); lineTo(20f, 17f) } }
 

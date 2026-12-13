@@ -1,0 +1,422 @@
+{
+  "api_version": 1,
+  "schema_version": 1,
+  "generated_at": 1000.0,
+  "status": "disconnected",
+  "live": false,
+  "detail": "timeout after 0.8s",
+  "source": "esp32-http",
+  "simulated": false,
+  "url": "http://fake",
+  "last_success_at": 1000.0,
+  "age_s": 14.0,
+  "stale_after_s": 3.0,
+  "disconnect_after_s": 6.0,
+  "last_error": "timeout after 0.8s",
+  "zone": "none",
+  "alert_zone": "none",
+  "zone_derived": true,
+  "zones": {
+    "near_below_cm": 30.0,
+    "far_max_cm": 50.0
+  },
+  "direction": "increasing",
+  "direction_derived": true,
+  "counts": {
+    "valid": 3,
+    "invalid": 1,
+    "no_detection": 57,
+    "total": 61
+  },
+  "polling": {
+    "interval_s": 0.25,
+    "polls_ok": 2,
+    "polls_failed": 2,
+    "consecutive_failures": 2,
+    "last_poll_at": 1014.0,
+    "last_poll_ok": false,
+    "last_latency_ms": 1.0
+  },
+  "frame": {
+    "received_at": 1000.0,
+    "angle_deg": 90,
+    "bearing_deg": 0.0,
+    "max_cm": 100,
+    "sweep_deg": 180,
+    "step_deg": 3,
+    "reverse": false,
+    "sound_on": true,
+    "toggle_count": 3,
+    "nearest_cm": 24.0,
+    "nearest_bearing_deg": -15.0,
+    "points": [
+      {
+        "servo_deg": 0,
+        "bearing_deg": -90.0,
+        "distance_cm": null,
+        "status": "no detection"
+      },
+      {
+        "servo_deg": 3,
+        "bearing_deg": -87.0,
+        "distance_cm": null,
+        "status": "no detection"
+      },
+      {
+        "servo_deg": 6,
+        "bearing_deg": -84.0,
+        "distance_cm": null,
+        "status": "no detection"
+      },
+      {
+        "servo_deg": 9,
+        "bearing_deg": -81.0,
+        "distance_cm": null,
+        "status": "no detection"
+      },
+      {
+        "servo_deg": 12,
+        "bearing_deg": -78.0,
+        "distance_cm": null,
+        "status": "no detection"
+      },
+      {
+        "servo_deg": 15,
+        "bearing_deg": -75.0,
+        "distance_cm": null,
+        "status": "no detection"
+      },
+      {
+        "servo_deg": 18,
+        "bearing_deg": -72.0,
+        "distance_cm": null,
+        "status": "no detection"
+      },
+      {
+        "servo_deg": 21,
+        "bearing_deg": -69.0,
+        "distance_cm": null,
+        "status": "no detection"
+      },
+      {
+        "servo_deg": 24,
+        "bearing_deg": -66.0,
+        "distance_cm": null,
+        "status": "no detection"
+      },
+      {
+        "servo_deg": 27,
+        "bearing_deg": -63.0,
+        "distance_cm": null,
+        "status": "no detection"
+      },
+      {
+        "servo_deg": 30,
+        "bearing_deg": -60.0,
+        "distance_cm": null,
+        "status": "no detection"
+      },
+      {
+        "servo_deg": 33,
+        "bearing_deg": -57.0,
+        "distance_cm": null,
+        "status": "no detection"
+      },
+      {
+        "servo_deg": 36,
+        "bearing_deg": -54.0,
+        "distance_cm": null,
+        "status": "no detection"
+      },
+      {
+        "servo_deg": 39,
+        "bearing_deg": -51.0,
+        "distance_cm": null,
+        "status": "no detection"
+      },
+      {
+        "servo_deg": 42,
+        "bearing_deg": -48.0,
+        "distance_cm": null,
+        "status": "no detection"
+      },
+      {
+        "servo_deg": 45,
+        "bearing_deg": -45.0,
+        "distance_cm": null,
+        "status": "no detection"
+      },
+      {
+        "servo_deg": 48,
+        "bearing_deg": -42.0,
+        "distance_cm": null,
+        "status": "no detection"
+      },
+      {
+        "servo_deg": 51,
+        "bearing_deg": -39.0,
+        "distance_cm": null,
+        "status": "no detection"
+      },
+      {
+        "servo_deg": 54,
+        "bearing_deg": -36.0,
+        "distance_cm": null,
+        "status": "no detection"
+      },
+      {
+        "servo_deg": 57,
+        "bearing_deg": -33.0,
+        "distance_cm": null,
+        "status": "no detection"
+      },
+      {
+        "servo_deg": 60,
+        "bearing_deg": -30.0,
+        "distance_cm": null,
+        "status": "no detection"
+      },
+      {
+        "servo_deg": 63,
+        "bearing_deg": -27.0,
+        "distance_cm": null,
+        "status": "no detection"
+      },
+      {
+        "servo_deg": 66,
+        "bearing_deg": -24.0,
+        "distance_cm": null,
+        "status": "no detection"
+      },
+      {
+        "servo_deg": 69,
+        "bearing_deg": -21.0,
+        "distance_cm": null,
+        "status": "no detection"
+      },
+      {
+        "servo_deg": 72,
+        "bearing_deg": -18.0,
+        "distance_cm": null,
+        "status": "no detection"
+      },
+      {
+        "servo_deg": 75,
+        "bearing_deg": -15.0,
+        "distance_cm": 24.0,
+        "status": "valid"
+      },
+      {
+        "servo_deg": 78,
+        "bearing_deg": -12.0,
+        "distance_cm": 25.0,
+        "status": "valid"
+      },
+      {
+        "servo_deg": 81,
+        "bearing_deg": -9.0,
+        "distance_cm": null,
+        "status": "no detection"
+      },
+      {
+        "servo_deg": 84,
+        "bearing_deg": -6.0,
+        "distance_cm": null,
+        "status": "no detection"
+      },
+      {
+        "servo_deg": 87,
+        "bearing_deg": -3.0,
+        "distance_cm": null,
+        "status": "no detection"
+      },
+      {
+        "servo_deg": 90,
+        "bearing_deg": 0.0,
+        "distance_cm": null,
+        "status": "no detection"
+      },
+      {
+        "servo_deg": 93,
+        "bearing_deg": 3.0,
+        "distance_cm": null,
+        "status": "no detection"
+      },
+      {
+        "servo_deg": 96,
+        "bearing_deg": 6.0,
+        "distance_cm": null,
+        "status": "no detection"
+      },
+      {
+        "servo_deg": 99,
+        "bearing_deg": 9.0,
+        "distance_cm": null,
+        "status": "no detection"
+      },
+      {
+        "servo_deg": 102,
+        "bearing_deg": 12.0,
+        "distance_cm": null,
+        "status": "no detection"
+      },
+      {
+        "servo_deg": 105,
+        "bearing_deg": 15.0,
+        "distance_cm": null,
+        "status": "no detection"
+      },
+      {
+        "servo_deg": 108,
+        "bearing_deg": 18.0,
+        "distance_cm": null,
+        "status": "no detection"
+      },
+      {
+        "servo_deg": 111,
+        "bearing_deg": 21.0,
+        "distance_cm": null,
+        "status": "no detection"
+      },
+      {
+        "servo_deg": 114,
+        "bearing_deg": 24.0,
+        "distance_cm": null,
+        "status": "no detection"
+      },
+      {
+        "servo_deg": 117,
+        "bearing_deg": 27.0,
+        "distance_cm": null,
+        "status": "no detection"
+      },
+      {
+        "servo_deg": 120,
+        "bearing_deg": 30.0,
+        "distance_cm": 44.0,
+        "status": "valid"
+      },
+      {
+        "servo_deg": 123,
+        "bearing_deg": 33.0,
+        "distance_cm": null,
+        "status": "no detection"
+      },
+      {
+        "servo_deg": 126,
+        "bearing_deg": 36.0,
+        "distance_cm": null,
+        "status": "no detection"
+      },
+      {
+        "servo_deg": 129,
+        "bearing_deg": 39.0,
+        "distance_cm": null,
+        "status": "no detection"
+      },
+      {
+        "servo_deg": 132,
+        "bearing_deg": 42.0,
+        "distance_cm": null,
+        "status": "no detection"
+      },
+      {
+        "servo_deg": 135,
+        "bearing_deg": 45.0,
+        "distance_cm": null,
+        "status": "no detection"
+      },
+      {
+        "servo_deg": 138,
+        "bearing_deg": 48.0,
+        "distance_cm": null,
+        "status": "no detection"
+      },
+      {
+        "servo_deg": 141,
+        "bearing_deg": 51.0,
+        "distance_cm": null,
+        "status": "no detection"
+      },
+      {
+        "servo_deg": 144,
+        "bearing_deg": 54.0,
+        "distance_cm": null,
+        "status": "no detection"
+      },
+      {
+        "servo_deg": 147,
+        "bearing_deg": 57.0,
+        "distance_cm": null,
+        "status": "no detection"
+      },
+      {
+        "servo_deg": 150,
+        "bearing_deg": 60.0,
+        "distance_cm": null,
+        "status": "invalid",
+        "raw": 999
+      },
+      {
+        "servo_deg": 153,
+        "bearing_deg": 63.0,
+        "distance_cm": null,
+        "status": "no detection"
+      },
+      {
+        "servo_deg": 156,
+        "bearing_deg": 66.0,
+        "distance_cm": null,
+        "status": "no detection"
+      },
+      {
+        "servo_deg": 159,
+        "bearing_deg": 69.0,
+        "distance_cm": null,
+        "status": "no detection"
+      },
+      {
+        "servo_deg": 162,
+        "bearing_deg": 72.0,
+        "distance_cm": null,
+        "status": "no detection"
+      },
+      {
+        "servo_deg": 165,
+        "bearing_deg": 75.0,
+        "distance_cm": null,
+        "status": "no detection"
+      },
+      {
+        "servo_deg": 168,
+        "bearing_deg": 78.0,
+        "distance_cm": null,
+        "status": "no detection"
+      },
+      {
+        "servo_deg": 171,
+        "bearing_deg": 81.0,
+        "distance_cm": null,
+        "status": "no detection"
+      },
+      {
+        "servo_deg": 174,
+        "bearing_deg": 84.0,
+        "distance_cm": null,
+        "status": "no detection"
+      },
+      {
+        "servo_deg": 177,
+        "bearing_deg": 87.0,
+        "distance_cm": null,
+        "status": "no detection"
+      },
+      {
+        "servo_deg": 180,
+        "bearing_deg": 90.0,
+        "distance_cm": null,
+        "status": "no detection"
+      }
+    ]
+  }
+}

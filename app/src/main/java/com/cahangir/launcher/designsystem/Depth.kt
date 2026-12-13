@@ -74,7 +74,7 @@ fun Keycap(
 ) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    val down by animateFloatAsState(if (pressed || selected) 1f else 0f, tween(Motion.SHORT, easing = Motion.Standard), label = "key")
+    val down by animateFloatAsState(if (pressed || selected) 1f else 0f, if (pressed) Motion.pressSpring() else Motion.releaseSpring(), label = "key")
     val shape = RoundedCornerShape(Radii.small)
     val skirt = CahangirColors.Shadow
     val accent = CahangirColors.Accent

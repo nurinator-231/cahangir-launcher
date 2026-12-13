@@ -35,7 +35,7 @@ System navigation gestures must never be altered.
 | Home + Tools customization (reorder, hide/restore, persistent) | PARTIAL | home modules: drag/resize/hide; 1–3 scrolling home screens with a fixed dock (unit); Tools entries are not reorderable/hideable |
 | Native widgets (AppWidgetHost) | PARTIAL (build only) | Tools › Widgets: add (system bind dialog + widget setup), reorder, 3 heights, remove; widgets stack below the home grid. Never run on a device |
 | Daily Briefing, Knowledge Base, Automation, Analytics, File Search | NOT STARTED | Memory page is read-only |
-| Azerbaijani voice (STT/TTS) | PARTIAL (build only) | mic = the phone's speech recognizer (RecognizerIntent az-AZ, no RECORD_AUDIO), transcript goes through the same command pipeline; quality depends on the phone's recognizer; no TTS |
+| Azerbaijani voice (STT/TTS) | PARTIAL (build only) | mic = the phone's speech recognizer (RecognizerIntent az-AZ, no RECORD_AUDIO), transcript goes through the same command pipeline; quality depends on the phone's recognizer; TTS speaks answers to voice questions (platform TextToSpeech, 2026-12-13) |
 | Windows companion | NOT STARTED | contract-first, after Android + backend |
 | Cahangir Workspace (C logo): Today ribbon, reminders/birthdays/holidays, Sources inbox, waking hours, progress | DONE (unit + render), not device-tested | 2026-12-10, see §2 "Workspace" |
 | Backend schema v4 in production | BLOCKED | needs the user's go-ahead + sudo restart (backup + rehearsal first) |
@@ -162,6 +162,32 @@ UI redesign/customization → widgets → Daily Briefing → Knowledge Base → 
   - **Widgets are on the home grid** like modules: placed, moved and resized in edit mode within the sizes their app
     declares (`WidgetSpans` from AppWidgetProviderInfo: min / min-resize, max-resize on Android 12+, resize directions,
     target cells), told their exact size (`updateAppWidgetSize`). Old stacked widgets are placed once from `heightDp`.
+  **2026-12-13 (Calendar hub, smart schedule, premium motion; branch `claude/premium-calendar-hub`, NOT tested on a device, checked by CI only; pairs with CahangirAI `feature/smart-schedule` = 4.4.0 / schema 7):**
+  - **C-logo menu** = grab handle + "Cahangir" header, Chat/Voice quick actions, one featured **Calendar** card (free time
+    today, next item; opens the Calendar page = the old Workspace), then Flight Mode, Memory, Devices, System status,
+    Settings. The AI Assistant and Tasks & Reminders rows are gone (Chat/Voice cover the first, Calendar the second);
+    `CahangirMenu.more` is removed. Flight Mode is back (restored from `075309e`).
+  - **Calendar page:** destinations Plan, Tasks, Timetable, Alarms; new **Goals** section (weekly hours per goal, category,
+    priority, deadline) with "today's free time" suggestions from planner.js `suggestFreeTime`; "Add" creates a task + a
+    confirmed plan block. Goals sync as entity `goals` (prefix `gol`); a 4.2.0 server ignores them, so they stay pending on
+    the phone until the server runs 4.4.0. Tasks never send `goal_id` (an old server could reject it).
+  - **Timetable bug fixed:** the Sources timetable photo was server-only (4.3.0 endpoint, 404 on production 4.2.0), so
+    nothing was saved. It now uses the on-device reader (Timetable page → local events → sync). Today's ribbon is computed
+    locally first; the server's day is used only when nothing is pending.
+  - **Learning:** `PlanBridge.history()` sends the title, so durations are learned per subject; "Done now (N min)" while a
+    session runs records the real elapsed time.
+  - **Motion:** spring presses (`Motion.pressSpring/releaseSpring`), finger-following, interruptible sheets
+    (`designsystem/Gestures.kt` `SheetDrag`: drag + nested scroll, fling or 33 % to dismiss, scrim follows), spring
+    shared-axis page transitions, predictive Back peek (`BackPeek`: the page shrinks and follows the edge, cancel restores).
+  - **Voice:** answers to a voice question are spoken with the platform TextToSpeech (az-AZ when installed); no new dependency.
+  - Tests: `SheetReleaseTest`, `SmartPlannerTest` (smart.json on Rhino), updated `CahangirMenuTest`.
+  **2026-12-01 (Flight Mode, branch `claude/cahangir-flight-desktop-qeae2y`, never merged; restored on 2026-12-13 in `claude/premium-calendar-hub`, not yet tested on a device):**
+  - Cahangir menu › **Flight Mode** is real: radar-first vertical panels (radar, scanner connection, telemetry,
+    measurements, SIMULATED flight, events, diagnostics), navigation drawer (≡ or left-edge swipe past the
+    system Back inset), active-section tracking, read from **Cahangir Copilot**'s local API v1 (not CahangirAI).
+    Pairing with a 6-digit Copilot code; token in `CopilotVault` (Keystore). Polls only while visible + resumed.
+  - 195 unit tests pass (1 skipped = live CahangirAI server; `CopilotLiveTest` runs only with `COPILOT_URL`).
+  - Full description: [docs/FLIGHT_MODE.md](docs/FLIGHT_MODE.md).
 - **Version:** 0.1.0 (versionCode 1); not bumped yet.
 
 ### Completed milestones
@@ -331,7 +357,7 @@ While editing, the home screen is inert (no launches, no gestures), and tapping 
   the raised tone composited over the opaque base (a translucent menu let text read through, seen in a render).
 - **Assistant capsule:** `AssistantModule` in `HomeModules.kt`; `AssistantCapsule.layoutFor(colSpan)` = `LOGO_ONLY` at one
   column, else `FULL`. The capsule container is not clickable; each target is its own ≥ 48 dp button, disabled in edit mode.
-- **Cahangir menu honesty:** `CahangirMenu.availability` — entries without a working screen open their explanation page.
+- **Cahangir menu honesty:** `CahangirMenu.availability` — entries without a working screen open their explanation page. Flight Mode has a real screen again (restored 2026-12-13); only Memory depends on the server connection.
   Voice opens the command sheet in voice mode (system recognizer through `RecognizerIntent`; the launcher never records
   audio and has no `RECORD_AUDIO`).
 - **Command replies honesty** (`Command.parse`, tested): `Saved.SERVER` only for `executed` + `saved=server`; offline items are
@@ -509,6 +535,13 @@ VS Code: `.vscode/settings.json` (git-ignored, machine-local) points the Java ex
 - Server device list still has the old app's device (`sm-s931b_29f27271`) and a stale `sm-s931b_604615b9`; they are
   harmless (no reminder is assigned to them). Revoke them from Devices only with the user's OK.
 - Release APK grew from 3.11 MB to 4.49 MB with Rhino (keep rules keep its whole runtime package).
+- **Flight Mode (2026-12-01):** `core/flight` + `data/flight` + `feature/flight`, see docs/FLIGHT_MODE.md. Copilot's contract
+  fixtures live in `app/src/test/resources/copilot/` (copied unchanged from cahangir-copilot `docs/api/fixtures`). Flight
+  Mode uses fixed cockpit colours (`FlightColors`, shared with Copilot's desktop) instead of the launcher theme. Strings in
+  `res/values/strings_flight.xml`. Release APK 4.88 MB unsigned.
+- Unmerged branches `feature/launcher-gestures-dates` → `feature/timetable` → `wip/depth-transition-tools` (2026-12-01) touch
+  `Hubs.kt`, `LauncherApp.kt`, `LauncherViewModel.kt` and `strings.xml`; Flight Mode changes those files only by a few lines
+  (Hub.Flight, the overlay, two menu strings), so merging should need at most small manual conflict fixes.
 - Robolectric screenshots don't redraw after a simulated tap; interactive states were verified via the semantics tree.
 - Swipe up → All apps is detected by a drag gesture on the home screen plus a nested-scroll connection (for modules
   that scroll). It hasn't been recorded as verified on the S25 yet.

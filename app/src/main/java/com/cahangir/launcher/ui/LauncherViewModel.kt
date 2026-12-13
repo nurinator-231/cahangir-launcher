@@ -52,7 +52,7 @@ enum class Screen { Home, Apps, Focus }
  * Hub pages over home. [Cahangir] is the C-logo menu; [CahangirInfo] is an entry's explanation page;
  * [Tasks], [Devices], [Status] and [Memory] are the Cahangir pages (their data: CahangirViewModel).
  */
-enum class Hub { None, Tools, Settings, Widgets, Workspace, Cahangir, CahangirInfo, Tasks, Devices, Status, Memory, Plan, Alarms, Timetable }
+enum class Hub { None, Tools, Settings, Widgets, Workspace, Cahangir, CahangirInfo, Tasks, Devices, Status, Memory, Plan, Alarms, Timetable, Flight }
 
 data class UiMessage(@StringRes val text: Int, val arg: String? = null)
 
@@ -183,6 +183,8 @@ class LauncherViewModel(
 
     /** Hub pages over home, bottom to top (see [HubStack]): Back pops the top page. */
     private val _hubStack = MutableStateFlow<List<Hub>>(emptyList())
+    /** The whole stack, for the predictive Back gesture (enabled while any hub page is open). */
+    val hubStack: StateFlow<List<Hub>> = _hubStack.asStateFlow()
     /** The visible hub page: Tools sheet, Settings page, Cahangir menu or an explanation page. */
     val hub: StateFlow<Hub> = _hubStack.map { it.lastOrNull() ?: Hub.None }
         .stateIn(viewModelScope, SharingStarted.Eagerly, Hub.None)
@@ -203,16 +205,16 @@ class LauncherViewModel(
         _hubStack.value = HubStack.push(_hubStack.value, Hub.Settings)
     }
 
-    /** The C logo of the assistant capsule: opens the Cahangir Workspace. */
+    /** The C logo of the assistant capsule: opens the Cahangir menu (Chat, Voice, Calendar, Flight Mode, …). */
     fun openCahangirMenu() {
         if (_editor.value != null) return
         _assistantOpen.value = false
         _voiceOpen.value = false
-        _hubStack.value = HubStack.openRoot(Hub.Workspace)
+        _hubStack.value = HubStack.openRoot(Hub.Cahangir)
     }
 
-    /** Workspace → More: the full Cahangir menu (chat, memory, status, settings…) on top of the Workspace. */
-    fun openCahangirMoreMenu() { _hubStack.value = HubStack.push(_hubStack.value, Hub.Cahangir) }
+    /** Calendar (the Workspace page): today, plan, tasks and reminders, timetable, alarms and goals. */
+    fun openCalendar() { _hubStack.value = HubStack.push(_hubStack.value, Hub.Workspace) }
 
     fun openTasks() { _hubStack.value = HubStack.push(_hubStack.value, Hub.Tasks) }
     fun openDevices() { _hubStack.value = HubStack.push(_hubStack.value, Hub.Devices) }
@@ -233,11 +235,13 @@ class LauncherViewModel(
         when (destination) {
             CahangirDestination.TextChat -> { closeHub(); openAssistant() }
             CahangirDestination.Voice -> { closeHub(); openVoice() }
+            CahangirDestination.Calendar -> openCalendar()
             CahangirDestination.Settings -> openSettings()
             CahangirDestination.Tasks -> _hubStack.value = HubStack.push(_hubStack.value, Hub.Tasks)
             CahangirDestination.Devices -> _hubStack.value = HubStack.push(_hubStack.value, Hub.Devices)
             CahangirDestination.Status -> _hubStack.value = HubStack.push(_hubStack.value, Hub.Status)
             CahangirDestination.Memory -> _hubStack.value = HubStack.push(_hubStack.value, Hub.Memory)
+            CahangirDestination.Flight -> _hubStack.value = HubStack.push(_hubStack.value, Hub.Flight)
             is CahangirDestination.Info -> {
                 _cahangirInfo.value = destination.entry
                 _hubStack.value = HubStack.push(_hubStack.value, Hub.CahangirInfo)

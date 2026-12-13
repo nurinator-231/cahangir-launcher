@@ -419,8 +419,14 @@ private fun SessionActions(item: JsonObject, now: Long, onEditTask: (String) -> 
             ChoiceChip(stringResource(R.string.plan_done_on_time), false, { actions.onTime(id) }, role = Role.Button)
             for (extra in listOf(15, 30, 60)) ChoiceChip(stringResource(R.string.plan_took_longer, extra), false,
                 { actions.replan(jsonObjectOf("type" to "overrun", "block_id" to id, "actual_minutes" to planned + extra)) }, role = Role.Button)
-            if (planned > 20) ChoiceChip(stringResource(R.string.plan_finished_early), false,
-                { actions.replan(jsonObjectOf("type" to "early", "block_id" to id, "actual_minutes" to maxOf(5, planned - 15))) }, role = Role.Button)
+            // Finished early: while the session is still running, the real minutes so far are what the planner learns from
+            // (it used to record "planned − 15" whatever really happened). After the planned end, the old estimate stays.
+            val end = item.long("end") ?: start
+            val elapsed = ((now - start) / 60_000).toInt()
+            val early = if (now < end) elapsed.coerceIn(5, maxOf(5, planned - 5)) else maxOf(5, planned - 15)
+            if (planned > 20) ChoiceChip(
+                if (now < end) stringResource(R.string.plan_finished_now, early) else stringResource(R.string.plan_finished_early), false,
+                { actions.replan(jsonObjectOf("type" to "early", "block_id" to id, "actual_minutes" to early)) }, role = Role.Button)
             ChoiceChip(stringResource(R.string.plan_missed), false, { actions.replan(jsonObjectOf("type" to "missed", "block_id" to id)) }, role = Role.Button)
         } else if (!item.flag("locked")) {
             // Not started yet: the user is busy then, so the planner proposes another time (shown as "Moved").

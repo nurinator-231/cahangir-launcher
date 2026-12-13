@@ -6,7 +6,11 @@ package com.cahangir.launcher.core.model
  * Honesty rule: only entries backed by a working screen in this launcher are anything but
  * [EntryAvailability.NOT_AVAILABLE]. Nothing here is persisted.
  */
-enum class CahangirEntry { FLIGHT_MODE, AI_ASSISTANT, MEMORY, TASKS_REMINDERS, DEVICES, SYSTEM_STATUS, SETTINGS }
+/**
+ * The menu rows under the Chat and Voice keys. Everything about time (today, plan, tasks and reminders, timetable,
+ * alarms, goals) is one entry, [CALENDAR]; the old "AI Assistant" row is gone because it was the Chat key again.
+ */
+enum class CahangirEntry { CALENDAR, FLIGHT_MODE, MEMORY, DEVICES, SYSTEM_STATUS, SETTINGS }
 
 enum class EntryAvailability {
     /** Opens a working screen of this launcher. */
@@ -23,6 +27,8 @@ sealed interface CahangirDestination {
     data object TextChat : CahangirDestination
     /** The same command panel, opened straight into the phone's speech recognition (same pipeline as text). */
     data object Voice : CahangirDestination
+    /** Calendar: today, plan, tasks and reminders, timetable, alarms and goals in one place (the Workspace page). */
+    data object Calendar : CahangirDestination
     /** The existing Settings page. */
     data object Settings : CahangirDestination
     /** Tasks and reminders (local-first; works without a server). */
@@ -33,6 +39,8 @@ sealed interface CahangirDestination {
     data object Status : CahangirDestination
     /** Memories synchronised from the server (read-only here). */
     data object Memory : CahangirDestination
+    /** Flight Mode: the ESP32 scanner radar and the SIMULATED flight, read from Cahangir Copilot on the local network. */
+    data object Flight : CahangirDestination
     /** The explanation page of an entry that has no screen yet. */
     data class Info(val entry: CahangirEntry) : CahangirDestination
 }
@@ -41,31 +49,28 @@ object CahangirMenu {
     /** Menu rows, top to bottom. */
     val entries: List<CahangirEntry> = CahangirEntry.entries
 
-    /**
-     * What the "More" sheet shows. It opens from the Workspace, which already has Chat and Voice (header), Tasks &
-     * reminders and Devices (its destinations), so only what the Workspace lacks is listed: no action twice in one
-     * window, and Flight Mode stays hidden until it exists.
-     */
-    val more: List<CahangirEntry> = listOf(CahangirEntry.MEMORY, CahangirEntry.SYSTEM_STATUS, CahangirEntry.SETTINGS)
+    /** The large card at the top of the list; the rest are ordinary rows. */
+    val featured: CahangirEntry = CahangirEntry.CALENDAR
+    val rows: List<CahangirEntry> = entries - featured
 
     /**
-     * [connected]: paired with a CahangirAI server. Tasks, devices (pairing) and status always work;
-     * chat and memory need the server; Flight Mode does not exist yet anywhere.
+     * [connected]: paired with a CahangirAI server. Calendar, devices (pairing) and status always work (the calendar
+     * is computed on this phone and synced later); memory needs the server. Flight Mode talks to Cahangir Copilot (not CahangirAI) and always opens:
+     * it shows its own connection state honestly.
      */
     fun availability(entry: CahangirEntry, connected: Boolean = false): EntryAvailability = when (entry) {
-        CahangirEntry.SETTINGS, CahangirEntry.TASKS_REMINDERS, CahangirEntry.DEVICES, CahangirEntry.SYSTEM_STATUS -> EntryAvailability.AVAILABLE
-        CahangirEntry.AI_ASSISTANT, CahangirEntry.MEMORY -> if (connected) EntryAvailability.AVAILABLE else EntryAvailability.OFFLINE
-        CahangirEntry.FLIGHT_MODE -> EntryAvailability.NOT_AVAILABLE
+        CahangirEntry.SETTINGS, CahangirEntry.CALENDAR, CahangirEntry.DEVICES, CahangirEntry.SYSTEM_STATUS,
+        CahangirEntry.FLIGHT_MODE -> EntryAvailability.AVAILABLE
+        CahangirEntry.MEMORY -> if (connected) EntryAvailability.AVAILABLE else EntryAvailability.OFFLINE
     }
 
     fun destination(entry: CahangirEntry): CahangirDestination = when (entry) {
-        CahangirEntry.AI_ASSISTANT -> CahangirDestination.TextChat
+        CahangirEntry.CALENDAR -> CahangirDestination.Calendar
         CahangirEntry.SETTINGS -> CahangirDestination.Settings
-        CahangirEntry.TASKS_REMINDERS -> CahangirDestination.Tasks
         CahangirEntry.DEVICES -> CahangirDestination.Devices
         CahangirEntry.SYSTEM_STATUS -> CahangirDestination.Status
         CahangirEntry.MEMORY -> CahangirDestination.Memory
-        CahangirEntry.FLIGHT_MODE -> CahangirDestination.Info(entry)
+        CahangirEntry.FLIGHT_MODE -> CahangirDestination.Flight
     }
 
     /** The quick actions at the top of the menu, mirroring the capsule's label and microphone. */

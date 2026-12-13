@@ -44,13 +44,13 @@ class LocalStore(private val dao: RowDao, private val clock: () -> Long = System
          *  sessions) feed the schedule engine; the server has always stored them. birthdays, holidays and schedules
          *  (timetable versions) exist from server schema 6; a schema-5 server ignores them, so such rows stay
          *  pending ("waiting to sync") until the server is upgraded: nothing is lost. */
-        val SYNCED = listOf("tasks", "reminders", "events", "plan_blocks", "birthdays", "holidays", "schedules")
+        val SYNCED = listOf("tasks", "reminders", "events", "plan_blocks", "birthdays", "holidays", "schedules", "goals")
         val READ_ONLY = listOf("memories")
         /** Never sent to the server. */
         private val LOCAL_KEYS = setOf("server_rev", "origin_device", "base_rev")
         const val CURSOR = "since_rev"
         val ID_PREFIX = mapOf("tasks" to "tsk", "reminders" to "rem", "events" to "evt", "plan_blocks" to "blk",
-            "birthdays" to "bday", "holidays" to "hol", "schedules" to "sch")
+            "birthdays" to "bday", "holidays" to "hol", "schedules" to "sch", "goals" to "gol")
         const val ENTITY_SET = "entity_set"
     }
 

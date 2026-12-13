@@ -85,6 +85,14 @@ fun AssistantPanel(vm: CahangirViewModel, onDismiss: () -> Unit, startWithVoice:
     var voiceProblem by remember { mutableStateOf<VoiceProblem?>(null) }
     val listState = rememberLazyListState()
     LaunchedEffect(chat.messages.size) { if (chat.messages.isNotEmpty()) listState.animateScrollToItem(chat.messages.size - 1) }
+    // A spoken question gets a spoken answer (the phone's TTS); typed questions stay silent.
+    val speech = rememberSpeechOutput()
+    LaunchedEffect(chat.messages.size) {
+        val msgs = chat.messages
+        val answer = msgs.lastOrNull()?.takeIf { !it.fromUser } ?: return@LaunchedEffect
+        val asked = msgs.getOrNull(msgs.lastIndex - 1)
+        if (asked?.fromUser == true && asked.voice) speech.speak(answer.text)
+    }
     val send = { if (prompt.isNotBlank() && !chat.sending) { vm.send(prompt); prompt = "" } }
     val listen = rememberVoiceInput(
         onText = { voiceProblem = null; vm.send(it, Command.Channel.VOICE) },

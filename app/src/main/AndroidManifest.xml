@@ -46,6 +46,10 @@
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
         </intent>
+        <!-- Reading answers aloud (assistant/SpeechOutput.kt): Android 11+ only lets apps see TTS engines they declare. -->
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
         <!-- Migration only: whether the deprecated assistant app is still installed (data/cahangir/LegacyApp.kt). -->
         <package android:name="com.cahangir.assistant" />
         <intent>

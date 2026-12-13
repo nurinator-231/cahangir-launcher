@@ -44,6 +44,13 @@ data class Upcoming(val date: java.time.LocalDate, val title: String, val kind: 
 
 data class WorkspaceStats(val openTasks: Int, val doneThisWeek: Int, val sessionsPlanned: Int, val sessionsDone: Int, val freeWeekMinutes: Int?)
 
+data class GoalsUi(
+    val goals: List<kotlinx.serialization.json.JsonObject> = emptyList(),
+    /** planner.js suggestFreeTime: {start, end, minutes, kind (deep|focus|review|sport), goal_id, title}. */
+    val suggestions: List<kotlinx.serialization.json.JsonObject> = emptyList(),
+    val loaded: Boolean = false,
+)
+
 data class WorkspaceUi(
     val loaded: Boolean = false,
     val today: DayRibbon? = null,
@@ -535,7 +542,11 @@ class CahangirViewModel(private val repo: CahangirRepository) : ViewModel() {
     private val _workspace = MutableStateFlow(WorkspaceUi())
     val workspace: StateFlow<WorkspaceUi> = _workspace.asStateFlow()
 
-    /** Today from the server when it answers, otherwise from the planner on this phone (said in the UI). */
+    /**
+     * Today is counted on this phone first (planner.js over the local rows: timetable, events, sessions), so what was
+     * just added here shows at once, also offline. The server's count is used only when it knows everything this phone
+     * knows (nothing waiting to sync); the UI says which one is shown.
+     */
     fun refreshWorkspace() = viewModelScope.launch {
         val zone = java.time.ZoneId.systemDefault()
         val today = java.time.LocalDate.now(zone)
@@ -544,11 +555,13 @@ class CahangirViewModel(private val repo: CahangirRepository) : ViewModel() {
         val server = repo.availability(today.toString(), 7)
         val days = (server?.get("days") as? kotlinx.serialization.json.JsonArray).orEmpty()
             .mapNotNull { (it as? kotlinx.serialization.json.JsonObject)?.let { d -> DayRibbon.fromServer(d, zone) } }
-        val ribbon = days.firstOrNull() ?: repo.agenda(System.currentTimeMillis())?.let { a ->
+        val local = repo.agenda(System.currentTimeMillis())?.let { a ->
             val w = _workspace.value.waking
             val (wake, sleep) = WorkspaceUi.window(w, today.dayOfWeek.value)
             DayRibbon.fromAgenda(a, today, zone, wake, sleep, DayRibbon.localInfo(today, birthdays, holidays))
         }
+        val serverCurrent = days.isNotEmpty() && !repo.hasPendingChanges()
+        val ribbon = if (serverCurrent) days.first() else local ?: days.firstOrNull()
         val upcoming = (0L..30L).flatMap { n ->
             val d = today.plusDays(n)
             birthdays.filter { DayRibbon.birthdayOn(it, d) }.map { Upcoming(d, it.str("person") ?: "", "birthday") } +
@@ -590,6 +603,36 @@ class CahangirViewModel(private val repo: CahangirRepository) : ViewModel() {
     fun saveBirthday(person: String, month: Int, day: Int, notifyHere: Boolean) = viewModelScope.launch { repo.saveBirthday(null, person, month, day, notifyHere); refreshWorkspace() }
     fun saveHoliday(title: String, start: String, end: String?, kind: String) = viewModelScope.launch { repo.saveHoliday(null, title, start, end, kind); refreshWorkspace() }
     fun deleteRow(entity: String, id: String) = viewModelScope.launch { repo.deleteRow(entity, id); refreshWorkspace() }
+
+    // Goals: weekly study / cyber / sport... targets; free time today is offered to the ones furthest behind.
+    private val _goals = MutableStateFlow(GoalsUi())
+    val goals: StateFlow<GoalsUi> = _goals.asStateFlow()
+
+    /** Counted on this phone with planner.js (works offline): this week's done minutes and today's suggestions. */
+    fun refreshGoals() = viewModelScope.launch {
+        val now = System.currentTimeMillis()
+        val free = (repo.agenda(now)?.get("free") as? kotlinx.serialization.json.JsonArray) ?: kotlinx.serialization.json.JsonArray(emptyList())
+        val (goals, suggestions) = repo.goalPlan(now, free)
+        _goals.value = GoalsUi(goals = goals, suggestions = suggestions, loaded = true)
+    }
+
+    fun saveGoal(title: String, category: String, weeklyMinutes: Int, deadline: Long?, priority: String) {
+        if (title.isBlank()) return
+        viewModelScope.launch { repo.saveGoal(null, title, category, weeklyMinutes, deadline, priority); refreshGoals() }
+    }
+
+    fun deleteGoal(id: String) = viewModelScope.launch { repo.deleteRow("goals", id); refreshGoals() }
+
+    fun acceptSuggestion(s: kotlinx.serialization.json.JsonObject) {
+        val start = s.long("start") ?: return
+        val end = s.long("end") ?: return
+        val goal = _goals.value.goals.firstOrNull { it.str("id") == s.str("goal_id") }
+        viewModelScope.launch {
+            repo.acceptSuggestion(s.str("title") ?: "", goal?.str("category") ?: "general", start, end)
+            _goals.update { ui -> ui.copy(suggestions = ui.suggestions - s) }
+            refreshAgenda(); refreshWorkspace(); refreshGoals()
+        }
+    }
 
     // Sources inbox
     private val _sources = MutableStateFlow(SourcesUi())

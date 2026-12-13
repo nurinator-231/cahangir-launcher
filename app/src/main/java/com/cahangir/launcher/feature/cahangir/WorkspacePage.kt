@@ -85,18 +85,18 @@ import java.time.format.TextStyle
 import java.time.temporal.ChronoUnit
 import java.util.Locale
 
-enum class WorkspaceSection { TODAY, REMINDERS, SOURCES, PLANNING, STATS }
+enum class WorkspaceSection { TODAY, GOALS, REMINDERS, SOURCES, PLANNING, STATS }
 
 /** Where the Workspace's links lead; the pages themselves already exist and are reused unchanged. */
 data class WorkspaceLinks(
     val tasks: () -> Unit, val plan: () -> Unit, val timetable: () -> Unit, val alarms: () -> Unit,
-    val devices: () -> Unit, val more: () -> Unit, val command: () -> Unit, val voice: () -> Unit,
+    val devices: () -> Unit, val command: () -> Unit, val voice: () -> Unit,
 )
 
 /**
- * Cahangir Workspace, opened by the C logo: Today (the time ribbon), reminders with birthdays and holidays
- * kept apart, the Sources inbox, planning hours and a short week summary. Tasks, Plan and week, Timetable,
- * Alarms and Devices are the existing pages, reached from here.
+ * Calendar (the Cahangir menu's large card): Today (the time ribbon), goals with free-time suggestions, reminders with
+ * birthdays and holidays kept apart, the Sources inbox, planning hours and a short week summary. Plan, Tasks &
+ * reminders, Timetable and Alarms are the existing pages, reached from here; everything about time is in one place.
  */
 @Composable
 fun WorkspacePage(vm: CahangirViewModel, onBack: () -> Unit, links: WorkspaceLinks, initial: WorkspaceSection = WorkspaceSection.TODAY) {
@@ -108,7 +108,7 @@ fun WorkspacePage(vm: CahangirViewModel, onBack: () -> Unit, links: WorkspaceLin
     OverlaySurface(Modifier.imePadding()) {
         // No back arrow: Back (the system gesture) closes the Workspace, as everywhere else in the launcher.
         Row(Modifier.fillMaxWidth().statusBarsPadding().padding(start = Spacing.xl, end = Spacing.s, top = Spacing.s, bottom = Spacing.s), verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.workspace_title), style = MaterialTheme.typography.headlineSmall, color = CahangirColors.TextPrimary,
+            Text(stringResource(R.string.cahangir_calendar), style = MaterialTheme.typography.headlineSmall, color = CahangirColors.TextPrimary,
                 modifier = Modifier.weight(1f).semantics { heading() })
             IconAction(CahangirIcons.Chat, stringResource(R.string.command_title), links.command)
             IconAction(CahangirIcons.Mic, stringResource(R.string.command_speak), links.voice)
@@ -121,8 +121,9 @@ fun WorkspacePage(vm: CahangirViewModel, onBack: () -> Unit, links: WorkspaceLin
         LazyColumn(Modifier.fillMaxWidth().navigationBarsPadding(), contentPadding = PaddingValues(Spacing.l), verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
             when (section) {
                 WorkspaceSection.TODAY -> today(ws, links)
+                WorkspaceSection.GOALS -> item { GoalsSection(vm) }
                 WorkspaceSection.REMINDERS -> item { RemindersSection(vm, ws, links) }
-                WorkspaceSection.SOURCES -> item { SourcesSection(vm, connection is Connection.Paired) }
+                WorkspaceSection.SOURCES -> item { SourcesSection(vm, connection is Connection.Paired, links) }
                 WorkspaceSection.PLANNING -> item { PlanningSection(vm, ws, links) }
                 WorkspaceSection.STATS -> item { StatsSection(ws) }
             }
@@ -134,8 +135,6 @@ fun WorkspacePage(vm: CahangirViewModel, onBack: () -> Unit, links: WorkspaceLin
                     Destination(CahangirIcons.Checklist, R.string.cahangir_tasks, links.tasks),
                     Destination(CahangirIcons.Sort, R.string.workspace_timetable, links.timetable),
                     Destination(CahangirIcons.Pulse, R.string.workspace_alarms, links.alarms),
-                    Destination(CahangirIcons.Devices, R.string.workspace_devices, links.devices),
-                    Destination(CahangirIcons.More, R.string.workspace_more, links.more),
                 ))
             }
         }
@@ -144,6 +143,7 @@ fun WorkspacePage(vm: CahangirViewModel, onBack: () -> Unit, links: WorkspaceLin
 
 private fun sectionLabel(s: WorkspaceSection) = when (s) {
     WorkspaceSection.TODAY -> R.string.workspace_today
+    WorkspaceSection.GOALS -> R.string.goals_title
     WorkspaceSection.REMINDERS -> R.string.workspace_reminders
     WorkspaceSection.SOURCES -> R.string.workspace_sources
     WorkspaceSection.PLANNING -> R.string.workspace_planning
@@ -364,13 +364,21 @@ private fun HolidayDialog(onSave: (String, String, String?) -> Unit, onDismiss: 
 // ---- Sources inbox --------------------------------------------------------------------------------
 
 @Composable
-private fun SourcesSection(vm: CahangirViewModel, paired: Boolean) {
+private fun SourcesSection(vm: CahangirViewModel, paired: Boolean, links: WorkspaceLinks) {
     val ui by vm.sources.collectAsStateWithLifecycle()
     LaunchedEffect(paired) { if (paired) vm.loadSources() }
     var text by rememberSaveable { mutableStateOf("") }
-    var asTimetable by rememberSaveable { mutableStateOf(false) }
-    val pickFile = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri -> uri?.let { vm.addFileSource(it, asTimetable) } }
+    val pickFile = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri -> uri?.let { vm.addFileSource(it, false) } }
+    // A timetable photo is read ON THIS PHONE (text recognition on the device) and saved here as weekly lessons, which
+    // sync to the server and the other devices when they connect. It used to need CahangirAI 4.3.0's Sources inbox:
+    // with the 4.2.0 server the answer was "needs server" and the timetable was never saved anywhere.
+    val pickTimetable = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        uri?.let { vm.readTimetablePhoto(it); links.timetable() }
+    }
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+        OutlinePill(stringResource(R.string.sources_add_timetable), { pickTimetable.launch("image/*") }, icon = CahangirIcons.Scan)
+        Quiet(stringResource(R.string.sources_timetable_on_phone))
+        Spacer(Modifier.height(Spacing.s))
         Quiet(stringResource(R.string.sources_intro))
         if (!paired || ui.needsServer) {
             Quiet(stringResource(if (!paired) R.string.sources_needs_pairing else R.string.sources_needs_upgrade))
@@ -379,9 +387,8 @@ private fun SourcesSection(vm: CahangirViewModel, paired: Boolean) {
         CahangirTextField(text, { text = it }, stringResource(R.string.sources_paste), leadingIcon = CahangirIcons.Edit, singleLine = false)
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
             PillButton(stringResource(R.string.sources_read_text), { vm.addTextSource(text); text = "" })
-            PillButton(stringResource(R.string.sources_add_file), { asTimetable = false; pickFile.launch("*/*") }, primary = false)
+            PillButton(stringResource(R.string.sources_add_file), { pickFile.launch("*/*") }, primary = false)
         }
-        OutlinePill(stringResource(R.string.sources_add_timetable), { asTimetable = true; pickFile.launch("image/*") }, icon = CahangirIcons.Scan)
         if (ui.busy) Quiet(stringResource(R.string.sources_working))
         ui.problem?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = CahangirColors.Danger) }
         ui.open?.let { SourceReview(it, vm) }

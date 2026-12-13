@@ -879,6 +879,58 @@ class CahangirRepository(private val context: Context, private val scope: Corout
 
     suspend fun deleteRow(entity: String, id: String) = mutate { store.deleteLocal(entity, id) }
 
+    // ---- Goals (schema 7: weekly study, cyber, sport... goals; free time is offered to them) -------------------
+
+    /** Saves a goal on this phone (pending sync). A server older than CahangirAI 4.4.0 ignores goals: they stay here. */
+    suspend fun saveGoal(id: String?, title: String, category: String, weeklyMinutes: Int, deadline: Long?, priority: String) = mutate {
+        store.saveLocal("goals", id ?: newId("goals"), jsonObjectOf("title" to title.trim().take(300),
+            "category" to (category.takeIf { it in GOAL_CATEGORIES } ?: "study"), "weekly_minutes" to weeklyMinutes.coerceIn(0, 7 * 24 * 60),
+            "deadline" to deadline, "priority" to (priority.takeIf { it in PRIORITIES } ?: "medium"), "active" to true))
+    }
+
+    /**
+     * Takes a free-time suggestion: a task for the goal (category = the goal's, so learning sees it) and a confirmed
+     * session at the suggested time. Saved on this phone, synced later.
+     */
+    suspend fun acceptSuggestion(title: String, category: String, start: Long, end: Long) = mutate {
+        store.daoTransaction {
+            val taskId = newId("tasks")
+            val minutes = ((end - start) / 60_000).toInt().coerceIn(5, 24 * 60)
+            store.saveLocal("tasks", taskId, jsonObjectOf("title" to title.trim().take(500), "priority" to "medium", "deadline" to end,
+                "estimated_minutes" to minutes, "status" to "todo", "category" to category, "source" to "launcher", "description" to ""))
+            store.saveLocal("plan_blocks", newId("plan_blocks"), jsonObjectOf("task_id" to taskId, "start_at" to start, "end_at" to end,
+                "status" to "confirmed", "locked" to false, "reason" to "Free-time suggestion"))
+        }
+    }
+
+    /** True while this phone holds changes the server has not acknowledged (Today is then counted here, not there). */
+    suspend fun hasPendingChanges(): Boolean = withContext(io) { store.pendingCount() > 0 }
+
+    /**
+     * Goals with this week's done minutes, and free-time suggestions for [dayMs], computed by planner.js on this phone
+     * (`goalProgress`-like counting by subject, then `suggestFreeTime`). Works offline; nothing is saved.
+     */
+    suspend fun goalPlan(dayMs: Long, free: JsonArray): Pair<List<JsonObject>, List<JsonObject>> = withPlanner(emptyList<JsonObject>() to emptyList()) {
+        val zone = java.time.ZoneId.systemDefault()
+        val weekStart = java.time.Instant.ofEpochMilli(dayMs).atZone(zone).toLocalDate().with(java.time.DayOfWeek.MONDAY).atStartOfDay(zone).toInstant().toEpochMilli()
+        val tasks = liveRows("tasks").associateBy { it.str("id") ?: "" }
+        val blocks = liveRows("plan_blocks").filter { (it.long("start_at") ?: 0) >= weekStart && it.str("status") == "done" }
+        val goals = liveRows("goals").filter { it["active"]?.let { a -> (a as? kotlinx.serialization.json.JsonPrimitive)?.content != "false" && (a as? kotlinx.serialization.json.JsonPrimitive)?.content != "0" } ?: true }
+        val withDone = goals.map { g ->
+            val key = planner.callJson("subjectKey", g.str("title") ?: "").trim('"')
+            val done = blocks.sumOf { b ->
+                val title = tasks[b.str("task_id")]?.str("title") ?: b.str("title") ?: ""
+                if (key.isNotEmpty() && planner.callJson("subjectKey", title).trim('"') == key) (((b.long("actual_end") ?: b.long("end_at") ?: 0) - (b.long("actual_start") ?: b.long("start_at") ?: 0)) / 60_000).coerceAtLeast(0) else 0L
+            }
+            g.with("done_minutes" to done)
+        }
+        val suggestions = CahangirJson.parseToJsonElement(planner.callJson("suggestFreeTime",
+            PlannerEngine.jsonArg(CahangirJson.encodeToString(JsonArray.serializer(), free)),
+            PlannerEngine.jsonArg(CahangirJson.encodeToString(JsonArray.serializer(), JsonArray(withDone))),
+            System.currentTimeMillis().toDouble())) as? JsonArray
+        withDone to suggestions.orEmpty().mapNotNull { it as? JsonObject }
+    }
+
     // ---- Sources inbox ----------------------------------------------------------------------------
 
     sealed interface SourceResult {
@@ -945,6 +997,7 @@ class CahangirRepository(private val context: Context, private val scope: Corout
         private const val META_TIMETABLE_HISTORY = "timetable_history"
         private const val TIMETABLE_HISTORY = 5
         private val PRIORITIES = setOf("low", "medium", "high", "urgent")
+        val GOAL_CATEGORIES = listOf("study", "cyber", "sport", "growth", "work", "health", "general")
         const val PLANNER_IDLE_MS = 60_000L
         /** Same limit as the server's Sources inbox. */
         const val MAX_UPLOAD = 10 * 1024 * 1024

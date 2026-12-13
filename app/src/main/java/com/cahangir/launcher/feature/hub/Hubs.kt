@@ -1,5 +1,7 @@
 package com.cahangir.launcher.feature.hub
 
+import com.cahangir.launcher.designsystem.sheetDrag
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -89,15 +91,18 @@ private fun ModuleType.title(): String = stringResource(
  */
 @Composable
 fun ToolsSheet(config: LauncherConfig, actions: HubActions) {
-    Box(
-        Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.35f))
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = actions.close),
-        contentAlignment = Alignment.BottomCenter,
-    ) {
+    // Follows the finger: pull down to close, a short pull springs back (designsystem/Gestures.kt).
+    val drag = com.cahangir.launcher.designsystem.rememberSheetDrag(actions.close)
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+        Box(
+            Modifier.fillMaxSize().graphicsLayer { alpha = drag.scrim }.background(Color.Black.copy(alpha = 0.35f))
+                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = actions.close),
+        )
         val shape = RoundedCornerShape(topStart = Radii.sheet, topEnd = Radii.sheet)
         Column(
             Modifier
                 .fillMaxWidth()
+                .sheetDrag(drag)
                 .glass(shape, level = GlassLevel.Solid)
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {} // keep taps inside
                 .navigationBarsPadding()
