@@ -28,8 +28,30 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             CompositionLocalProvider(LocalIconCache provides container.iconCache) {
-                LauncherApp(viewModel, cahangir) // applies the user's theme
+                CompositionLocalProvider(com.cahangir.launcher.feature.home.LocalWidgetHost provides container.widgets) {
+                    LauncherApp(viewModel, cahangir) // applies the user's theme
+                }
             }
+        }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        container.widgets.startListening() // widgets update only while home is visible
+    }
+
+    override fun onStop() {
+        super.onStop()
+        container.widgets.stopListening()
+    }
+
+    /** A widget's own setup screen (started through AppWidgetHost, which only offers the requestCode form). */
+    @Deprecated("AppWidgetHost.startAppWidgetConfigureActivityForResult has no Activity Result API form")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        @Suppress("DEPRECATION")
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == com.cahangir.launcher.data.widgets.WidgetHost.REQUEST_CONFIGURE) {
+            viewModel.onWidgetConfigured(resultCode == RESULT_OK)
         }
     }
 

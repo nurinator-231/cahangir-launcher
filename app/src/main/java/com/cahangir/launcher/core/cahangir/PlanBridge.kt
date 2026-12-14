@@ -50,7 +50,8 @@ object PlanBridge {
 
     /**
      * Completed sessions with a recorded real duration become learning history
-     * ({category, estimated_minutes = planned, actual_minutes}); oldest first, at most 50.
+     * ({category, title, estimated_minutes = planned, actual_minutes}); oldest first, at most 50. The title lets
+     * planner.js learn per subject ("Fizika" separately from other study work).
      */
     fun history(blocks: List<JsonObject>, tasks: Map<String, JsonObject>): List<JsonObject> = blocks
         .filter { it.str("status") == "done" && !it.flag("deleted") && it.long("actual_start") != null && it.long("actual_end") != null }
@@ -60,7 +61,8 @@ object PlanBridge {
             val planned = ((b.long("end_at") ?: 0) - (b.long("start_at") ?: 0)) / 60_000
             val actual = ((b.long("actual_end") ?: 0) - (b.long("actual_start") ?: 0)) / 60_000
             if (planned <= 0 || actual <= 0) null
-            else jsonObjectOf("category" to (tasks[b.str("task_id")]?.str("category") ?: "general"), "estimated_minutes" to planned, "actual_minutes" to actual)
+            else jsonObjectOf("category" to (tasks[b.str("task_id")]?.str("category") ?: "general"),
+                "title" to (tasks[b.str("task_id")]?.str("title") ?: b.str("title") ?: ""), "estimated_minutes" to planned, "actual_minutes" to actual)
         }
 
     /**

@@ -58,24 +58,66 @@ class CahangirApi(private val transport: HttpTransport, private val baseUrl: Str
         const val HEALTH = "/api/health"
         const val SYNC = "/api/sync"
         const val DEVICES = "/api/devices"
+        const val P2P_CREDENTIALS = "/api/p2p/credentials"
         const val AI_CHAT = "/api/ai/chat"
         const val OWNER_LOGIN = "/api/account/device-login"
         const val PAIRING_INSPECT = "/api/pairing/inspect"
         const val PAIRING_APPROVE = "/api/pairing/approve"
         const val PAIRING_REJECT = "/api/pairing/reject"
+        // This phone joining by QR (the new-device side; same protocol as Copilot).
+        const val PAIRING_CREATE = "/api/pairing/requests"
+        const val PAIRING_CLAIM = "/api/pairing/requests/{request_id}/claim"
+        // Invites (server 4.3+): a connected device shows one, a new device scans it and joins with one scan.
+        const val INVITE_CREATE = "/api/pairing/invites"
+        const val INVITE_STATUS = "/api/pairing/invites/{invite_id}"
+        const val INVITE_CANCEL = "/api/pairing/invites/{invite_id}/cancel"
+        const val INVITE_REDEEM = "/api/pairing/invites/redeem"
+        // Server schema 6: universal command input, availability, sources inbox (a 404 = older server).
+        const val COMMAND = "/api/assistant/command"
+        const val AVAILABILITY = "/api/planning/availability"
+        const val PLANNING_SETTINGS = "/api/planning/settings"
+        const val SOURCES = "/api/sources"
+        const val SOURCES_TEXT = "/api/sources/text"
+        const val SOURCES_FILE = "/api/sources/file"
+        const val SOURCES_CONFIRM = "/api/sources/confirm"
+        const val SOURCES_REJECT = "/api/sources/reject"
+        const val TIMETABLE_CONFIRM = "/api/sources/timetable-confirm"
+        // Server schema 7 (4.4+): smart schedule. Enrichment only: the phone answers the same offline (a 404 = older server).
+        const val SMART_TODAY = "/api/smart/today"
+        const val SMART_ASK = "/api/smart/ask"
+        const val SMART_TEACH = "/api/smart/teach"
+        const val SMART_WORK_HOURS = "/api/smart/work-hours"
+        const val SMART_DAY_OVERRIDE = "/api/smart/day-override"
         val ALL = mapOf(
             "pair" to ("POST" to PAIR), "whoami" to ("GET" to WHOAMI), "capabilities" to ("GET" to CAPABILITIES),
             "rotate_token" to ("POST" to ROTATE), "unpair" to ("POST" to UNPAIR), "health" to ("GET" to HEALTH),
-            "sync" to ("POST" to SYNC), "devices" to ("GET" to DEVICES), "ai_chat" to ("POST" to AI_CHAT),
+            "sync" to ("POST" to SYNC), "devices" to ("GET" to DEVICES), "p2p_credentials" to ("GET" to P2P_CREDENTIALS), "ai_chat" to ("POST" to AI_CHAT),
             "owner_login" to ("POST" to OWNER_LOGIN), "pairing_inspect" to ("POST" to PAIRING_INSPECT),
             "pairing_approve" to ("POST" to PAIRING_APPROVE), "pairing_reject" to ("POST" to PAIRING_REJECT),
+            "pairing_create" to ("POST" to PAIRING_CREATE), "pairing_claim" to ("POST" to PAIRING_CLAIM),
+            "pairing_invite_create" to ("POST" to INVITE_CREATE), "pairing_invite_status" to ("GET" to INVITE_STATUS),
+            "pairing_invite_cancel" to ("POST" to INVITE_CANCEL), "pairing_invite_redeem" to ("POST" to INVITE_REDEEM),
+            "assistant_command" to ("POST" to COMMAND), "planning_availability" to ("GET" to AVAILABILITY),
+            "planning_settings" to ("GET" to PLANNING_SETTINGS), "planning_settings_update" to ("PUT" to PLANNING_SETTINGS),
+            "sources_list" to ("GET" to SOURCES), "sources_text" to ("POST" to SOURCES_TEXT), "sources_file" to ("POST" to SOURCES_FILE),
+            "sources_confirm" to ("POST" to SOURCES_CONFIRM), "sources_reject" to ("POST" to SOURCES_REJECT),
+            "timetable_confirm" to ("POST" to TIMETABLE_CONFIRM),
+            "smart_today" to ("GET" to SMART_TODAY), "smart_ask" to ("POST" to SMART_ASK), "smart_teach" to ("POST" to SMART_TEACH),
+            "smart_work_hours" to ("PUT" to SMART_WORK_HOURS), "smart_day_override" to ("POST" to SMART_DAY_OVERRIDE),
         )
         internal val OWNER_ERRORS = setOf("invalid_credentials", "mfa_required", "mfa_invalid", "session_required")
     }
 
     data class Paired(val deviceId: String, val token: String)
     data class Capabilities(val apiContract: Int, val syncProtocol: Int, val schemaVersion: Int, val serverVersion: String, val features: Map<String, Boolean>)
-    data class Device(val id: String, val name: String, val platform: String, val lastSeenAt: Long, val lastSyncAt: Long)
+    data class Device(
+        val id: String, val name: String, val platform: String, val lastSeenAt: Long, val lastSyncAt: Long,
+        val appId: String = "", val p2pHosts: List<String> = emptyList(), val p2pPort: Int = 0,
+    )
+    /** Shared key for direct device-to-device requests (HMAC); only paired, non-revoked devices with `p2p` get it. */
+    class MeshCredentials(val key: String, val keyId: Long, val deviceId: String) {
+        override fun toString() = "MeshCredentials(keyId=$keyId, deviceId=$deviceId)"
+    }
     data class ChatReply(val text: String, val provider: String)
 
     /** Short-lived owner sign-in bound to this device. Memory only: never stored, never logged. */
@@ -156,7 +198,18 @@ class CahangirApi(private val transport: HttpTransport, private val baseUrl: Str
     fun devices(): List<Device> = (call("GET", Paths.DEVICES, timeoutMs = 8_000) as? JsonArray ?: throw ApiError.BadResponse()).mapNotNull { e ->
         val o = e as? JsonObject ?: return@mapNotNull null
         if (o.flag("is_revoked")) return@mapNotNull null
-        Device(o.str("device_id") ?: return@mapNotNull null, o.str("device_name") ?: "", o.str("platform") ?: "", o.long("last_seen_at") ?: 0, o.long("last_sync_at") ?: 0)
+        Device(
+            o.str("device_id") ?: return@mapNotNull null, o.str("device_name") ?: "", o.str("platform") ?: "", o.long("last_seen_at") ?: 0, o.long("last_sync_at") ?: 0,
+            appId = o.str("app_id") ?: "",
+            p2pHosts = (o["p2p_hosts"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull?.takeIf(String::isNotBlank) }?.take(8) ?: emptyList(),
+            p2pPort = (o.long("p2p_port") ?: 0).toInt().coerceIn(0, 65535),
+        )
+    }
+
+    fun p2pCredentials(): MeshCredentials {
+        val o = call("GET", Paths.P2P_CREDENTIALS, timeoutMs = 8_000).obj()
+        val key = o.str("mesh_key")?.lowercase()?.takeIf { it.length == 64 && it.all { c -> c in '0'..'9' || c in 'a'..'f' } } ?: throw ApiError.BadResponse()
+        return MeshCredentials(key, o.long("key_id") ?: 0, o.str("device_id") ?: throw ApiError.BadResponse())
     }
 
     /** One chat turn. [history] are earlier turns of this conversation as (role, text), oldest first. */
@@ -164,6 +217,77 @@ class CahangirApi(private val transport: HttpTransport, private val baseUrl: Str
         val messages = JsonArray(history.takeLast(MAX_CHAT_CONTEXT).map { (role, text) -> jsonObjectOf("role" to role, "content" to text.take(8000)) })
         val o = call("POST", Paths.AI_CHAT, jsonObjectOf("messages" to messages, "task" to "chat"), timeoutMs = 60_000).obj()
         return ChatReply(o.str("text") ?: throw ApiError.BadResponse(), o.str("provider") ?: "")
+    }
+
+    // ---- This phone joining by QR (no credential yet) -----------------------------------------
+
+    /** Opens a pairing request for this phone. The answer's QR payload is checked to name the same request. */
+    fun pairingCreate(deviceId: String, deviceName: String, appVersion: String, publicKey: String, scopes: List<String>): JoinRequest {
+        val body = jsonObjectOf(
+            "device_id" to deviceId, "device_name" to deviceName.take(80), "device_type" to "phone",
+            "app_id" to SelfPairing.APP_ID, "app_version" to appVersion.take(40), "platform" to SelfPairing.PLATFORM,
+            "public_key" to publicKey, "scopes" to scopes,
+        )
+        val o = call("POST", Paths.PAIRING_CREATE, body, auth = false, timeoutMs = 10_000).obj()
+        val id = o.str("request_id")?.takeIf { SelfPairing.validRequestId(it) } ?: throw ApiError.BadResponse()
+        val payload = o.str("qr_payload") ?: throw ApiError.BadResponse()
+        if (PairingPayload.parse(payload)?.requestId != id) throw ApiError.BadResponse()
+        return JoinRequest(id, payload, o.long("expires_at") ?: throw ApiError.BadResponse(),
+            (o.long("poll_interval_s") ?: 2) * 1000, o.str("fingerprint_short") ?: "")
+    }
+
+    /** One signed poll. No bearer token: the signature over [timestamp] is the proof. */
+    fun pairingClaim(requestId: String, timestamp: Long, signature: String): ClaimOutcome {
+        if (!SelfPairing.validRequestId(requestId)) throw ApiError.BadResponse() // never put foreign text into the path
+        val o = call("POST", Paths.PAIRING_CLAIM.replace("{request_id}", requestId),
+            jsonObjectOf("timestamp" to timestamp, "signature" to signature), auth = false, timeoutMs = 10_000).obj()
+        return when (o.str("status")) {
+            "pending" -> ClaimOutcome.Pending(o.long("expires_at"))
+            "approved" -> ClaimOutcome.Approved(
+                o.str("device_id") ?: throw ApiError.BadResponse(), o.str("api_token") ?: throw ApiError.BadResponse(),
+                (o["scopes"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull },
+            )
+            "rejected" -> ClaimOutcome.Rejected
+            "expired" -> ClaimOutcome.Expired
+            "consumed" -> ClaimOutcome.Consumed
+            else -> throw ApiError.BadResponse()
+        }
+    }
+
+    // ---- Invites: the reverse direction (this connected device invites a new one) -------------
+
+    private val inviteIdRe = Regex("^pi_[0-9a-f]{16}$")
+
+    /** The signed-in owner makes a single-use invite (shown here as a QR code). A 404 = server older than 4.3. */
+    fun inviteCreate(owner: OwnerSession): Invite {
+        val o = call("POST", Paths.INVITE_CREATE, jsonObjectOf("scopes" to SelfPairing.SCOPES), owner = owner, timeoutMs = 10_000).obj()
+        val id = o.str("invite_id")?.takeIf { inviteIdRe.matches(it) } ?: throw ApiError.BadResponse()
+        return Invite(id, o.str("secret") ?: throw ApiError.BadResponse(), o.long("expires_at") ?: throw ApiError.BadResponse())
+    }
+
+    /** (status, name of the device that joined). Status: pending | used | expired | cancelled. */
+    fun inviteStatus(owner: OwnerSession, inviteId: String): Pair<String, String?> {
+        if (!inviteIdRe.matches(inviteId)) throw ApiError.BadResponse()
+        val o = call("GET", Paths.INVITE_STATUS.replace("{invite_id}", inviteId), owner = owner, timeoutMs = 8_000).obj()
+        return (o.str("status") ?: throw ApiError.BadResponse()) to o.str("device_name")
+    }
+
+    fun inviteCancel(owner: OwnerSession, inviteId: String) {
+        if (!inviteIdRe.matches(inviteId)) return
+        call("POST", Paths.INVITE_CANCEL.replace("{invite_id}", inviteId), owner = owner, timeoutMs = 8_000)
+    }
+
+    /** The new device joins with a scanned invite and its own key. No credential: the invite and the signature are the proof. */
+    fun inviteRedeem(link: JoinLink, deviceId: String, deviceName: String, appVersion: String, signer: DeviceSigner): ClaimOutcome.Approved {
+        val id = link.inviteId?.takeIf { inviteIdRe.matches(it) } ?: throw ApiError.BadResponse()
+        val body = jsonObjectOf(
+            "invite_id" to id, "secret" to link.secret, "device_id" to deviceId, "device_name" to deviceName.take(80),
+            "device_type" to "phone", "app_id" to SelfPairing.APP_ID, "app_version" to appVersion.take(40), "platform" to SelfPairing.PLATFORM,
+            "public_key" to signer.publicKey, "signature" to signer.sign(SelfPairing.redeemMessage(id, deviceId).toByteArray()),
+        )
+        val o = call("POST", Paths.INVITE_REDEEM, body, auth = false, timeoutMs = 10_000).obj()
+        return ClaimOutcome.Approved(o.str("device_id") ?: throw ApiError.BadResponse(), o.str("api_token") ?: throw ApiError.BadResponse(),
+            (o["scopes"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull })
     }
 
     // ---- Owner approval of new devices (QR pairing) -------------------------------------------
@@ -201,6 +325,73 @@ class CahangirApi(private val transport: HttpTransport, private val baseUrl: Str
     fun pairingReject(owner: OwnerSession, r: PairingRef) {
         call("POST", Paths.PAIRING_REJECT, jsonObjectOf(*ref(r)), owner = owner, timeoutMs = 10_000)
     }
+
+    // ---- Server schema 6: one command pipeline for text and voice, availability, sources ----------
+
+    /**
+     * One step of the universal command pipeline. Typed text and a speech transcript go through exactly the
+     * same call; only [channel] differs (it is kept as provenance, never in the created entity).
+     * [sessionId] answers the server's pending question or confirmation.
+     */
+    fun command(text: String, channel: String, sessionId: String?, timezone: String?, clientTime: Long, items: List<JsonObject>? = null): JsonObject =
+        call("POST", Paths.COMMAND, JsonObject(jsonObjectOf("text" to text.take(2000), "channel" to channel, "session_id" to sessionId,
+            "timezone" to timezone, "client_time" to clientTime) + (items?.let { mapOf("items" to JsonArray(it.take(10))) } ?: emptyMap())),
+            timeoutMs = 20_000).obj()
+
+    /** Free / busy / work intervals and all-day information per day ([start] = YYYY-MM-DD, null = today). */
+    fun availability(start: String?, days: Int): JsonObject =
+        call("GET", Paths.AVAILABILITY + "?days=${days.coerceIn(1, 62)}" + (start?.let { "&start=$it" } ?: ""), timeoutMs = 10_000).obj()
+
+    fun planningSettings(): JsonObject = call("GET", Paths.PLANNING_SETTINGS, timeoutMs = 8_000).obj()
+
+    /** [waking] = {"default": ["08:00","22:00"], "1".."7": [start, end] or null}. */
+    fun updatePlanningSettings(timezone: String?, waking: JsonObject?, autoApply: String?): JsonObject =
+        call("PUT", Paths.PLANNING_SETTINGS, jsonObjectOf("timezone" to timezone, "waking" to waking, "auto_apply" to autoApply), timeoutMs = 8_000).obj()
+
+    fun sources(): JsonArray = call("GET", Paths.SOURCES, timeoutMs = 10_000) as? JsonArray ?: throw ApiError.BadResponse()
+
+    fun addTextSource(text: String, title: String): JsonObject =
+        call("POST", Paths.SOURCES_TEXT, jsonObjectOf("text" to text.take(20_000), "title" to title.take(120)), timeoutMs = 20_000).obj()
+
+    /** [dataBase64] of at most 10 MB; the server reads the type from the bytes. */
+    fun addFileSource(fileName: String, dataBase64: String, purpose: String): JsonObject =
+        call("POST", Paths.SOURCES_FILE, jsonObjectOf("file_name" to fileName.take(200), "data_base64" to dataBase64, "purpose" to purpose), timeoutMs = 90_000).obj()
+
+    /** Imports exactly [items] (as the user corrected them). */
+    fun confirmSource(sourceId: String, items: JsonArray): JsonObject =
+        call("POST", Paths.SOURCES_CONFIRM, jsonObjectOf("source_id" to sourceId, "items" to items), timeoutMs = 20_000).obj()
+
+    fun rejectSource(sourceId: String) { call("POST", Paths.SOURCES_REJECT, jsonObjectOf("source_id" to sourceId), timeoutMs = 10_000) }
+
+    /** Saves a timetable version (header + weekly lessons). Dates are YYYY-MM-DD. */
+    fun confirmTimetable(title: String, lessons: JsonArray, semesterStart: String, semesterEnd: String?, sourceId: String? = null): JsonObject =
+        call("POST", Paths.TIMETABLE_CONFIRM + (sourceId?.let { "?source_id=" + java.net.URLEncoder.encode(it, "UTF-8") } ?: ""), jsonObjectOf("title" to title, "lessons" to lessons, "semester_start" to semesterStart,
+            "semester_end" to semesterEnd), timeoutMs = 20_000).obj()
+
+    /** The server's smart view of a day ([date] = YYYY-MM-DD, null = today): free-time suggestions, goals, learning. */
+    fun smartToday(date: String?, timezone: String?): JsonObject {
+        val q = listOfNotNull(date?.let { "date=$it" }, timezone?.let { "timezone=" + java.net.URLEncoder.encode(it, "UTF-8") })
+        return call("GET", Paths.SMART_TODAY + (if (q.isEmpty()) "" else "?" + q.joinToString("&")), timeoutMs = 10_000).obj()
+    }
+
+    /** A natural question ("when is physics", "am I free at 10"); same reply shape as [command]. */
+    fun smartAsk(text: String, channel: String, sessionId: String?, timezone: String?): JsonObject =
+        call("POST", Paths.SMART_ASK, jsonObjectOf("text" to text.take(2000), "channel" to channel, "session_id" to sessionId,
+            "timezone" to timezone), timeoutMs = 15_000).obj()
+
+    /** Teaches an answer: [kind] = alias (the phrase means another command) or answer (a fixed reply). */
+    fun smartTeach(phrase: String, meaning: String, kind: String): JsonObject =
+        call("POST", Paths.SMART_TEACH, jsonObjectOf("phrase" to phrase.take(300), "meaning" to meaning.take(2000), "kind" to kind), timeoutMs = 8_000).obj()
+
+    /** Weekly work hours ([weekdays] ISO 1..7, [start]/[end] HH:MM); stored as BUSY events that sync. */
+    fun smartWorkHours(weekdays: List<Int>, start: String, end: String, title: String, timezone: String?): JsonObject =
+        call("PUT", Paths.SMART_WORK_HOURS, jsonObjectOf("weekdays" to JsonArray(weekdays.map { JsonPrimitive(it) }), "start" to start,
+            "end" to end, "title" to title.take(200), "timezone" to timezone), timeoutMs = 10_000).obj()
+
+    /** One day differs: [mode] = until | leave_at | extend | skip | reset; [scope] = work | university | all. */
+    fun smartDayOverride(date: String, mode: String, at: String?, minutes: Int?, scope: String, timezone: String?): JsonObject =
+        call("POST", Paths.SMART_DAY_OVERRIDE, jsonObjectOf("date" to date, "mode" to mode, "at" to at, "minutes" to minutes,
+            "scope" to scope, "timezone" to timezone), timeoutMs = 10_000).obj()
 
     companion object {
         /** Only the last few turns are sent: enough context, bounded upload. */

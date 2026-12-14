@@ -26,7 +26,14 @@ import javax.crypto.SecretKey
  * decrypted: the vault reports "not paired" and the user pairs again. Local data is not lost.
  */
 class TokenVault(context: Context) {
-    data class Identity(val deviceId: String, val serverUrl: String?, val token: String?, val encryptedTransport: Boolean) {
+    /**
+     * [lastServer] / [lastServerLan]: the address this phone last used (not a secret), kept after unpairing so joining
+     * again by QR can show the code at once; [lastServerLan] = the user allowed plain http on a home network for it.
+     */
+    data class Identity(
+        val deviceId: String, val serverUrl: String?, val token: String?, val encryptedTransport: Boolean,
+        val lastServer: String? = null, val lastServerLan: Boolean = false,
+    ) {
         val paired: Boolean get() = !serverUrl.isNullOrBlank() && !token.isNullOrBlank()
     }
 
@@ -39,7 +46,8 @@ class TokenVault(context: Context) {
     }
 
     fun write(identity: Identity) = synchronized(lock) {
-        val json = jsonObjectOf("device_id" to identity.deviceId, "server_url" to identity.serverUrl, "token" to identity.token, "encrypted" to if (identity.encryptedTransport) 1 else 0)
+        val json = jsonObjectOf("device_id" to identity.deviceId, "server_url" to identity.serverUrl, "token" to identity.token, "encrypted" to if (identity.encryptedTransport) 1 else 0,
+            "last_server" to (identity.serverUrl ?: identity.lastServer), "last_server_lan" to if (identity.lastServerLan) 1 else 0)
         file.parentFile?.mkdirs()
         val tmp = File(file.path + ".tmp")
         tmp.writeBytes(VaultCodec.seal(key(), json.toString().toByteArray()))
@@ -48,13 +56,14 @@ class TokenVault(context: Context) {
     }
 
     /** Forgets the server and token; keeps the device id (it names this device's reminder ownership). */
-    fun clearCredentials() = write(read().copy(serverUrl = null, token = null))
+    fun clearCredentials() = write(read().let { it.copy(serverUrl = null, token = null, lastServer = it.serverUrl ?: it.lastServer) })
 
     private fun load(): Identity {
         if (file.exists()) {
             val plain = try { VaultCodec.open(key(), file.readBytes()) } catch (e: Exception) { null }
             val o = plain?.let { try { CahangirJson.parseToJsonElement(String(it)) as? JsonObject } catch (_: Exception) { null } }
-            if (o != null) return Identity(o.str("device_id") ?: newDeviceId(), o.str("server_url"), o.str("token"), o.flag("encrypted"))
+            if (o != null) return Identity(o.str("device_id") ?: newDeviceId(), o.str("server_url"), o.str("token"), o.flag("encrypted"),
+                o.str("last_server"), o.flag("last_server_lan"))
             Log.w(TAG, "Credential file unreadable (Keystore key changed?); pairing is needed again")
         }
         return Identity(newDeviceId(), null, null, false).also { write(it) }

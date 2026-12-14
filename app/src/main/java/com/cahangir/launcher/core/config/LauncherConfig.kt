@@ -326,6 +326,62 @@ data class ModuleInstance(
     val rect: GridRect get() = GridRect(col, row, colSpan, rowSpan)
 }
 
+/**
+ * A native app widget on home. [id] is the AppWidgetHost id on this device (the config is never backed up, so it
+ * never travels to another device); [provider] is the flattened component, kept to tell the user what was there.
+ */
+@Serializable
+data class HomeWidget(
+    val id: Int,
+    val provider: String,
+    /** Height of the old stacked widgets (before they were on the grid); only used to place an old config once. */
+    val heightDp: Float = 180f,
+    /** Position and size on the home grid (cells), like a module. col < 0 = not placed yet ([HomeGrid.place]). */
+    val col: Int = -1,
+    val row: Int = -1,
+    val colSpan: Int = 0,
+    val rowSpan: Int = 0,
+    /**
+     * The sizes the widget's own app allows, in cells (from its AppWidgetProviderInfo: minimum / minimum resize,
+     * maximum resize, resizable directions, preferred cells; see [WidgetSpans]). 0 = not known (older config).
+     */
+    val minCols: Int = 0,
+    val minRows: Int = 0,
+    val maxCols: Int = 0,
+    val maxRows: Int = 0,
+    val defCols: Int = 0,
+    val defRows: Int = 0,
+) {
+    val gridId: String get() = gridId(id)
+    val isPlaced: Boolean get() = col >= 0 && row >= 0 && colSpan > 0 && rowSpan > 0
+    val rect: GridRect get() = GridRect(col, row, colSpan, rowSpan)
+
+    /** The allowed spans on a [columns]×[rows] grid: the app's limits where known, never larger than one screen. */
+    fun spec(columns: Int, rows: Int): SpanSpec {
+        val minC = (if (minCols > 0) minCols else 1).coerceIn(1, columns)
+        val minR = (if (minRows > 0) minRows else 1).coerceIn(1, rows)
+        val maxC = (if (maxCols > 0) maxCols else columns).coerceIn(minC, columns)
+        val maxR = (if (maxRows > 0) maxRows else rows).coerceIn(minR, rows)
+        val legacyRows = kotlin.math.max(1, kotlin.math.round(heightDp / 110f).toInt())
+        val defC = (if (defCols > 0) defCols else columns).coerceIn(minC, maxC)
+        val defR = (if (defRows > 0) defRows else legacyRows).coerceIn(minR, maxR)
+        return SpanSpec(minC, minR, maxC, maxR, defC, defR)
+    }
+
+    fun sanitized() = copy(
+        heightDp = heightDp.clampTo(80f, 480f, 180f),
+        minCols = minCols.coerceIn(0, HomeGrid.MAX_COLUMNS), minRows = minRows.coerceIn(0, HomeGrid.MAX_ROWS),
+        maxCols = maxCols.coerceIn(0, HomeGrid.MAX_COLUMNS), maxRows = maxRows.coerceIn(0, HomeGrid.MAX_ROWS),
+        defCols = defCols.coerceIn(0, HomeGrid.MAX_COLUMNS), defRows = defRows.coerceIn(0, HomeGrid.MAX_ROWS),
+    )
+
+    companion object {
+        const val GRID_PREFIX = "w:"
+        fun gridId(id: Int) = "$GRID_PREFIX$id"
+        fun idOf(gridId: String): Int? = if (gridId.startsWith(GRID_PREFIX)) gridId.removePrefix(GRID_PREFIX).toIntOrNull() else null
+    }
+}
+
 @Serializable
 data class HomeLayout(
     val modules: List<ModuleInstance> = defaultModules(),
@@ -336,7 +392,14 @@ data class HomeLayout(
     /** The free-layout home grid (modules are placed and resized on it, One UI style). */
     val gridColumns: Int = HomeGrid.DEFAULT_COLUMNS,
     val gridRows: Int = HomeGrid.DEFAULT_ROWS,
+    /** Home screens stacked vertically (1–3). The dock stays fixed; the module grid scrolls when there is more than one. */
+    val pages: Int = 1,
+    /** Native widgets, on the home grid like modules (Tools → Widgets adds them; edit mode moves and resizes them). */
+    val widgets: List<HomeWidget> = emptyList(),
 ) {
+    /** Rows of the whole scrollable grid: [gridRows] per screen. */
+    val totalRows: Int get() = gridRows * pages
+
     fun sanitized(): HomeLayout {
         val base = copy(
             // One instance per type for now (each type has a single config); unknown types are kept
@@ -346,12 +409,17 @@ data class HomeLayout(
             horizontalPaddingDp = horizontalPaddingDp.clampTo(0f, 48f, 16f),
             gridColumns = gridColumns.coerceIn(HomeGrid.MIN_COLUMNS, HomeGrid.MAX_COLUMNS),
             gridRows = gridRows.coerceIn(HomeGrid.MIN_ROWS, HomeGrid.MAX_ROWS),
+            pages = pages.coerceIn(1, HomeGrid.MAX_PAGES),
+            widgets = widgets.distinctBy { it.id }.take(MAX_WIDGETS).map { it.sanitized() },
         )
         return HomeGrid.place(base)
     }
 
     fun update(id: String, transform: (ModuleInstance) -> ModuleInstance) =
         copy(modules = modules.map { if (it.id == id) transform(it) else it })
+
+    fun updateWidget(gridId: String, transform: (HomeWidget) -> HomeWidget) =
+        copy(widgets = widgets.map { if (it.gridId == gridId) transform(it) else it })
 
     fun move(id: String, delta: Int): HomeLayout {
         val from = modules.indexOfFirst { it.id == id }
@@ -370,6 +438,8 @@ data class HomeLayout(
         if (type !in addableTypes()) this else HomeGrid.place(copy(modules = modules + ModuleInstance(id = type.key, type = type.key)))
 
     companion object {
+        const val MAX_WIDGETS = 12
+
         fun defaultModules() = listOf(
             ModuleInstance(id = "clock", type = ModuleType.CLOCK.key),
             ModuleInstance(id = "focus", type = ModuleType.FOCUS.key, size = ModuleSize.LARGE),

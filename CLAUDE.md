@@ -28,15 +28,16 @@ System navigation gestures must never be altered.
 | Yearly reminders, birthdays/anniversaries at 00:00 | DONE (device) | special-date manager page: NOT STARTED (low priority per user) |
 | Planner engine (priority, deadline, deps, breaks, capacity, replan, undo, no duplicates) | DONE (unit + device) | 41 planner tests, 47 fixtures |
 | Plan page (preview diff, undo, banner, session actions) | PARTIAL | device-tested except "Busy then, move it" and Week tab |
-| Planner NLU (az/en) | PARTIAL | rule-based parse works; no "what should I do today?" answers, no plan commands from text |
-| Timetable OCR + Timetable page + version diff + planner fixed events | NOT STARTED | user's timetable (group 636s) transcribed in Claude memory; events already block planner time |
+| Planner NLU (az/en) | PARTIAL (unit) | server pipeline `/api/assistant/command` (4.3.0, not deployed): create/complete/postpone/move/delete, free-time and plan questions, clarification, confirmation; offline: planner.js parse preview |
+| Timetable OCR + Timetable page + version diff + planner fixed events | PARTIAL (unit) | on-device OCR page (feature/timetable); server OCR (Tesseract, optional) → Workspace › Sources review → keep/skip lessons → new timetable version (old kept inactive) |
 | Home ↔ Applications finger-driven | DONE (device) | PR #6; 99th pct frame 31-38 ms |
 | Full S25 UI/UX audit + redesign (fewer words, unified buttons) | NOT STARTED | |
-| Home + Tools customization (reorder, hide/restore, persistent) | PARTIAL | home modules: drag/resize/hide exist; Tools entries are not reorderable/hideable |
-| Native widgets (AppWidgetHost) | NOT STARTED | |
+| Home + Tools customization (reorder, hide/restore, persistent) | PARTIAL | home modules: drag/resize/hide; 1–3 scrolling home screens with a fixed dock (unit); Tools entries are not reorderable/hideable |
+| Native widgets (AppWidgetHost) | PARTIAL (build only) | Tools › Widgets: add (system bind dialog + widget setup), reorder, 3 heights, remove; widgets stack below the home grid. Never run on a device |
 | Daily Briefing, Knowledge Base, Automation, Analytics, File Search | NOT STARTED | Memory page is read-only |
-| Azerbaijani voice (STT/TTS) | NOT STARTED | voice panel is an honest "unavailable" page |
+| Azerbaijani voice (STT/TTS) | PARTIAL (build only) | mic = the phone's speech recognizer (RecognizerIntent az-AZ, no RECORD_AUDIO), transcript goes through the same command pipeline; quality depends on the phone's recognizer; TTS speaks answers to voice questions (platform TextToSpeech, 2026-12-13) |
 | Windows companion | NOT STARTED | contract-first, after Android + backend |
+| Cahangir Workspace (C logo): Today ribbon, reminders/birthdays/holidays, Sources inbox, waking hours, progress | DONE (unit + render), not device-tested | 2026-12-10, see §2 "Workspace" |
 | Backend schema v4 in production | BLOCKED | needs the user's go-ahead + sudo restart (backup + rehearsal first) |
 
 **S25 UI audit findings (2026-11-29, screenshots of Home, Tools, Cahangir menu, Applications, Settings, Tasks, Plan):**
@@ -102,6 +103,91 @@ UI redesign/customization → widgets → Daily Briefing → Knowledge Base → 
     live test).
   - 170 unit tests pass, including `OwnerApprovalIntegrationTest` against a real local CahangirAI 4.2.0.
     Release APK 5.20 MB unsigned (code scanner +0.7 MB).
+  **2026-12-10 (master directive, branch `claude/elegant-cori-kp5wrs`, NOT tested on a device; needs CahangirAI 4.3.0 /
+  schema 6 for the server features, which is NOT deployed):**
+  - **Workspace** (`feature/cahangir/WorkspacePage.kt`, `Hub.Workspace`): the C logo opens it; "More" stacks the old
+    Cahangir menu. Today = `TimeRibbon` (busy = solid raised slabs, planned work = accent slabs, free = wells carved into
+    the bar, all-day birthdays/holidays = flags above the bar that never take time), computed by the server
+    (`/api/planning/availability`) or, offline, by planner.js `dayAgenda` (`SavedMark` says which). Reminders with
+    Birthdays and Holidays as separate tabs; Sources inbox (text, file, timetable photo → review → import);
+    waking hours per weekday; week progress.
+  - **Universal command input:** home chat box and mic → `AssistantPanel` → `CahangirRepository.command` →
+    `/api/assistant/command`. Replies (`core/cahangir/Command.kt`, unit-tested): saved on the server only when the server
+    says so; offline/404 → planner.js preview, saved **on this phone** only after confirmation. Voice = system
+    recognizer (`assistant/VoiceInput.kt`). `VoicePanel.kt` was removed.
+  - **Depth components** (`designsystem/Depth.kt`): `Keycap` (raised key, sinks when pressed/selected), `TimeRibbon`,
+    `SavedMark`, `KeyRow`, `Hairline`.
+  - **Home:** `HomeLayout.pages` (1–3) scrolls the module grid under a fixed dock; `HomeSwipe` (pure, unit-tested)
+    decides leftover drags (up at the bottom → Applications, down at the top → shade). `HomeLayout.widgets` +
+    `data/widgets/WidgetHost.kt` + Tools › Widgets.
+  - Sync covers birthdays/holidays/schedules (`LocalStore.SYNCED`, re-pull once via `ensureEntitySet`).
+  - planner.js re-synced from CahangirAI (time_behavior, waking windows). **Rule learned:** the launcher's copy had the
+    yearly/birthday parsing that CahangirAI lacked; it is now canonical there. Never edit the launcher copy alone.
+  - 198 unit tests pass (2 live skipped); debug + release build; release APK 5.95 MB unsigned.
+  **2026-12-11 (glass QR popup, same branch, NOT tested on a device):** Devices › Add a device › "Scan QR code" now
+  opens `ScanPromptPopup` (`feature/cahangir/ScanPrompt.kt`): a glass card over a deck of two plates, a viewfinder
+  carved into the glass (faint made-up QR, lit corners, one scan-beam sweep on open, no loop), "Open scanner" (lit key),
+  "Paste link", "Not now". The Devices page blurs behind it (Android 12+) and is hidden from TalkBack. Presentation only:
+  "Open scanner" calls the unchanged `scanPairingCode` (Google code scanner, no CAMERA permission) and the unchanged
+  approval flow follows. No protocol, backend or contract change. Back closes the popup before leaving Devices
+  (`ScanPromptTest`, Robolectric). The green is the theme accent turned 52° (`companionOf`), not a new token.
+  `Keycap(fill = true)` makes the cap fill a weighted key (default off: existing keys unchanged).
+  **2026-12-11 (QR join, the other side; same branch, NOT tested on a device):** a phone that is NOT connected opens
+  Devices with `JoinPromptPopup` (`feature/cahangir/JoinPrompt.kt`): server address (remembered after the first time,
+  then the code appears at once) → this phone's own QR code on a light tile in the glass viewfinder, its key (4 groups,
+  same as the approver's review screen), a countdown → another device approves → "Connected". It is Copilot's protocol,
+  unchanged (`core/cahangir/SelfPairing.kt`): ECDSA P-256 key in the Android Keystore (`data/cahangir/DeviceKey.kt`,
+  Ed25519 is not in the Keystore on API 29; the server accepts both), `POST /api/pairing/requests`, signed claims with
+  increasing timestamps, token once. Scopes requested: sync, ai, devices.read. On a connected phone, "Add a device" (one
+  row) opens the scan popup. Contract: `pairing_create` + `pairing_claim` (auth `none` / `device_key`), byte-identical in
+  CahangirAI. New dependency: ZXing core 3.5.4 (QR encoder only, +0.06 MB release). No backend code change (production
+  4.2.0 already serves both endpoints).
+  **2026-12-12 (one-scan join with invites; same branch, NOT tested on a device):** the user joined a second phone by
+  typing the server address and asked for scanning only. Now: connected phone › Devices › Add a device › **Invite a
+  phone** (owner sign-in) → `InvitePromptPopup` shows `cahangir://join?v=1&u=<server>&i=<invite>&s=<secret>`; the new
+  phone's popup opens on **Scan invite** → "Join this server?" (address shown) → joined. Server: CahangirAI 4.3.0
+  `/api/pairing/invites` (+ status, cancel, redeem), table `pairing_invites` in schema 6. With a 4.2.0 server the
+  invite falls back to an address-only code (two scans, nothing typed). "Enter address" stays as the manual path.
+  **2026-12-12 (calendar Plan, calmer All apps and Workspace, real widgets; same branch, NOT tested on a device):**
+  - **Plan page** = a calendar (layout idea from Teams, drawn in our glass): month as a glass slab with markers per day
+    (deadline / fixed event / planned session / reminder), raised selected day, next month on a carved plane, swipe for
+    months, a handle folds it to the selected week; Agenda (selected day + 6, "Nothing planned") or Day (timeline, lanes,
+    now line); lit "Make plan" / "Update plan" key, ⋮ (unfinished → tomorrow, undo, timetable), "+" = command sheet.
+    `PlanScreen` is stateless (`PlanActions`); the page reads planner.js dayAgenda per day (`agendaDays`, one session).
+  - **All apps:** no title, no back arrow (swipe down / Back closes); the top is the filter chips + ⋮; ⋮ = app count,
+    order, Arrange apps, Hidden apps, Layout (an Applications-only glass sheet: columns, rows, icon size, names, games,
+    categories). It no longer opens the Home editor. Search is a slim carved pill.
+  - **Workspace:** no back arrow; destinations as a 3×2 glass tile grid (each once); no "Open plan"/"Manage reminders"
+    duplicates; the inner reminders tab is "Alerts"; "More" lists only Memory, System status, Settings (`CahangirMenu.more`).
+  - **Widgets are on the home grid** like modules: placed, moved and resized in edit mode within the sizes their app
+    declares (`WidgetSpans` from AppWidgetProviderInfo: min / min-resize, max-resize on Android 12+, resize directions,
+    target cells), told their exact size (`updateAppWidgetSize`). Old stacked widgets are placed once from `heightDp`.
+  **2026-12-13 (Calendar hub, smart schedule, premium motion; branch `claude/premium-calendar-hub`, NOT tested on a device, checked by CI only; pairs with CahangirAI `feature/smart-schedule` = 4.4.0 / schema 7):**
+  - **C-logo menu** = grab handle + "Cahangir" header, Chat/Voice quick actions, one featured **Calendar** card (free time
+    today, next item; opens the Calendar page = the old Workspace), then Flight Mode, Memory, Devices, System status,
+    Settings. The AI Assistant and Tasks & Reminders rows are gone (Chat/Voice cover the first, Calendar the second);
+    `CahangirMenu.more` is removed. Flight Mode is back (restored from `075309e`).
+  - **Calendar page:** destinations Plan, Tasks, Timetable, Alarms; new **Goals** section (weekly hours per goal, category,
+    priority, deadline) with "today's free time" suggestions from planner.js `suggestFreeTime`; "Add" creates a task + a
+    confirmed plan block. Goals sync as entity `goals` (prefix `gol`); a 4.2.0 server ignores them, so they stay pending on
+    the phone until the server runs 4.4.0. Tasks never send `goal_id` (an old server could reject it).
+  - **Timetable bug fixed:** the Sources timetable photo was server-only (4.3.0 endpoint, 404 on production 4.2.0), so
+    nothing was saved. It now uses the on-device reader (Timetable page → local events → sync). Today's ribbon is computed
+    locally first; the server's day is used only when nothing is pending.
+  - **Learning:** `PlanBridge.history()` sends the title, so durations are learned per subject; "Done now (N min)" while a
+    session runs records the real elapsed time.
+  - **Motion:** spring presses (`Motion.pressSpring/releaseSpring`), finger-following, interruptible sheets
+    (`designsystem/Gestures.kt` `SheetDrag`: drag + nested scroll, fling or 33 % to dismiss, scrim follows), spring
+    shared-axis page transitions, predictive Back peek (`BackPeek`: the page shrinks and follows the edge, cancel restores).
+  - **Voice:** answers to a voice question are spoken with the platform TextToSpeech (az-AZ when installed); no new dependency.
+  - Tests: `SheetReleaseTest`, `SmartPlannerTest` (smart.json on Rhino), updated `CahangirMenuTest`.
+  **2026-12-01 (Flight Mode, branch `claude/cahangir-flight-desktop-qeae2y`, never merged; restored on 2026-12-13 in `claude/premium-calendar-hub`, not yet tested on a device):**
+  - Cahangir menu › **Flight Mode** is real: radar-first vertical panels (radar, scanner connection, telemetry,
+    measurements, SIMULATED flight, events, diagnostics), navigation drawer (≡ or left-edge swipe past the
+    system Back inset), active-section tracking, read from **Cahangir Copilot**'s local API v1 (not CahangirAI).
+    Pairing with a 6-digit Copilot code; token in `CopilotVault` (Keystore). Polls only while visible + resumed.
+  - 195 unit tests pass (1 skipped = live CahangirAI server; `CopilotLiveTest` runs only with `COPILOT_URL`).
+  - Full description: [docs/FLIGHT_MODE.md](docs/FLIGHT_MODE.md).
 - **Version:** 0.1.0 (versionCode 1); not bumped yet.
 
 ### Completed milestones
@@ -182,10 +268,11 @@ com.cahangir.launcher
 ├── feature/editor/          HomeEditorPanel (+ live preview of the real Dock/AppsPanel), EditorSections
 │                            (Clock/Apps panel/Dock/Modules/Applications/Theme/General), EditorControls
 ├── feature/focus/           FocusScreen
-├── feature/hub/             Hubs.kt: ToolsSheet (top-right Tools hub) and SettingsPage (category list)
+├── feature/hub/             Hubs.kt: ToolsSheet (top-right Tools hub) and SettingsPage (category list); WidgetsPage
+├── data/widgets/            WidgetHost (AppWidgetHost: bind, configure, create views)
 ├── feature/cahangir/        CahangirMenu.kt (menu sheet, info page), CahangirViewModel (Cahangir data/UI state, separate from
 │                            LauncherViewModel), TasksPage, ConnectionPages (Devices, Status, Memory), CahangirWidgets
-├── assistant/               AssistantPanel (chat through the server's AI router) + VoicePanel (voice-unavailable state)
+├── assistant/               AssistantPanel (universal command sheet: text + voice, replies, previews), VoiceInput (RecognizerIntent)
 └── ui/                      LauncherViewModel (state, back stack, editor session), LauncherApp root, AppItem
 ```
 
@@ -245,11 +332,40 @@ While editing, the home screen is inert (no launches, no gestures), and tapping 
   gesture otherwise steals the drag (seen on the S25).
 - **Tools / Settings / Cahangir menu:** `Hub` (`None/Tools/Settings/Cahangir/CahangirInfo`) is the top of a hub-page stack
   in the ViewModel; Back pops one page (see Back order above).
+- **Scan popup** (`ScanPromptPopup`): an in-tree overlay (not a Dialog window), wrapped with the page in a Box; its
+  `BackHandler` registers when it appears, so it wins over `LauncherApp`'s. State `CahangirViewModel.scanPrompt` (memory
+  only), cleared when Devices leaves composition and on unpair. The card scrolls, so short screens / large fonts never
+  squeeze its keys (found by the test at 320×470 px).
+- **QR join** (this phone = new device): the open request (its QR payload holds the one-time secret) lives only in
+  `CahangirRepository.join` (memory) and the ViewModel; never in the vault, SQLite, DataStore or logs (`JoinRequest` and
+  `ClaimOutcome.Approved` hide secrets in `toString`). The token is written to the vault BEFORE any other call (it is
+  handed out once). `TokenVault.Identity.lastServer/lastServerLan` remember the address (not a secret) across unpairing.
+  A refused claim signature is reported as "check the clock" (the key is ours). The live code is drawn dark on light
+  (`QR_PAPER`/`QR_INK`, fixed, not theme colours) with a 4-module quiet zone; the scan beam fades off it after one sweep.
+  A Robolectric render of the whole popup decoded back to the exact payload with ZXing.
+- **Join invites:** `JoinLink` (core, contract `join_payload`, same examples as the backend's reference parser) parses
+  and builds the join QR. The invite secret lives only in memory (`Invite`/`JoinLink.toString` hide it). The new phone
+  shows the server address and asks before contacting it (a foreign QR must not silently point the phone elsewhere).
+  Redeem signs `cahangir-invite-redeem:v1\n{invite}\n{device}` with the Keystore key, so key-token recovery works later.
+  An open invite is cancelled when its popup closes. The inviting phone polls the invite status every 2 s while shown.
+- **Grid items:** `HomeGrid` treats modules and widgets alike (`occupied`, `specOf`, `move`, `resize`, `place`); a widget's
+  grid id is `w:<appWidgetId>` (`HomeWidget.gridId`), so edit-mode moves go through the same editor session (undo, Save,
+  Cancel). Modules win placement conflicts; a widget with no room stays unplaced ("waiting for space") and adding one adds
+  a home screen when needed (≤ 3). In edit mode a sibling layer above the AndroidView takes the touches (topmost sibling
+  wins in Compose), so a widget never reacts while being dragged.
+- **Options menus** (`designsystem/Menus.kt`): a screen's own actions only, never repeated from the screen; the menu is
+  the raised tone composited over the opaque base (a translucent menu let text read through, seen in a render).
 - **Assistant capsule:** `AssistantModule` in `HomeModules.kt`; `AssistantCapsule.layoutFor(colSpan)` = `LOGO_ONLY` at one
   column, else `FULL`. The capsule container is not clickable; each target is its own ≥ 48 dp button, disabled in edit mode.
-- **Cahangir menu honesty:** `CahangirMenu.availability` — only AI Assistant (offline chat) and Settings lead to working
-  screens; every other entry opens its explanation page. Voice always leads to `VoicePanel` (unit-tested). No networking,
-  no microphone APIs, no `RECORD_AUDIO`.
+- **Cahangir menu honesty:** `CahangirMenu.availability` — entries without a working screen open their explanation page. Flight Mode has a real screen again (restored 2026-12-13); only Memory depends on the server connection.
+  Voice opens the command sheet in voice mode (system recognizer through `RecognizerIntent`; the launcher never records
+  audio and has no `RECORD_AUDIO`).
+- **Command replies honesty** (`Command.parse`, tested): `Saved.SERVER` only for `executed` + `saved=server`; offline items are
+  previewed first and labelled "saved on this phone"; a lost server session is reported, never silently re-run.
+- **Widgets:** no `BIND_APPWIDGET` (the system bind dialog asks); configure results come through `MainActivity.onActivityResult`
+  (AppWidgetHost has no Activity Result API form); cancelled adds delete their id; host listens only between onStart/onStop.
+  Widget ids are device-local (config is never backed up). Compose pitfall: `return@key` inside `key {}` produced a method
+  D8 cannot dex (`$$$$$NON_LOCAL_RETURN$$$$$`); use `if (...) key(...) { }`.
 - **Games:** `AppsScreenConfig.isGame` = system `CATEGORY_GAME` (0) or `markedGames`, minus `unmarkedGames`.
   `separateGames` (default on) moves them to a Games tile/chip; search still finds them.
 - **Drag-and-drop in All apps:** `AppItem` with an `AppDrag` uses a custom gesture (tap = launch, long-press = menu,
@@ -419,6 +535,13 @@ VS Code: `.vscode/settings.json` (git-ignored, machine-local) points the Java ex
 - Server device list still has the old app's device (`sm-s931b_29f27271`) and a stale `sm-s931b_604615b9`; they are
   harmless (no reminder is assigned to them). Revoke them from Devices only with the user's OK.
 - Release APK grew from 3.11 MB to 4.49 MB with Rhino (keep rules keep its whole runtime package).
+- **Flight Mode (2026-12-01):** `core/flight` + `data/flight` + `feature/flight`, see docs/FLIGHT_MODE.md. Copilot's contract
+  fixtures live in `app/src/test/resources/copilot/` (copied unchanged from cahangir-copilot `docs/api/fixtures`). Flight
+  Mode uses fixed cockpit colours (`FlightColors`, shared with Copilot's desktop) instead of the launcher theme. Strings in
+  `res/values/strings_flight.xml`. Release APK 4.88 MB unsigned.
+- Unmerged branches `feature/launcher-gestures-dates` → `feature/timetable` → `wip/depth-transition-tools` (2026-12-01) touch
+  `Hubs.kt`, `LauncherApp.kt`, `LauncherViewModel.kt` and `strings.xml`; Flight Mode changes those files only by a few lines
+  (Hub.Flight, the overlay, two menu strings), so merging should need at most small manual conflict fixes.
 - Robolectric screenshots don't redraw after a simulated tap; interactive states were verified via the semantics tree.
 - Swipe up → All apps is detected by a drag gesture on the home screen plus a nested-scroll connection (for modules
   that scroll). It hasn't been recorded as verified on the S25 yet.
@@ -482,6 +605,47 @@ VS Code: `.vscode/settings.json` (git-ignored, machine-local) points the Java ex
   real QR approval of Copilot worked at 17:00. If sync stops again, check that Tailscale (not another VPN) is active.
 
 ### Verification log
+- 2026-12-12 (cloud session, calendar Plan / All apps / Workspace / widgets): `testDebugUnitTest assembleDebug
+  assembleRelease` **succeeded**: 248 tests, 0 failed, 4 skipped (live). New: `PlanCalendarTest`, `PlanScreenTest`
+  (Robolectric), `WidgetGridTest`, `CahangirMenuTest.moreListsOnlyWhatTheWorkspaceLacks`. Temporary renders (not
+  committed) of Plan (Agenda, Day) and All apps (grid, ⋮, Layout) found and fixed: wrapped hour labels, the now line past
+  the edge, the month too tall in Day view (now folded to the week), a see-through menu, unaligned sort rows, a too-dark
+  search pill. Not rendered: the Workspace tiles, a real widget (Robolectric has no widget providers). Release APK 6.17 MB;
+  no new permission (still no BIND_APPWIDGET). **No device.** Device checklist: Plan (swipe months, fold, Day view, + opens
+  the command sheet), All apps ⋮ and Layout, Workspace tiles, a resizable widget (e.g. Clock/Calendar) resized to its
+  limits, a fixed-size widget that refuses to resize, widgets after a reboot.
+- 2026-12-12 (cloud session, join invites): launcher `testDebugUnitTest assembleDebug assembleRelease` **succeeded**:
+  232 tests, 0 failed, 4 skipped (live). Against a DISPOSABLE local CahangirAI 4.3.0 (temp data dir, test owner, stopped
+  and deleted afterwards): `SelfPairingTest.liveOneScanJoinWithAnInvite` (owner invite → join QR → parse → redeem with an
+  ECDSA P-256 key → whoami; status "used" with the name; second redeem refused; cancel), the QR-request live test,
+  `OwnerApprovalIntegrationTest` and `SyncIntegrationTest` **passed**. A temporary render of the invite popup decoded
+  back to the exact join link with ZXing. CahangirAI: pytest 167 passed, migration rehearsal 4.2.0 → 4.3.0 15/15.
+  Release APK 6.09 MB. **No device, nothing deployed.** One-scan needs 4.3.0 on the server; with 4.2.0 the fallback is
+  two scans. Device checklist: S25 › Add a device › Invite a phone → sign in → QR; second phone › Devices › Scan invite
+  → Join → Connected on both; expiry after 3 min; Cancel closes and cancels; a random QR is refused with a message.
+- 2026-12-11 (cloud session, QR join): `testDebugUnitTest assembleDebug assembleRelease` **succeeded**: 220 tests, 0 failed,
+  3 skipped (live). With a DISPOSABLE local CahangirAI 4.3.0 (temp data dir, test owner, stopped afterwards; the pairing
+  endpoints are those of 4.2.0): `SelfPairingTest.liveJoinApprovedByAnotherLauncher` (ECDSA P-256 request → another
+  launcher's owner session inspects/approves → claim → token → whoami/capabilities; second claim = consumed),
+  `OwnerApprovalIntegrationTest` and `SyncIntegrationTest` **passed**. CahangirAI pytest 156 passed (new
+  `test_launcher_self_pairing_with_ecdsa_key`). Release APK 6.05 MB. **No device, nothing deployed.** Device checklist:
+  a second phone (or the S25 after Unpair › keep data) opens Devices → its QR popup; the S25 scans it via Add a device →
+  sign in → approve → the other phone shows Connected and syncs; expiry after 2 min; Not now / Back; wrong address.
+- 2026-12-11 (cloud session, glass QR popup): `testDebugUnitTest assembleDebug assembleRelease` **succeeded**: 206 tests,
+  0 failed, 2 skipped (live); `ScanPromptTest` 8/8 (open, Back closes the popup before Devices' Back, Open scanner /
+  Paste link / Not now / scrim, reopen, 320×470 px screen). Release APK 5.99 MB unsigned. Merged release manifest: no
+  CAMERA, no RECORD_AUDIO. A temporary Robolectric render (not committed) found narrow keys in the weighted row
+  (fixed: `Keycap(fill)`), a sparse QR glyph and a hard-edged beam glow (fixed). **No device, nothing deployed.**
+  Device checklist: Devices › Scan QR code → popup on the real wallpaper (blur behind on One UI), Open scanner →
+  Google scanner → Copilot's QR → owner sign-in → approve; Back with the popup open; Not now; TalkBack.
+- 2026-12-10 (cloud session, master directive): launcher `testDebugUnitTest assembleDebug assembleRelease` **succeeded**:
+  198 tests, 0 failed, 2 skipped (live). Release APK 5.95 MB. Merged manifest: no RECORD_AUDIO, no QUERY_ALL_PACKAGES, no
+  BIND_APPWIDGET. A temporary Robolectric render (not committed) of the Today ribbon, flags, SavedMark and Keycaps found
+  hollow busy slabs (fixed: solid). CahangirAI: pytest 155 passed, node 52 passed, migration rehearsal 4.2.0 → 4.3.0 15/15.
+  **No device, no emulator, nothing deployed.** Device checklist: Workspace on the real wallpaper; command sheet text + mic
+  (Samsung recognizer in Azerbaijani); offline preview → save on phone → sync after the server upgrade; widgets (bind dialog,
+  a configurable widget, reorder, remove, reboot); 2–3 home screens scroll with the dock fixed; swipe up at the bottom and
+  down at the top; Sources (needs 4.3.0).
 - 2026-11-23 (university/dev PC): `assembleDebug testDebugUnitTest` **succeeded**. 13/13 unit tests pass.
 - 2026-11-23: emulator verification **NOT done**. The emulator refused to start with
   "not enough disk space" because C: had only 0.7 GB free. Still pending: app start, HOME chooser

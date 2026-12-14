@@ -92,6 +92,11 @@ fun Modifier.glass(shape: Shape, opacity: Float = 1f, level: GlassLevel = GlassL
 @Composable
 fun Modifier.pressDepth(source: InteractionSource): Modifier {
     val pressed by source.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (pressed) 0.97f else 1f, tween(Motion.SHORT, easing = Motion.Standard), label = "press")
-    return graphicsLayer { scaleX = scale; scaleY = scale }
+    // Pressed: the surface sinks quickly (stiff spring); released: it comes back with a small, soft overshoot.
+    val depth by animateFloatAsState(if (pressed) 1f else 0f, if (pressed) Motion.pressSpring() else Motion.releaseSpring(), label = "press")
+    return graphicsLayer {
+        val s = 1f - 0.035f * depth
+        scaleX = s; scaleY = s
+        translationY = depth * 1.5.dp.toPx()
+    }
 }

@@ -2,6 +2,8 @@ package com.cahangir.launcher.ui
 
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import com.cahangir.launcher.designsystem.backPeek
+import com.cahangir.launcher.designsystem.rememberBackPeek
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -9,6 +11,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import com.cahangir.launcher.designsystem.Motion
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Box
@@ -27,7 +31,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.cahangir.launcher.R
 import com.cahangir.launcher.assistant.AssistantPanel
-import com.cahangir.launcher.assistant.VoicePanel
 import com.cahangir.launcher.feature.cahangir.CahangirInfoPage
 import com.cahangir.launcher.feature.cahangir.CahangirViewModel
 import com.cahangir.launcher.feature.cahangir.DevicesPage
@@ -59,12 +62,16 @@ import com.cahangir.launcher.feature.hub.ToolsSheet
 import com.cahangir.launcher.core.system.SystemActions
 
 /** Hub pages that cover home completely (home content fades out under them). */
-private val FULL_PAGES = setOf(Hub.Settings, Hub.CahangirInfo, Hub.Tasks, Hub.Devices, Hub.Status, Hub.Memory, Hub.Plan, Hub.Alarms, Hub.Timetable)
+private val FULL_PAGES = setOf(Hub.Widgets, Hub.Workspace, Hub.Settings, Hub.CahangirInfo, Hub.Tasks, Hub.Devices, Hub.Status, Hub.Memory, Hub.Plan, Hub.Alarms, Hub.Timetable, Hub.Flight)
 
-private val enterPanel = fadeIn(tween(160)) + slideInVertically(tween(220)) { it / 12 }
-private val exitPanel = fadeOut(tween(120)) + slideOutVertically(tween(160)) { it / 12 }
-private val enterSheet = fadeIn(tween(140)) + slideInVertically(tween(220)) { it / 3 }
-private val exitSheet = fadeOut(tween(120)) + slideOutVertically(tween(180)) { it / 3 }
+// Pages: a shared-axis move in depth. The new page grows from 94 % and rises a little while the old one recedes;
+// springs, so a page closed while still opening reverses from where it is instead of jumping.
+private val enterPanel = fadeIn(tween(180, easing = Motion.Emphasized)) +
+    scaleIn(Motion.surfaceSpring(), initialScale = 0.94f) + slideInVertically(Motion.surfaceSpring()) { it / 16 }
+private val exitPanel = fadeOut(tween(140)) + scaleOut(Motion.surfaceSpring(), targetScale = 0.97f) + slideOutVertically(Motion.surfaceSpring()) { it / 24 }
+// Sheets come up from the bottom edge on a spring and leave the same way (or with the finger, see sheetDrag).
+private val enterSheet = fadeIn(tween(160)) + slideInVertically(Motion.surfaceSpring()) { it / 2 }
+private val exitSheet = fadeOut(tween(160)) + slideOutVertically(Motion.surfaceSpring()) { it / 2 }
 
 @Composable
 fun LauncherApp(vm: LauncherViewModel, cahangir: CahangirViewModel) {
@@ -97,8 +104,61 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
         }
     }
 
+    // A command reply that needs the phone: replan with the local planner, or open a page.
+    LaunchedEffect(cahangir) {
+        cahangir.commandEvents.collect { action ->
+            when (action) {
+                is com.cahangir.launcher.core.cahangir.Command.Action.Replan -> {
+                    vm.closeAssistant(); vm.closeVoice(); vm.openCommandTarget("plan")
+                    action.change?.let(cahangir::proposeReplan) ?: cahangir.proposePlan()
+                }
+                is com.cahangir.launcher.core.cahangir.Command.Action.Open -> {
+                    vm.closeAssistant(); vm.closeVoice(); vm.openCommandTarget(action.target)
+                }
+                is com.cahangir.launcher.core.cahangir.Command.Action.PlanUpkeep -> Unit // handled by the repository after sync
+                is com.cahangir.launcher.core.cahangir.Command.Action.OpenItem -> {
+                    vm.closeAssistant(); vm.closeVoice()
+                    if (action.entity == "events") vm.openCommandTarget("plan")
+                    else { cahangir.focus(action.entity, action.id); vm.openCommandTarget("tasks") }
+                }
+            }
+        }
+    }
+
+    // Adding a widget: the system's bind permission dialog, then the widget's own setup screen.
+    val widgetStep by vm.widgetStep.collectAsStateWithLifecycle()
+    val bindWidget = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult(),
+    ) { r -> vm.onWidgetBound(r.resultCode == android.app.Activity.RESULT_OK) }
+    LaunchedEffect(widgetStep) {
+        when (val step = widgetStep) {
+            is LauncherViewModel.WidgetStep.Bind -> runCatching { bindWidget.launch(step.intent) }.onFailure { vm.onWidgetBound(false) }
+            is LauncherViewModel.WidgetStep.Configure -> {
+                val activity = context as? android.app.Activity
+                if (activity == null || !vm.widgets.startConfiguration(activity, step.id)) vm.onWidgetConfigured(false)
+            }
+            null -> Unit
+        }
+    }
+
     // Always enabled: on Home it swallows Back so the launcher never finishes.
     BackHandler { vm.back() }
+    // Over it, while a hub page is open: the predictive Back gesture draws its progress on that page (it shrinks and
+    // follows the finger), committing closes it, cancelling springs it back. The gesture itself is the system's.
+    val backPeek = rememberBackPeek()
+    val hubForBack by vm.hubStack.collectAsStateWithLifecycle()
+    androidx.activity.compose.PredictiveBackHandler(enabled = hubForBack.isNotEmpty()) { events ->
+        val page = hubForBack.lastOrNull()
+        try {
+            var started = false
+            events.collect { e -> if (!started) { backPeek.start(page, e); started = true } else backPeek.move(e) }
+            vm.back()
+            backPeek.committed()
+        } catch (e: kotlin.coroutines.cancellation.CancellationException) {
+            backPeek.cancel()
+            throw e
+        }
+    }
 
     val c = config ?: return // Config loads in a few ms; the wallpaper shows meanwhile.
     val panelApps by vm.panelApps.collectAsStateWithLifecycle()
@@ -119,6 +179,7 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
             renameFolder = vm::requestRenameFolder,
             deleteFolder = vm::requestDeleteFolder,
             drop = vm::dropOnGridItem,
+            update = vm::updateApplications,
         )
     }
     val actions = remember(vm, expansion) {
@@ -173,6 +234,7 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
             editLayout = { vm.openEditor(EditorSection.MODULES) },
             openSection = vm::openEditor,
             openSettings = vm::openSettings,
+            openWidgets = vm::openWidgets,
             openWallpaper = { vm.closeHub(); SystemActions.openWallpaperPicker(hubContext) },
             openGames = {
                 vm.closeHub()
@@ -199,7 +261,8 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
         )
     }
     val editing = editor?.let { e ->
-        HomeEditing(selected = e.section, onSelect = vm::selectEditorSection, onMove = vm::moveModule, onResize = vm::resizeModule)
+        HomeEditing(selected = e.section, onSelect = vm::selectEditorSection, onMove = vm::moveModule, onResize = vm::resizeModule,
+            onAddPage = vm::addHomePage)
     }
 
     // Overlays are translucent so the wallpaper still shows; the home *content* fades out under
@@ -256,27 +319,69 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
                 startInGames = startInGames,
             )
         }
-        AnimatedVisibility(visible = hub == Hub.Tools, enter = enterSheet, exit = exitSheet) {
+        AnimatedVisibility(visible = hub == Hub.Tools, modifier = Modifier.backPeek(backPeek, Hub.Tools), enter = enterSheet, exit = exitSheet) {
             ToolsSheet(c, hubActions)
         }
-        AnimatedVisibility(visible = hub == Hub.Settings, enter = enterPanel, exit = exitPanel) {
+        AnimatedVisibility(visible = hub == Hub.Settings, modifier = Modifier.backPeek(backPeek, Hub.Settings), enter = enterPanel, exit = exitPanel) {
             SettingsPage(hubActions, onBack = vm::back)
         }
-        // Cahangir menu (C logo) and the explanation page of an entry that has no screen yet.
-        AnimatedVisibility(visible = hub == Hub.Cahangir, enter = enterSheet, exit = exitSheet) {
-            val connection by cahangir.connection.collectAsStateWithLifecycle()
-            CahangirMenuSheet(connected = connection is Connection.Paired, onDestination = vm::openCahangirDestination, onClose = vm::closeHub)
+        AnimatedVisibility(visible = hub == Hub.Widgets, modifier = Modifier.backPeek(backPeek, Hub.Widgets), enter = enterPanel, exit = exitPanel) {
+            com.cahangir.launcher.feature.hub.WidgetsPage(
+                host = vm.widgets,
+                placed = c.home.widgets,
+                onAdd = vm::addWidget,
+                onRemove = vm::removeWidget,
+                onBack = vm::back,
+            )
         }
-        AnimatedVisibility(visible = hub == Hub.CahangirInfo, enter = enterPanel, exit = exitPanel) {
+        // Calendar (the Workspace page), opened from the menu's Calendar card or by a command reply.
+        AnimatedVisibility(visible = hub == Hub.Workspace, modifier = Modifier.backPeek(backPeek, Hub.Workspace), enter = enterPanel, exit = exitPanel) {
+            com.cahangir.launcher.feature.cahangir.WorkspacePage(
+                cahangir,
+                onBack = vm::back,
+                links = com.cahangir.launcher.feature.cahangir.WorkspaceLinks(
+                    tasks = vm::openTasks,
+                    plan = vm::openPlan,
+                    timetable = vm::openTimetable,
+                    alarms = vm::openAlarms,
+                    devices = vm::openDevices,
+                    command = vm::openAssistant,
+                    voice = vm::openVoice,
+                ),
+            )
+        }
+        // Cahangir menu and the explanation page of an entry that has no screen yet.
+        AnimatedVisibility(visible = hub == Hub.Cahangir, modifier = Modifier.backPeek(backPeek, Hub.Cahangir), enter = enterSheet, exit = exitSheet) {
+            val connection by cahangir.connection.collectAsStateWithLifecycle()
+            val ws by cahangir.workspace.collectAsStateWithLifecycle()
+            LaunchedEffect(Unit) { cahangir.onPageOpened(); cahangir.refreshWorkspace() }
+            val glance = ws.today?.let { d ->
+                val nowMin = java.time.LocalTime.now().let { it.hour * 60 + it.minute }
+                com.cahangir.launcher.feature.cahangir.CalendarGlance(
+                    freeMinutes = d.freeMinutes, dayOff = !d.hasWaking,
+                    next = d.spans.filter { it.kind != "free" && it.startMin >= nowMin }.minByOrNull { it.startMin }
+                        ?.let { "%02d:%02d %s".format(it.startMin / 60, it.startMin % 60, it.title).trim() },
+                )
+            }
+            CahangirMenuSheet(connected = connection is Connection.Paired, glance = glance, onDestination = vm::openCahangirDestination, onClose = vm::closeHub)
+        }
+        AnimatedVisibility(visible = hub == Hub.CahangirInfo, modifier = Modifier.backPeek(backPeek, Hub.CahangirInfo), enter = enterPanel, exit = exitPanel) {
             cahangirInfo?.let { CahangirInfoPage(it, onBack = vm::back) }
         }
-        AnimatedVisibility(visible = hub == Hub.Tasks, enter = enterPanel, exit = exitPanel) { TasksPage(cahangir, onBack = vm::back, onOpenPlan = vm::openPlan, onOpenAlarms = vm::openAlarms, onOpenTimetable = vm::openTimetable) }
-        AnimatedVisibility(visible = hub == Hub.Plan, enter = enterPanel, exit = exitPanel) { com.cahangir.launcher.feature.cahangir.PlanPage(cahangir, onBack = vm::back, onOpenTimetable = vm::openTimetable) }
-        AnimatedVisibility(visible = hub == Hub.Timetable, enter = enterPanel, exit = exitPanel) { com.cahangir.launcher.feature.cahangir.TimetablePage(cahangir, onBack = vm::back) }
-        AnimatedVisibility(visible = hub == Hub.Alarms, enter = enterPanel, exit = exitPanel) { com.cahangir.launcher.feature.alarm.AlarmSettingsPage(cahangir, onBack = vm::back) }
-        AnimatedVisibility(visible = hub == Hub.Devices, enter = enterPanel, exit = exitPanel) { DevicesPage(cahangir, onBack = vm::back) }
-        AnimatedVisibility(visible = hub == Hub.Status, enter = enterPanel, exit = exitPanel) { StatusPage(cahangir, onBack = vm::back) }
-        AnimatedVisibility(visible = hub == Hub.Memory, enter = enterPanel, exit = exitPanel) { MemoryPage(cahangir, onBack = vm::back) }
+        AnimatedVisibility(visible = hub == Hub.Tasks, modifier = Modifier.backPeek(backPeek, Hub.Tasks), enter = enterPanel, exit = exitPanel) { TasksPage(cahangir, onBack = vm::back, onOpenPlan = vm::openPlan, onOpenAlarms = vm::openAlarms, onOpenTimetable = vm::openTimetable) }
+        AnimatedVisibility(visible = hub == Hub.Plan, modifier = Modifier.backPeek(backPeek, Hub.Plan), enter = enterPanel, exit = exitPanel) { com.cahangir.launcher.feature.cahangir.PlanPage(cahangir, onBack = vm::back, onOpenTimetable = vm::openTimetable, onAdd = vm::openAssistant) }
+        AnimatedVisibility(visible = hub == Hub.Timetable, modifier = Modifier.backPeek(backPeek, Hub.Timetable), enter = enterPanel, exit = exitPanel) { com.cahangir.launcher.feature.cahangir.TimetablePage(cahangir, onBack = vm::back) }
+        AnimatedVisibility(visible = hub == Hub.Alarms, modifier = Modifier.backPeek(backPeek, Hub.Alarms), enter = enterPanel, exit = exitPanel) { com.cahangir.launcher.feature.alarm.AlarmSettingsPage(cahangir, onBack = vm::back) }
+        AnimatedVisibility(visible = hub == Hub.Devices, modifier = Modifier.backPeek(backPeek, Hub.Devices), enter = enterPanel, exit = exitPanel) { DevicesPage(cahangir, onBack = vm::back) }
+        AnimatedVisibility(visible = hub == Hub.Status, modifier = Modifier.backPeek(backPeek, Hub.Status), enter = enterPanel, exit = exitPanel) { StatusPage(cahangir, onBack = vm::back) }
+        AnimatedVisibility(visible = hub == Hub.Memory, modifier = Modifier.backPeek(backPeek, Hub.Memory), enter = enterPanel, exit = exitPanel) { MemoryPage(cahangir, onBack = vm::back) }
+        AnimatedVisibility(visible = hub == Hub.Flight, modifier = Modifier.backPeek(backPeek, Hub.Flight), enter = enterPanel, exit = exitPanel) {
+            val container = (LocalContext.current.applicationContext as com.cahangir.launcher.CahangirApplication).container
+            com.cahangir.launcher.feature.flight.FlightModeScreen(
+                androidx.lifecycle.viewmodel.compose.viewModel(factory = com.cahangir.launcher.feature.flight.FlightViewModel.factory(container)),
+                onClose = vm::back,
+            )
+        }
         folderPrompt?.let { prompt ->
             FolderPromptDialog(
                 prompt = prompt,
@@ -306,7 +411,7 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
             AssistantPanel(cahangir, onDismiss = vm::closeAssistant)
         }
         if (voiceOpen) {
-            VoicePanel(onDismiss = vm::closeVoice)
+            AssistantPanel(cahangir, onDismiss = vm::closeVoice, startWithVoice = true)
         }
 
         pendingLaunch?.let { entry ->

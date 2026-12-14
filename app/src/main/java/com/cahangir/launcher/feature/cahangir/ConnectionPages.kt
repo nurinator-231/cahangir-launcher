@@ -5,7 +5,16 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import android.widget.Toast
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.unit.dp
+import com.cahangir.launcher.designsystem.Motion
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -79,7 +88,28 @@ fun DevicesPage(vm: CahangirViewModel, onBack: () -> Unit) {
     val rotatedOk = stringResource(R.string.devices_rotated)
     val rotatedFail = stringResource(R.string.devices_rotate_failed)
 
-    OverlaySurface(Modifier.imePadding()) {
+    val scanPrompt by vm.scanPrompt.collectAsStateWithLifecycle()
+    val promptShown = scanPrompt && connection is Connection.Paired && !approval.active
+    val join by vm.join.collectAsStateWithLifecycle()
+    val deviceName = remember { "${Build.MANUFACTURER} ${Build.MODEL} (Launcher)" }
+    val appVersion = remember { runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "" }
+    // Not connected yet: Devices opens with this phone's own QR code (once per visit; "Show QR code" reopens it).
+    var joinOffered by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(connection is Connection.Paired) {
+        if (connection !is Connection.Paired && !joinOffered) { joinOffered = true; vm.showJoin() }
+    }
+    DisposableEffect(Unit) { onDispose { vm.hideScanPrompt(); vm.hideJoin() } } // leaving Devices never leaves a popup armed
+    val inviteShown = approval.inviting && approval.invite != null && connection is Connection.Paired
+    val anyPopup = promptShown || join.visible || inviteShown
+    // The page sinks behind a popup: a soft blur (Android 12+, ignored before) and no TalkBack focus.
+    val blur by animateDpAsState(if (anyPopup) 12.dp else 0.dp, tween(Motion.MEDIUM), label = "devicesBlur")
+    Box(Modifier.fillMaxSize()) {
+    OverlaySurface(
+        Modifier
+            .imePadding()
+            .then(if (blur > 0.dp) Modifier.blur(blur) else Modifier)
+            .then(if (anyPopup) Modifier.clearAndSetSemantics { } else Modifier),
+    ) {
         PanelHeader(stringResource(R.string.cahangir_devices), onBack, stringResource(R.string.back))
         LazyColumn(Modifier.fillMaxWidth().navigationBarsPadding(), contentPadding = PaddingValues(Spacing.l), verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
             when (val c = connection) {
@@ -136,15 +166,47 @@ fun DevicesPage(vm: CahangirViewModel, onBack: () -> Unit) {
                             }
                             result?.let { Text(pairMessage(it), style = MaterialTheme.typography.bodyMedium, color = if (it == PairResult.Ok) CahangirColors.Accent else CahangirColors.TextPrimary) }
                             Spacer(Modifier.height(Spacing.s))
-                            PillButton(stringResource(if (busy) R.string.devices_pairing else R.string.devices_pair), {
-                                vm.pair(address, lan, secret, "${Build.MANUFACTURER} ${Build.MODEL} (Launcher)")
-                                secret = ""
-                            })
+                            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                                PillButton(stringResource(if (busy) R.string.devices_pairing else R.string.devices_pair), {
+                                    vm.pair(address, lan, secret, deviceName)
+                                    secret = ""
+                                })
+                                OutlinePill(stringResource(R.string.join_open), { vm.showJoin() }, icon = CahangirIcons.Scan)
+                            }
                         }
                     }
                 }
             }
         }
+    }
+    ScanPromptPopup(
+        visible = promptShown,
+        onScan = {
+            vm.hideScanPrompt()
+            vm.openApproval()
+            scanPairingCode(context, vm::onPairingCode, vm::scannerUnavailable)
+        },
+        onPaste = { vm.hideScanPrompt(); vm.openApproval() },
+        onDismiss = vm::hideScanPrompt,
+        onInvite = { vm.hideScanPrompt(); vm.startInvite() },
+    )
+    InvitePromptPopup(
+        invite = if (inviteShown) approval.invite else null,
+        onNewInvite = vm::startInvite,
+        // Older server: the new phone now shows its own code; this phone scans it as before.
+        onScanItsCode = { vm.closeApproval(); vm.openApproval(); scanPairingCode(context, vm::onPairingCode, vm::scannerUnavailable) },
+        onClose = vm::closeApproval,
+    )
+    JoinPromptPopup(
+        ui = join,
+        onStart = { address, lan -> vm.startJoin(address, lan, deviceName, appVersion) },
+        onChangeServer = vm::editJoinAddress,
+        onUseCode = vm::hideJoin, // the pairing-code form is right behind the popup
+        onDismiss = vm::hideJoin,
+        onScanInvite = { scanPairingCode(context, { vm.onJoinScanned(it, deviceName, appVersion) }, vm::joinScannerUnavailable) },
+        onConfirm = { vm.confirmJoin(deviceName, appVersion) },
+        onRestart = vm::restartJoin,
+    )
     }
     if (confirmUnpair) {
         AlertDialog(

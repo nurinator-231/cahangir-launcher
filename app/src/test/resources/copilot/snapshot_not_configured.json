@@ -1,0 +1,36 @@
+{
+  "api_version": 1,
+  "schema_version": 1,
+  "generated_at": 1000.0,
+  "status": "not configured",
+  "live": false,
+  "detail": "scanner disabled (CAHANGIR_ESP32_MODE=off)",
+  "source": "none",
+  "simulated": false,
+  "url": null,
+  "last_success_at": null,
+  "age_s": null,
+  "stale_after_s": 3.0,
+  "disconnect_after_s": 6.0,
+  "last_error": null,
+  "zone": "none",
+  "alert_zone": "none",
+  "zone_derived": true,
+  "zones": {
+    "near_below_cm": 30.0,
+    "far_max_cm": 50.0
+  },
+  "direction": "unknown",
+  "direction_derived": true,
+  "counts": null,
+  "polling": {
+    "interval_s": 0.25,
+    "polls_ok": 0,
+    "polls_failed": 0,
+    "consecutive_failures": 0,
+    "last_poll_at": null,
+    "last_poll_ok": null,
+    "last_latency_ms": 1.0
+  },
+  "frame": null
+}

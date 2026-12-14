@@ -32,6 +32,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -62,16 +63,17 @@ import com.cahangir.launcher.designsystem.Spacing
 import com.cahangir.launcher.designsystem.StatusChip
 import com.cahangir.launcher.designsystem.glass
 import com.cahangir.launcher.designsystem.pressDepth
+import com.cahangir.launcher.designsystem.rememberSheetDrag
+import com.cahangir.launcher.designsystem.sheetDrag
 import kotlinx.coroutines.delay
 
 /** Display data for a menu entry. */
 private data class EntryUi(val icon: ImageVector, @StringRes val title: Int, @StringRes val subtitle: Int, @StringRes val info: Int)
 
 private fun CahangirEntry.ui(): EntryUi = when (this) {
+    CahangirEntry.CALENDAR -> EntryUi(CahangirIcons.Calendar, R.string.cahangir_calendar, R.string.cahangir_calendar_sub, R.string.cahangir_calendar_sub)
     CahangirEntry.FLIGHT_MODE -> EntryUi(CahangirIcons.Plane, R.string.cahangir_flight, R.string.cahangir_flight_sub, R.string.cahangir_flight_info)
-    CahangirEntry.AI_ASSISTANT -> EntryUi(CahangirIcons.Sparkle, R.string.cahangir_ai, R.string.cahangir_ai_sub, R.string.cahangir_ai_sub)
     CahangirEntry.MEMORY -> EntryUi(CahangirIcons.Memory, R.string.cahangir_memory, R.string.cahangir_memory_sub, R.string.cahangir_memory_sub)
-    CahangirEntry.TASKS_REMINDERS -> EntryUi(CahangirIcons.Checklist, R.string.cahangir_tasks, R.string.cahangir_tasks_sub, R.string.cahangir_tasks_sub)
     CahangirEntry.DEVICES -> EntryUi(CahangirIcons.Devices, R.string.cahangir_devices, R.string.cahangir_devices_sub, R.string.cahangir_devices_sub)
     CahangirEntry.SYSTEM_STATUS -> EntryUi(CahangirIcons.Pulse, R.string.cahangir_status, R.string.cahangir_status_sub, R.string.cahangir_status_sub)
     CahangirEntry.SETTINGS -> EntryUi(CahangirIcons.Settings, R.string.settings_title, R.string.cahangir_settings_sub, R.string.cahangir_settings_sub)
@@ -101,27 +103,45 @@ private fun Modifier.staggeredEntrance(index: Int): Modifier {
 
 private const val STAGGER_MS = 30L
 
+/** What the Calendar card shows about today; null fields are simply left out. */
+data class CalendarGlance(val freeMinutes: Int? = null, val next: String? = null, val dayOff: Boolean = false)
+
 /**
- * The Cahangir menu (C logo of the assistant capsule): quick Chat and Voice actions, then the
- * seven sections. Sections without a screen in this launcher open an honest explanation page.
+ * The Cahangir menu (C logo of the assistant capsule), a glass sheet that follows the finger:
+ * Chat and Voice keys, then Calendar as the one large card (today, plan, tasks and reminders, timetable, alarms,
+ * goals), then Flight Mode, Memory, Devices, System status and Settings. Pull it down (or flick) to close it; a pull
+ * that stops short springs back. Every entry opens a working screen.
  */
 @Composable
-fun CahangirMenuSheet(connected: Boolean, onDestination: (CahangirDestination) -> Unit, onClose: () -> Unit) {
-    Box(
-        Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.35f))
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClose),
-        contentAlignment = Alignment.BottomCenter,
-    ) {
+fun CahangirMenuSheet(
+    connected: Boolean,
+    glance: CalendarGlance?,
+    onDestination: (CahangirDestination) -> Unit,
+    onClose: () -> Unit,
+) {
+    val drag = rememberSheetDrag(onClose)
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+        Box(
+            Modifier.fillMaxSize()
+                .graphicsLayer { alpha = drag.scrim }
+                .background(Color.Black.copy(alpha = 0.38f))
+                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClose),
+        )
         val shape = RoundedCornerShape(topStart = Radii.sheet, topEnd = Radii.sheet)
         Column(
             Modifier
                 .fillMaxWidth()
+                .sheetDrag(drag)
                 .glass(shape, level = GlassLevel.Solid)
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {} // keep taps inside
                 .navigationBarsPadding()
                 .verticalScroll(rememberScrollState())
-                .padding(start = Spacing.l, end = Spacing.l, top = Spacing.m, bottom = Spacing.l),
+                .padding(start = Spacing.l, end = Spacing.l, top = Spacing.s, bottom = Spacing.l),
         ) {
+            // Grab handle: says "this moves", and is the easiest place to start the pull.
+            Box(Modifier.fillMaxWidth().padding(bottom = Spacing.s), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(width = 36.dp, height = 4.dp).clip(RoundedCornerShape(2.dp)).background(CahangirColors.TextMuted.copy(alpha = 0.6f)))
+            }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Monogram(stringResource(R.string.assistant_monogram), size = 40.dp)
                 Spacer(Modifier.width(Spacing.m))
@@ -132,13 +152,14 @@ fun CahangirMenuSheet(connected: Boolean, onDestination: (CahangirDestination) -
                 IconTile(CahangirIcons.Close, stringResource(R.string.close), onClose, size = 44.dp)
             }
             Spacer(Modifier.height(Spacing.m))
-            // Quick actions: the same two functions as the capsule's label and microphone.
-            Row(Modifier.staggeredEntrance(0), horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s), modifier = Modifier.staggeredEntrance(0)) {
                 QuickAction(CahangirIcons.Chat, stringResource(R.string.cahangir_quick_chat), Modifier.weight(1f)) { onDestination(CahangirMenu.quickChat) }
                 QuickAction(CahangirIcons.Mic, stringResource(R.string.cahangir_quick_voice), Modifier.weight(1f)) { onDestination(CahangirMenu.quickVoice) }
             }
             Spacer(Modifier.height(Spacing.m))
-            CahangirMenu.entries.forEachIndexed { i, entry ->
+            CalendarCard(glance, Modifier.staggeredEntrance(1)) { onDestination(CahangirMenu.destination(CahangirMenu.featured)) }
+            Spacer(Modifier.height(Spacing.m))
+            CahangirMenu.rows.forEachIndexed { i, entry ->
                 val ui = entry.ui()
                 val availability = CahangirMenu.availability(entry, connected)
                 MenuRow(
@@ -147,11 +168,66 @@ fun CahangirMenuSheet(connected: Boolean, onDestination: (CahangirDestination) -
                     subtitle = stringResource(ui.subtitle),
                     status = availability.label()?.let { stringResource(it) },
                     onClick = { onDestination(CahangirMenu.destination(entry)) },
-                    modifier = Modifier.staggeredEntrance(i + 1),
+                    modifier = Modifier.staggeredEntrance(i + 2),
                 )
                 Spacer(Modifier.height(Spacing.s))
             }
         }
+    }
+}
+
+/**
+ * Calendar, the menu's one large card: a raised glass slab with a faint accent light from the top-left corner,
+ * today's free time as the one figure, and what comes next. Everything about time is behind it.
+ */
+@Composable
+private fun CalendarCard(glance: CalendarGlance?, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(Radii.card)
+    val interaction = remember { MutableInteractionSource() }
+    val accent = CahangirColors.Accent
+    Column(
+        modifier
+            .fillMaxWidth()
+            .pressDepth(interaction)
+            .glass(shape, level = GlassLevel.Raised)
+            .clip(shape)
+            .background(Brush.linearGradient(listOf(accent.copy(alpha = 0.18f), Color.Transparent), end = androidx.compose.ui.geometry.Offset(700f, 500f)))
+            .clickable(interactionSource = interaction, indication = ripple(), onClick = onClick, role = Role.Button)
+            .padding(Spacing.l),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier.size(48.dp).glass(RoundedCornerShape(Radii.small), level = GlassLevel.Raised, shadow = false),
+                contentAlignment = Alignment.Center,
+            ) { Icon(CahangirIcons.Calendar, null, tint = accent, modifier = Modifier.size(26.dp)) }
+            Spacer(Modifier.width(Spacing.m))
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.cahangir_calendar), style = MaterialTheme.typography.titleLarge, color = CahangirColors.TextPrimary)
+                Text(stringResource(R.string.cahangir_calendar_sub), style = MaterialTheme.typography.bodySmall, color = CahangirColors.TextSecondary, maxLines = 2)
+            }
+            Icon(CahangirIcons.ChevronRight, null, tint = CahangirColors.TextMuted, modifier = Modifier.size(Sizes.iconSmall))
+        }
+        val line = when {
+            glance == null -> null
+            glance.dayOff -> stringResource(R.string.workspace_no_waking)
+            glance.freeMinutes != null && glance.freeMinutes > 0 -> stringResource(R.string.cahangir_calendar_free, glanceDuration(glance.freeMinutes))
+            glance.freeMinutes != null -> stringResource(R.string.workspace_no_free)
+            else -> null
+        }
+        if (line != null || glance?.next != null) Spacer(Modifier.height(Spacing.m))
+        line?.let { Text(it, style = MaterialTheme.typography.headlineSmall, color = CahangirColors.TextPrimary) }
+        glance?.next?.let { Text(stringResource(R.string.cahangir_calendar_next, it), style = MaterialTheme.typography.bodyMedium, color = CahangirColors.TextSecondary, maxLines = 1) }
+    }
+}
+
+@Composable
+private fun glanceDuration(minutes: Int): String {
+    val h = minutes / 60
+    val m = minutes % 60
+    return when {
+        h > 0 && m > 0 -> stringResource(R.string.duration_h_m, h, m)
+        h > 0 -> stringResource(R.string.duration_h, h)
+        else -> stringResource(R.string.duration_m, m)
     }
 }
 

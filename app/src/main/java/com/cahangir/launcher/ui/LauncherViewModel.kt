@@ -52,7 +52,7 @@ enum class Screen { Home, Apps, Focus }
  * Hub pages over home. [Cahangir] is the C-logo menu; [CahangirInfo] is an entry's explanation page;
  * [Tasks], [Devices], [Status] and [Memory] are the Cahangir pages (their data: CahangirViewModel).
  */
-enum class Hub { None, Tools, Settings, Cahangir, CahangirInfo, Tasks, Devices, Status, Memory, Plan, Alarms, Timetable }
+enum class Hub { None, Tools, Settings, Widgets, Workspace, Cahangir, CahangirInfo, Tasks, Devices, Status, Memory, Plan, Alarms, Timetable, Flight }
 
 data class UiMessage(@StringRes val text: Int, val arg: String? = null)
 
@@ -70,7 +70,11 @@ class LauncherViewModel(
     private val defaultApps: DefaultAppResolver,
     val wallpaperPrimary: StateFlow<Int?>,
     val wallpaperDarkText: StateFlow<Boolean?>,
+    private val widgetHost: () -> com.cahangir.launcher.data.widgets.WidgetHost,
 ) : ViewModel() {
+    /** Created on first use (not at launcher start). */
+    val widgets: com.cahangir.launcher.data.widgets.WidgetHost get() = widgetHost()
+
 
     val apps: StateFlow<List<AppEntry>> = appRepository.apps
     val appsLoaded: StateFlow<Boolean> = appRepository.loaded
@@ -179,6 +183,8 @@ class LauncherViewModel(
 
     /** Hub pages over home, bottom to top (see [HubStack]): Back pops the top page. */
     private val _hubStack = MutableStateFlow<List<Hub>>(emptyList())
+    /** The whole stack, for the predictive Back gesture (enabled while any hub page is open). */
+    val hubStack: StateFlow<List<Hub>> = _hubStack.asStateFlow()
     /** The visible hub page: Tools sheet, Settings page, Cahangir menu or an explanation page. */
     val hub: StateFlow<Hub> = _hubStack.map { it.lastOrNull() ?: Hub.None }
         .stateIn(viewModelScope, SharingStarted.Eagerly, Hub.None)
@@ -199,7 +205,7 @@ class LauncherViewModel(
         _hubStack.value = HubStack.push(_hubStack.value, Hub.Settings)
     }
 
-    /** The C logo of the assistant capsule. */
+    /** The C logo of the assistant capsule: opens the Cahangir menu (Chat, Voice, Calendar, Flight Mode, …). */
     fun openCahangirMenu() {
         if (_editor.value != null) return
         _assistantOpen.value = false
@@ -207,16 +213,35 @@ class LauncherViewModel(
         _hubStack.value = HubStack.openRoot(Hub.Cahangir)
     }
 
+    /** Calendar (the Workspace page): today, plan, tasks and reminders, timetable, alarms and goals. */
+    fun openCalendar() { _hubStack.value = HubStack.push(_hubStack.value, Hub.Workspace) }
+
+    fun openTasks() { _hubStack.value = HubStack.push(_hubStack.value, Hub.Tasks) }
+    fun openDevices() { _hubStack.value = HubStack.push(_hubStack.value, Hub.Devices) }
+
+    /** A command reply asked the launcher to do something only the phone can do (replan, open a page). */
+    fun openCommandTarget(target: String) {
+        when (target) {
+            "plan" -> openPlan()
+            "tasks", "reminders" -> openTasks()
+            "timetable" -> openTimetable()
+            "devices" -> openDevices()
+            else -> { if (_hubStack.value.lastOrNull() != Hub.Workspace) _hubStack.value = HubStack.openRoot(Hub.Workspace) }
+        }
+    }
+
     /** A Cahangir menu row or quick action. Chat and voice replace the menu; Settings and info pages stack on it. */
     fun openCahangirDestination(destination: CahangirDestination) {
         when (destination) {
             CahangirDestination.TextChat -> { closeHub(); openAssistant() }
-            CahangirDestination.VoiceUnavailable -> { closeHub(); openVoice() }
+            CahangirDestination.Voice -> { closeHub(); openVoice() }
+            CahangirDestination.Calendar -> openCalendar()
             CahangirDestination.Settings -> openSettings()
             CahangirDestination.Tasks -> _hubStack.value = HubStack.push(_hubStack.value, Hub.Tasks)
             CahangirDestination.Devices -> _hubStack.value = HubStack.push(_hubStack.value, Hub.Devices)
             CahangirDestination.Status -> _hubStack.value = HubStack.push(_hubStack.value, Hub.Status)
             CahangirDestination.Memory -> _hubStack.value = HubStack.push(_hubStack.value, Hub.Memory)
+            CahangirDestination.Flight -> _hubStack.value = HubStack.push(_hubStack.value, Hub.Flight)
             is CahangirDestination.Info -> {
                 _cahangirInfo.value = destination.entry
                 _hubStack.value = HubStack.push(_hubStack.value, Hub.CahangirInfo)
@@ -225,6 +250,79 @@ class LauncherViewModel(
     }
 
     fun closeHub() { _hubStack.value = emptyList() }
+
+    // --- Widgets (Tools → Widgets) -------------------------------------------
+
+    /** A step of adding a widget that needs the Activity: the system bind dialog, then the widget's own setup. */
+    sealed interface WidgetStep {
+        data class Bind(val id: Int, val intent: android.content.Intent) : WidgetStep
+        data class Configure(val id: Int) : WidgetStep
+    }
+
+    private val _widgetStep = MutableStateFlow<WidgetStep?>(null)
+    val widgetStep: StateFlow<WidgetStep?> = _widgetStep.asStateFlow()
+    private var pendingWidget: Pair<Int, String>? = null
+
+    fun openWidgets() { _hubStack.value = HubStack.push(_hubStack.value, Hub.Widgets) }
+
+    fun addWidget(info: android.appwidget.AppWidgetProviderInfo) {
+        val w = widgets
+        val id = w.allocate()
+        pendingWidget = id to info.provider.flattenToString()
+        if (w.bindIfAllowed(id, info)) afterBind(id, info)
+        else _widgetStep.value = WidgetStep.Bind(id, w.bindIntent(id, info))
+    }
+
+    fun onWidgetBound(ok: Boolean) {
+        val (id, _) = pendingWidget ?: return
+        _widgetStep.value = null
+        val info = widgets.info(id)
+        if (!ok || info == null) cancelWidget() else afterBind(id, info)
+    }
+
+    private fun afterBind(id: Int, info: android.appwidget.AppWidgetProviderInfo) {
+        if (widgets.needsConfiguration(info)) _widgetStep.value = WidgetStep.Configure(id) else commitWidget()
+    }
+
+    /** The widget's own setup screen closed ([ok] = the user finished it). */
+    fun onWidgetConfigured(ok: Boolean) {
+        _widgetStep.value = null
+        if (ok) commitWidget() else cancelWidget()
+    }
+
+    private fun commitWidget() {
+        val (id, provider) = pendingWidget ?: return
+        pendingWidget = null
+        val info = widgets.info(id)
+        viewModelScope.launch {
+            var placed = true
+            configRepository.update { c ->
+                if (c.home.widgets.size >= com.cahangir.launcher.core.config.HomeLayout.MAX_WIDGETS) return@update c
+                // The widget's own size rules (in cells of this grid), then the first free space; a new home screen if none.
+                val s = info?.let { widgets.spans(it, c.home.gridColumns, c.home.gridRows) }
+                val w = com.cahangir.launcher.core.config.HomeWidget(id, provider,
+                    minCols = s?.minCols ?: 0, minRows = s?.minRows ?: 0, maxCols = s?.maxCols ?: 0, maxRows = s?.maxRows ?: 0,
+                    defCols = s?.defCols ?: 0, defRows = s?.defRows ?: 0)
+                var home = HomeGrid.place(c.home.copy(widgets = c.home.widgets + w))
+                while (home.widgets.first { it.id == id }.col < 0 && home.pages < HomeGrid.MAX_PAGES) home = HomeGrid.place(home.copy(pages = home.pages + 1))
+                placed = home.widgets.first { it.id == id }.col >= 0
+                c.copy(home = home)
+            }
+            _messages.tryEmit(UiMessage(if (placed) R.string.message_added_to_home else R.string.widgets_no_room))
+        }
+    }
+
+    private fun cancelWidget() {
+        pendingWidget?.let { widgets.delete(it.first) }
+        pendingWidget = null
+        _widgetStep.value = null
+    }
+
+    fun removeWidget(id: Int) {
+        widgets.delete(id)
+        viewModelScope.launch { configRepository.update { c -> c.copy(home = c.home.copy(widgets = c.home.widgets.filterNot { it.id == id })) } }
+    }
+
 
     private val _appsInGames = MutableStateFlow(false)
     /** All apps should open on the Games view (Tools → Games). Reset when All apps closes. */
@@ -370,6 +468,11 @@ class LauncherViewModel(
         if (hiding) _messages.tryEmit(UiMessage(R.string.message_app_hidden, entry.label))
     }
 
+    /** All apps › ⋮ › Layout: the Applications grid's own settings, saved at once. */
+    fun updateApplications(change: (com.cahangir.launcher.core.config.AppsScreenConfig) -> com.cahangir.launcher.core.config.AppsScreenConfig) {
+        viewModelScope.launch { configRepository.update { it.copy(applications = change(it.applications)) } }
+    }
+
     fun setAppSort(sort: AppSort) {
         viewModelScope.launch { configRepository.update { it.copy(applications = it.applications.copy(sort = sort)) } }
     }
@@ -497,6 +600,9 @@ class LauncherViewModel(
         _editor.update { it?.copy(session = it.session.edit(coalesceKey, transform)) }
     }
 
+    /** One more screen of space below the home grid (the "+" ring pull while placing widgets). */
+    fun addHomePage() = editDraft(null) { it.copy(home = it.home.copy(pages = (it.home.pages + 1).coerceAtMost(HomeGrid.MAX_PAGES))) }
+
     fun undoEdit() = _editor.update { it?.copy(session = it.session.undo()) }
 
     fun redoEdit() = _editor.update { it?.copy(session = it.session.redo()) }
@@ -551,8 +657,8 @@ class LauncherViewModel(
 
     private val _voiceOpen = MutableStateFlow(false)
     /**
-     * The voice panel is open. Voice is not connected yet: the panel only explains that. Nothing records
-     * audio and no microphone permission exists in this app.
+     * The command sheet is open in voice mode. Speech is recognised by the system recognizer (RecognizerIntent);
+     * this app records nothing itself and has no microphone permission.
      */
     val voiceOpen: StateFlow<Boolean> = _voiceOpen.asStateFlow()
 
@@ -580,6 +686,7 @@ class LauncherViewModel(
                     container.defaultApps,
                     container.wallpaperPalette.primaryColor,
                     container.wallpaperPalette.supportsDarkText,
+                    { container.widgets },
                 )
             }
         }

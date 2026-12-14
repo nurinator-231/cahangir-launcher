@@ -71,6 +71,13 @@ fun TasksPage(vm: CahangirViewModel, onBack: () -> Unit, onOpenPlan: () -> Unit 
     var editTask by rememberSaveable { mutableStateOf<String?>(null) }
     var editReminder by rememberSaveable { mutableStateOf<String?>(null) }
     val blockedMsg = stringResource(R.string.reminders_notifications_blocked)
+    // Opened from a chat slip: go straight to that item's edit dialog (it appears once the item has synced here).
+    val focus by vm.focusItem.collectAsStateWithLifecycle()
+    LaunchedEffect(focus) {
+        val (entity, id) = focus ?: return@LaunchedEffect
+        if (entity == "reminders") editReminder = id else editTask = id
+        vm.focusConsumed()
+    }
 
     OverlaySurface(Modifier.imePadding()) {
         PanelHeader(stringResource(R.string.cahangir_tasks), onBack, stringResource(R.string.back))

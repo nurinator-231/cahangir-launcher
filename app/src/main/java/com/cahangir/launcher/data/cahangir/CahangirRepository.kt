@@ -8,11 +8,20 @@ import com.cahangir.launcher.core.cahangir.OwnerProblem
 import com.cahangir.launcher.core.cahangir.PairingApproval
 import com.cahangir.launcher.core.cahangir.PairingRef
 import com.cahangir.launcher.core.cahangir.CahangirApi
+import com.cahangir.launcher.core.cahangir.Command
+import com.cahangir.launcher.R
 import com.cahangir.launcher.core.cahangir.LocalStore
 import com.cahangir.launcher.core.cahangir.PlannerEngine
 import com.cahangir.launcher.core.cahangir.Proposals
 import com.cahangir.launcher.core.cahangir.ReminderRules
 import com.cahangir.launcher.core.cahangir.ServerAddress
+import com.cahangir.launcher.core.cahangir.SelfPairing
+import com.cahangir.launcher.core.cahangir.JoinLink
+import com.cahangir.launcher.core.cahangir.Invite
+import com.cahangir.launcher.core.cahangir.JoinRequest
+import com.cahangir.launcher.core.cahangir.JoinProblem
+import com.cahangir.launcher.core.cahangir.DeviceSigner
+import com.cahangir.launcher.core.cahangir.ClaimOutcome
 import com.cahangir.launcher.core.cahangir.StoredRow
 import com.cahangir.launcher.core.cahangir.SyncEngine
 import com.cahangir.launcher.core.cahangir.UrlConnectionTransport
@@ -39,6 +48,8 @@ import kotlinx.serialization.json.JsonObject
 import com.cahangir.launcher.core.cahangir.PlanBridge
 import com.cahangir.launcher.core.cahangir.PlanUpkeep
 import com.cahangir.launcher.core.cahangir.Timetable
+import com.cahangir.launcher.core.cahangir.ImportFormat
+import com.cahangir.launcher.core.flight.ServerView
 import com.cahangir.launcher.core.cahangir.CahangirJson
 import com.cahangir.launcher.core.cahangir.with
 import java.util.UUID
@@ -354,6 +365,23 @@ class CahangirRepository(private val context: Context, private val scope: Corout
         CahangirJson.parseToJsonElement(planner.callJson("dayAgenda", PlannerEngine.jsonArg(CahangirJson.encodeToString(JsonObject.serializer(), data)), dayMs.toDouble())) as JsonObject
     }
 
+    /**
+     * [count] consecutive days from [firstDayMs] (local midnights), each as planner.js dayAgenda sees it: the Plan page's
+     * month markers and agenda. One planner session, the data serialised once.
+     */
+    suspend fun agendaDays(firstDayMs: Long, count: Int): Map<Long, JsonObject> = withPlanner(emptyMap()) {
+        val data = jsonObjectOf("tasks" to kotlinx.serialization.json.JsonArray(liveRows("tasks")), "events" to kotlinx.serialization.json.JsonArray(liveRows("events")),
+            "blocks" to kotlinx.serialization.json.JsonArray(liveRows("plan_blocks")), "reminders" to kotlinx.serialization.json.JsonArray(liveRows("reminders")))
+        val arg = PlannerEngine.jsonArg(CahangirJson.encodeToString(JsonObject.serializer(), data))
+        val out = LinkedHashMap<Long, JsonObject>()
+        var day = com.cahangir.launcher.core.cahangir.PlanCalendar.dayStart(firstDayMs)
+        repeat(count.coerceIn(1, 62)) {
+            (CahangirJson.parseToJsonElement(planner.callJson("dayAgenda", arg, day.toDouble())) as? JsonObject)?.let { out[day] = it }
+            day = com.cahangir.launcher.core.cahangir.PlanCalendar.addDays(day, 1)
+        }
+        out
+    }
+
     /** Week starting on Monday of [anyDayMs]: per-day planned minutes, events, deadlines and free time. */
     suspend fun week(anyDayMs: Long): kotlinx.serialization.json.JsonArray? = withPlanner(null) {
         val data = jsonObjectOf("tasks" to kotlinx.serialization.json.JsonArray(liveRows("tasks")), "events" to kotlinx.serialization.json.JsonArray(liveRows("events")),
@@ -455,13 +483,162 @@ class CahangirRepository(private val context: Context, private val scope: Corout
         val authed = CahangirApi(UrlConnectionTransport(), parsed.baseUrl) { paired.token }
         val caps = try { authed.capabilities() } catch (_: ApiError) { null }
         if (caps == null || caps.syncProtocol < 2 || caps.apiContract < 1) return@withContext PairResult.IncompatibleServer
-        vault.write(vault.read().copy(serverUrl = parsed.baseUrl, token = paired.token, encryptedTransport = parsed.encrypted))
+        vault.write(vault.read().copy(serverUrl = parsed.baseUrl, token = paired.token, encryptedTransport = parsed.encrypted, lastServerLan = allowInsecureLan))
         if (store.cursor == AUTH_LOST_MARK) store.cursor = 0
         _capabilities.value = caps
         _connection.value = Connection.Paired(parsed.baseUrl, parsed.encrypted)
         SyncScheduler.schedulePeriodic(context)
         SyncScheduler.requestSoon(context, delayMs = 0)
         PairResult.Ok
+    }
+
+    // ---- This phone joining by QR (Devices popup; same protocol as Copilot) ----------------------------------
+
+    sealed interface JoinStart {
+        data class Showing(val request: JoinRequest) : JoinStart
+        data class Problem(val problem: JoinProblem) : JoinStart
+    }
+
+    sealed interface JoinPoll {
+        data class Waiting(val nextDelayMs: Long) : JoinPoll
+        data object Connected : JoinPoll
+        data object Rejected : JoinPoll
+        data object Expired : JoinPoll
+        data class Problem(val problem: JoinProblem) : JoinPoll
+    }
+
+    /** The open request. Memory only: never in the vault, SQLite, DataStore or logs. */
+    private class PendingJoin(val baseUrl: String, val encrypted: Boolean, val lan: Boolean, val address: String, val request: JoinRequest) {
+        var lastTs = 0L
+    }
+    @Volatile private var join: PendingJoin? = null
+    private val deviceKey: DeviceSigner? by lazy { try { DeviceKey() } catch (e: Exception) { Log.w(TAG, "Device key unavailable: ${e.javaClass.simpleName}"); null } }
+
+    /** The address to offer when joining: the last one used on this phone, if any. */
+    fun lastServer(): Pair<String, Boolean>? = vault.read().let { v -> (v.serverUrl ?: v.lastServer)?.let { it to v.lastServerLan } }
+
+    /** Opens a pairing request on [address]; its QR code is what another device scans. */
+    suspend fun startJoin(address: String, allowInsecureLan: Boolean, deviceName: String, appVersion: String): JoinStart = withContext(io) {
+        join = null
+        val parsed = ServerAddress.parse(address, allowInsecureLan)
+        if (parsed is ServerAddress.Result.Rejected) return@withContext JoinStart.Problem(
+            if (parsed.problem == ServerAddress.Problem.LAN_HTTP_NEEDS_CONSENT) JoinProblem.LAN_CONSENT else JoinProblem.BAD_ADDRESS)
+        parsed as ServerAddress.Result.Ok
+        val key = deviceKey ?: return@withContext JoinStart.Problem(JoinProblem.KEY_UNAVAILABLE)
+        val publicKey = try { key.publicKey } catch (e: Exception) { return@withContext JoinStart.Problem(JoinProblem.KEY_UNAVAILABLE) }
+        val api = CahangirApi(UrlConnectionTransport(), parsed.baseUrl) { null }
+        try {
+            val request = api.pairingCreate(vault.read().deviceId, deviceName, appVersion, publicKey, SelfPairing.SCOPES)
+            join = PendingJoin(parsed.baseUrl, parsed.encrypted, allowInsecureLan, address.trim(), request)
+            JoinStart.Showing(request)
+        } catch (e: ApiError) {
+            JoinStart.Problem(SelfPairing.createProblem(e))
+        }
+    }
+
+    /** One signed claim for the open request. On approval the token is stored and this phone is paired. */
+    suspend fun pollJoin(): JoinPoll = withContext(io) {
+        val j = join ?: return@withContext JoinPoll.Expired
+        val key = deviceKey ?: return@withContext JoinPoll.Problem(JoinProblem.KEY_UNAVAILABLE)
+        val api = CahangirApi(UrlConnectionTransport(), j.baseUrl) { null }
+        val ts = SelfPairing.nextTimestamp(j.lastTs, System.currentTimeMillis()).also { j.lastTs = it }
+        val outcome = try {
+            api.pairingClaim(j.request.requestId, ts, key.sign(SelfPairing.claimMessage(j.request.requestId, ts).toByteArray()))
+        } catch (e: ApiError) {
+            val fatal = SelfPairing.fatalClaimProblem(e)
+            if (fatal != null) { join = null; return@withContext JoinPoll.Problem(fatal) }
+            return@withContext JoinPoll.Waiting(SelfPairing.pollDelayMs(j.request.pollIntervalMs, (e as? ApiError.RateLimited)?.retryAfterSeconds))
+        } catch (e: Exception) {
+            join = null // Keystore failure while signing
+            return@withContext JoinPoll.Problem(JoinProblem.KEY_UNAVAILABLE)
+        }
+        when (outcome) {
+            is ClaimOutcome.Pending -> JoinPoll.Waiting(SelfPairing.pollDelayMs(j.request.pollIntervalMs, null))
+            is ClaimOutcome.Approved -> {
+                join = null
+                completeJoin(j.baseUrl, j.encrypted, j.lan, j.address, outcome.token)
+                JoinPoll.Connected
+            }
+            ClaimOutcome.Rejected -> { join = null; JoinPoll.Rejected }
+            ClaimOutcome.Expired, ClaimOutcome.Consumed -> { join = null; JoinPoll.Expired }
+        }
+    }
+
+    /** Stops waiting; the server lets the request expire on its own. */
+    fun cancelJoin() { join = null }
+
+    /** A device token was just handed out (once): store it before anything else can fail, then start syncing. */
+    private fun completeJoin(baseUrl: String, encrypted: Boolean, lan: Boolean, address: String, token: String) {
+        vault.write(vault.read().copy(serverUrl = baseUrl, token = token, encryptedTransport = encrypted, lastServer = address, lastServerLan = lan))
+        if (store.cursor == AUTH_LOST_MARK) store.cursor = 0
+        _capabilities.value = try { CahangirApi(UrlConnectionTransport(), baseUrl) { token }.capabilities() } catch (_: ApiError) { null }
+        _connection.value = Connection.Paired(baseUrl, encrypted)
+        SyncScheduler.schedulePeriodic(context)
+        SyncScheduler.requestSoon(context, delayMs = 0)
+    }
+
+    /** This (new) phone joins with an invite scanned from a connected device: one call, no approval to wait for. */
+    suspend fun redeemInvite(link: JoinLink, deviceName: String, appVersion: String): JoinProblem? = withContext(io) {
+        join = null
+        if (!link.hasInvite) return@withContext JoinProblem.NOT_AN_INVITE
+        val parsed = ServerAddress.parse(link.serverUrl, link.lan)
+        if (parsed is ServerAddress.Result.Rejected) {
+            return@withContext if (parsed.problem == ServerAddress.Problem.LAN_HTTP_NEEDS_CONSENT) JoinProblem.LAN_CONSENT else JoinProblem.BAD_ADDRESS
+        }
+        parsed as ServerAddress.Result.Ok
+        val key = deviceKey ?: return@withContext JoinProblem.KEY_UNAVAILABLE
+        val done = try {
+            CahangirApi(UrlConnectionTransport(), parsed.baseUrl) { null }.inviteRedeem(link, vault.read().deviceId, deviceName, appVersion, key)
+        } catch (e: ApiError) {
+            return@withContext SelfPairing.redeemProblem(e)
+        } catch (e: Exception) {
+            return@withContext JoinProblem.KEY_UNAVAILABLE
+        }
+        completeJoin(parsed.baseUrl, parsed.encrypted, link.lan, link.serverUrl, done.token)
+        null
+    }
+
+    // ---- Invites made on this (connected) phone ---------------------------------------------------------------
+
+    sealed interface InviteResult {
+        /** [qr] holds the server address and the one-time invite. */
+        class Created(val invite: Invite, val qr: String) : InviteResult
+        /** Server older than 4.3: [qr] holds only the address; the new phone then shows its own code. */
+        class AddressOnly(val qr: String) : InviteResult
+        data class Problem(val problem: ApprovalProblem) : InviteResult
+    }
+
+    suspend fun createInvite(): InviteResult = withContext(io) {
+        val v = vault.read()
+        val base = v.serverUrl ?: return@withContext InviteResult.Problem(ApprovalProblem.NOT_PAIRED)
+        val api = api() ?: return@withContext InviteResult.Problem(ApprovalProblem.NOT_PAIRED)
+        val session = ownerSession?.takeIf { it.valid() } ?: return@withContext InviteResult.Problem(ApprovalProblem.SIGN_IN_NEEDED)
+        // The new phone needs the same plain-http consent this phone was given for a home-network address.
+        val lan = ServerAddress.parse(base, false).let { it is ServerAddress.Result.Rejected && it.problem == ServerAddress.Problem.LAN_HTTP_NEEDS_CONSENT }
+        try {
+            val invite = api.inviteCreate(session)
+            InviteResult.Created(invite, JoinLink.build(base, lan, invite.inviteId, invite.secret))
+        } catch (e: ApiError) {
+            if (e is ApiError.Rejected && e.code == 404) return@withContext InviteResult.AddressOnly(JoinLink.build(base, lan, null, null))
+            val p = PairingApproval.problem(e)
+            if (p == ApprovalProblem.SIGN_IN_NEEDED) ownerSession = null
+            if (e.authLost) onAuthLost(e is ApiError.Forbidden)
+            InviteResult.Problem(p)
+        }
+    }
+
+    /** (status, joined device name), or null when it can't be read right now (the caller just asks again). */
+    suspend fun inviteStatus(inviteId: String): Pair<String, String?>? = withContext(io) {
+        val api = api() ?: return@withContext null
+        val session = ownerSession?.takeIf { it.valid() } ?: return@withContext null
+        try { api.inviteStatus(session, inviteId) } catch (_: ApiError) { null }
+    }
+
+    /** Best effort: an unused invite also ends by itself after ~3 minutes. */
+    suspend fun cancelInvite(inviteId: String) = withContext(io) {
+        val api = api() ?: return@withContext
+        val session = ownerSession?.takeIf { it.valid() } ?: return@withContext
+        try { api.inviteCancel(session, inviteId) } catch (_: ApiError) { }
     }
 
     /** Unpairs on the server (best effort) and forgets the credential. With [wipe], local data is deleted too. */
@@ -552,6 +729,21 @@ class CahangirRepository(private val context: Context, private val scope: Corout
         try { api()?.devices() } catch (e: ApiError) { if (e.authLost) onAuthLost(e is ApiError.Forbidden); null }
     }
 
+    /** For Flight Mode: the mesh key and the device list, so the phone reaches Copilot without a second code. */
+    suspend fun flightServerView(): ServerView = withContext(io) {
+        val api = api() ?: return@withContext ServerView.NotPaired
+        val devices = try { api.devices() } catch (e: ApiError) {
+            if (e.authLost) { onAuthLost(e is ApiError.Forbidden); return@withContext ServerView.NotPaired }
+            return@withContext ServerView.Offline
+        }
+        try {
+            ServerView.Ready(api.p2pCredentials(), devices)
+        } catch (e: ApiError) {
+            // 403 here is a missing `p2p` permission: the device list above proved the phone is still paired.
+            when (e) { is ApiError.Forbidden -> ServerView.NoMeshAccess; is ApiError.Unauthorized -> ServerView.NotPaired; else -> ServerView.Offline }
+        }
+    }
+
     suspend fun refreshCapabilities() = withContext(io) {
         try { _capabilities.value = api()?.capabilities() } catch (e: ApiError) { if (e.authLost) onAuthLost(e is ApiError.Forbidden) }
     }
@@ -637,6 +829,228 @@ class CahangirRepository(private val context: Context, private val scope: Corout
         }
     }
 
+    // ---- Universal command input (text and voice share this path) --------------------------------
+
+    /**
+     * Sends one command step. Paired with a schema-6 server: the server pipeline answers (and anything it saved
+     * arrives here through a sync started at once). Not paired, offline or an older server: the shared planner on
+     * this phone understands the text, and nothing is saved until the user confirms (then it waits to sync).
+     */
+    suspend fun command(text: String, channel: Command.Channel, sessionId: String?, items: List<Command.Item>? = null): Command.Reply = withContext(io) {
+        val api = api()
+        if (api != null) {
+            try {
+                val reply = Command.parse(api.command(text, channel.wire, sessionId, java.util.TimeZone.getDefault().id, System.currentTimeMillis(),
+                    items?.map { it.toWire() }))
+                if (reply.saved == Command.Saved.SERVER || reply.status == Command.Status.EXECUTED) scope.launch { syncNow() }
+                return@withContext reply
+            } catch (e: ApiError) {
+                if (e.authLost) onAuthLost(e is ApiError.Forbidden)
+                // A pending server question cannot be answered offline: say so instead of guessing.
+                if (sessionId != null) return@withContext Command.Reply(Command.Status.REJECTED, context.getString(R.string.command_session_lost))
+                val old = e is ApiError.Rejected && e.code == 404
+                if (!old && e !is ApiError.Network && !e.authLost) return@withContext Command.Reply(Command.Status.REJECTED, context.getString(R.string.command_failed))
+            }
+        }
+        Command.offlinePreview(propose(text), context.getString(if (api == null) R.string.command_offline_local else R.string.command_offline_server),
+            context.getString(R.string.command_offline_nothing))
+    }
+
+    /** Saves what the offline preview understood on this phone (pending sync). Returns the number of items. */
+    suspend fun saveOffline(result: Proposals.Result, notifyHere: Boolean): Int {
+        for (item in result.items) when (item) {
+            is Proposals.TaskProposal -> createTask(item.title, item.deadline, item.priority, item.estimatedMinutes, item.category)
+            is Proposals.ReminderProposal -> createReminder(item.title, item.due, item.repeat, notifyHere)
+        }
+        return result.items.size
+    }
+
+    // ---- Workspace data: availability (server) and local categories --------------------------------
+
+    /** Server availability for [days] days from [start] (YYYY-MM-DD); null when not paired, offline or an older server. */
+    suspend fun availability(start: String?, days: Int): JsonObject? = withContext(io) {
+        try { api()?.availability(start, days) } catch (e: ApiError) { if (e.authLost) onAuthLost(e is ApiError.Forbidden); null }
+    }
+
+    suspend fun planningSettings(): JsonObject? = withContext(io) {
+        try { api()?.planningSettings() } catch (e: ApiError) { null }
+    }
+
+    suspend fun savePlanningSettings(waking: JsonObject): JsonObject? = withContext(io) {
+        try { api()?.updatePlanningSettings(null, waking, null) } catch (e: ApiError) { null }
+    }
+
+    /** Local rows of a synced entity (birthdays, holidays, schedules, events) for the Workspace. */
+    suspend fun rows(entity: String): List<JsonObject> = withContext(io) { liveRows(entity) }
+
+    suspend fun saveBirthday(id: String?, person: String, month: Int, day: Int, notifyHere: Boolean) = mutate {
+        val me = vault.read().deviceId
+        store.saveLocal("birthdays", id ?: newId("birthdays"), jsonObjectOf("person" to person.trim().take(200), "month" to month, "day" to day,
+            "remind_days_before" to listOf(0), "remind_time" to "09:00", "notify_devices" to if (notifyHere && me.isNotEmpty()) listOf(me) else null,
+            "source" to "user"))
+    }
+
+    suspend fun saveHoliday(id: String?, title: String, startDate: String, endDate: String?, kind: String) = mutate {
+        store.saveLocal("holidays", id ?: newId("holidays"), jsonObjectOf("title" to title.trim().take(300), "start_date" to startDate,
+            "end_date" to endDate, "kind" to kind, "time_behavior" to "ALL_DAY_INFO", "source" to "user"))
+    }
+
+    suspend fun deleteRow(entity: String, id: String) = mutate { store.deleteLocal(entity, id) }
+
+    // ---- Goals (schema 7: weekly study, cyber, sport... goals; free time is offered to them) -------------------
+
+    /**
+     * Saves the lines the user kept from a "Paste from Claude" list ([ImportFormat]) on this phone, in one go (pending
+     * sync, so it works with any server and offline). Lessons are added to the current timetable (an identical lesson
+     * is not added twice). Marks the plan stale, so the Plan page offers a new preview.
+     */
+    suspend fun importEntries(entries: List<ImportFormat.Entry>, notifyHere: Boolean) = mutate {
+        val zone = java.time.ZoneId.systemDefault()
+        val me = vault.read().deviceId
+        fun at(d: java.time.LocalDate, minute: Int) = d.atStartOfDay(zone).plusMinutes(minute.toLong()).toInstant().toEpochMilli()
+        store.daoTransaction {
+            val lessons = ArrayList<Timetable.Lesson>()
+            for (e in entries) when (e.kind) {
+                ImportFormat.Kind.TASK -> {
+                    val day = e.date ?: if (e.start != null) java.time.LocalDate.now(zone) else null
+                    val deadline = if (e.optional) null else day?.let { at(it, e.start ?: (23 * 60 + 59)) }
+                    store.saveLocal("tasks", newId("tasks"), jsonObjectOf("title" to e.title, "deadline" to deadline,
+                        "priority" to (if (e.optional) "low" else e.priority?.takeIf { it in PRIORITIES } ?: "medium"),
+                        "estimated_minutes" to e.minutes, "status" to "todo", "category" to (e.category ?: "general"), "source" to IMPORT_SOURCE,
+                        "description" to listOfNotNull(if (e.optional) "Vaxt qalsa." else null, e.note).joinToString(" ")))
+                }
+                ImportFormat.Kind.EVENT -> {
+                    val day = e.date ?: continue
+                    val start = e.start ?: continue
+                    store.saveLocal("events", newId("events"), jsonObjectOf("title" to e.title, "start_at" to at(day, start),
+                        "end_at" to at(day, e.endMinute ?: (start + 60)), "all_day" to 0, "location" to (e.place ?: ""), "recurrence" to null,
+                        "notes" to (e.note ?: ""), "source" to IMPORT_SOURCE, "confirmed" to 1))
+                }
+                ImportFormat.Kind.REMINDER -> {
+                    val day = e.date ?: continue
+                    val start = e.start ?: continue
+                    store.saveLocal("reminders", newId("reminders"), jsonObjectOf("text" to e.title, "due" to at(day, start), "snooze" to null,
+                        "done" to 0, "timer" to 0, "repeat" to null, "kind" to "custom", "notify_devices" to if (notifyHere) "[\"$me\"]" else null))
+                }
+                ImportFormat.Kind.LESSON -> {
+                    val day = e.weekday ?: continue
+                    val start = e.start ?: continue
+                    val end = e.endMinute ?: continue
+                    lessons += Timetable.Lesson(day, start, end, e.title, room = e.place)
+                }
+                ImportFormat.Kind.GOAL -> store.saveLocal("goals", newId("goals"), jsonObjectOf("title" to e.title.take(300),
+                    "category" to (e.category?.takeIf { it in GOAL_CATEGORIES } ?: "study"), "weekly_minutes" to (e.weeklyMinutes ?: 0),
+                    "deadline" to e.date?.let { at(it, 23 * 60 + 59) }, "priority" to (e.priority?.takeIf { it in PRIORITIES } ?: "medium"), "active" to true))
+            }
+            if (lessons.isNotEmpty()) {
+                val have = liveRows("events").mapNotNull { Timetable.fromEvent(it, zone) }.map { Triple(it.day, it.start, it.title.lowercase()) }.toSet()
+                val monday = java.time.LocalDate.now(zone).with(java.time.DayOfWeek.MONDAY)
+                lessons.filter { Triple(it.day, it.start, it.title.lowercase()) !in have }.distinctBy { Triple(it.day, it.start, it.title.lowercase()) }
+                    .forEach { store.saveLocal("events", newId("events"), Timetable.toEvent(it, monday, zone)) }
+            }
+        }
+    }
+
+    /** Saves a goal on this phone (pending sync). A server older than CahangirAI 4.4.0 ignores goals: they stay here. */
+    suspend fun saveGoal(id: String?, title: String, category: String, weeklyMinutes: Int, deadline: Long?, priority: String) = mutate {
+        store.saveLocal("goals", id ?: newId("goals"), jsonObjectOf("title" to title.trim().take(300),
+            "category" to (category.takeIf { it in GOAL_CATEGORIES } ?: "study"), "weekly_minutes" to weeklyMinutes.coerceIn(0, 7 * 24 * 60),
+            "deadline" to deadline, "priority" to (priority.takeIf { it in PRIORITIES } ?: "medium"), "active" to true))
+    }
+
+    /**
+     * Takes a free-time suggestion: a task for the goal (category = the goal's, so learning sees it) and a confirmed
+     * session at the suggested time. Saved on this phone, synced later.
+     */
+    suspend fun acceptSuggestion(title: String, category: String, start: Long, end: Long) = mutate {
+        store.daoTransaction {
+            val taskId = newId("tasks")
+            val minutes = ((end - start) / 60_000).toInt().coerceIn(5, 24 * 60)
+            store.saveLocal("tasks", taskId, jsonObjectOf("title" to title.trim().take(500), "priority" to "medium", "deadline" to end,
+                "estimated_minutes" to minutes, "status" to "todo", "category" to category, "source" to "launcher", "description" to ""))
+            store.saveLocal("plan_blocks", newId("plan_blocks"), jsonObjectOf("task_id" to taskId, "start_at" to start, "end_at" to end,
+                "status" to "confirmed", "locked" to false, "reason" to "Free-time suggestion"))
+        }
+    }
+
+    /** True while this phone holds changes the server has not acknowledged (Today is then counted here, not there). */
+    suspend fun hasPendingChanges(): Boolean = withContext(io) { store.pendingCount() > 0 }
+
+    /**
+     * Goals with this week's done minutes, and free-time suggestions for [dayMs], computed by planner.js on this phone
+     * (`goalProgress`-like counting by subject, then `suggestFreeTime`). Works offline; nothing is saved.
+     */
+    suspend fun goalPlan(dayMs: Long, free: JsonArray): Pair<List<JsonObject>, List<JsonObject>> = withPlanner(emptyList<JsonObject>() to emptyList()) {
+        val zone = java.time.ZoneId.systemDefault()
+        val weekStart = java.time.Instant.ofEpochMilli(dayMs).atZone(zone).toLocalDate().with(java.time.DayOfWeek.MONDAY).atStartOfDay(zone).toInstant().toEpochMilli()
+        val tasks = liveRows("tasks").associateBy { it.str("id") ?: "" }
+        val blocks = liveRows("plan_blocks").filter { (it.long("start_at") ?: 0) >= weekStart && it.str("status") == "done" }
+        val goals = liveRows("goals").filter { it["active"]?.let { a -> (a as? kotlinx.serialization.json.JsonPrimitive)?.content != "false" && (a as? kotlinx.serialization.json.JsonPrimitive)?.content != "0" } ?: true }
+        val withDone = goals.map { g ->
+            val key = planner.callJson("subjectKey", g.str("title") ?: "").trim('"')
+            val done = blocks.sumOf { b ->
+                val title = tasks[b.str("task_id")]?.str("title") ?: b.str("title") ?: ""
+                if (key.isNotEmpty() && planner.callJson("subjectKey", title).trim('"') == key) (((b.long("actual_end") ?: b.long("end_at") ?: 0) - (b.long("actual_start") ?: b.long("start_at") ?: 0)) / 60_000).coerceAtLeast(0) else 0L
+            }
+            g.with("done_minutes" to done)
+        }
+        val suggestions = CahangirJson.parseToJsonElement(planner.callJson("suggestFreeTime",
+            PlannerEngine.jsonArg(CahangirJson.encodeToString(JsonArray.serializer(), free)),
+            PlannerEngine.jsonArg(CahangirJson.encodeToString(JsonArray.serializer(), JsonArray(withDone))),
+            System.currentTimeMillis().toDouble())) as? JsonArray
+        withDone to suggestions.orEmpty().mapNotNull { it as? JsonObject }
+    }
+
+    // ---- Sources inbox ----------------------------------------------------------------------------
+
+    sealed interface SourceResult {
+        data class Ok(val source: JsonObject) : SourceResult
+        data class Listing(val sources: kotlinx.serialization.json.JsonArray) : SourceResult
+        data object NeedsServer : SourceResult
+        data class Problem(val message: String) : SourceResult
+    }
+
+    private inline fun sourceCall(block: (CahangirApi) -> SourceResult): SourceResult {
+        val api = api() ?: return SourceResult.NeedsServer
+        return try { block(api) } catch (e: ApiError) {
+            if (e.authLost) onAuthLost(e is ApiError.Forbidden)
+            when {
+                e is ApiError.Rejected && e.code == 404 -> SourceResult.NeedsServer
+                e is ApiError.Rejected -> SourceResult.Problem(e.detail.ifBlank { context.getString(R.string.command_failed) })
+                e is ApiError.Network -> SourceResult.Problem(context.getString(R.string.chat_offline))
+                else -> SourceResult.Problem(context.getString(R.string.command_failed))
+            }
+        }
+    }
+
+    suspend fun sources(): SourceResult = withContext(io) { sourceCall { SourceResult.Listing(it.sources()) } }
+    suspend fun addTextSource(text: String): SourceResult = withContext(io) { sourceCall { SourceResult.Ok(it.addTextSource(text, "")) } }
+    suspend fun addFileSource(uri: android.net.Uri, purpose: String): SourceResult = withContext(io) {
+        val bytes = try {
+            context.contentResolver.openInputStream(uri)?.use { input ->
+                val buf = java.io.ByteArrayOutputStream()
+                val chunk = ByteArray(64 * 1024)
+                while (true) {
+                    val n = input.read(chunk)
+                    if (n < 0) break
+                    buf.write(chunk, 0, n)
+                    if (buf.size() > MAX_UPLOAD) return@withContext SourceResult.Problem(context.getString(R.string.sources_too_large))
+                }
+                buf.toByteArray()
+            }
+        } catch (e: Exception) { null } ?: return@withContext SourceResult.Problem(context.getString(R.string.sources_unreadable))
+        val name = uri.lastPathSegment?.substringAfterLast('/')?.take(120) ?: "file"
+        sourceCall { SourceResult.Ok(it.addFileSource(name, android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP), purpose)) }
+    }
+    suspend fun confirmSource(id: String, items: kotlinx.serialization.json.JsonArray): SourceResult = withContext(io) {
+        sourceCall { api -> SourceResult.Ok(api.confirmSource(id, items)).also { scope.launch { syncNow() } } }
+    }
+    /** Saves the kept timetable lessons as a new timetable version on the server (the previous one stays, inactive). */
+    suspend fun confirmTimetable(sourceId: String, title: String, lessons: kotlinx.serialization.json.JsonArray, start: String, end: String?): SourceResult =
+        withContext(io) { sourceCall { api -> SourceResult.Ok(api.confirmTimetable(title, lessons, start, end, sourceId)).also { scope.launch { syncNow() } } } }
+
+    suspend fun rejectSource(id: String): SourceResult = withContext(io) { sourceCall { it.rejectSource(id); SourceResult.Ok(JsonObject(emptyMap())) } }
+
     /** Rows for the alarm engine (receivers run this off the main thread). */
     fun reminderRows(): List<StoredRow> = dao.list("reminders").filter { !it.data.flag("deleted") }
 
@@ -653,6 +1067,10 @@ class CahangirRepository(private val context: Context, private val scope: Corout
         private const val META_TIMETABLE_HISTORY = "timetable_history"
         private const val TIMETABLE_HISTORY = 5
         private val PRIORITIES = setOf("low", "medium", "high", "urgent")
+        const val IMPORT_SOURCE = "import"
+        val GOAL_CATEGORIES = listOf("study", "cyber", "sport", "growth", "work", "health", "general")
         const val PLANNER_IDLE_MS = 60_000L
+        /** Same limit as the server's Sources inbox. */
+        const val MAX_UPLOAD = 10 * 1024 * 1024
     }
 }

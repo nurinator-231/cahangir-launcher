@@ -1,5 +1,6 @@
 package com.cahangir.launcher.feature.home
 
+import com.cahangir.launcher.core.config.SpanSpec
 import com.cahangir.launcher.core.system.SystemActions
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.launch
@@ -17,6 +18,9 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import com.cahangir.launcher.core.model.HomeSwipe
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -33,6 +37,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -76,6 +82,7 @@ import com.cahangir.launcher.data.apps.AppEntry
 import com.cahangir.launcher.designsystem.CahangirColors
 import com.cahangir.launcher.designsystem.CahangirIcons
 import com.cahangir.launcher.designsystem.IconTile
+import com.cahangir.launcher.designsystem.Motion
 import com.cahangir.launcher.designsystem.Radii
 import com.cahangir.launcher.designsystem.SectionHeader
 import com.cahangir.launcher.designsystem.Spacing
@@ -95,6 +102,8 @@ data class HomeEditing(
     val onSelect: (EditorSection) -> Unit,
     val onMove: (id: String, col: Int, row: Int) -> Unit = { _, _, _ -> },
     val onResize: (id: String, colSpan: Int, rowSpan: Int) -> Unit = { _, _, _ -> },
+    /** Pull the grid up past its end ("+" ring) to add one more screen of space below. */
+    val onAddPage: (() -> Unit)? = null,
 )
 
 /** Home-level navigation and Focus controls, passed down once. */
@@ -149,8 +158,14 @@ fun HomeScreen(
                 // Pulling back down while tracking shrinks the surface before any module scrolls.
                 if (source == NestedScrollSource.UserInput && swipe.active && available.y > 0f) Offset(0f, swipe.drag(available.y)) else Offset.Zero
 
+            // What the home scroll (or a module) could not use: up at the bottom → Applications, down at the top → shade.
             override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset =
-                if (source == NestedScrollSource.UserInput && available.y < 0f) Offset(0f, swipe.drag(available.y)) else Offset.Zero
+                if (source == NestedScrollSource.UserInput && available.y != 0f) Offset(0f, swipe.drag(available.y)) else Offset.Zero
+
+            override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
+                swipe.release(available.y)
+                return Velocity.Zero
+            }
 
             override suspend fun onPreFling(available: Velocity): Velocity {
                 if (swipe.active) { swipe.release(available.y); return available }
@@ -220,16 +235,57 @@ private fun HomeCanvas(
     content: @Composable (ModuleInstance, DpSize) -> Unit,
 ) {
     val layout = config.home
+    // One screen of rows fills the space above the fixed dock; more screens continue below it and scroll.
     BoxWithConstraints(modifier) {
         val cols = layout.gridColumns
-        val rows = layout.gridRows
+        val rows = layout.totalRows
         val cellW = maxWidth / cols
-        val cellH = maxHeight / rows
-        if (editing != null) GridGuides(cols, rows, cellW, cellH)
-        layout.modules.filter { it.visible && it.moduleType != null && it.isPlaced }.forEach { m ->
-            key(m.id) {
-                PlacedModule(m, config, cellW, cellH, editing) { size -> content(m, size) }
+        val cellH = maxHeight / layout.gridRows
+        val scroll = rememberScrollState()
+        // Scrolling down to more screens is for placing widgets: in normal use the home only scrolls when something
+        // actually sits below the first screen (so nothing is ever out of reach), and empty extra screens stay hidden.
+        val firstScreenOnly = layout.modules.none { it.visible && it.isPlaced && it.rect.bottom > layout.gridRows } &&
+            layout.widgets.none { it.isPlaced && it.rect.bottom > layout.gridRows }
+        val scrolls = if (editing != null) true else layout.pages > 1 && !firstScreenOnly
+        val density = LocalDensity.current
+        val haptics = LocalHapticFeedback.current
+        val scope = rememberCoroutineScope()
+        val canExtend by rememberUpdatedState(editing?.onAddPage != null && layout.pages < HomeGrid.MAX_PAGES)
+        val addPage by rememberUpdatedState(editing?.onAddPage)
+        val extend = remember(scope) {
+            PullToExtend(with(density) { 112.dp.toPx() }, scope, canExtend = { canExtend }, onExtend = { addPage?.invoke() },
+                onArmed = { haptics.performHapticFeedback(ArmedHaptic) })
+        }
+        // A new screen was added: glide down to it.
+        var lastPages by remember { mutableIntStateOf(layout.pages) }
+        LaunchedEffect(layout.pages) {
+            if (editing != null && layout.pages > lastPages) { withFrameNanos { }; scroll.animateScrollTo(scroll.maxValue, Motion.surfaceSpring()) }
+            lastPages = layout.pages
+        }
+        Box(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxWidth().then(if (editing != null) Modifier.nestedScroll(extend.connection) else Modifier)
+            .verticalScroll(scroll, enabled = scrolls)) {
+            Box(Modifier.fillMaxWidth().height(cellH * rows)) {
+                if (editing != null) GridGuides(cols, rows, cellW, cellH)
+                layout.modules.filter { it.visible && it.moduleType != null && it.isPlaced }.forEach { m ->
+                    key(m.id) {
+                        val section = if (m.moduleType == ModuleType.CLOCK) EditorSection.CLOCK
+                            else if (m.moduleType == ModuleType.APPS_PANEL) EditorSection.APPS_PANEL else EditorSection.MODULES
+                        PlacedItem(m.id, m.rect, HomeGrid.spec(m.moduleType, cols, layout.gridRows), section, config, cellW, cellH, editing) { size -> content(m, size) }
+                    }
+                }
+                // Native widgets on the same grid: placed, moved and resized like modules, within their app's own sizes.
+                layout.widgets.filter { it.isPlaced }.forEach { w ->
+                    key(w.gridId) {
+                        PlacedItem(w.gridId, w.rect, w.spec(cols, layout.gridRows), EditorSection.MODULES, config, cellW, cellH, editing) { size ->
+                            HomeWidgetView(w, size, interactive = editing == null)
+                        }
+                    }
+                }
             }
+        }
+        if (editing != null) PullToExtendIndicator(extend.progress, extend.pull, extend.settle.value,
+            Modifier.align(Alignment.BottomCenter).padding(bottom = Spacing.s))
         }
     }
 }
@@ -245,20 +301,32 @@ private fun GridGuides(cols: Int, rows: Int, cellW: Dp, cellH: Dp) {
     }
 }
 
+/** What [PlacedItem] needs of a module or widget: its grid id and rectangle. */
+private data class GridItem(val id: String, val rect: GridRect) {
+    val col get() = rect.col
+    val row get() = rect.row
+    val colSpan get() = rect.colSpan
+    val rowSpan get() = rect.rowSpan
+}
+
 /**
- * One module on the grid. In edit mode: tap selects it, dragging the body moves it, dragging the
+ * One module or widget on the grid. In edit mode: tap selects it, dragging the body moves it, dragging the
  * corner handle resizes it. The snapped target is previewed live (accent = fits, red = blocked);
  * an invalid drop simply snaps back.
  */
 @Composable
-private fun PlacedModule(
-    m: ModuleInstance,
+private fun PlacedItem(
+    id: String,
+    rect: GridRect,
+    spec: SpanSpec,
+    section: EditorSection,
     config: LauncherConfig,
     cellW: Dp,
     cellH: Dp,
     editing: HomeEditing?,
     content: @Composable (DpSize) -> Unit,
 ) {
+    val m = GridItem(id, rect)
     val density = LocalDensity.current
     val haptics = LocalHapticFeedback.current
     val cellWpx = with(density) { cellW.toPx() }
@@ -267,7 +335,6 @@ private fun PlacedModule(
     var resizeBy by remember { mutableStateOf(Offset.Zero) }
     var moving by remember { mutableStateOf(false) }
     var resizing by remember { mutableStateOf(false) }
-    val spec = HomeGrid.spec(m.moduleType, config.home.gridColumns, config.home.gridRows)
     // Gesture handlers outlive recompositions: they must read the *current* module and layout,
     // not the ones captured when the gesture detector started (e.g. before a resize).
     val currentM by rememberUpdatedState(m)
@@ -287,8 +354,6 @@ private fun PlacedModule(
     // While resizing, the module itself takes the new size (if it fits) so the content reflows live.
     val shown: GridRect = if (resizing && valid) candidate else m.rect
     val size = DpSize(cellW * shown.colSpan, cellH * shown.rowSpan)
-    val section = if (m.moduleType == ModuleType.CLOCK) EditorSection.CLOCK
-        else if (m.moduleType == ModuleType.APPS_PANEL) EditorSection.APPS_PANEL else EditorSection.MODULES
 
     // Drop target preview (edit mode, while moving or resizing).
     if (editing != null && (moving || resizing)) {
@@ -450,43 +515,37 @@ private val SWIPE_DISTANCE = 360.dp
 /** A downward drag on home this long opens the notification shade. */
 private val SHADE_DISTANCE = 48.dp
 
-/** Finger-driven Home → Applications expansion. Only upward drags start it; it then follows the finger both ways. */
+/** Finger-driven Home → Applications expansion; the gesture rules live in [HomeSwipe] (unit-tested). */
 private class SwipeToApps(
     private val expansion: AppsExpansion,
-    private val distancePx: Float,
-    private val shadePx: Float,
+    distancePx: Float,
+    shadePx: Float,
     private val scope: CoroutineScope,
     private val open: () -> Unit,
     private val openShade: () -> Unit,
 ) {
-    private var pulled = 0f
-    private var down = 0f
-    var active = false
-        private set
+    private val model = HomeSwipe(distancePx, shadePx)
+    val active: Boolean get() = model.active
 
     /** [deltaY] in px (negative = up). Returns the part it consumed. */
     fun drag(deltaY: Float): Float {
-        if (!active) {
-            if (deltaY >= 0f) {
-                // Downward on home: once per gesture, the notification shade.
-                if (down >= 0f) { down += deltaY; if (down > shadePx) { down = Float.NEGATIVE_INFINITY; openShade() } }
-                return 0f
+        val step = model.drag(deltaY)
+        when (val e = step.event) {
+            is HomeSwipe.Event.Track -> {
+                if (e.begin) expansion.beginTracking(fromPanel = false)
+                scope.launch { expansion.track(e.progress) }
             }
-            active = true
-            pulled = 0f
-            expansion.beginTracking(fromPanel = false)
+            HomeSwipe.Event.Shade -> openShade()
+            else -> Unit
         }
-        val before = pulled
-        pulled = (pulled - deltaY).coerceIn(0f, distancePx)
-        val value = pulled / distancePx
-        scope.launch { expansion.track(value) }
-        return -(pulled - before)
+        return step.consumed
     }
 
     fun release(velocityY: Float) {
-        down = 0f
-        if (!active) return
-        active = false
-        if (expansion.shouldOpen(velocityY)) open() else scope.launch { expansion.animateTo(false) }
+        when (model.release(velocityY, expansion::shouldOpen)) {
+            HomeSwipe.Event.Open -> open()
+            HomeSwipe.Event.Return -> scope.launch { expansion.animateTo(false) }
+            else -> Unit
+        }
     }
 }

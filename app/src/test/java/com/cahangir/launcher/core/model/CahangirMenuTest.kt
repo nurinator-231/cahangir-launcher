@@ -5,41 +5,45 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class CahangirMenuModelTest {
-    @Test fun entriesAreTheAgreedSevenInOrder() {
+    @Test fun calendarFirstThenTheOtherSectionsAndNoAssistantRow() {
         assertEquals(
             listOf(
-                CahangirEntry.FLIGHT_MODE, CahangirEntry.AI_ASSISTANT, CahangirEntry.MEMORY, CahangirEntry.TASKS_REMINDERS,
+                CahangirEntry.CALENDAR, CahangirEntry.FLIGHT_MODE, CahangirEntry.MEMORY,
                 CahangirEntry.DEVICES, CahangirEntry.SYSTEM_STATUS, CahangirEntry.SETTINGS,
             ),
             CahangirMenu.entries,
         )
+        assertEquals(CahangirEntry.CALENDAR, CahangirMenu.featured)
+        assertTrue(CahangirEntry.CALENDAR !in CahangirMenu.rows)
+        assertEquals(CahangirMenu.entries.size - 1, CahangirMenu.rows.size)
+        // Chat is the Chat key at the top: no row leads to it a second time.
+        assertTrue(CahangirMenu.entries.none { CahangirMenu.destination(it) == CahangirDestination.TextChat })
     }
 
-    @Test fun everyEntryExceptFlightModeLeadsToAWorkingScreen() {
+    @Test fun everyEntryLeadsToAWorkingScreen() {
         val usable = CahangirMenu.entries.filter { CahangirMenu.availability(it) != EntryAvailability.NOT_AVAILABLE }
-        assertEquals(CahangirMenu.entries - CahangirEntry.FLIGHT_MODE, usable)
-        assertEquals(CahangirDestination.TextChat, CahangirMenu.destination(CahangirEntry.AI_ASSISTANT))
+        assertEquals(CahangirMenu.entries, usable)
+        assertEquals(CahangirDestination.Calendar, CahangirMenu.destination(CahangirEntry.CALENDAR))
+        assertEquals(CahangirDestination.Flight, CahangirMenu.destination(CahangirEntry.FLIGHT_MODE))
         assertEquals(CahangirDestination.Settings, CahangirMenu.destination(CahangirEntry.SETTINGS))
-        assertEquals(CahangirDestination.Tasks, CahangirMenu.destination(CahangirEntry.TASKS_REMINDERS))
         assertEquals(CahangirDestination.Devices, CahangirMenu.destination(CahangirEntry.DEVICES))
         assertEquals(CahangirDestination.Status, CahangirMenu.destination(CahangirEntry.SYSTEM_STATUS))
         assertEquals(CahangirDestination.Memory, CahangirMenu.destination(CahangirEntry.MEMORY))
     }
 
     @Test fun serverFeaturesSayOfflineUntilPaired() {
-        for (e in listOf(CahangirEntry.AI_ASSISTANT, CahangirEntry.MEMORY)) {
-            assertEquals(EntryAvailability.OFFLINE, CahangirMenu.availability(e, connected = false))
-            assertEquals(EntryAvailability.AVAILABLE, CahangirMenu.availability(e, connected = true))
-        }
+        assertEquals(EntryAvailability.OFFLINE, CahangirMenu.availability(CahangirEntry.MEMORY, connected = false))
+        assertEquals(EntryAvailability.AVAILABLE, CahangirMenu.availability(CahangirEntry.MEMORY, connected = true))
         // Local-first features never depend on the server.
-        for (e in listOf(CahangirEntry.TASKS_REMINDERS, CahangirEntry.DEVICES, CahangirEntry.SYSTEM_STATUS)) {
+        for (e in listOf(CahangirEntry.CALENDAR, CahangirEntry.DEVICES, CahangirEntry.SYSTEM_STATUS)) {
             assertEquals(EntryAvailability.AVAILABLE, CahangirMenu.availability(e, connected = false))
         }
-        assertEquals(EntryAvailability.NOT_AVAILABLE, CahangirMenu.availability(CahangirEntry.FLIGHT_MODE, connected = true))
+        // Flight Mode uses Cahangir Copilot, not the CahangirAI server: it opens either way.
+        assertEquals(EntryAvailability.AVAILABLE, CahangirMenu.availability(CahangirEntry.FLIGHT_MODE, connected = false))
     }
 
-    @Test fun voiceAlwaysLeadsToTheUnavailableStateAndChatIsSeparate() {
-        assertEquals(CahangirDestination.VoiceUnavailable, CahangirMenu.quickVoice)
+    @Test fun voiceAndChatAreSeparateQuickActions() {
+        assertEquals(CahangirDestination.Voice, CahangirMenu.quickVoice)
         assertEquals(CahangirDestination.TextChat, CahangirMenu.quickChat)
         assertTrue(CahangirMenu.quickVoice != CahangirMenu.quickChat)
     }

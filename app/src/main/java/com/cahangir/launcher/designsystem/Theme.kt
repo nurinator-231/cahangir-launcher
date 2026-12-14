@@ -91,6 +91,15 @@ object Motion {
     /** Decelerating curve for surfaces that grow toward the user. */
     val Emphasized = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0f, 0f, 1f)
     val Standard = androidx.compose.animation.core.FastOutSlowInEasing
+
+    /**
+     * Springs: they start from wherever a surface is and from its current speed, so a touch that comes back mid-way
+     * reverses the motion smoothly instead of restarting it (every press, sheet and page uses these).
+     */
+    fun <T> pressSpring() = androidx.compose.animation.core.spring<T>(dampingRatio = 0.55f, stiffness = 900f)
+    fun <T> releaseSpring() = androidx.compose.animation.core.spring<T>(dampingRatio = 0.45f, stiffness = 420f)
+    fun <T> surfaceSpring() = androidx.compose.animation.core.spring<T>(dampingRatio = 0.86f, stiffness = 380f)
+    fun <T> settleSpring() = androidx.compose.animation.core.spring<T>(dampingRatio = 0.78f, stiffness = 520f)
 }
 
 /** Soft shadow so text stays legible on bright wallpapers without an opaque backdrop. */

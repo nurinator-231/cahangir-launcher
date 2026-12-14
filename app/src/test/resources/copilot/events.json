@@ -1,0 +1,57 @@
+{
+  "api_version": 1,
+  "generated_at": 1000.0,
+  "last_id": 6,
+  "oldest_id": 1,
+  "truncated": false,
+  "events": [
+    {
+      "id": 1,
+      "time": 1001.0,
+      "time_iso": "1970-01-01T00:16:40.000+00:00",
+      "severity": "warning",
+      "category": "scanner",
+      "message": "Scanner: 1 invalid distance value(s) ignored"
+    },
+    {
+      "id": 2,
+      "time": 1002.0,
+      "time_iso": "1970-01-01T00:16:40.000+00:00",
+      "severity": "info",
+      "category": "scanner",
+      "message": "Scanner: valid detection 24 cm @ -15°"
+    },
+    {
+      "id": 3,
+      "time": 1003.0,
+      "time_iso": "1970-01-01T00:16:40.000+00:00",
+      "severity": "info",
+      "category": "scanner",
+      "message": "Scanner: connected (http://fake)"
+    },
+    {
+      "id": 4,
+      "time": 1004.0,
+      "time_iso": "1970-01-01T00:16:40.000+00:00",
+      "severity": "alert",
+      "category": "scanner",
+      "message": "Scanner: zone NEAR (24 cm @ -15°) [derived]"
+    },
+    {
+      "id": 5,
+      "time": 1005.0,
+      "time_iso": "1970-01-01T00:16:40.000+00:00",
+      "severity": "warning",
+      "category": "scanner",
+      "message": "Scanner: stale (no fresh data for 4.0s (timeout after 0.8s))"
+    },
+    {
+      "id": 6,
+      "time": 1006.0,
+      "time_iso": "1970-01-01T00:16:40.000+00:00",
+      "severity": "alert",
+      "category": "scanner",
+      "message": "Scanner: disconnected (timeout after 0.8s)"
+    }
+  ]
+}

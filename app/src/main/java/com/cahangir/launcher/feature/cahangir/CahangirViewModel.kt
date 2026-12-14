@@ -12,6 +12,10 @@ import com.cahangir.launcher.core.cahangir.PairingApproval
 import com.cahangir.launcher.core.cahangir.PairingPayload
 import com.cahangir.launcher.core.cahangir.PairingRef
 import com.cahangir.launcher.core.cahangir.Proposals
+import com.cahangir.launcher.core.cahangir.Command
+import com.cahangir.launcher.core.cahangir.DayRibbon
+import com.cahangir.launcher.core.cahangir.long
+import com.cahangir.launcher.core.cahangir.str
 import com.cahangir.launcher.data.cahangir.CahangirRepository
 import com.cahangir.launcher.data.cahangir.CahangirRepository.ChatOutcome
 import com.cahangir.launcher.data.cahangir.CahangirRepository.PairResult
@@ -20,13 +24,73 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import com.cahangir.launcher.core.cahangir.JoinProblem
+import com.cahangir.launcher.core.cahangir.JoinRequest
+import com.cahangir.launcher.core.cahangir.JoinLink
+import com.cahangir.launcher.core.cahangir.PlanCalendar
 import com.cahangir.launcher.core.cahangir.AlarmSettings
 import com.cahangir.launcher.core.cahangir.ReminderStyle
 
-/** One chat message shown in the panel. Kept in memory only (never written to disk), at most [MAX_CHAT] messages. */
-data class ChatMessage(val fromUser: Boolean, val text: String)
+/**
+ * One chat message shown in the panel. Kept in memory only (never written to disk), at most [MAX_CHAT] messages.
+ * [reply] is the structured command answer (preview, options, confirmation) for Cahangir's messages;
+ * [voice] marks a user message that came from speech (shown with a microphone mark, processed identically).
+ */
+data class ChatMessage(val fromUser: Boolean, val text: String, val reply: Command.Reply? = null, val voice: Boolean = false, val ai: Boolean = false)
 
-data class ChatUi(val messages: List<ChatMessage> = emptyList(), val sending: Boolean = false, val problem: ChatOutcome? = null)
+data class Upcoming(val date: java.time.LocalDate, val title: String, val kind: String)
+
+data class WorkspaceStats(val openTasks: Int, val doneThisWeek: Int, val sessionsPlanned: Int, val sessionsDone: Int, val freeWeekMinutes: Int?)
+
+data class GoalsUi(
+    val goals: List<kotlinx.serialization.json.JsonObject> = emptyList(),
+    /** planner.js suggestFreeTime: {start, end, minutes, kind (deep|focus|review|sport), goal_id, title}. */
+    val suggestions: List<kotlinx.serialization.json.JsonObject> = emptyList(),
+    val loaded: Boolean = false,
+)
+
+data class WorkspaceUi(
+    val loaded: Boolean = false,
+    val today: DayRibbon? = null,
+    val week: List<DayRibbon> = emptyList(),
+    val birthdays: List<kotlinx.serialization.json.JsonObject> = emptyList(),
+    val holidays: List<kotlinx.serialization.json.JsonObject> = emptyList(),
+    val upcoming: List<Upcoming> = emptyList(),
+    val stats: WorkspaceStats? = null,
+    val waking: kotlinx.serialization.json.JsonObject = DEFAULT_WAKING,
+    val settingsOnServer: Boolean = false,
+    val settingsProblem: Boolean = false,
+) {
+    companion object {
+        val DEFAULT_WAKING = com.cahangir.launcher.core.cahangir.jsonObjectOf("default" to listOf("08:00", "22:00"))
+
+        /** Waking window of ISO weekday [iso] in minutes (0, 0 = no planning that day). Same rule as the server and planner.js. */
+        fun window(w: kotlinx.serialization.json.JsonObject, iso: Int): Pair<Int, Int> {
+            val e = if (w.containsKey(iso.toString())) w[iso.toString()] else w["default"]
+            val arr = e as? kotlinx.serialization.json.JsonArray ?: return if (w.containsKey(iso.toString())) 0 to 0 else 8 * 60 to 22 * 60
+            fun m(i: Int) = (arr.getOrNull(i) as? kotlinx.serialization.json.JsonPrimitive)?.content?.split(":")?.let { (it[0].toIntOrNull() ?: 0) * 60 + (it.getOrNull(1)?.toIntOrNull() ?: 0) } ?: 0
+            return m(0) to m(1)
+        }
+    }
+}
+
+/** A pasted "Paste from Claude" list read on this phone ([parsed]), and how many lines were saved last time. */
+data class ImportUi(val parsed: com.cahangir.launcher.core.cahangir.ImportFormat.Parsed? = null, val saved: Int? = null, val saving: Boolean = false)
+
+data class SourcesUi(
+    val busy: Boolean = false,
+    val list: List<kotlinx.serialization.json.JsonObject> = emptyList(),
+    val open: kotlinx.serialization.json.JsonObject? = null,
+    val needsServer: Boolean = false,
+    val problem: String? = null,
+)
+
+/** [pending] = the reply that waits for the user (a question, a confirmation or the offline preview). */
+data class ChatUi(val messages: List<ChatMessage> = emptyList(), val sending: Boolean = false, val problem: ChatOutcome? = null) {
+    val pending: Command.Reply? get() = messages.lastOrNull()?.reply?.takeIf { it.waitsForUser }
+}
 
 data class ProposalUi(val text: String = "", val working: Boolean = false, val result: Proposals.Result? = null)
 
@@ -105,6 +169,39 @@ class CahangirViewModel(private val repo: CahangirRepository) : ViewModel() {
     fun refreshAgenda() = viewModelScope.launch {
         val now = System.currentTimeMillis()
         _plan.update { it.copy(today = repo.agenda(now), week = repo.week(now), plannedTasks = repo.plannedTaskIds(now)) }
+        if (_plan.value.month == 0L) _plan.update { it.copy(month = PlanCalendar.monthStart(now), selected = PlanCalendar.dayStart(now)) }
+        loadCalendar()
+    }
+
+    // ---- The Plan page's calendar: a month on top, the agenda of the selected day and the following ones below ----
+    private var calendarJob: Job? = null
+
+    fun calendarSelect(dayMs: Long) {
+        val d = PlanCalendar.dayStart(dayMs)
+        _plan.update { it.copy(selected = d, month = if (PlanCalendar.sameMonth(d, it.month)) it.month else PlanCalendar.monthStart(d)) }
+        loadCalendar()
+    }
+
+    /** Swipe: the previous/next month; the selection follows to the 1st (or to today in the current month). */
+    fun calendarShiftMonth(shift: Int) {
+        val now = System.currentTimeMillis()
+        val m = PlanCalendar.monthStart(_plan.value.month.takeIf { it > 0 } ?: now, shift)
+        _plan.update { it.copy(month = m, selected = if (PlanCalendar.sameMonth(m, now)) PlanCalendar.dayStart(now) else m) }
+        loadCalendar()
+    }
+
+    fun calendarToday() = calendarSelect(System.currentTimeMillis())
+
+    private fun loadCalendar() {
+        val ui = _plan.value
+        if (ui.month == 0L) return
+        val grid = PlanCalendar.monthGrid(ui.month, java.util.Calendar.getInstance().firstDayOfWeek)
+        val from = minOf(grid.first(), ui.selected)
+        val to = maxOf(PlanCalendar.addDays(grid.last(), 1), PlanCalendar.addDays(ui.selected, 7))
+        var n = 0; var d = from
+        while (d < to && n < 62) { d = PlanCalendar.addDays(d, 1); n++ }
+        calendarJob?.cancel()
+        calendarJob = viewModelScope.launch { val days = repo.agendaDays(from, n); _plan.update { it.copy(days = days) } }
     }
     fun proposePlan() {
         if (_plan.value.working) return
@@ -167,7 +264,7 @@ class CahangirViewModel(private val repo: CahangirRepository) : ViewModel() {
     }
 
     fun clearPairResult() { _pairing.value = null }
-    fun unpair(wipe: Boolean) = viewModelScope.launch { repo.unpair(wipe); _devices.value = null; _chat.value = ChatUi(); closeApproval() }
+    fun unpair(wipe: Boolean) = viewModelScope.launch { repo.unpair(wipe); _devices.value = null; _chat.value = ChatUi(); closeApproval(); hideScanPrompt(); hideJoin() }
     fun rotateToken(done: (Boolean) -> Unit) = viewModelScope.launch { done(repo.rotateToken()) }
     fun syncNow() = viewModelScope.launch { repo.syncNow() }
     fun loadDevices() = viewModelScope.launch { _devices.value = repo.devices() }
@@ -186,13 +283,154 @@ class CahangirViewModel(private val repo: CahangirRepository) : ViewModel() {
         val problem: ApprovalProblem? = null,
         val decided: Boolean? = null, // true approved, false rejected
         val scannerUnavailable: Boolean = false,
+        /** This flow makes an invite for a new phone (after owner sign-in) instead of approving a scanned code. */
+        val inviting: Boolean = false,
+        val invite: InviteView? = null,
     )
+
+    /**
+     * An invite on screen. [inviteId] null = the server can't make invites (older than 4.3): [qr] carries only the address.
+     * [joinedName] = the device that used it; [ended] = expired or cancelled without being used.
+     */
+    data class InviteView(val qr: String, val inviteId: String?, val expiresAt: Long?, val joinedName: String? = null, val ended: Boolean = false)
+    private var inviteJob: Job? = null
+
+    /** Devices > Add a device > Invite a phone. The owner signs in first (same card as for approvals). */
+    fun startInvite() {
+        inviteJob?.cancel()
+        _approval.value = ApprovalUi(active = true, inviting = true)
+        if (repo.ownerSignedIn()) createInvite() else _approval.update { it.copy(signIn = true) }
+    }
+
+    private fun createInvite() {
+        inviteJob?.cancel()
+        _approval.update { it.copy(busy = true, problem = null, invite = null) }
+        inviteJob = viewModelScope.launch {
+            when (val r = repo.createInvite()) {
+                is CahangirRepository.InviteResult.AddressOnly -> _approval.update { it.copy(busy = false, invite = InviteView(r.qr, null, null)) }
+                is CahangirRepository.InviteResult.Problem -> _approval.update {
+                    if (r.problem == ApprovalProblem.SIGN_IN_NEEDED) it.copy(busy = false, signIn = true) else it.copy(busy = false, problem = r.problem)
+                }
+                is CahangirRepository.InviteResult.Created -> {
+                    val id = r.invite.inviteId
+                    _approval.update { it.copy(busy = false, invite = InviteView(r.qr, id, r.invite.expiresAt)) }
+                    while (true) {
+                        delay(2_000)
+                        if (System.currentTimeMillis() > r.invite.expiresAt + 3_000) { _approval.update { it.copy(invite = it.invite?.copy(ended = true)) }; break }
+                        val (status, name) = repo.inviteStatus(id) ?: continue
+                        when (status) {
+                            "used" -> { _approval.update { it.copy(invite = it.invite?.copy(joinedName = name ?: "")) }; loadDevices(); break }
+                            "expired", "cancelled" -> { _approval.update { it.copy(invite = it.invite?.copy(ended = true)) }; break }
+                        }
+                    }
+                }
+            }
+        }
+    }
 
     private val _approval = MutableStateFlow(ApprovalUi())
     val approval: StateFlow<ApprovalUi> = _approval.asStateFlow()
 
+    // ---- This phone joining by QR (JoinPrompt.kt): it shows its own code, another device approves it ----------
+    /** START = scan an invite (or other ways in); CONFIRM/CONNECTING = joining with a scanned invite; ADDRESS = typing it. */
+    enum class JoinStage { START, CONFIRM, CONNECTING, ADDRESS, PREPARING, WAITING, EXPIRED, REJECTED, CONNECTED }
+    data class JoinUi(
+        val visible: Boolean = false,
+        val stage: JoinStage = JoinStage.START,
+        val link: JoinLink? = null,
+        val request: JoinRequest? = null,
+        val problem: JoinProblem? = null,
+        val address: String = "",
+        val lan: Boolean = false,
+    )
+    private val _join = MutableStateFlow(JoinUi())
+    val join: StateFlow<JoinUi> = _join.asStateFlow()
+    private var joinJob: Job? = null
+
+    /** Opens the join popup; with a remembered server the code is requested at once. */
+    /** Opens the join popup on its first step: scan the invite a connected phone shows. */
+    fun showJoin() {
+        val last = repo.lastServer()
+        _join.value = JoinUi(visible = true, address = last?.first ?: "", lan = last?.second ?: false)
+    }
+
+    /** A code scanned on the join popup. Only a Cahangir join code is acted on; the server is confirmed before connecting. */
+    fun onJoinScanned(text: String?, deviceName: String, appVersion: String) {
+        val link = JoinLink.parse(text)
+        when {
+            link == null -> _join.update { it.copy(stage = JoinStage.START, problem = if (PairingPayload.parse(text) != null) JoinProblem.APPROVAL_CODE else JoinProblem.NOT_AN_INVITE) }
+            link.hasInvite -> _join.update { it.copy(stage = JoinStage.CONFIRM, link = link, problem = null) }
+            // Server older than 4.3: the code only carried the address; show this phone's own code for the other one to scan.
+            else -> startJoin(link.serverUrl, link.lan, deviceName, appVersion)
+        }
+    }
+
+    fun joinScannerUnavailable() { _join.update { it.copy(stage = JoinStage.START, problem = JoinProblem.SCANNER_UNAVAILABLE) } }
+
+    /** Joins with the confirmed invite: one call, nothing to wait for. */
+    fun confirmJoin(deviceName: String, appVersion: String) {
+        val link = _join.value.link ?: return
+        if (_join.value.stage == JoinStage.CONNECTING) return
+        joinJob?.cancel()
+        _join.update { it.copy(stage = JoinStage.CONNECTING, problem = null) }
+        joinJob = viewModelScope.launch {
+            val p = repo.redeemInvite(link, deviceName, appVersion)
+            _join.update { if (p == null) it.copy(stage = JoinStage.CONNECTED, link = null) else it.copy(stage = JoinStage.START, link = null, problem = p) }
+        }
+    }
+
+    /** Back to the first step (the scanned invite is dropped). */
+    fun restartJoin() { joinJob?.cancel(); repo.cancelJoin(); _join.update { it.copy(stage = JoinStage.START, link = null, request = null, problem = null) } }
+
+    /** Back to the address form ("Change server"); the open request is dropped. */
+    fun editJoinAddress() { joinJob?.cancel(); repo.cancelJoin(); _join.update { it.copy(stage = JoinStage.ADDRESS, request = null, problem = null) } }
+
+    fun startJoin(address: String, lan: Boolean, deviceName: String, appVersion: String) {
+        joinJob?.cancel()
+        _join.update { it.copy(stage = JoinStage.PREPARING, request = null, problem = null, address = address, lan = lan) }
+        joinJob = viewModelScope.launch {
+            when (val r = repo.startJoin(address, lan, deviceName, appVersion)) {
+                is CahangirRepository.JoinStart.Problem -> _join.update { it.copy(stage = JoinStage.ADDRESS, problem = r.problem) }
+                is CahangirRepository.JoinStart.Showing -> {
+                    _join.update { it.copy(stage = JoinStage.WAITING, request = r.request) }
+                    var wait = r.request.pollIntervalMs
+                    while (true) {
+                        delay(wait)
+                        // The server is the authority on expiry, but a code that is visibly over is not shown as live.
+                        if (System.currentTimeMillis() > r.request.expiresAt + 3_000) { repo.cancelJoin(); _join.update { it.copy(stage = JoinStage.EXPIRED) }; break }
+                        when (val p = repo.pollJoin()) {
+                            is CahangirRepository.JoinPoll.Waiting -> wait = p.nextDelayMs
+                            CahangirRepository.JoinPoll.Connected -> { _join.update { it.copy(stage = JoinStage.CONNECTED, request = null) }; break }
+                            CahangirRepository.JoinPoll.Rejected -> { _join.update { it.copy(stage = JoinStage.REJECTED, request = null) }; break }
+                            CahangirRepository.JoinPoll.Expired -> { _join.update { it.copy(stage = JoinStage.EXPIRED) }; break }
+                            is CahangirRepository.JoinPoll.Problem -> { _join.update { it.copy(stage = JoinStage.ADDRESS, request = null, problem = p.problem) }; break }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /** Closes the popup and stops waiting (a "Connected" popup just closes). */
+    fun hideJoin() {
+        joinJob?.cancel(); joinJob = null
+        repo.cancelJoin()
+        _join.value = JoinUi()
+    }
+
+    // The glass "Scan a QR code" popup on Devices (ScanPrompt.kt). Memory only; it only leads into the flow below.
+    private val _scanPrompt = MutableStateFlow(false)
+    val scanPrompt: StateFlow<Boolean> = _scanPrompt.asStateFlow()
+    fun showScanPrompt() { _scanPrompt.value = true }
+    fun hideScanPrompt() { _scanPrompt.value = false }
+
     fun openApproval() { _approval.value = ApprovalUi(active = true) }
-    fun closeApproval() { _approval.value = ApprovalUi() }
+    fun closeApproval() {
+        inviteJob?.cancel(); inviteJob = null
+        // An invite closed before it was used is cancelled at once (it would also expire on its own).
+        _approval.value.invite?.let { inv -> if (inv.inviteId != null && inv.joinedName == null && !inv.ended) viewModelScope.launch { repo.cancelInvite(inv.inviteId) } }
+        _approval.value = ApprovalUi()
+    }
     fun scannerUnavailable() { _approval.value = ApprovalUi(active = true, scannerUnavailable = true) }
 
     /** A scanned or pasted code. Anything that is not a Cahangir pairing code is refused before any network call. */
@@ -209,7 +447,7 @@ class CahangirViewModel(private val repo: CahangirRepository) : ViewModel() {
         viewModelScope.launch {
             val p = repo.ownerSignIn(username, password, otp, recovery)
             when (p) {
-                null -> { _approval.update { it.copy(busy = false, signIn = false, mfa = false) }; inspect() }
+                null -> { _approval.update { it.copy(busy = false, signIn = false, mfa = false) }; if (_approval.value.inviting) createInvite() else inspect() }
                 OwnerProblem.MFA_REQUIRED -> _approval.update { it.copy(busy = false, mfa = true) }
                 else -> _approval.update { it.copy(busy = false, signInProblem = p) }
             }
@@ -251,16 +489,63 @@ class CahangirViewModel(private val repo: CahangirRepository) : ViewModel() {
     }
     fun refreshStatus() = viewModelScope.launch { repo.refreshCapabilities() }
 
-    // Chat (only what the user types here is sent, only when they press Send)
-    fun send(text: String) {
+    // Universal command input: typed text and speech transcripts go through the same pipeline.
+    private val _commandEvents = kotlinx.coroutines.flow.MutableSharedFlow<Command.Action>(extraBufferCapacity = 4)
+    /** Navigation the command asked for (open the Plan preview, a Workspace section). Collected by the launcher. */
+    val commandEvents: kotlinx.coroutines.flow.SharedFlow<Command.Action> = _commandEvents
+
+    fun send(text: String, channel: Command.Channel = Command.Channel.TEXT, items: List<Command.Item>? = null) {
         val t = text.trim()
         if (t.isEmpty() || _chat.value.sending) return
-        val withUser = (_chat.value.messages + ChatMessage(true, t)).takeLast(MAX_CHAT)
+        val session = _chat.value.pending?.sessionId
+        val withUser = (_chat.value.messages + ChatMessage(true, t, voice = channel == Command.Channel.VOICE)).takeLast(MAX_CHAT)
         _chat.value = ChatUi(withUser, sending = true)
         viewModelScope.launch {
-            val outcome = repo.chat(withUser.map { (if (it.fromUser) "user" else "assistant") to it.text })
+            val reply = repo.command(t, channel, session, items)
+            _chat.update { ui -> ChatUi((ui.messages + ChatMessage(false, reply.message, reply)).takeLast(MAX_CHAT)) }
+            reply.action?.let { _commandEvents.tryEmit(it) }
+            if (reply.status == Command.Status.EXECUTED) refreshAgenda()
+        }
+    }
+
+    /** A tapped option or a confirmation button: sent like a typed answer (same pipeline, same session). */
+    fun answer(text: String) = send(text)
+
+    /** "Belə başa düşdüm": the user's yes, with the list as they left it (edited or not). */
+    fun confirmItems(items: List<Command.Item>) = send(Command.YES, items = items)
+
+    /** A created item was tapped: open it where it can be edited. */
+    fun openItem(entity: String, id: String) { _commandEvents.tryEmit(Command.Action.OpenItem(entity, id)) }
+
+    private val _focusItem = MutableStateFlow<Pair<String, String>?>(null)
+    /** The task or reminder the Tasks page should open in its edit dialog (entity to id); consumed once. */
+    val focusItem: StateFlow<Pair<String, String>?> = _focusItem.asStateFlow()
+    fun focus(entity: String, id: String) { _focusItem.value = entity to id }
+    fun focusConsumed() { _focusItem.value = null }
+
+    /** Offline preview confirmed: the items are saved on this phone and wait to sync (said exactly so). */
+    fun saveOfflinePreview(notifyHere: Boolean, savedMessage: String) {
+        val result = _chat.value.pending?.offline ?: return
+        viewModelScope.launch {
+            val n = repo.saveOffline(result, notifyHere)
+            _chat.update { ui -> ChatUi((ui.messages + ChatMessage(false, savedMessage, Command.savedOnPhone(savedMessage, n))).takeLast(MAX_CHAT)) }
+        }
+    }
+
+    fun discardPending(message: String) {
+        val p = _chat.value.pending ?: return
+        if (p.sessionId != null) { send(Command.CANCEL); return }
+        _chat.update { ui -> ChatUi((ui.messages + ChatMessage(false, message, Command.Reply(Command.Status.CANCELLED, message))).takeLast(MAX_CHAT)) }
+    }
+
+    /** Free-form question to the server's optional AI router (only when the user asks for it). */
+    fun askAi(text: String) {
+        if (_chat.value.sending) return
+        _chat.update { it.copy(sending = true, problem = null) }
+        viewModelScope.launch {
+            val outcome = repo.chat(listOf("user" to text))
             _chat.update { ui ->
-                if (outcome is ChatOutcome.Reply) ChatUi((ui.messages + ChatMessage(false, outcome.text)).takeLast(MAX_CHAT))
+                if (outcome is ChatOutcome.Reply) ChatUi((ui.messages + ChatMessage(false, outcome.text, ai = true)).takeLast(MAX_CHAT))
                 else ui.copy(sending = false, problem = outcome)
             }
         }
@@ -268,8 +553,186 @@ class CahangirViewModel(private val repo: CahangirRepository) : ViewModel() {
 
     fun clearChat() { _chat.value = ChatUi() }
 
+    // ---- Workspace (the C logo) ------------------------------------------------------------------
+    private val _workspace = MutableStateFlow(WorkspaceUi())
+    val workspace: StateFlow<WorkspaceUi> = _workspace.asStateFlow()
+
+    /**
+     * Today is counted on this phone first (planner.js over the local rows: timetable, events, sessions), so what was
+     * just added here shows at once, also offline. The server's count is used only when it knows everything this phone
+     * knows (nothing waiting to sync); the UI says which one is shown.
+     */
+    fun refreshWorkspace() = viewModelScope.launch {
+        val zone = java.time.ZoneId.systemDefault()
+        val today = java.time.LocalDate.now(zone)
+        val birthdays = repo.rows("birthdays")
+        val holidays = repo.rows("holidays")
+        val server = repo.availability(today.toString(), 7)
+        val days = (server?.get("days") as? kotlinx.serialization.json.JsonArray).orEmpty()
+            .mapNotNull { (it as? kotlinx.serialization.json.JsonObject)?.let { d -> DayRibbon.fromServer(d, zone) } }
+        val local = repo.agenda(System.currentTimeMillis())?.let { a ->
+            val w = _workspace.value.waking
+            val (wake, sleep) = WorkspaceUi.window(w, today.dayOfWeek.value)
+            DayRibbon.fromAgenda(a, today, zone, wake, sleep, DayRibbon.localInfo(today, birthdays, holidays))
+        }
+        val serverCurrent = days.isNotEmpty() && !repo.hasPendingChanges()
+        val ribbon = if (serverCurrent) days.first() else local ?: days.firstOrNull()
+        val upcoming = (0L..30L).flatMap { n ->
+            val d = today.plusDays(n)
+            birthdays.filter { DayRibbon.birthdayOn(it, d) }.map { Upcoming(d, it.str("person") ?: "", "birthday") } +
+                holidays.filter { DayRibbon.holidayOn(it, d) && (n == 0L || !DayRibbon.holidayOn(it, d.minusDays(1))) }.map { Upcoming(d, it.str("title") ?: "", "holiday") }
+        }
+        val tasks = repo.rows("tasks")
+        val blocks = repo.rows("plan_blocks")
+        val weekStart = today.with(java.time.DayOfWeek.MONDAY).atStartOfDay(zone).toInstant().toEpochMilli()
+        val weekEnd = weekStart + 7 * 86_400_000L
+        val weekBlocks = blocks.filter { (it.long("start_at") ?: 0) in weekStart until weekEnd }
+        val stats = WorkspaceStats(
+            openTasks = tasks.count { it.str("status") != "done" && it.str("status") != "cancelled" },
+            doneThisWeek = tasks.count { it.str("status") == "done" && (it.long("completed_at") ?: 0) >= weekStart },
+            sessionsPlanned = weekBlocks.size,
+            sessionsDone = weekBlocks.count { it.str("status") == "done" },
+            freeWeekMinutes = if (days.isNotEmpty()) days.sumOf { it.freeMinutes } else null,
+        )
+        _workspace.update { it.copy(today = ribbon, week = days, birthdays = birthdays, holidays = holidays, upcoming = upcoming, stats = stats, loaded = true) }
+    }
+
+    fun loadPlanningSettings() = viewModelScope.launch {
+        val s = repo.planningSettings()
+        _workspace.update { it.copy(waking = (s?.get("waking") as? kotlinx.serialization.json.JsonObject) ?: it.waking, settingsOnServer = s != null) }
+    }
+
+    /** [day] "default" or "1".."7"; null window = no planning that day. */
+    fun setWaking(day: String, window: Pair<String, String>?) {
+        val cur = _workspace.value.waking
+        val next = kotlinx.serialization.json.JsonObject(cur + (day to (window?.let { com.cahangir.launcher.core.cahangir.jsonObjectOf("x" to listOf(it.first, it.second))["x"]!! }
+            ?: kotlinx.serialization.json.JsonNull)))
+        _workspace.update { it.copy(waking = next) }
+        viewModelScope.launch {
+            val saved = repo.savePlanningSettings(next)
+            _workspace.update { it.copy(settingsOnServer = saved != null, settingsProblem = saved == null) }
+            refreshWorkspace()
+        }
+    }
+
+    fun saveBirthday(person: String, month: Int, day: Int, notifyHere: Boolean) = viewModelScope.launch { repo.saveBirthday(null, person, month, day, notifyHere); refreshWorkspace() }
+    fun saveHoliday(title: String, start: String, end: String?, kind: String) = viewModelScope.launch { repo.saveHoliday(null, title, start, end, kind); refreshWorkspace() }
+    fun deleteRow(entity: String, id: String) = viewModelScope.launch { repo.deleteRow(entity, id); refreshWorkspace() }
+
+    // Goals: weekly study / cyber / sport... targets; free time today is offered to the ones furthest behind.
+    private val _goals = MutableStateFlow(GoalsUi())
+    val goals: StateFlow<GoalsUi> = _goals.asStateFlow()
+
+    /** Counted on this phone with planner.js (works offline): this week's done minutes and today's suggestions. */
+    fun refreshGoals() = viewModelScope.launch {
+        val now = System.currentTimeMillis()
+        val free = (repo.agenda(now)?.get("free") as? kotlinx.serialization.json.JsonArray) ?: kotlinx.serialization.json.JsonArray(emptyList())
+        val (goals, suggestions) = repo.goalPlan(now, free)
+        _goals.value = GoalsUi(goals = goals, suggestions = suggestions, loaded = true)
+    }
+
+    fun saveGoal(title: String, category: String, weeklyMinutes: Int, deadline: Long?, priority: String) {
+        if (title.isBlank()) return
+        viewModelScope.launch { repo.saveGoal(null, title, category, weeklyMinutes, deadline, priority); refreshGoals() }
+    }
+
+    fun deleteGoal(id: String) = viewModelScope.launch { repo.deleteRow("goals", id); refreshGoals() }
+
+    fun acceptSuggestion(s: kotlinx.serialization.json.JsonObject) {
+        val start = s.long("start") ?: return
+        val end = s.long("end") ?: return
+        val goal = _goals.value.goals.firstOrNull { it.str("id") == s.str("goal_id") }
+        viewModelScope.launch {
+            repo.acceptSuggestion(s.str("title") ?: "", goal?.str("category") ?: "general", start, end)
+            _goals.update { ui -> ui.copy(suggestions = ui.suggestions - s) }
+            refreshAgenda(); refreshWorkspace(); refreshGoals()
+        }
+    }
+
+    // Sources inbox
+    private val _sources = MutableStateFlow(SourcesUi())
+    val sources: StateFlow<SourcesUi> = _sources.asStateFlow()
+    private fun onSource(r: CahangirRepository.SourceResult, opened: Boolean) {
+        _sources.update { ui ->
+            when (r) {
+                is CahangirRepository.SourceResult.Listing -> ui.copy(busy = false, list = r.sources.mapNotNull { it as? kotlinx.serialization.json.JsonObject }, needsServer = false, problem = null)
+                is CahangirRepository.SourceResult.Ok -> ui.copy(busy = false, open = if (opened) r.source else null, problem = null, needsServer = false)
+                CahangirRepository.SourceResult.NeedsServer -> ui.copy(busy = false, needsServer = true)
+                is CahangirRepository.SourceResult.Problem -> ui.copy(busy = false, problem = r.message)
+            }
+        }
+    }
+    // "Paste from Claude": read on this phone, every line shown before anything is saved.
+    private val _import = MutableStateFlow(ImportUi())
+    val importList: StateFlow<ImportUi> = _import.asStateFlow()
+    fun readImport(text: String) {
+        val now = java.time.LocalTime.now()
+        _import.value = ImportUi(com.cahangir.launcher.core.cahangir.ImportFormat.parse(text, java.time.LocalDate.now(), now.hour * 60 + now.minute))
+    }
+    fun clearImport() { _import.value = ImportUi() }
+    /** Saves the kept lines ([keep] = line numbers) and offers a new plan. */
+    fun saveImport(keep: Set<Int>, notifyHere: Boolean) {
+        val parsed = _import.value.parsed ?: return
+        val entries = parsed.lines.filter { it.entry != null && it.number in keep }.mapNotNull { it.entry }
+        if (entries.isEmpty()) return
+        _import.update { it.copy(saving = true) }
+        viewModelScope.launch {
+            repo.importEntries(entries, notifyHere)
+            _import.value = ImportUi(saved = entries.size)
+            refreshAgenda(); refreshWorkspace(); refreshGoals()
+        }
+    }
+
+    fun loadSources() = viewModelScope.launch { _sources.update { it.copy(busy = true) }; onSource(repo.sources(), false) }
+    fun addTextSource(text: String) { if (text.isBlank()) return; viewModelScope.launch { _sources.update { it.copy(busy = true) }; onSource(repo.addTextSource(text), true) } }
+    fun addFileSource(uri: android.net.Uri, timetable: Boolean) = viewModelScope.launch {
+        _sources.update { it.copy(busy = true) }
+        onSource(repo.addFileSource(uri, if (timetable) "timetable" else "auto"), true)
+    }
+    fun openSource(source: kotlinx.serialization.json.JsonObject) = _sources.update { it.copy(open = source) }
+    fun closeSource() = _sources.update { it.copy(open = null) }
+    /** Imports the kept items (by index) of the open source. */
+    fun confirmSource(keep: Set<Int>) {
+        val src = _sources.value.open ?: return
+        val id = src.str("id") ?: return
+        val items = ((src["extracted"] as? kotlinx.serialization.json.JsonObject)?.get("items") as? kotlinx.serialization.json.JsonArray).orEmpty()
+            .mapNotNull { it as? kotlinx.serialization.json.JsonObject }.filter { (it.long("index")?.toInt() ?: -1) in keep && it["row"] is kotlinx.serialization.json.JsonObject }
+        viewModelScope.launch {
+            _sources.update { it.copy(busy = true) }
+            onSource(repo.confirmSource(id, kotlinx.serialization.json.JsonArray(items)), false)
+            loadSources()
+        }
+    }
+    /** Imports the kept lessons ([keep] = their positions in the extracted list) as this semester's timetable. */
+    fun confirmTimetable(keep: Set<Int>, title: String, start: java.time.LocalDate, end: java.time.LocalDate?) {
+        val src = _sources.value.open ?: return
+        val id = src.str("id") ?: return
+        val lessons = ((src["extracted"] as? kotlinx.serialization.json.JsonObject)?.get("lessons") as? kotlinx.serialization.json.JsonArray).orEmpty()
+            .filterIndexed { i, l -> i in keep && (l as? kotlinx.serialization.json.JsonObject)?.let(::lessonComplete) == true }
+        if (lessons.isEmpty()) return
+        viewModelScope.launch {
+            _sources.update { it.copy(busy = true) }
+            onSource(repo.confirmTimetable(id, title, kotlinx.serialization.json.JsonArray(lessons), start.toString(), end?.takeIf { !it.isBefore(start) }?.toString()), false)
+            loadSources()
+        }
+    }
+
+    fun rejectSource() {
+        val id = _sources.value.open?.str("id") ?: return
+        viewModelScope.launch { onSource(repo.rejectSource(id), false); loadSources() }
+    }
+
     companion object {
         const val MAX_CHAT = 30
+        private val HM = Regex("^([01]\\d|2[0-3]):[0-5]\\d$")
+
+        /** A lesson the server accepts: weekday 1–7, HH:MM start before end, a title. Others can't be kept. */
+        fun lessonComplete(l: kotlinx.serialization.json.JsonObject): Boolean {
+            val wd = l.long("weekday") ?: return false
+            val s = l.str("start") ?: return false
+            val e = l.str("end") ?: return false
+            return wd in 1..7 && HM.matches(s) && HM.matches(e) && s < e && !l.str("title").isNullOrBlank()
+        }
         fun factory(container: AppContainer) = viewModelFactory { initializer { CahangirViewModel(container.cahangir) } }
     }
 }
@@ -283,6 +746,10 @@ data class PlanUi(
     val week: kotlinx.serialization.json.JsonArray? = null,
     /** Tasks with a session still ahead, in any week. */
     val plannedTasks: Set<String> = emptySet(),
+    /** Calendar: first day of the month shown, the selected day (local midnights), and dayAgenda per loaded day. */
+    val month: Long = 0L,
+    val selected: Long = 0L,
+    val days: Map<Long, kotlinx.serialization.json.JsonObject> = emptyMap(),
 )
 
 /** Timetable page state. [choice]: per cell (see [key]) the chosen option index, -1 = not a class of mine; unset = undecided. */
