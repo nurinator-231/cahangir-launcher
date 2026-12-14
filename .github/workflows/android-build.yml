@@ -40,19 +40,55 @@ jobs:
         with:
           validate-wrappers: true
 
-      # Optional: a fixed debug signing key, so a new APK installs as an UPDATE over the previous one
-      # (keeping your launcher settings). Without the secret each CI run is signed with a fresh key and
-      # Android asks you to uninstall first. The keystore never enters the repository.
-      - name: Restore stable debug signing key
+      # One fixed debug signing key, so every APK (main and every branch) installs as an UPDATE over the previous
+      # one and keeps the launcher's data. No secret means no APK: a build signed with a random key would force
+      # an uninstall on the phone. The keystore never enters the repository.
+      - name: Restore the fixed debug signing key
         env:
           DEBUG_KEYSTORE_BASE64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
-        if: env.DEBUG_KEYSTORE_BASE64 != ''
         run: |
-          mkdir -p ~/.android
-          echo "$DEBUG_KEYSTORE_BASE64" | base64 --decode > ~/.android/debug.keystore
+          if [ -z "$DEBUG_KEYSTORE_BASE64" ]; then
+            echo "::error::The DEBUG_KEYSTORE_BASE64 secret is missing. Without it the APK would be signed with a random key and would not install over the one on the phone."
+            exit 1
+          fi
+          KS="$RUNNER_TEMP/cahangir-debug.keystore"
+          printf '%s' "$DEBUG_KEYSTORE_BASE64" | base64 --decode > "$KS"
+          mkdir -p ~/.android && cp "$KS" ~/.android/debug.keystore
+          echo "CAHANGIR_DEBUG_KEYSTORE=$KS" >> "$GITHUB_ENV"
+          # The certificate fingerprint is public (every APK carries it); the key itself is never printed.
+          if ! keytool -list -v -keystore "$KS" -storepass android -alias androiddebugkey > "$RUNNER_TEMP/ks.txt" 2>&1; then
+            echo "::error::The keystore in DEBUG_KEYSTORE_BASE64 does not open with password 'android' and alias 'androiddebugkey'."
+            exit 1
+          fi
+          FP=$(grep -m1 'SHA256:' "$RUNNER_TEMP/ks.txt" | sed 's/.*SHA256: *//; s/://g' | tr 'A-F' 'a-f')
+          echo "Keystore certificate SHA-256: $FP"
+          echo "KEYSTORE_CERT_SHA256=$FP" >> "$GITHUB_ENV"
 
       - name: Build debug APK and run unit tests
         run: ./gradlew assembleDebug testDebugUnitTest --console=plain
+
+      # Proves which key signed the APK: it must be the restored keystore's certificate and, when the repository
+      # pins one, the expected fingerprint in .github/signing/debug-cert-sha256.txt.
+      - name: Check the APK signature
+        run: |
+          APK=$(ls app/build/outputs/apk/debug/*.apk | head -1)
+          SIGNER=$("$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$APK" | grep -m1 'certificate SHA-256 digest' | sed 's/.*digest: *//' | tr 'A-F' 'a-f')
+          echo "APK certificate SHA-256:      $SIGNER"
+          echo "Keystore certificate SHA-256: $KEYSTORE_CERT_SHA256"
+          { echo "### APK signature"; echo; echo "Certificate SHA-256: \`$SIGNER\`"; } >> "$GITHUB_STEP_SUMMARY"
+          if [ -z "$SIGNER" ] || [ "$SIGNER" != "$KEYSTORE_CERT_SHA256" ]; then
+            echo "::error::The APK is not signed with the fixed debug key."
+            exit 1
+          fi
+          PIN=.github/signing/debug-cert-sha256.txt
+          if [ -f "$PIN" ]; then
+            EXPECTED=$(grep -v '^#' "$PIN" | tr -d ' :\n' | tr 'A-F' 'a-f')
+            if [ "$SIGNER" != "$EXPECTED" ]; then
+              echo "::error::The signing key changed (expected $EXPECTED). Phones with the old APK would have to uninstall it."
+              exit 1
+            fi
+            echo "Matches the pinned fingerprint in $PIN"
+          fi
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4

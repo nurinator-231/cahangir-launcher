@@ -4,6 +4,11 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
+// One fixed signing key for debug builds, so a new APK installs as an UPDATE over the one on the phone.
+// CI sets CAHANGIR_DEBUG_KEYSTORE to the keystore it restores from the DEBUG_KEYSTORE_BASE64 secret (and fails
+// without it). Locally, without the variable, Gradle keeps using ~/.android/debug.keystore as before.
+val fixedDebugKeystore: String? = providers.environmentVariable("CAHANGIR_DEBUG_KEYSTORE").orNull?.takeIf { it.isNotBlank() }
+
 android {
     namespace = "com.cahangir.launcher"
     compileSdk = 37
@@ -16,7 +21,21 @@ android {
         versionName = "0.1.0"
     }
 
+    signingConfigs {
+        getByName("debug") {
+            if (fixedDebugKeystore != null) {
+                storeFile = file(fixedDebugKeystore)
+                storePassword = providers.environmentVariable("CAHANGIR_DEBUG_STORE_PASSWORD").orNull ?: "android"
+                keyAlias = providers.environmentVariable("CAHANGIR_DEBUG_KEY_ALIAS").orNull ?: "androiddebugkey"
+                keyPassword = providers.environmentVariable("CAHANGIR_DEBUG_KEY_PASSWORD").orNull ?: "android"
+            }
+        }
+    }
+
     buildTypes {
+        debug {
+            signingConfig = signingConfigs.getByName("debug")
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
