@@ -10,7 +10,7 @@ package com.cahangir.launcher.core.model
  * The menu rows under the Chat and Voice keys. Everything about time (today, plan, tasks and reminders, timetable,
  * alarms, goals) is one entry, [CALENDAR]; the old "AI Assistant" row is gone because it was the Chat key again.
  */
-enum class CahangirEntry { CALENDAR, FLIGHT_MODE, MEMORY, DEVICES, SYSTEM_STATUS, SETTINGS }
+enum class CahangirEntry { CALENDAR, FLIGHT_MODE, VOICE_WAKE, MEMORY, DEVICES, SYSTEM_STATUS, SETTINGS }
 
 enum class EntryAvailability {
     /** Opens a working screen of this launcher. */
@@ -41,6 +41,8 @@ sealed interface CahangirDestination {
     data object Memory : CahangirDestination
     /** Flight Mode: the ESP32 scanner radar and the SIMULATED flight, read from Cahangir Copilot on the local network. */
     data object Flight : CahangirDestination
+    /** "Hey Cahangir": teach the phone your voice and wake phrases, then turn listening on or off (works offline). */
+    data object WakeVoice : CahangirDestination
     /** The explanation page of an entry that has no screen yet. */
     data class Info(val entry: CahangirEntry) : CahangirDestination
 }
@@ -60,7 +62,7 @@ object CahangirMenu {
      */
     fun availability(entry: CahangirEntry, connected: Boolean = false): EntryAvailability = when (entry) {
         CahangirEntry.SETTINGS, CahangirEntry.CALENDAR, CahangirEntry.DEVICES, CahangirEntry.SYSTEM_STATUS,
-        CahangirEntry.FLIGHT_MODE -> EntryAvailability.AVAILABLE
+        CahangirEntry.FLIGHT_MODE, CahangirEntry.VOICE_WAKE -> EntryAvailability.AVAILABLE
         CahangirEntry.MEMORY -> if (connected) EntryAvailability.AVAILABLE else EntryAvailability.OFFLINE
     }
 
@@ -71,6 +73,7 @@ object CahangirMenu {
         CahangirEntry.SYSTEM_STATUS -> CahangirDestination.Status
         CahangirEntry.MEMORY -> CahangirDestination.Memory
         CahangirEntry.FLIGHT_MODE -> CahangirDestination.Flight
+        CahangirEntry.VOICE_WAKE -> CahangirDestination.WakeVoice
     }
 
     /** The quick actions at the top of the menu, mirroring the capsule's label and microphone. */

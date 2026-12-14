@@ -11,3 +11,6 @@
 -dontwarn java.lang.StackWalker$**
 -dontwarn javax.lang.model.**
 -dontwarn jdk.dynalink.**
+
+# sherpa-onnx (voice wake): its JNI code looks up Kotlin classes, fields and methods by name.
+-keep class com.k2fsa.sherpa.onnx.** { *; }

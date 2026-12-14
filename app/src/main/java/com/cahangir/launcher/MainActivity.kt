@@ -1,5 +1,6 @@
 package com.cahangir.launcher
 
+import android.app.KeyguardManager
 import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
@@ -13,6 +14,8 @@ import com.cahangir.launcher.feature.cahangir.CahangirViewModel
 import com.cahangir.launcher.ui.LauncherApp
 import com.cahangir.launcher.ui.LauncherViewModel
 import com.cahangir.launcher.ui.LocalIconCache
+import com.cahangir.launcher.wake.WakeBus
+import com.cahangir.launcher.wake.WakeService
 
 /** The single HOME activity. All screens are Compose overlays on top of the live wallpaper. */
 class MainActivity : ComponentActivity() {
@@ -26,6 +29,7 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
         )
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) handleWake(intent)
         setContent {
             CompositionLocalProvider(LocalIconCache provides container.iconCache) {
                 CompositionLocalProvider(com.cahangir.launcher.feature.home.LocalWidgetHost provides container.widgets) {
@@ -37,11 +41,13 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        WakeBus.launcherVisible(true)
         container.widgets.startListening() // widgets update only while home is visible
     }
 
     override fun onStop() {
         super.onStop()
+        WakeBus.launcherVisible(false)
         container.widgets.stopListening()
     }
 
@@ -59,6 +65,8 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         // Off the main thread: sync if the last successful sync is older than 15 minutes (no polling).
         container.cahangir.onForeground()
+        // "Hey Cahangir" (if turned on): Android 14+ only lets the microphone service start while the app is in front.
+        WakeService.startIfEnabled(this)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -67,5 +75,29 @@ class MainActivity : ComponentActivity() {
         if (intent.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_HOME)) {
             viewModel.goHome()
         }
+        handleWake(intent)
+    }
+
+    /**
+     * The wake phrase was heard while the launcher was not in front (WakeService). Over the lock screen the launcher
+     * asks Android to unlock first (face, fingerprint or PIN), then the voice panel opens; it never shows the home
+     * screen over the lock screen.
+     */
+    private fun handleWake(intent: Intent?) {
+        if (intent?.action != WakeService.ACTION_WAKE) return
+        setIntent(Intent(intent).setAction(Intent.ACTION_MAIN))
+        WakeService.dismissWakeNotification(this)
+        val keyguard = getSystemService(KeyguardManager::class.java)
+        if (!keyguard.isKeyguardLocked) {
+            viewModel.openVoiceFromWake()
+            return
+        }
+        setShowWhenLocked(true)
+        setTurnScreenOn(true)
+        keyguard.requestDismissKeyguard(this, object : KeyguardManager.KeyguardDismissCallback() {
+            override fun onDismissSucceeded() { setShowWhenLocked(false); setTurnScreenOn(false); viewModel.openVoiceFromWake() }
+            override fun onDismissCancelled() { setShowWhenLocked(false); setTurnScreenOn(false) }
+            override fun onDismissError() { setShowWhenLocked(false); setTurnScreenOn(false) }
+        })
     }
 }

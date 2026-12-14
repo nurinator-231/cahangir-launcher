@@ -36,6 +36,7 @@ System navigation gestures must never be altered.
 | Native widgets (AppWidgetHost) | PARTIAL (build only) | Tools › Widgets: add (system bind dialog + widget setup), reorder, 3 heights, remove; widgets stack below the home grid. Never run on a device |
 | Daily Briefing, Knowledge Base, Automation, Analytics, File Search | NOT STARTED | Memory page is read-only |
 | Azerbaijani voice (STT/TTS) | PARTIAL (build only) | mic = the phone's speech recognizer (RecognizerIntent az-AZ, no RECORD_AUDIO), transcript goes through the same command pipeline; quality depends on the phone's recognizer; TTS speaks answers to voice questions (platform TextToSpeech, 2026-12-13) |
+| "Hey Cahangir" voice wake | PARTIAL (build only, not tested on a phone) | `wake/` + `feature/wake/WakeSetupPage.kt`, branch claude/hey-cahangir-wake (2026-12-14). On the phone, offline: Silero VAD (sherpa-onnx 2.0.4 AAR, pinned download) → MFCC + prefix DTW against the user's 9 enrolment takes (3 phrases × 3) → optional CAM++ voiceprint (30 MB, downloaded during setup, SHA-256 checked). Foreground service type microphone (RECORD_AUDIO, own notification). Wake opens the existing voice panel. Weak in loud noise. TTS falls back to a Turkish voice with ə→e, x→h, q→g. See docs/VOICE_WAKE.md |
 | Windows companion | NOT STARTED | contract-first, after Android + backend |
 | Cahangir Workspace (C logo): Today ribbon, reminders/birthdays/holidays, Sources inbox, waking hours, progress | DONE (unit + render), not device-tested | 2026-12-10, see §2 "Workspace" |
 | Backend schema v4 in production | BLOCKED | needs the user's go-ahead + sudo restart (backup + rehearsal first) |
@@ -205,6 +206,9 @@ UI redesign/customization → widgets → Daily Briefing → Knowledge Base → 
   - Depth layers: background darkest (`overlayTop/Bottom` darker), buttons lighter (`raisedTop/Bottom`), popups/menus
     lightest (`surfaceRaised`, new `surfaceRaisedBottom` for `GlassLevel.Solid`). Disabled `PillButton`/`OutlinePill`/
     `ChoiceChip`/`IconTile`/`Keycap` look flat and faded; buttons that did nothing on empty input are now disabled.
+  **2026-12-14 (branch `claude/integration-dec14`, from `claude/stable-apk-signing`, not merged):** one APK with
+  `claude/home-widgets-depth` + `claude/admin-device-removal` + `claude/hey-cahangir-wake` merged in (only conflict:
+  strings.xml, both sides kept; `openVoiceFromWake` also ends home arranging). Re-merge if those branches move.
 
 ### Completed milestones
 - Phase 0: toolchain verified, architecture chosen (see §4, §5).
@@ -423,7 +427,8 @@ While editing, the home screen is inert (no launches, no gestures), and tapping 
   copy (and `app/src/test/resources/contract/`). Change both repositories together; `LauncherContractTest` and the backend's
   `test_contract.py` fail on drift. Shared files are copied by CahangirAI `scripts/sync-shared.sh <launcher>`, never edited here.
   - Permissions: INTERNET, POST_NOTIFICATIONS (asked only when this phone is chosen as a notifier), RECEIVE_BOOT_COMPLETED,
-    SCHEDULE_EXACT_ALARM (never requested automatically). No RECORD_AUDIO, no USE_EXACT_ALARM, no foreground service.
+    SCHEDULE_EXACT_ALARM (never requested automatically). No USE_EXACT_ALARM. RECORD_AUDIO and a microphone foreground
+    service exist only for "Hey Cahangir" (docs/VOICE_WAKE.md), asked on its setup page.
   - Network: `ServerAddress` allows https anywhere, http only for Tailscale (100.64/10, `*.ts.net`) and loopback, and for home
     networks only with explicit consent. The NSC must permit cleartext because it can't express IP ranges; the app enforces it.
     No redirects are followed (they could carry the bearer token).
