@@ -73,15 +73,17 @@ private fun kindColor(kind: String): Color = if (kind == "work") CahangirColors.
 internal fun DayTimeModule(glance: HomeGlance?, onOpen: (() -> Unit)?) {
     GlassCard(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(Spacing.m), onClick = onOpen) {
         BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            val narrow = maxWidth < 150.dp
-            val tall = maxHeight > 120.dp
+            val boxW = maxWidth
+            val boxH = maxHeight
+            val narrow = boxW < 150.dp
+            val tall = boxH > 120.dp
             when {
                 glance == null -> EmptyGlance(narrow)
                 glance.dayOff -> GlanceWords(stringResource(R.string.glance_today), stringResource(R.string.glance_day_off), null, narrow)
-                narrow -> DayRing(glance, minOf(maxWidth, maxHeight), showFigure = true)
+                narrow -> DayRing(glance, minOf(boxW, boxH), showFigure = true)
                 else -> Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        DayRing(glance, minOf(if (tall) 72.dp else maxHeight, 72.dp), showFigure = false)
+                        DayRing(glance, minOf(if (tall) 72.dp else boxH, 72.dp), showFigure = false)
                         Spacer(Modifier.width(Spacing.m))
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(stringResource(R.string.glance_today).uppercase(), style = CahangirType.eyebrow, color = CahangirColors.Accent, maxLines = 1)
