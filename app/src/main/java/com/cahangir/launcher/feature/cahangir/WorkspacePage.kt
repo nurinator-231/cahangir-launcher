@@ -389,7 +389,7 @@ private fun SourcesSection(vm: CahangirViewModel, paired: Boolean, links: Worksp
         }
         CahangirTextField(text, { text = it }, stringResource(R.string.sources_paste), leadingIcon = CahangirIcons.Edit, singleLine = false)
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
-            PillButton(stringResource(R.string.sources_read_text), { vm.addTextSource(text); text = "" })
+            PillButton(stringResource(R.string.sources_read_text), { vm.addTextSource(text); text = "" }, enabled = text.isNotBlank() && !ui.busy)
             PillButton(stringResource(R.string.sources_add_file), { pickFile.launch("*/*") }, primary = false)
         }
         if (ui.busy) Quiet(stringResource(R.string.sources_working))
@@ -431,7 +431,7 @@ private fun ImportFromClaude(vm: CahangirViewModel, links: WorkspaceLinks) {
             CahangirTextField(text, { text = it }, stringResource(R.string.import_paste_hint), leadingIcon = CahangirIcons.Edit, singleLine = false)
             Spacer(Modifier.height(Spacing.s))
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
-                PillButton(stringResource(R.string.import_read), { if (text.isNotBlank()) vm.readImport(text) })
+                PillButton(stringResource(R.string.import_read), { vm.readImport(text) }, enabled = text.isNotBlank())
                 OutlinePill(stringResource(R.string.import_paste), {
                     clipboard?.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString()?.let { text = it }
                 })

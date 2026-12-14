@@ -163,9 +163,10 @@ class DockConfigTest {
 class HomeLayoutTest {
     @Test fun defaultsAndOneInstancePerType() {
         val layout = HomeLayout()
-        assertTrue(layout.addableTypes().isEmpty())
+        // The Cahangir day widgets are offered (Tools → Add to home), not placed by default.
+        assertEquals(listOf(ModuleType.DAY_TIME, ModuleType.NEXT_UP), layout.addableTypes())
         val removed = layout.remove("focus")
-        assertEquals(listOf(ModuleType.FOCUS), removed.addableTypes())
+        assertEquals(listOf(ModuleType.FOCUS, ModuleType.DAY_TIME, ModuleType.NEXT_UP), removed.addableTypes())
         assertEquals(layout.modules.size, removed.add(ModuleType.FOCUS).modules.size)
         assertEquals(removed.add(ModuleType.FOCUS), removed.add(ModuleType.FOCUS).add(ModuleType.FOCUS))
     }

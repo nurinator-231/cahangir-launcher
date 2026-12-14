@@ -73,6 +73,8 @@ private fun ModuleType.icon(): ImageVector = when (this) {
     ModuleType.FOCUS -> CahangirIcons.Focus
     ModuleType.ASSISTANT -> CahangirIcons.Sparkle
     ModuleType.APPS_PANEL -> CahangirIcons.Apps
+    ModuleType.DAY_TIME -> CahangirIcons.Pulse
+    ModuleType.NEXT_UP -> CahangirIcons.Calendar
 }
 
 @Composable
@@ -82,6 +84,8 @@ private fun ModuleType.title(): String = stringResource(
         ModuleType.FOCUS -> R.string.module_focus
         ModuleType.ASSISTANT -> R.string.module_assistant
         ModuleType.APPS_PANEL -> R.string.module_apps_panel_short
+        ModuleType.DAY_TIME -> R.string.module_day_time
+        ModuleType.NEXT_UP -> R.string.module_next_up
     },
 )
 

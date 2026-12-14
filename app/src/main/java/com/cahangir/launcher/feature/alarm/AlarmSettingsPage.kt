@@ -105,8 +105,9 @@ fun AlarmSettingsPage(vm: CahangirViewModel, onBack: () -> Unit) {
                     MenuRow(CahangirIcons.Timer, stringResource(R.string.alarm_perm_exact), {
                         open(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, pkg))
                     }, subtitle = stringResource(R.string.alarm_perm_exact_sub), status = if (ready.exact) ok else fix, statusEmphasized = !ready.exact)
-                    MenuRow(CahangirIcons.Expand, stringResource(R.string.alarm_perm_fullscreen), {
-                        if (Build.VERSION.SDK_INT >= 34) open(Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, pkg))
+                    // Only Android 14+ has a setting to open here; older versions allow full-screen alarms already.
+                    if (Build.VERSION.SDK_INT >= 34) MenuRow(CahangirIcons.Expand, stringResource(R.string.alarm_perm_fullscreen), {
+                        open(Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, pkg))
                     }, subtitle = stringResource(R.string.alarm_perm_fullscreen_sub), status = if (ready.fullScreen) ok else fix, statusEmphasized = !ready.fullScreen)
                     MenuRow(CahangirIcons.Pulse, stringResource(R.string.alarm_perm_battery), {
                         open(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pkg))

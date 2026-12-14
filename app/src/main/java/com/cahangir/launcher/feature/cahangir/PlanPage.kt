@@ -220,11 +220,15 @@ fun PlanScreen(ui: PlanUi, tasks: List<TaskItem>, canUndo: Boolean, stale: Boole
             }
             val itemUi: @Composable (JsonObject) -> Unit = { item ->
                 PlanItem(item, now, accent, companion, expanded = openSession == item.str("id") && item.str("type") == "block",
-                    onTap = { if (item.str("type") == "block") openSession = if (openSession == item.str("id")) null else item.str("id") },
+                    onTap = {
+                        if (item.str("type") == "block") openSession = if (openSession == item.str("id")) null else item.str("id")
+                        else item.str("task_id")?.let(actions.editTask)
+                    },
                     onEditTask = actions.editTask, priority = item.str("task_id")?.let { priorities[it] }, actions = actions)
             }
             if (dayView) DayTimeline(selected, ui.days[selected], now, accent, companion, header, itemUi, onTap = { item ->
                 if (item.str("type") == "block") openSession = if (openSession == item.str("id")) null else item.str("id")
+                else item.str("task_id")?.let(actions.editTask)
             }, open = openSession)
             else AgendaList(selected, today, ui.days, header, itemUi)
         }
@@ -387,8 +391,8 @@ private fun PlanItem(item: JsonObject, now: Long, accent: Color, companion: Colo
             }
         }
         Column(
-            Modifier.weight(1f).glass(shape, level = GlassLevel.Raised).clip(shape)
-                .then(if (type == "block") Modifier.clickable(onClick = onTap, role = Role.Button) else Modifier)
+            Modifier.weight(1f).glass(shape, level = if (item.isTappable()) GlassLevel.Raised else GlassLevel.Card, shadow = item.isTappable()).clip(shape)
+                .then(if (item.isTappable()) Modifier.clickable(onClick = onTap, role = Role.Button) else Modifier)
                 .drawBehind { drawRect(Brush.verticalGradient(listOf(color, color.copy(alpha = 0.55f))), size = androidx.compose.ui.geometry.Size(4.dp.toPx(), size.height)) }
                 .padding(start = Spacing.l, end = Spacing.m, top = Spacing.m, bottom = Spacing.m),
         ) {
@@ -507,14 +511,17 @@ private fun ColumnScope.DayTimeline(day: Long, agenda: JsonObject?, now: Long, a
     LaunchedEffect(day) { list.scrollToItem(0) }
 }
 
+/** A plan item reacts to a tap only when there is something to open: a study session (its actions) or a task (its editor). */
+private fun JsonObject.isTappable(): Boolean = str("type") == "block" || str("task_id") != null
+
 @Composable
 private fun TimelineBlock(item: JsonObject, color: Color, selected: Boolean, modifier: Modifier, onTap: () -> Unit) {
     val shape = RoundedCornerShape(10.dp)
     Column(
-        modifier.glass(shape, level = GlassLevel.Raised).clip(shape)
+        modifier.glass(shape, level = if (item.isTappable()) GlassLevel.Raised else GlassLevel.Card, shadow = item.isTappable()).clip(shape)
             .then(if (selected) Modifier.border(1.5.dp, color, shape) else Modifier)
             .background(color.copy(alpha = 0.14f))
-            .clickable(role = Role.Button, onClick = onTap)
+            .then(if (item.isTappable()) Modifier.clickable(role = Role.Button, onClick = onTap) else Modifier)
             .drawBehind { drawRect(color, size = androidx.compose.ui.geometry.Size(3.dp.toPx(), size.height)) }
             .padding(start = 10.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
     ) {

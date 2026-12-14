@@ -46,6 +46,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.Dp
@@ -132,7 +133,8 @@ fun IconTile(
         contentAlignment = Alignment.Center,
     ) {
         Box(
-            Modifier.size(size).glass(shape, level = GlassLevel.Raised).clip(shape),
+            // Disabled: a flat, faint plate (no raised glass), so it never reads as something to press.
+            Modifier.size(size).glass(shape, opacity = if (enabled) 1f else 0.45f, level = if (enabled) GlassLevel.Raised else GlassLevel.Card, shadow = enabled).clip(shape),
             contentAlignment = Alignment.Center,
         ) {
             Icon(icon, null, tint = if (enabled) tint else tint.copy(alpha = 0.35f), modifier = Modifier.size(Sizes.icon))
@@ -174,16 +176,17 @@ fun SectionHeader(
 
 /** Selectable chip used for filters, presets and option rows. */
 @Composable
-fun ChoiceChip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, role: Role = Role.RadioButton) {
+fun ChoiceChip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, role: Role = Role.RadioButton, enabled: Boolean = true) {
     val shape = RoundedCornerShape(Radii.small)
     Box(
         modifier
+            .graphicsLayer { alpha = if (enabled) 1f else 0.4f }
             .heightIn(min = 40.dp)
             .then(
                 if (selected) Modifier.clip(shape).background(CahangirColors.AccentContainer).border(1.dp, CahangirColors.Accent.copy(alpha = 0.7f), shape)
-                else Modifier.glass(shape, opacity = 0.85f, level = GlassLevel.Raised).clip(shape),
+                else Modifier.glass(shape, opacity = 0.85f, level = if (enabled) GlassLevel.Raised else GlassLevel.Card, shadow = enabled).clip(shape),
             )
-            .selectable(selected = selected, role = role, onClick = onClick)
+            .selectable(selected = selected, enabled = enabled, role = role, onClick = onClick)
             .padding(horizontal = Spacing.l, vertical = Spacing.s),
         contentAlignment = Alignment.Center,
     ) {
@@ -196,6 +199,7 @@ fun ChoiceChip(text: String, selected: Boolean, onClick: () -> Unit, modifier: M
 fun OutlinePill(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, icon: ImageVector? = null, enabled: Boolean = true) {
     Row(
         modifier
+            .graphicsLayer { alpha = if (enabled) 1f else 0.4f }
             .heightIn(min = 44.dp)
             .clip(CircleShape)
             .background(CahangirColors.AccentContainer.copy(alpha = 0.75f))
@@ -228,7 +232,8 @@ fun Monogram(letter: String, modifier: Modifier = Modifier, size: Dp = Sizes.ava
 fun EmptyState(icon: ImageVector, title: String, body: String?, modifier: Modifier = Modifier, action: String? = null, onAction: (() -> Unit)? = null) {
     Column(modifier.fillMaxWidth().padding(Spacing.xxl), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
-            Modifier.size(56.dp).glass(RoundedCornerShape(Radii.small), level = GlassLevel.Raised),
+            // An emblem, not a key: flat glass, so it doesn't invite a tap.
+            Modifier.size(56.dp).glass(RoundedCornerShape(Radii.small), level = GlassLevel.Card, shadow = false),
             contentAlignment = Alignment.Center,
         ) { Icon(icon, null, tint = CahangirColors.Accent, modifier = Modifier.size(26.dp)) }
         Spacer(Modifier.height(Spacing.l))
@@ -349,13 +354,16 @@ fun PillButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     primary: Boolean = true,
+    /** Off while what it needs is missing (an empty field): it then dims and takes no taps, instead of doing nothing. */
+    enabled: Boolean = true,
 ) {
     Box(
         modifier = modifier
+            .graphicsLayer { alpha = if (enabled) 1f else 0.4f }
             .clip(CircleShape)
             .heightIn(min = 44.dp)
             .background(if (primary) CahangirColors.Accent else CahangirColors.SurfaceMuted.copy(alpha = 0.8f))
-            .clickable(onClick = onClick, role = Role.Button)
+            .clickable(enabled = enabled, onClick = onClick, role = Role.Button)
             .padding(horizontal = Spacing.xl, vertical = Spacing.m),
         contentAlignment = Alignment.Center,
     ) {

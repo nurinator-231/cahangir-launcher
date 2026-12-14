@@ -102,8 +102,8 @@ fun TasksPage(vm: CahangirViewModel, onBack: () -> Unit, onOpenPlan: () -> Unit 
                 CahangirField(input, { input = it }, stringResource(R.string.tasks_quick_add_hint))
                 Spacer(Modifier.height(Spacing.s))
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
-                    PillButton(stringResource(if (proposal.working) R.string.tasks_understanding else R.string.tasks_understand), { vm.propose(input) })
-                    OutlinePill(stringResource(R.string.tasks_add_as_task), { vm.createTask(input); input = "" })
+                    PillButton(stringResource(if (proposal.working) R.string.tasks_understanding else R.string.tasks_understand), { vm.propose(input) }, enabled = input.isNotBlank() && !proposal.working)
+                    OutlinePill(stringResource(R.string.tasks_add_as_task), { vm.createTask(input); input = "" }, enabled = input.isNotBlank())
                 }
             }
             proposal.result?.let { result ->
@@ -135,7 +135,7 @@ fun TasksPage(vm: CahangirViewModel, onBack: () -> Unit, onOpenPlan: () -> Unit 
                             vm.createReminder(text, due(), notifyHere = allowed)
                         }
                         reminderText = ""
-                    })
+                    }, enabled = reminderText.isNotBlank())
                 }
             }
             if (reminders.isEmpty()) item { EmptyState(CahangirIcons.Timer, stringResource(R.string.reminders_empty), null) }

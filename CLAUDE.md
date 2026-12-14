@@ -192,6 +192,19 @@ UI redesign/customization → widgets → Daily Briefing → Knowledge Base → 
   **2026-12-14 (branch `claude/air-in-flight-mode`, not merged, not device-tested):** Flight Mode opens on a new
   **Cahangir AIR · distance** panel (Copilot 0.4+ `/api/v1/air/status`, fixtures `air_status_*.json`); top status
   follows the panel on screen. Matches Copilot 0.4.1, whose scanner is off by default. See docs/FLIGHT_MODE.md.
+  **2026-12-14 (branch `claude/home-widgets-depth`, from `claude/stable-apk-signing`, not merged, not device-tested):**
+  - Long-press a home module or native widget → its menu: *Resize or move* (only that item gets the move/resize
+    controls, saved at once, Back/Done/tap outside ends it), *Settings* (modules), *Remove*. `HomeItemActions`,
+    `homeItemLongPress` (Initial pass, so it works over AppWidgetHostView; `LongPressClaim` keeps the apps panel's
+    app menu and the empty-space editor long-press from firing on the same press).
+  - Cahangir day widgets: `ModuleType.DAY_TIME` (time left today, free time left, day ring + ribbon) and `NEXT_UP`
+    (now / next item with countdown). Data: `HomeGlance.of(DayRibbon, nowMin)` from `CahangirViewModel.workspace.today`
+    (server availability or local planner.js agenda), refreshed on resume and every 15 min while home is resumed. Added from
+    Tools → Add to home (not in the default layout). Test: `HomeGlanceTest`.
+  - Applications closed by swiping **up** now leaves through the top (`AppsExpansion.exitUp`) and home rises in.
+  - Depth layers: background darkest (`overlayTop/Bottom` darker), buttons lighter (`raisedTop/Bottom`), popups/menus
+    lightest (`surfaceRaised`, new `surfaceRaisedBottom` for `GlassLevel.Solid`). Disabled `PillButton`/`OutlinePill`/
+    `ChoiceChip`/`IconTile`/`Keycap` look flat and faded; buttons that did nothing on empty input are now disabled.
 
 ### Completed milestones
 - Phase 0: toolchain verified, architecture chosen (see §4, §5).
@@ -452,7 +465,9 @@ Tokens: `CahangirColors` (semantic, token-backed), `Spacing` (4/8/12/16/24/32 ×
 **3D glass material** (`designsystem/Glass.kt`, `Modifier.glass(shape, opacity, level)`; no blur, no 3D engine), drawn in five
 cached layers: a stepped contact shadow drawn only *outside* the shape (so translucent glass never goes muddy), a body gradient,
 a specular sheen from a top-left light, an inner top glow, and a bevelled rim (light top edge → dark lower rim = thickness).
-Levels: `Card`, `Raised` (tiles, All apps, chips), `Solid`. Apply `glass()` *before* `clip(shape)`. Strength = `ThemeConfig.glassDepth`
+Levels: `Card`, `Raised` (tiles, All apps, chips), `Solid`. Depth order (back to front = dark to light): page/overlay
+background darkest → `Card` → `Raised` buttons lighter → `Solid` popups, menus and dialogs lightest. Only things that act
+look raised; a disabled control or a row without an action uses `Card` (flat). Apply `glass()` *before* `clip(shape)`. Strength = `ThemeConfig.glassDepth`
 (0–1.5, editor "Glass depth (3D)"). Pressed cards/tiles sink slightly (`pressDepth`, 140 ms one-shot, draw phase only).
 Dark-glass presets become denser (≥ 80 %) on wallpapers that report themselves bright, so light text keeps its contrast.
 Components: `GlassCard`, `IconTile`, `SectionHeader`, `ChoiceChip`, `OutlinePill`, `PillButton`, `Monogram`, `EmptyState`,

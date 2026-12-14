@@ -29,6 +29,12 @@ import androidx.compose.ui.zIndex
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import com.cahangir.launcher.core.cahangir.HomeGlance
+import com.cahangir.launcher.core.config.ModuleType
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
 import com.cahangir.launcher.R
 import com.cahangir.launcher.assistant.AssistantPanel
 import com.cahangir.launcher.feature.cahangir.CahangirInfoPage
@@ -55,6 +61,7 @@ import com.cahangir.launcher.feature.editor.EditorActions
 import com.cahangir.launcher.feature.editor.HomeEditorPanel
 import com.cahangir.launcher.feature.focus.FocusScreen
 import com.cahangir.launcher.feature.home.HomeEditing
+import com.cahangir.launcher.feature.home.HomeItemActions
 import com.cahangir.launcher.feature.home.HomeScreen
 import com.cahangir.launcher.feature.hub.HubActions
 import com.cahangir.launcher.feature.hub.SettingsPage
@@ -223,6 +230,7 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
             openTools = vm::openTools,
             openCahangirMenu = vm::openCahangirMenu,
             openVoice = vm::openVoice,
+            openPlan = vm::openPlan,
         )
     }
     val hubContext = LocalContext.current
@@ -260,6 +268,36 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
             openFocus = { vm.navigate(Screen.Focus) },
         )
     }
+    // Cahangir day widgets on home: today's plan, refreshed while home is in front (and every 15 minutes there).
+    val dayWidgets = c.home.modules.any { it.visible && (it.type == ModuleType.DAY_TIME.key || it.type == ModuleType.NEXT_UP.key) }
+    val workspace by cahangir.workspace.collectAsStateWithLifecycle()
+    val glanceScope = rememberCoroutineScope()
+    if (dayWidgets) LifecycleResumeEffect(Unit) {
+        cahangir.onPageOpened()
+        cahangir.loadPlanningSettings()
+        val job = glanceScope.launch {
+            while (true) {
+                cahangir.refreshWorkspace().join()
+                delay(GLANCE_REFRESH_MS)
+            }
+        }
+        onPauseOrDispose { job.cancel() }
+    }
+    val homeGlance = workspace.today?.takeIf { dayWidgets && it.date == java.time.LocalDate.now() }?.let { d ->
+        val t = java.time.Instant.ofEpochMilli(now).atZone(java.time.ZoneId.systemDefault())
+        HomeGlance.of(d, t.hour * 60 + t.minute)
+    }
+    val homeArrange by vm.homeArrange.collectAsStateWithLifecycle()
+    val itemActions = remember(vm, homeArrange) {
+        HomeItemActions(
+            arranging = homeArrange,
+            onArrange = vm::arrangeOnHome,
+            onMove = vm::moveHomeItem,
+            onResize = vm::resizeHomeItem,
+            onRemove = vm::removeHomeItem,
+            onSettings = { section -> vm.arrangeOnHome(null); vm.openEditor(section) },
+        )
+    }
     val editing = editor?.let { e ->
         HomeEditing(selected = e.section, onSelect = vm::selectEditorSection, onMove = vm::moveModule, onResize = vm::resizeModule,
             onAddPage = vm::addHomePage)
@@ -272,7 +310,11 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
     )
     Box(Modifier.fillMaxSize()) {
         // Home is gone before the Applications content appears (revealContent), so the two grids never overlap mid-swipe.
-        Box(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - maxOf((expansion.progress.value * 2.5f).coerceAtMost(1f), focusCover) }) {
+        Box(Modifier.fillMaxSize().graphicsLayer {
+            alpha = 1f - maxOf((expansion.progress.value * 2.5f).coerceAtMost(1f), focusCover)
+            // Applications leaving through the top (an upward swipe home): home rises in after it from just below.
+            if (expansion.exitUp) translationY = expansion.progress.value * size.height * 0.05f
+        }) {
         HomeScreen(
             config = c,
             focus = focus,
@@ -284,6 +326,8 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
             callbacks = homeCallbacks,
             expansion = expansion,
             editing = editing,
+            itemActions = itemActions,
+            glance = homeGlance,
         )
         }
 
@@ -436,3 +480,5 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
         }
     }
 }
+
+private const val GLANCE_REFRESH_MS = 15 * 60_000L

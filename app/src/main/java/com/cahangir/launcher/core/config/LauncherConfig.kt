@@ -297,7 +297,11 @@ enum class ModuleType(val key: String, val sizeable: Boolean, val alignable: Boo
     CLOCK("clock", sizeable = false, alignable = false), // has its own detailed config
     FOCUS("focus", sizeable = true, alignable = true),
     ASSISTANT("assistant", sizeable = true, alignable = true),
-    APPS_PANEL("apps_panel", sizeable = false, alignable = false); // has its own detailed config
+    APPS_PANEL("apps_panel", sizeable = false, alignable = false), // has its own detailed config
+    /** Cahangir: how much of today is left and how much of it is free (sized on the grid). */
+    DAY_TIME("day_time", sizeable = false, alignable = false),
+    /** Cahangir: what is on now, or the nearest thing next today, with a countdown (sized on the grid). */
+    NEXT_UP("next_up", sizeable = false, alignable = false);
 
     companion object {
         fun fromKey(key: String): ModuleType? = entries.firstOrNull { it.key == key }

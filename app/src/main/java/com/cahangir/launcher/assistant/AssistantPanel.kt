@@ -215,7 +215,7 @@ private fun ReplyBlock(m: ChatMessage, interactive: Boolean, vm: CahangirViewMod
                 Spacer(Modifier.height(Spacing.m))
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
                     if (r.items.isNotEmpty()) PillButton(stringResource(R.string.command_items_yes),
-                        { if (edited.all { it.complete }) vm.confirmItems(edited) })
+                        { vm.confirmItems(edited) }, enabled = edited.all { it.complete })
                     else PillButton(stringResource(R.string.command_yes), { vm.answer(Command.YES) })
                     PillButton(stringResource(R.string.cancel), { vm.discardPending(discarded) }, primary = false)
                 }
