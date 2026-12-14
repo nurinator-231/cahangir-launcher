@@ -8,7 +8,7 @@ class CahangirMenuModelTest {
     @Test fun calendarFirstThenTheOtherSectionsAndNoAssistantRow() {
         assertEquals(
             listOf(
-                CahangirEntry.CALENDAR, CahangirEntry.FLIGHT_MODE, CahangirEntry.MEMORY,
+                CahangirEntry.CALENDAR, CahangirEntry.FLIGHT_MODE, CahangirEntry.VOICE_WAKE, CahangirEntry.MEMORY,
                 CahangirEntry.DEVICES, CahangirEntry.SYSTEM_STATUS, CahangirEntry.SETTINGS,
             ),
             CahangirMenu.entries,
@@ -25,6 +25,7 @@ class CahangirMenuModelTest {
         assertEquals(CahangirMenu.entries, usable)
         assertEquals(CahangirDestination.Calendar, CahangirMenu.destination(CahangirEntry.CALENDAR))
         assertEquals(CahangirDestination.Flight, CahangirMenu.destination(CahangirEntry.FLIGHT_MODE))
+        assertEquals(CahangirDestination.WakeVoice, CahangirMenu.destination(CahangirEntry.VOICE_WAKE))
         assertEquals(CahangirDestination.Settings, CahangirMenu.destination(CahangirEntry.SETTINGS))
         assertEquals(CahangirDestination.Devices, CahangirMenu.destination(CahangirEntry.DEVICES))
         assertEquals(CahangirDestination.Status, CahangirMenu.destination(CahangirEntry.SYSTEM_STATUS))

@@ -52,7 +52,7 @@ enum class Screen { Home, Apps, Focus }
  * Hub pages over home. [Cahangir] is the C-logo menu; [CahangirInfo] is an entry's explanation page;
  * [Tasks], [Devices], [Status] and [Memory] are the Cahangir pages (their data: CahangirViewModel).
  */
-enum class Hub { None, Tools, Settings, Widgets, Workspace, Cahangir, CahangirInfo, Tasks, Devices, Status, Memory, Plan, Alarms, Timetable, Flight }
+enum class Hub { None, Tools, Settings, Widgets, Workspace, Cahangir, CahangirInfo, Tasks, Devices, Status, Memory, Plan, Alarms, Timetable, Flight, WakeVoice }
 
 data class UiMessage(@StringRes val text: Int, val arg: String? = null)
 
@@ -242,6 +242,7 @@ class LauncherViewModel(
             CahangirDestination.Status -> _hubStack.value = HubStack.push(_hubStack.value, Hub.Status)
             CahangirDestination.Memory -> _hubStack.value = HubStack.push(_hubStack.value, Hub.Memory)
             CahangirDestination.Flight -> _hubStack.value = HubStack.push(_hubStack.value, Hub.Flight)
+            CahangirDestination.WakeVoice -> _hubStack.value = HubStack.push(_hubStack.value, Hub.WakeVoice)
             is CahangirDestination.Info -> {
                 _cahangirInfo.value = destination.entry
                 _hubStack.value = HubStack.push(_hubStack.value, Hub.CahangirInfo)
@@ -670,6 +671,13 @@ class LauncherViewModel(
 
     fun closeVoice() {
         _voiceOpen.value = false
+    }
+
+    /** "Hey Cahangir" was heard: the voice panel opens on top of home, straight into listening for the command. */
+    fun openVoiceFromWake() {
+        if (_editor.value != null) return
+        _hubStack.value = emptyList()
+        openVoice()
     }
 
     fun closeAssistant() {

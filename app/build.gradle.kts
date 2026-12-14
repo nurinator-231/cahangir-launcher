@@ -9,6 +9,48 @@ plugins {
 // without it). Locally, without the variable, Gradle keeps using ~/.android/debug.keystore as before.
 val fixedDebugKeystore: String? = providers.environmentVariable("CAHANGIR_DEBUG_KEYSTORE").orNull?.takeIf { it.isNotBlank() }
 
+// "Hey Cahangir" voice wake (wake/): sherpa-onnx (k2-fsa, Apache-2.0) runs the Silero voice-activity model and the
+// speaker-check model on the phone. It is not on Maven Central, so the exact release files are fetched once into
+// .deps/ (gitignored) and checked against these SHA-256 sums; a changed or broken download fails the build.
+// The speaker model (about 30 MB) is NOT bundled: the phone downloads and checks it during voice setup.
+val depsDir = rootProject.layout.projectDirectory.dir(".deps").asFile
+fun pinnedDownload(url: String, sha256: String, target: File): File {
+    fun sha(f: File) = java.security.MessageDigest.getInstance("SHA-256").let { md ->
+        f.inputStream().use { input ->
+            val buf = ByteArray(1 shl 16)
+            while (true) { val n = input.read(buf); if (n < 0) break; md.update(buf, 0, n) }
+        }
+        md.digest().joinToString("") { "%02x".format(it) }
+    }
+    if (target.isFile && sha(target) == sha256) return target
+    target.parentFile.mkdirs()
+    val part = File(target.path + ".part")
+    var connection = java.net.URI(url).toURL().openConnection() as java.net.HttpURLConnection
+    var redirects = 0
+    while (connection.responseCode in 300..399 && redirects++ < 5) {
+        val next = connection.getHeaderField("Location")
+        connection.disconnect()
+        connection = java.net.URI(url).resolve(next).toURL().openConnection() as java.net.HttpURLConnection
+    }
+    check(connection.responseCode == 200) { "Download failed (${connection.responseCode}): $url" }
+    connection.inputStream.use { input -> part.outputStream().use { input.copyTo(it) } }
+    val got = sha(part)
+    check(got == sha256) { "Checksum mismatch for $url: expected $sha256, got $got" }
+    part.renameTo(target)
+    return target
+}
+val sherpaAar = pinnedDownload(
+    "https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.4/sherpa-onnx-2.0.4.aar",
+    "1a0408dd0b315e20c2f7a340476c56e5581e923f44e0dc38e9f7750640905efc",
+    File(depsDir, "sherpa-onnx-2.0.4.aar"),
+)
+val wakeAssets = File(depsDir, "wake-assets")
+pinnedDownload(
+    "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/silero_vad.onnx",
+    "9e2449e1087496d8d4caba907f23e0bd3f78d91fa552479bb9c23ac09cbb1fd6",
+    File(wakeAssets, "wake/silero_vad.onnx"),
+)
+
 android {
     namespace = "com.cahangir.launcher"
     compileSdk = 37
@@ -19,6 +61,13 @@ android {
         targetSdk = 37
         versionCode = 1
         versionName = "0.1.0"
+        // The phone is a Galaxy S25 (arm64). Keeping only arm64 native code keeps the voice engine at ~37 MB instead
+        // of ~150 MB for all four CPU types.
+        ndk { abiFilters += listOf("arm64-v8a") }
+    }
+
+    sourceSets {
+        getByName("main") { assets.srcDir(wakeAssets) }
     }
 
     signingConfigs {
@@ -78,6 +127,7 @@ dependencies {
     implementation(libs.mlkit.text.recognition)
     implementation(libs.play.services.code.scanner)
     implementation(libs.zxing.core)
+    implementation(files(sherpaAar))
 
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)

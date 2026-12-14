@@ -16,7 +16,7 @@
          RECEIVE_BOOT_COMPLETED: re-arm reminder alarms after a restart; keep the persisted sync job.
          SCHEDULE_EXACT_ALARM: special access the user may grant ("Alarms & reminders") for on-time reminders;
            never requested automatically, reminders work (possibly a few minutes late) without it.
-         Not requested: RECORD_AUDIO (no speech feature exists), USE_EXACT_ALARM, QUERY_ALL_PACKAGES. -->
+         Not requested: USE_EXACT_ALARM, QUERY_ALL_PACKAGES. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Normal permission (granted at install). JobScheduler requires it for the sync jobs' network constraint;
          without it, scheduling throws a SecurityException (seen on the Galaxy S25 right after pairing). -->
@@ -35,6 +35,12 @@
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- "Hey Cahangir" voice wake (wake/WakeService.kt), only after the user sets it up and turns it on:
+         RECORD_AUDIO: runtime permission, asked on the voice setup page; listening and matching run on the phone,
+           nothing is recorded to storage or sent anywhere.
+         FOREGROUND_SERVICE_MICROPHONE: the listening service, always with its notification and Android's mic dot. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
 
     <!--
       Package visibility (Android 11+): a launcher only needs to see apps that expose a
@@ -66,7 +72,7 @@
         <intent>
             <action android:name="android.media.action.STILL_IMAGE_CAMERA" />
         </intent>
-        <!-- Voice commands: the phone's speech recognizer (it records; this app declares no RECORD_AUDIO). -->
+        <!-- Voice commands: the phone's speech recognizer (it records the command itself; this app's own RECORD_AUDIO is only for the wake phrase). -->
         <intent>
             <action android:name="android.speech.action.RECOGNIZE_SPEECH" />
         </intent>
@@ -118,6 +124,11 @@
             android:name=".data.cahangir.AlarmService"
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />
+
+        <service
+            android:name=".wake.WakeService"
+            android:exported="false"
+            android:foregroundServiceType="microphone" />
 
         <!-- The ringing alarm, over the lock screen. Own task, not in Recents, never the HOME activity. -->
         <activity

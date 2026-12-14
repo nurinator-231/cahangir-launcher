@@ -62,7 +62,7 @@ import com.cahangir.launcher.feature.hub.ToolsSheet
 import com.cahangir.launcher.core.system.SystemActions
 
 /** Hub pages that cover home completely (home content fades out under them). */
-private val FULL_PAGES = setOf(Hub.Widgets, Hub.Workspace, Hub.Settings, Hub.CahangirInfo, Hub.Tasks, Hub.Devices, Hub.Status, Hub.Memory, Hub.Plan, Hub.Alarms, Hub.Timetable, Hub.Flight)
+private val FULL_PAGES = setOf(Hub.Widgets, Hub.Workspace, Hub.Settings, Hub.CahangirInfo, Hub.Tasks, Hub.Devices, Hub.Status, Hub.Memory, Hub.Plan, Hub.Alarms, Hub.Timetable, Hub.Flight, Hub.WakeVoice)
 
 // Pages: a shared-axis move in depth. The new page grows from 94 % and rises a little while the old one recedes;
 // springs, so a page closed while still opening reverses from where it is instead of jumping.
@@ -375,6 +375,9 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
         AnimatedVisibility(visible = hub == Hub.Devices, modifier = Modifier.backPeek(backPeek, Hub.Devices), enter = enterPanel, exit = exitPanel) { DevicesPage(cahangir, onBack = vm::back) }
         AnimatedVisibility(visible = hub == Hub.Status, modifier = Modifier.backPeek(backPeek, Hub.Status), enter = enterPanel, exit = exitPanel) { StatusPage(cahangir, onBack = vm::back) }
         AnimatedVisibility(visible = hub == Hub.Memory, modifier = Modifier.backPeek(backPeek, Hub.Memory), enter = enterPanel, exit = exitPanel) { MemoryPage(cahangir, onBack = vm::back) }
+        AnimatedVisibility(visible = hub == Hub.WakeVoice, modifier = Modifier.backPeek(backPeek, Hub.WakeVoice), enter = enterPanel, exit = exitPanel) {
+            com.cahangir.launcher.feature.wake.WakeSetupPage(onBack = vm::back)
+        }
         AnimatedVisibility(visible = hub == Hub.Flight, modifier = Modifier.backPeek(backPeek, Hub.Flight), enter = enterPanel, exit = exitPanel) {
             val container = (LocalContext.current.applicationContext as com.cahangir.launcher.CahangirApplication).container
             com.cahangir.launcher.feature.flight.FlightModeScreen(
@@ -407,6 +410,11 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
                 onBack = vm::back,
             )
         }
+        // "Hey Cahangir": the listening service leaves the microphone alone while a panel here uses it, and a wake
+        // opens the voice panel (wake/WakeService.kt).
+        val micInUse = assistantOpen || voiceOpen || hub == Hub.WakeVoice
+        LaunchedEffect(micInUse) { com.cahangir.launcher.wake.WakeBus.panelUsesMic(micInUse) }
+        LaunchedEffect(Unit) { com.cahangir.launcher.wake.WakeBus.wakes.collect { vm.openVoiceFromWake() } }
         if (assistantOpen) {
             AssistantPanel(cahangir, onDismiss = vm::closeAssistant)
         }

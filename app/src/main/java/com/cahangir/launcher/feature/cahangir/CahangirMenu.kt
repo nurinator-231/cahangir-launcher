@@ -73,6 +73,7 @@ private data class EntryUi(val icon: ImageVector, @StringRes val title: Int, @St
 private fun CahangirEntry.ui(): EntryUi = when (this) {
     CahangirEntry.CALENDAR -> EntryUi(CahangirIcons.Calendar, R.string.cahangir_calendar, R.string.cahangir_calendar_sub, R.string.cahangir_calendar_sub)
     CahangirEntry.FLIGHT_MODE -> EntryUi(CahangirIcons.Plane, R.string.cahangir_flight, R.string.cahangir_flight_sub, R.string.cahangir_flight_info)
+    CahangirEntry.VOICE_WAKE -> EntryUi(CahangirIcons.Mic, R.string.wake_title, R.string.wake_menu_sub, R.string.wake_menu_sub)
     CahangirEntry.MEMORY -> EntryUi(CahangirIcons.Memory, R.string.cahangir_memory, R.string.cahangir_memory_sub, R.string.cahangir_memory_sub)
     CahangirEntry.DEVICES -> EntryUi(CahangirIcons.Devices, R.string.cahangir_devices, R.string.cahangir_devices_sub, R.string.cahangir_devices_sub)
     CahangirEntry.SYSTEM_STATUS -> EntryUi(CahangirIcons.Pulse, R.string.cahangir_status, R.string.cahangir_status_sub, R.string.cahangir_status_sub)

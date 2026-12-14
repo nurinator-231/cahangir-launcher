@@ -38,3 +38,6 @@ Thumbs.db
 
 # Claude Code machine-local settings
 .claude/settings.local.json
+
+# Pinned third-party downloads (app/build.gradle.kts pinnedDownload)
+.deps/
