@@ -1,0 +1,4 @@
+# SHA-256 of the certificate in the DEBUG_KEYSTORE_BASE64 secret (public: every APK carries it).
+# CI fails if an APK is signed with any other key. Change this only together with the secret,
+# and only knowing that every phone then has to uninstall the launcher once.
+320299317035b9845d883b96741355c4a46fdd1bac80c797bd4a6b381c83821d
