@@ -11,10 +11,25 @@ ESP32-S3 ──GET /d (Copilot only)──▶ Cahangir Copilot (PC) ──/api/v
 The launcher never talks to the ESP32 and never calls its `/t`. Copilot's API: `cahangir-copilot/docs/API.md`.
 Shared colours/status words: `cahangir-copilot/docs/DESIGN.md` (`feature/flight/FlightTheme.kt` here).
 
+## Cahangir AIR (since 2026-12-14)
+
+Flight Mode opens on **Cahangir AIR · distance**: the real AIR device (ESP32-S3 + one fixed HC-SR04 beam) as
+Copilot 0.4+ normalizes it at `GET /api/v1/air/status`. Ultrasonic distance, **not radar**: a fixed beam with
+AIR's zone bands, the current distance, reading, zone (decided by AIR), sensor, distance-over-time chart (gaps
+for invalid readings, never 0) and device facts. AIR is read on the same tick as the scanner snapshot; its
+failure never changes the Copilot link, an older Copilot (404) stops the AIR requests, and live AIR keeps the
+1 s polling even when the scanner is off. The top-bar status follows the device on screen (AIR on its panel,
+the scanner elsewhere). Fixtures: `air_status_*.json` (copied from Copilot).
+
+```
+Cahangir AIR ──GET /api/v1/telemetry (Copilot only)──▶ Copilot ──/api/v1/air/status──▶ Flight Mode
+```
+
 ## Screen
 
-Radar first, then a vertical list of panels in this fixed order: **Main radar, Scanner connection, Live
-telemetry, Scan data · measurements, Flight simulation, Event log, System diagnostics** (`FlightSection`).
+AIR first, then a vertical list of panels in this fixed order: **Cahangir AIR · distance, Main radar, Scanner
+connection, Live telemetry, Scan data · measurements, Flight simulation, Event log, System diagnostics**
+(`FlightSection`).
 
 - **Menu:** the ≡ button, or a rightward swipe starting at the left edge. The swipe zone starts *past* the
   system Back-gesture inset (`DrawerGeometry.edgeZone`): a swipe from the very edge is still Android's Back.

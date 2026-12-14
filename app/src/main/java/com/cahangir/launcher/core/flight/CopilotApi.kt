@@ -40,6 +40,8 @@ class CopilotApi(
         const val SCANNER_EVENTS = "/api/v1/scanner/events"
         const val EVENTS = "/api/v1/events"
         const val SIMULATION = "/api/v1/simulation"
+        /** Copilot 0.4+. Older Copilots answer 404 not_found. */
+        const val AIR_STATUS = "/api/v1/air/status"
         const val DIAGNOSTICS = "/api/v1/diagnostics"
         const val PAIR = "/api/v1/pair"
     }
@@ -74,6 +76,9 @@ class CopilotApi(
         FlightParser.snapshot(call("GET", if (history > 0) "${Paths.SNAPSHOT}?history=$history" else Paths.SNAPSHOT))
     }
     fun events(since: Long, limit: Int = 100): EventsPage = parse { FlightParser.events(call("GET", "${Paths.EVENTS}?since=$since&limit=$limit")) }
+    fun air(history: Int = 0): AirStatus = parse {
+        FlightParser.air(call("GET", if (history > 0) "${Paths.AIR_STATUS}?history=$history" else Paths.AIR_STATUS))
+    }
     fun simulation(): Simulation = parse { FlightParser.simulation(call("GET", Paths.SIMULATION)) }
     fun diagnostics(): Diagnostics = parse { FlightParser.diagnostics(call("GET", Paths.DIAGNOSTICS)) }
     fun pair(code: String, deviceName: String): PairResponse = parse {

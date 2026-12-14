@@ -1,0 +1,52 @@
+{
+  "api_version": 1,
+  "read_only": true,
+  "generated_at": 1000.0,
+  "status": "not configured",
+  "live": false,
+  "detail": "AIR telemetry is off; enable it in Settings",
+  "data_source": "none",
+  "simulated": false,
+  "label": null,
+  "configured": false,
+  "address": null,
+  "poll_interval_s": null,
+  "stale_after_s": null,
+  "disconnect_after_s": null,
+  "last_success_at": null,
+  "last_attempt_at": null,
+  "age_s": null,
+  "next_poll_in_s": null,
+  "last_error": null,
+  "counters": {
+    "polls_ok": 0,
+    "polls_failed": 0,
+    "consecutive_failures": 0,
+    "duplicates": 0,
+    "restarts": 0,
+    "sequence_resets": 0,
+    "sequence_gaps": 0,
+    "last_latency_ms": 1.0
+  },
+  "schema": {
+    "name": "cahangir.air.telemetry",
+    "supported_versions": [
+      1
+    ],
+    "device_version": null,
+    "compatible": null,
+    "warnings": []
+  },
+  "units": {
+    "distance": "cm",
+    "time": "s (Copilot), ms (device)"
+  },
+  "zones": {
+    "near_below_cm": 30.0,
+    "far_max_cm": 50.0,
+    "derived_by": "device"
+  },
+  "device": null,
+  "measurement": null,
+  "info": null
+}

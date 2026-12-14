@@ -71,6 +71,15 @@ object FlightIcons {
             moveTo(12f, 18f); lineTo(17.5f, 9.5f)
         }
     }
+    /** Cahangir AIR: a sensor with sound waves (one fixed beam, not a radar sweep). */
+    val Air by lazy {
+        icon("air") {
+            moveTo(4f, 10.5f); lineTo(6f, 10.5f); lineTo(6f, 13.5f); lineTo(4f, 13.5f); close()
+            moveTo(10f, 8f); arcTo(5f, 5f, 0f, false, true, 10f, 16f)
+            moveTo(14f, 5f); arcTo(8f, 8f, 0f, false, true, 14f, 19f)
+            moveTo(18f, 2.5f); arcTo(11f, 11f, 0f, false, true, 18f, 21.5f)
+        }
+    }
     val Link by lazy {
         icon("link") {
             moveTo(9f, 15f); lineTo(15f, 9f)

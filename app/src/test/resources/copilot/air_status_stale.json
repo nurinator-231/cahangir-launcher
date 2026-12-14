@@ -1,0 +1,169 @@
+{
+  "api_version": 1,
+  "read_only": true,
+  "generated_at": 1000.0,
+  "status": "stale",
+  "live": false,
+  "detail": "no fresh telemetry for 4.0 s (no answer within 1.5 s)",
+  "data_source": "air-device",
+  "simulated": false,
+  "label": "AIR - NOT CURRENT",
+  "configured": true,
+  "address": "http://192.168.1.50",
+  "poll_interval_s": 1.0,
+  "stale_after_s": 3.0,
+  "disconnect_after_s": 8.0,
+  "last_success_at": 1002.0,
+  "last_attempt_at": 1006.0,
+  "age_s": 4.0,
+  "next_poll_in_s": 1.0,
+  "last_error": {
+    "kind": "timeout",
+    "message": "no answer within 1.5 s",
+    "at": 1006.0,
+    "http_status": null
+  },
+  "counters": {
+    "polls_ok": 3,
+    "polls_failed": 1,
+    "consecutive_failures": 1,
+    "duplicates": 0,
+    "restarts": 0,
+    "sequence_resets": 0,
+    "sequence_gaps": 2,
+    "last_latency_ms": 1.0
+  },
+  "schema": {
+    "name": "cahangir.air.telemetry",
+    "supported_versions": [
+      1
+    ],
+    "device_version": 1,
+    "compatible": true,
+    "warnings": []
+  },
+  "units": {
+    "distance": "cm",
+    "time": "s (Copilot), ms (device)"
+  },
+  "zones": {
+    "near_below_cm": 30.0,
+    "far_max_cm": 50.0,
+    "derived_by": "device"
+  },
+  "device": {
+    "device_id": "air-0123456789ab",
+    "device_type": "cahangir-air",
+    "firmware_version": "0.1.0",
+    "boot_id": "5eed1234",
+    "sequence_number": 5,
+    "uptime_s": 127.0,
+    "clock_valid": false,
+    "timestamp_ms": null,
+    "system_status": "degraded",
+    "safe_mode": false,
+    "wifi_status": "disconnected",
+    "sensor_status": "unavailable",
+    "displays": {
+      "system": "ok",
+      "radar": "failed",
+      "diagnostics": "disabled"
+    },
+    "audio": {
+      "status": "no_local_output",
+      "sound_on": true,
+      "toggle_count": 1,
+      "local_playback": false
+    },
+    "servo_status": "disabled",
+    "diagnostic_code": 104,
+    "diagnostic": "sensor: unavailable",
+    "last_error_code": 104,
+    "error_count": 3,
+    "stats": {
+      "pings": 1780,
+      "valid": 1700,
+      "no_target": 80,
+      "too_close": 0,
+      "no_echo": 0,
+      "echo_stuck": 0,
+      "free_heap": 251000,
+      "min_free_heap": 243000,
+      "wifi_connects": 1,
+      "wifi_failures": 0,
+      "rssi_dbm": null
+    },
+    "queue": {
+      "capacity": 64,
+      "size": 1,
+      "oldest_seq": 1,
+      "latest_seq": 1,
+      "dropped_total": 0,
+      "dropped_unread": 0,
+      "sample_interval_ms": 500
+    }
+  },
+  "measurement": {
+    "current": false,
+    "valid": false,
+    "status": "no_echo",
+    "status_text": "no echo (sensor not answering)",
+    "distance_cm": null,
+    "current_distance_cm": null,
+    "device_age_ms": 10,
+    "min_cm": 2,
+    "max_cm": 100,
+    "zone": "none",
+    "last_zone": "none",
+    "bearing_deg": 0,
+    "scan_mode": "fixed",
+    "last_valid_distance_cm": null,
+    "last_valid_age_ms": null
+  },
+  "info": {
+    "name": "Cahangir AIR",
+    "device_type": "cahangir-air",
+    "firmware_version": "0.1.0",
+    "read_only": true,
+    "accepts_commands": false,
+    "servo_status": "disabled",
+    "scan_mode": "fixed",
+    "units": {
+      "distance": "cm",
+      "time": "ms",
+      "bearing": "deg"
+    },
+    "sensor": {
+      "type": "HC-SR04",
+      "min_cm": 2,
+      "max_cm": 100,
+      "interval_ms": 70
+    },
+    "zones": {
+      "near_below_cm": 30.0,
+      "far_max_cm": 50.0
+    },
+    "endpoints": [
+      "/api/v1/telemetry",
+      "/api/v1/history",
+      "/api/v1/info"
+    ],
+    "audio_assets": [
+      {
+        "clip": "toggle",
+        "path": "/audio/toggle.mp3",
+        "bytes": 4
+      },
+      {
+        "clip": "near",
+        "path": "/audio/near.mp3",
+        "bytes": 4
+      },
+      {
+        "clip": "far",
+        "path": "/audio/far.mp3",
+        "bytes": 4
+      }
+    ]
+  }
+}

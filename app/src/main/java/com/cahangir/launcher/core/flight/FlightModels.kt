@@ -4,8 +4,9 @@ package com.cahangir.launcher.core.flight
  * Flight Mode data, as served by Cahangir Copilot's local API v1 (Copilot repo: docs/API.md).
  * Pure Kotlin. Every value here comes from Copilot; the launcher never invents a measurement.
  *
- * Data flow: ESP32-S3 → Copilot (one poller, read-only GET /d) → /api/v1/... → this app.
- * The launcher never talks to the ESP32 directly and never calls its /t endpoint.
+ * Data flow: ESP32-S3 scanner → Copilot (one poller, read-only GET /d) → /api/v1/... → this app, and
+ * Cahangir AIR → Copilot (read-only GET /api/v1/telemetry) → /api/v1/air/status → this app.
+ * The launcher never talks to the ESP32 or AIR directly.
  */
 
 /** Connection state words shared by every Cahangir UI (Copilot desktop, Launcher). */
@@ -139,6 +140,8 @@ data class Health(
     val ok: Boolean, val service: String, val version: String, val authRequired: Boolean, val paired: Boolean, val scannerStatus: LinkStatus?,
     /** Copilot holds the CahangirAI mesh key (0.4+): phones paired with that server connect without a code. */
     val cahangirMesh: Boolean = false,
+    /** Copilot 0.4+: AIR's state (null from older Copilots or when not paired). */
+    val airStatus: AirLink? = null,
 )
 
 data class Diagnostics(
@@ -158,3 +161,67 @@ data class Diagnostics(
 
 /** Result of POST /api/v1/pair. The token goes straight to the Keystore-backed vault. */
 data class PairResponse(val deviceId: String, val name: String, val token: String)
+
+// --- Cahangir AIR -----------------------------------------------------------------------------------------
+
+/**
+ * Cahangir AIR link state as Copilot reports it (`GET /api/v1/air/status`, Copilot 0.4+). AIR is one fixed
+ * HC-SR04 beam: an ultrasonic distance, not a radar. Copilot polls AIR; the phone only reads Copilot.
+ */
+enum class AirLink(val wire: String, val label: String) {
+    CONNECTED("connected", "LIVE"),
+    CONNECTING("connecting", "CONNECTING"),
+    /** Link fine, but AIR itself reports a problem (e.g. sensor). */
+    DEGRADED("degraded", "DEGRADED"),
+    /** A test device that says `simulated: true`. The real AIR firmware never does. */
+    SIMULATED("simulated", "SIMULATED"),
+    STALE("stale", "STALE"),
+    DISCONNECTED("disconnected", "DISCONNECTED"),
+    /** AIR answered, but Copilot rejected its data. */
+    ERROR("error", "ERROR"),
+    NOT_CONFIGURED("not configured", "AIR OFF"),
+    UNKNOWN("unknown", "UNKNOWN");
+
+    companion object {
+        fun of(wire: String?): AirLink = entries.firstOrNull { it.wire == wire } ?: UNKNOWN
+    }
+}
+
+/** One AIR sample from Copilot's history. [distanceCm] is null for no target / invalid readings (a gap, never 0). */
+data class AirSample(val time: Double, val distanceCm: Double?, val zone: Zone, val reading: String)
+
+data class AirStatus(
+    val status: AirLink,
+    /** Copilot's verdict: fresh telemetry from AIR (or a labelled test device). */
+    val live: Boolean,
+    val detail: String,
+    val simulated: Boolean,
+    /** "LIVE AIR", "SIMULATED (test device)", "AIR - NOT CURRENT". */
+    val label: String,
+    val configured: Boolean,
+    /** The address Copilot reads AIR at (e.g. http://cahangir-air.local), when known. */
+    val address: String?,
+    val lastSuccessAt: Double?,
+    val ageS: Double?,
+    val lastError: String?,
+    /** Last received distance (may be old: check [live]). Null when the last reading was not valid. */
+    val distanceCm: Double?,
+    /** Set only while live and the reading is valid (Copilot's rule, never 0 for "nothing"). */
+    val currentDistanceCm: Double?,
+    val readingValid: Boolean,
+    /** "valid", "no target", "no echo", ... as AIR words it. */
+    val readingText: String?,
+    /** Zone decided by AIR; NONE when not live. */
+    val zone: Zone,
+    val minCm: Int?,
+    val maxCm: Int?,
+    val nearBelowCm: Double,
+    val farMaxCm: Double,
+    val deviceId: String?,
+    val firmwareVersion: String?,
+    val systemStatus: String?,
+    val sensorStatus: String?,
+    val wifiStatus: String?,
+    val rssiDbm: Int?,
+    val history: List<AirSample>,
+)

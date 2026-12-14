@@ -47,6 +47,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.cahangir.launcher.R
+import com.cahangir.launcher.core.flight.AirLink
 import com.cahangir.launcher.core.flight.CopilotAddress
 import com.cahangir.launcher.core.flight.CopilotLink
 import com.cahangir.launcher.core.flight.EventSeverity
@@ -211,6 +212,133 @@ fun FlightButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifie
 @Composable
 private fun SubHeading(text: String) {
     Text(text.uppercase(Locale.ROOT), color = FlightColors.Muted, fontSize = 10.5.sp, letterSpacing = 1.8.sp, modifier = Modifier.padding(top = 12.dp, bottom = 4.dp))
+}
+
+/** What the AIR panel and the top bar show for AIR, from [FlightState.air] and the ticking clock. */
+data class AirView(val live: Boolean, val statusLabel: String, val statusColor: Color, val dataAgeS: Double?)
+
+fun airColor(s: AirLink): Color = when (s) {
+    AirLink.CONNECTED -> FlightColors.Green
+    AirLink.SIMULATED -> FlightColors.Violet
+    AirLink.CONNECTING -> FlightColors.BlueSoft
+    AirLink.DEGRADED, AirLink.STALE -> FlightColors.Amber
+    AirLink.DISCONNECTED, AirLink.ERROR -> FlightColors.Red
+    AirLink.NOT_CONFIGURED, AirLink.UNKNOWN -> FlightColors.Grey
+}
+
+@Composable
+fun rememberAirView(state: FlightState): AirView {
+    val now by LocalFlightNow.current
+    val a = state.air
+    val live = a != null && FlightPolling.effectiveLive(a.live, state.airReceivedElapsedMs, now)
+    val (label, color) = when {
+        a == null -> when (state.link) {
+            CopilotLink.NOT_CONFIGURED -> stringResource(R.string.flight_not_connected) to FlightColors.Grey
+            CopilotLink.CONNECTING -> stringResource(R.string.flight_connecting) to FlightColors.BlueSoft
+            CopilotLink.ONLINE -> (if (state.airSupported) stringResource(R.string.flight_connecting) else AirLink.NOT_CONFIGURED.label) to FlightColors.Grey
+            else -> stringResource(linkText(state.link)) to FlightColors.link(state.link)
+        }
+        live -> a.status.label to airColor(a.status)
+        // Copilot said live, but its answer is now too old to vouch for.
+        a.live -> AirLink.STALE.label to FlightColors.Amber
+        else -> a.status.label to airColor(a.status)
+    }
+    return AirView(live, label, color, a?.let { FlightPolling.displayedAgeS(it.ageS, state.airReceivedElapsedMs, now) })
+}
+
+// --- 0. Cahangir AIR (ultrasonic distance, the real device) ---------------------------------------------
+
+@Composable
+fun AirPanel(state: FlightState, onConnect: () -> Unit) {
+    val view = rememberAirView(state)
+    val a = state.air
+    val last = if (view.live) "" else stringResource(R.string.flight_last_suffix)
+    val maxCm = a?.maxCm ?: 100
+    val shown = if (view.live) a?.currentDistanceCm else a?.distanceCm
+    FlightPanel(FlightSection.AIR, summary = null, tag = view.statusLabel to view.statusColor) {
+        Text(
+            when {
+                a == null -> stringResource(R.string.flight_air_source_none)
+                a.simulated -> stringResource(R.string.flight_air_source_sim)
+                a.status == AirLink.NOT_CONFIGURED -> stringResource(R.string.flight_air_source_off)
+                else -> stringResource(R.string.flight_air_source_real, a.address ?: "AIR")
+            },
+            color = if (a?.simulated == true) FlightColors.Violet else FlightColors.Muted, fontSize = 12.sp,
+        )
+        // The big number: what AIR measures right now.
+        Text(
+            when {
+                a == null -> "—"
+                view.live && a.currentDistanceCm != null -> String.format(Locale.ROOT, "%.1f cm", a.currentDistanceCm)
+                view.live -> (a.readingText ?: "—")
+                a.distanceCm != null -> String.format(Locale.ROOT, "%.1f cm", a.distanceCm) + last
+                else -> "—"
+            },
+            color = if (!view.live || a == null) FlightColors.Muted else if (a.zone == Zone.NONE) FlightColors.Text else FlightColors.zone(a.zone),
+            fontSize = 34.sp, fontFamily = MonoFamily, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(top = 6.dp).testTag("air-distance"),
+        )
+        Box(Modifier.fillMaxWidth().aspectRatio(2.2f).testTag("air-beam"), contentAlignment = Alignment.Center) {
+            AirBeam(shown, view.live, maxCm, a?.nearBelowCm ?: 30.0, a?.farMaxCm ?: 50.0, Modifier.matchParentSize())
+            if (!view.live) {
+                Column(
+                    Modifier
+                        .padding(horizontal = 18.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(Color(0xE005080C))
+                        .border(1.dp, FlightColors.BorderLit, RoundedCornerShape(14.dp))
+                        .padding(horizontal = 16.dp, vertical = 10.dp)
+                        .testTag("air-not-live"),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(view.statusLabel, color = view.statusColor, fontSize = 13.sp, letterSpacing = 2.sp, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        when {
+                            a == null && state.link == CopilotLink.NOT_CONFIGURED -> stringResource(R.string.flight_air_setup)
+                            a == null && state.link == CopilotLink.ONLINE && !state.airSupported -> stringResource(R.string.flight_air_old_copilot)
+                            a == null -> stringResource(R.string.flight_air_no_data, stringResource(linkText(state.link)))
+                            a.status == AirLink.NOT_CONFIGURED -> stringResource(R.string.flight_air_off)
+                            a.lastSuccessAt == null -> stringResource(R.string.flight_air_searching, a.detail)
+                            else -> stringResource(R.string.flight_air_old, clock(a.lastSuccessAt), age(view.dataAgeS))
+                        },
+                        color = FlightColors.Muted, fontSize = 12.sp, textAlign = TextAlign.Center,
+                    )
+                    if (a == null && state.link == CopilotLink.NOT_CONFIGURED) {
+                        Spacer(Modifier.height(8.dp))
+                        FlightButton(stringResource(R.string.flight_connect_cta), onConnect, primary = true)
+                    }
+                }
+            }
+        }
+        Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Metric(
+                stringResource(R.string.flight_air_m_zone),
+                if (!view.live || a == null) stringResource(R.string.flight_zone_not_live) else if (!a.readingValid) "—" else zoneLabel(a.zone),
+                if (!view.live || a == null) FlightColors.Muted else if (a.zone == Zone.NONE) FlightColors.Green else FlightColors.zone(a.zone), Modifier.weight(1f),
+            )
+            Metric(stringResource(R.string.flight_air_m_reading), (a?.readingText ?: "—") + if (a != null) last else "",
+                if (view.live && a?.readingValid == true) FlightColors.Text else FlightColors.Muted, Modifier.weight(1.3f))
+        }
+        Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Metric(stringResource(R.string.flight_air_m_sensor), a?.sensorStatus ?: "—",
+                if (view.live && a?.sensorStatus == "ok") FlightColors.Green else FlightColors.Muted, Modifier.weight(1f))
+            Metric(stringResource(R.string.flight_m_range), if (a?.minCm != null && a.maxCm != null) "${a.minCm}–${a.maxCm} cm" else "—",
+                FlightColors.Text, Modifier.weight(1.3f))
+        }
+        SubHeading(stringResource(R.string.flight_air_history))
+        AirHistoryChart(state.airHistory, maxCm, a?.nearBelowCm ?: 30.0, a?.farMaxCm ?: 50.0, Modifier.fillMaxWidth().height(80.dp))
+        SubHeading(stringResource(R.string.flight_air_device))
+        Kv(stringResource(R.string.flight_air_k_device), listOfNotNull(a?.deviceId, a?.firmwareVersion?.let { "fw $it" }).joinToString(" · ").ifEmpty { "—" })
+        Kv(stringResource(R.string.flight_air_k_system), a?.systemStatus ?: "—")
+        Kv(stringResource(R.string.flight_air_k_wifi), listOfNotNull(a?.wifiStatus, a?.rssiDbm?.let { "$it dBm" }).joinToString(" · ").ifEmpty { "—" })
+        Kv(stringResource(R.string.flight_air_k_address), a?.address ?: "—", testTag = "air-address")
+        if (a?.lastError != null && !view.live) Kv(stringResource(R.string.flight_air_k_error), a.lastError, FlightColors.Amber)
+        Text(
+            stringResource(R.string.flight_updated, clock(a?.lastSuccessAt), age(view.dataAgeS)),
+            color = FlightColors.Muted, fontSize = 12.sp, fontFamily = MonoFamily, modifier = Modifier.padding(top = 10.dp),
+        )
+        Text(stringResource(R.string.flight_air_note), color = FlightColors.Faint, fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp))
+    }
 }
 
 // --- A. radar -----------------------------------------------------------------------------------------

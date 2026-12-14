@@ -5,8 +5,9 @@
     <string name="flight_title">FLIGHT MODE</string>
     <string name="flight_open_menu">Open Flight Mode menu</string>
     <string name="flight_close">Close Flight Mode</string>
-    <string name="flight_drawer_foot">Read-only monitoring of the ESP32-S3 proximity scanner through Cahangir Copilot, plus a labelled flight simulation. Nothing here controls an aircraft or the scanner.</string>
+    <string name="flight_drawer_foot">Read-only monitoring of Cahangir AIR and the ESP32-S3 scanner through Cahangir Copilot, plus a labelled flight simulation. Nothing here controls an aircraft or a device.</string>
 
+    <string name="flight_s_air">Cahangir AIR · distance</string>
     <string name="flight_s_radar">Main radar</string>
     <string name="flight_s_connection">Scanner connection</string>
     <string name="flight_s_telemetry">Live telemetry</string>
@@ -23,6 +24,29 @@
     <string name="flight_link_unreachable">Copilot unreachable</string>
     <string name="flight_link_pairing">Pairing required</string>
     <string name="flight_link_bad">Unexpected answer</string>
+
+    <!-- Cahangir AIR (one fixed ultrasonic beam: distance, not radar) -->
+    <string name="flight_air_source_none">No AIR data yet</string>
+    <string name="flight_air_source_sim">SIMULATED test device in Copilot: not the real AIR</string>
+    <string name="flight_air_source_off">AIR is switched off in Copilot</string>
+    <string name="flight_air_source_real">Cahangir AIR via Copilot · %1$s</string>
+    <string name="flight_air_setup">Connect to Cahangir Copilot to see AIR.</string>
+    <string name="flight_air_no_data">%1$s. No AIR data received yet.</string>
+    <string name="flight_air_old_copilot">This Copilot is older than 0.4 and has no AIR. Update Copilot on the PC.</string>
+    <string name="flight_air_off">AIR is switched off in Copilot. Turn it on in Copilot\'s Settings (address can stay empty).</string>
+    <string name="flight_air_searching">Copilot is looking for AIR. %1$s</string>
+    <string name="flight_air_old">Not live: last AIR reading %1$s (%2$s ago).</string>
+    <string name="flight_air_m_zone">Zone (by AIR)</string>
+    <string name="flight_air_m_reading">Reading</string>
+    <string name="flight_air_m_sensor">Sensor</string>
+    <string name="flight_air_history">Distance over time · gaps = no valid reading</string>
+    <string name="flight_air_device">Device</string>
+    <string name="flight_air_k_device">AIR</string>
+    <string name="flight_air_k_system">System</string>
+    <string name="flight_air_k_wifi">Wi-Fi</string>
+    <string name="flight_air_k_address">Copilot reads it at</string>
+    <string name="flight_air_k_error">Last error</string>
+    <string name="flight_air_note">Ultrasonic distance from one fixed beam (HC-SR04), not radar. Read-only: nothing is sent to AIR.</string>
 
     <!-- radar -->
     <string name="flight_radar_source_none">No scanner data yet</string>

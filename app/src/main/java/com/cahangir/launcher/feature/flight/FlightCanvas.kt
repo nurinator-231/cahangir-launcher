@@ -242,3 +242,62 @@ fun TrafficScope(contacts: List<SimContact>, headingDeg: Double, modifier: Modif
         drawCircle(Color.White, 5f, c)
     }
 }
+
+/**
+ * Cahangir AIR: one fixed ultrasonic beam drawn as a cone from the sensor (left) to its range (right), with
+ * AIR's zone bands and an arc at the reported distance. Not a radar: no sweep, no bearing. When not [live]
+ * the last distance is dimmed; with no valid distance only the empty beam is drawn (never a fake 0).
+ */
+@Composable
+fun AirBeam(distanceCm: Double?, live: Boolean, maxCm: Int, nearBelowCm: Double, farMaxCm: Double, modifier: Modifier = Modifier) {
+    val measurer = rememberTextMeasurer()
+    Canvas(modifier) {
+        val left = 18f
+        val right = size.width - 14f
+        val midY = size.height / 2f
+        val halfH = size.height * 0.42f
+        val range = maxCm.coerceAtLeast(1).toDouble()
+        fun x(cm: Double) = left + (right - left) * (cm / range).coerceIn(0.0, 1.0).toFloat()
+        fun cone(fromCm: Double, toCm: Double): Path = Path().apply {
+            val x0 = x(fromCm); val x1 = x(toCm)
+            val h0 = halfH * ((x0 - left) / (right - left)); val h1 = halfH * ((x1 - left) / (right - left))
+            moveTo(x0, midY - h0); lineTo(x1, midY - h1); lineTo(x1, midY + h1); lineTo(x0, midY + h0); close()
+        }
+        drawPath(cone(0.0, nearBelowCm), FlightColors.Red.copy(alpha = 0.10f))
+        drawPath(cone(nearBelowCm, farMaxCm), FlightColors.Amber.copy(alpha = 0.09f))
+        drawPath(cone(farMaxCm, range), FlightColors.Blue.copy(alpha = 0.06f))
+        drawPath(cone(0.0, range), FlightColors.BorderLit, style = Stroke(1.5f))
+        // Range ticks every 25 cm.
+        var t = 25.0
+        while (t < range) {
+            val tx = x(t)
+            drawLine(FlightColors.Border, Offset(tx, midY - halfH), Offset(tx, midY + halfH), strokeWidth = 1f,
+                pathEffect = PathEffect.dashPathEffect(floatArrayOf(4f, 6f)))
+            drawText(textMeasurer = measurer, text = "${t.toInt()}", topLeft = Offset(tx + 3f, midY + halfH - 14f), style = labelStyle)
+            t += 25.0
+        }
+        // The sensor.
+        drawCircle(FlightColors.BlueSoft, radius = 6f, center = Offset(left, midY))
+        if (distanceCm != null) {
+            val dx = x(distanceCm)
+            val h = halfH * ((dx - left) / (right - left)).coerceAtLeast(0.08f)
+            val color = when (Zone.forDistance(distanceCm, nearBelowCm, farMaxCm)) {
+                Zone.NEAR -> FlightColors.Red
+                Zone.FAR -> FlightColors.Amber
+                Zone.NONE -> FlightColors.Blue
+            }.let { if (live) it else it.copy(alpha = 0.35f) }
+            drawLine(color.copy(alpha = if (live) 0.35f else 0.15f), Offset(left, midY), Offset(dx, midY), strokeWidth = 2f)
+            drawArc(color, startAngle = -40f, sweepAngle = 80f, useCenter = false,
+                topLeft = Offset(dx - h * 0.6f, midY - h), size = Size(h * 1.2f, h * 2f), style = Stroke(5f, cap = StrokeCap.Round))
+        }
+    }
+}
+
+/** AIR distance over the last 60 s: valid readings only; gaps (no target, no echo, no data) stay gaps. */
+@Composable
+fun AirHistoryChart(history: List<com.cahangir.launcher.core.flight.AirSample>, maxCm: Int, nearBelowCm: Double, farMaxCm: Double, modifier: Modifier = Modifier) {
+    HistoryChart(
+        history.map { HistorySample(it.time, 0, it.distanceCm, it.zone, if (it.distanceCm != null) 1 else 0, 0) },
+        maxCm.coerceAtLeast(1), nearBelowCm, farMaxCm, modifier,
+    )
+}

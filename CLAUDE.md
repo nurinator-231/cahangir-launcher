@@ -189,6 +189,9 @@ UI redesign/customization → widgets → Daily Briefing → Knowledge Base → 
   - 195 unit tests pass (1 skipped = live CahangirAI server; `CopilotLiveTest` runs only with `COPILOT_URL`).
   - Full description: [docs/FLIGHT_MODE.md](docs/FLIGHT_MODE.md).
 - **Version:** 0.1.0 (versionCode 1); not bumped yet.
+  **2026-12-14 (branch `claude/air-in-flight-mode`, not merged, not device-tested):** Flight Mode opens on a new
+  **Cahangir AIR · distance** panel (Copilot 0.4+ `/api/v1/air/status`, fixtures `air_status_*.json`); top status
+  follows the panel on screen. Matches Copilot 0.4.1, whose scanner is off by default. See docs/FLIGHT_MODE.md.
 
 ### Completed milestones
 - Phase 0: toolchain verified, architecture chosen (see §4, §5).

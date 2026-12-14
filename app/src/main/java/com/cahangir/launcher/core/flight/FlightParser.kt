@@ -102,6 +102,37 @@ object FlightParser {
         )
     }
 
+    /** `GET /api/v1/air/status`: Cahangir AIR, normalized by Copilot. */
+    fun air(text: String): AirStatus {
+        val o = obj(text)
+        val status = AirLink.of(o.str("status") ?: throw FlightFormatException("missing status"))
+        val live = o.bool("live") ?: false
+        val m = o.o("measurement")
+        val d = o.o("device")
+        val z = o.o("zones")
+        val valid = m?.bool("valid") ?: false
+        return AirStatus(
+            status = status, live = live, detail = o.str("detail") ?: "", simulated = o.bool("simulated") ?: false,
+            label = o.str("label") ?: status.label, configured = o.bool("configured") ?: (status != AirLink.NOT_CONFIGURED),
+            address = o.str("address"), lastSuccessAt = o.dbl("last_success_at"), ageS = o.dbl("age_s"),
+            lastError = (o["last_error"] as? JsonObject)?.str("message") ?: o.str("last_error"),
+            distanceCm = m?.dbl("distance_cm")?.takeIf { valid },
+            currentDistanceCm = if (live && valid) m?.dbl("current_distance_cm") else null,
+            readingValid = valid,
+            readingText = m?.str("status_text") ?: m?.str("status"),
+            zone = if (live) Zone.of(m?.str("zone")) else Zone.NONE,
+            minCm = m?.dbl("min_cm")?.toInt(), maxCm = m?.dbl("max_cm")?.toInt(),
+            nearBelowCm = z?.dbl("near_below_cm") ?: 30.0, farMaxCm = z?.dbl("far_max_cm") ?: 50.0,
+            deviceId = d?.str("device_id"), firmwareVersion = d?.str("firmware_version"),
+            systemStatus = d?.str("system_status"), sensorStatus = d?.str("sensor_status"), wifiStatus = d?.str("wifi_status"),
+            rssiDbm = d?.o("stats")?.dbl("rssi_dbm")?.toInt(),
+            history = o.arr("history")?.mapNotNull { he ->
+                val h = he as? JsonObject ?: return@mapNotNull null
+                AirSample(h.dbl("time") ?: return@mapNotNull null, h.dbl("distance_cm"), Zone.of(h.str("zone")), h.str("reading") ?: "")
+            } ?: emptyList(),
+        )
+    }
+
     fun events(text: String): EventsPage {
         val o = obj(text)
         val list = (o.arr("events") ?: throw FlightFormatException("missing events")).mapNotNull { ee ->
@@ -141,7 +172,7 @@ object FlightParser {
         val auth = o.o("auth")
         return Health(o.bool("ok") ?: false, o.str("service") ?: "", o.str("version") ?: "?",
             auth?.bool("required") ?: true, auth?.bool("paired") ?: false, o.str("scanner_status")?.let { LinkStatus.of(it) },
-            cahangirMesh = auth?.bool("cahangir_mesh") ?: false)
+            cahangirMesh = auth?.bool("cahangir_mesh") ?: false, airStatus = o.str("air_status")?.let { AirLink.of(it) })
     }
 
     fun diagnostics(text: String): Diagnostics {

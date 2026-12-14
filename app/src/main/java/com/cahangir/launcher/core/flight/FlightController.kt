@@ -37,6 +37,12 @@ data class FlightState(
     val events: List<FlightEvent> = emptyList(),
     val lastEventId: Long = 0,
     val simulation: Simulation? = null,
+    /** Cahangir AIR through Copilot (null: no answer yet, or Copilot older than 0.4). */
+    val air: AirStatus? = null,
+    val airReceivedElapsedMs: Long = 0,
+    val airHistory: List<AirSample> = emptyList(),
+    /** False once Copilot answered that it has no AIR endpoint (Copilot before 0.4): stop asking. */
+    val airSupported: Boolean = true,
     val diagnostics: Diagnostics? = null,
     val copilotVersion: String? = null,
     val requests: Long = 0,
@@ -77,7 +83,8 @@ class FlightController(
     fun nextDelayMs(): Long? {
         val s = _state.value
         if (api == null || s.link == CopilotLink.PAIRING_REQUIRED || s.link == CopilotLink.NOT_CONFIGURED) return null
-        return FlightPolling.nextDelayMs(s.snapshot?.live, s.consecutiveFailures)
+        val anyLive = s.snapshot?.live == true || s.air?.live == true
+        return FlightPolling.nextDelayMs(if (s.snapshot == null && s.air == null) null else anyLive, s.consecutiveFailures)
     }
 
     /**
@@ -100,6 +107,7 @@ class FlightController(
                     requests = it.requests + 1,
                 )
             }
+            if (_state.value.airSupported) fetchAir(api, tick)
             if (tick == 0L || FlightPolling.eventsDue(tick)) fetchEvents(api)
             if (tick == 0L || FlightPolling.simulationDue(tick)) _state.update { it.copy(simulation = api.simulation(), requests = it.requests + 1) }
             if (FlightPolling.diagnosticsDue(tick)) {
@@ -108,6 +116,29 @@ class FlightController(
             }
         } catch (e: CopilotError) {
             onError(e)
+        }
+    }
+
+    /**
+     * AIR rides on the same tick. Its failure never changes the Copilot link (that is the snapshot's job) and never
+     * alters the last AIR answer: the UI ages it with [FlightPolling.effectiveLive].
+     */
+    private fun fetchAir(api: CopilotApi, tick: Long) {
+        try {
+            val a = api.air(history = if (FlightPolling.historyDue(tick)) AIR_HISTORY else 0)
+            val now = elapsedMs()
+            _state.update {
+                it.copy(
+                    air = a, airReceivedElapsedMs = now, requests = it.requests + 1,
+                    airHistory = if (a.history.isNotEmpty()) a.history else it.airHistory,
+                )
+            }
+        } catch (e: CopilotError.Refused) {
+            if (e.code == "not_found") _state.update { it.copy(airSupported = false) }
+        } catch (e: CopilotError.Http) {
+            if (e.code == 404) _state.update { it.copy(airSupported = false) }
+        } catch (_: CopilotError) {
+            // keep the last AIR answer; it shows its age
         }
     }
 
@@ -142,5 +173,7 @@ class FlightController(
 
     companion object {
         const val MAX_EVENTS = 200
+        /** AIR samples for the distance chart (Copilot keeps up to 300). */
+        const val AIR_HISTORY = 120
     }
 }

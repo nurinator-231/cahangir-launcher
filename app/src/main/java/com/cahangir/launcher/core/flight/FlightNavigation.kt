@@ -2,6 +2,8 @@ package com.cahangir.launcher.core.flight
 
 /** Flight Mode panels, top to bottom. The order is the drawer's order and the scroll order. */
 enum class FlightSection(val key: String) {
+    /** Cahangir AIR distance (the real device): first, Flight Mode opens here. */
+    AIR("air"),
     RADAR("radar"),
     CONNECTION("connection"),
     TELEMETRY("telemetry"),

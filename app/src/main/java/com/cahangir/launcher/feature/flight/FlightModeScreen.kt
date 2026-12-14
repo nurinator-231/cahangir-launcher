@@ -150,7 +150,7 @@ fun FlightModeContent(
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
     val animationsOff = rememberAnimationsOff()
-    var active by remember { mutableStateOf(FlightSection.RADAR) }
+    var active by remember { mutableStateOf(FlightSection.AIR) }
     // Set while a menu-driven scroll runs and until the user scrolls by hand: the observer must not fight it.
     var navLock by remember { mutableStateOf<FlightSection?>(null) }
     val drawer = remember { Animatable(if (initialDrawerOpen) 1f else 0f) }
@@ -287,7 +287,10 @@ private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.drawerDr
 
 @Composable
 private fun TopBar(state: FlightState, active: FlightSection, onMenu: () -> Unit, onClose: () -> Unit) {
-    val view = rememberFlightView(state)
+    val scanner = rememberFlightView(state)
+    val air = rememberAirView(state)
+    // The status follows the device on screen: AIR on its panel, the scanner elsewhere.
+    val (statusLabel, statusColor) = if (active == FlightSection.AIR) air.statusLabel to air.statusColor else scanner.statusLabel to scanner.statusColor
     Row(
         Modifier
             .fillMaxWidth()
@@ -304,7 +307,7 @@ private fun TopBar(state: FlightState, active: FlightSection, onMenu: () -> Unit
                 maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.testTag("flight-active-label"),
             )
         }
-        StatusTag(view.statusLabel, view.statusColor, Modifier.testTag("flight-top-status"))
+        StatusTag(statusLabel, statusColor, Modifier.testTag("flight-top-status"))
         Spacer(Modifier.width(4.dp))
         RoundIconButton(com.cahangir.launcher.designsystem.CahangirIcons.Close, stringResource(R.string.flight_close), onClose)
     }
@@ -342,6 +345,7 @@ private fun FlightList(
             item(key = section.key, contentType = section.key) {
                 Box(Modifier.navigationBarsPaddingIfLast(section).testTag("section-${section.key}")) {
                     when (section) {
+                        FlightSection.AIR -> AirPanel(state, onConnect = { onNavigate(FlightSection.CONNECTION) })
                         FlightSection.RADAR -> RadarPanel(state, onConnect = { onNavigate(FlightSection.CONNECTION) })
                         FlightSection.CONNECTION -> ConnectionPanel(state, pair, savedAddress, actions)
                         FlightSection.TELEMETRY -> TelemetryPanel(state)
@@ -361,6 +365,7 @@ private fun Modifier.navigationBarsPaddingIfLast(s: FlightSection): Modifier =
     if (s == FlightSection.DIAGNOSTICS) this.navigationBarsPadding() else this
 
 fun sectionTitle(s: FlightSection): Int = when (s) {
+    FlightSection.AIR -> R.string.flight_s_air
     FlightSection.RADAR -> R.string.flight_s_radar
     FlightSection.CONNECTION -> R.string.flight_s_connection
     FlightSection.TELEMETRY -> R.string.flight_s_telemetry
@@ -371,6 +376,7 @@ fun sectionTitle(s: FlightSection): Int = when (s) {
 }
 
 fun sectionIcon(s: FlightSection): ImageVector = when (s) {
+    FlightSection.AIR -> FlightIcons.Air
     FlightSection.RADAR -> FlightIcons.Radar
     FlightSection.CONNECTION -> FlightIcons.Link
     FlightSection.TELEMETRY -> FlightIcons.Pulse
