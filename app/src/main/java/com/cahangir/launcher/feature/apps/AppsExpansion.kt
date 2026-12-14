@@ -48,6 +48,7 @@ class AppsExpansion {
     val isVisible by derivedStateOf { progress.value > 0f || progress.isRunning }
 
     fun prepare(fromPanel: Boolean) {
+        exitUp = false
         this.fromPanel = fromPanel && panelBounds != null
         origin = if (this.fromPanel) panelBounds else null
     }
@@ -62,8 +63,16 @@ class AppsExpansion {
         tracking = true
     }
 
-    /** Starts a finger-driven collapse (swipe down in Applications); it shrinks back to where it opened from. */
-    fun beginClosing() {
+    /**
+     * True while Applications leaves upwards: the finger swiped *up* to go home, so the surface follows it up and out
+     * of the top instead of sinking down (a swipe down still sinks it back to where it came from).
+     */
+    var exitUp: Boolean = false
+        private set
+
+    /** Starts a finger-driven collapse in Applications; [upward] = the finger moves up (the surface leaves through the top). */
+    fun beginClosing(upward: Boolean = false) {
+        exitUp = upward
         tracking = true
     }
 
@@ -82,6 +91,8 @@ class AppsExpansion {
             tracking = false
             progress.animateTo(target, spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow))
         } else {
+            // Back, the Home key or a launch: no finger to follow, so the surface sinks back the usual way.
+            exitUp = false
             progress.animateTo(target, tween(Motion.EXPAND, easing = Motion.Emphasized))
         }
     }
@@ -104,11 +115,13 @@ object SwipeRelease {
 /** Clips the full-screen Applications surface to the growing rectangle. */
 fun Modifier.expandingReveal(expansion: AppsExpansion, startRadiusPx: Float): Modifier = graphicsLayer {
     val t = expansion.progress.value
-    if (expansion.origin == null) {
+    if (expansion.origin == null || expansion.exitUp) {
         // Swipe (as on One UI): the full-screen surface fades in over the dimmed wallpaper and rises slightly into place.
+        // Closing with an upward swipe sends it on upwards (it follows the finger out), never back down.
         clip = false
         alpha = t
-        translationY = (1f - t) * size.height * SLIDE_FRACTION
+        translationY = if (expansion.exitUp) -(1f - t) * size.height * EXIT_UP_FRACTION else (1f - t) * size.height * SLIDE_FRACTION
+        if (expansion.exitUp) { val s = 1f - (1f - t) * 0.04f; scaleX = s; scaleY = s }
         return@graphicsLayer
     }
     val full = Rect(0f, 0f, size.width, size.height)
@@ -119,12 +132,15 @@ fun Modifier.expandingReveal(expansion: AppsExpansion, startRadiusPx: Float): Mo
 
 /** Fades content in during the second part of the reveal, so the surface leads and content follows. */
 fun Modifier.revealContent(expansion: AppsExpansion): Modifier = graphicsLayer {
-    val start = if (expansion.origin == null) 0.2f else 0.5f
+    val start = if (expansion.origin == null || expansion.exitUp) 0.2f else 0.5f
     alpha = ((expansion.progress.value - start) / (1f - start)).coerceIn(0f, 1f)
 }
 
 /** How far below its place the swiped-in Applications surface starts (fraction of the screen height). */
 private const val SLIDE_FRACTION = 0.08f
+
+/** How far above its place an Applications surface swiped up to home ends (fraction of the screen height). */
+private const val EXIT_UP_FRACTION = 0.14f
 
 /** Applied to the panel on home: it hands its place over to the expanding surface. */
 fun Modifier.panelHandOff(expansion: AppsExpansion): Modifier = graphicsLayer {

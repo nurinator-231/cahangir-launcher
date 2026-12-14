@@ -9,6 +9,7 @@ import com.cahangir.launcher.AppContainer
 import com.cahangir.launcher.R
 import com.cahangir.launcher.core.config.ConfigEditSession
 import com.cahangir.launcher.core.config.HomeGrid
+import com.cahangir.launcher.core.config.HomeWidget
 import com.cahangir.launcher.core.config.ModuleType
 import com.cahangir.launcher.core.config.DockConfig
 import com.cahangir.launcher.core.config.LauncherConfig
@@ -353,6 +354,29 @@ class LauncherViewModel(
         }
     }
 
+    private val _homeArrange = MutableStateFlow<String?>(null)
+    /** The home item (grid id) being moved or resized in place after a long-press, or null. */
+    val homeArrange: StateFlow<String?> = _homeArrange.asStateFlow()
+
+    fun arrangeOnHome(gridId: String?) { _homeArrange.value = gridId }
+
+    /** In-place arrange (outside the editor): saved at once, like Android's own home screen. */
+    fun moveHomeItem(id: String, col: Int, row: Int) {
+        viewModelScope.launch { configRepository.update { it.copy(home = HomeGrid.move(it.home, id, col, row)) } }
+    }
+
+    fun resizeHomeItem(id: String, colSpan: Int, rowSpan: Int) {
+        viewModelScope.launch { configRepository.update { it.copy(home = HomeGrid.resize(it.home, id, colSpan, rowSpan)) } }
+    }
+
+    /** Long-press → Remove: a widget is deleted, a module is hidden (Tools → Add to home brings it back). */
+    fun removeHomeItem(id: String) {
+        if (_homeArrange.value == id) _homeArrange.value = null
+        val widgetId = HomeWidget.idOf(id)
+        if (widgetId != null) { removeWidget(widgetId); return }
+        viewModelScope.launch { configRepository.update { c -> c.copy(home = c.home.update(id) { it.copy(visible = false) }) } }
+    }
+
     /** Edit mode: move / resize a module on the grid (part of the undoable editor draft). */
     fun moveModule(id: String, col: Int, row: Int) = editDraft(null) { it.copy(home = HomeGrid.move(it.home, id, col, row)) }
 
@@ -396,6 +420,7 @@ class LauncherViewModel(
         _pendingLaunch.value = null
         _arranging.value = false
         _folderPrompt.value = null
+        _homeArrange.value = null
     }
 
     // --- Apps ---------------------------------------------------------------
@@ -586,6 +611,7 @@ class LauncherViewModel(
     fun openEditor(section: EditorSection = EditorSection.CLOCK) {
         val c = savedConfig.value ?: return
         closeHub()
+        _homeArrange.value = null
         backStack.value = listOf(Screen.Home)
         _assistantOpen.value = false
         _voiceOpen.value = false

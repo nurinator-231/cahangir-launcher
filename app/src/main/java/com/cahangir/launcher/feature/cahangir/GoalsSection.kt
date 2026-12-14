@@ -133,7 +133,7 @@ private fun GoalCard(g: JsonObject, onDelete: () -> Unit) {
 private fun SuggestionRow(s: JsonObject, onAccept: () -> Unit) {
     val shape = RoundedCornerShape(Radii.small)
     Row(
-        Modifier.fillMaxWidth().glass(shape, level = GlassLevel.Raised, shadow = false).clip(shape).padding(start = Spacing.m, end = Spacing.s, top = Spacing.s, bottom = Spacing.s),
+        Modifier.fillMaxWidth().glass(shape, level = GlassLevel.Card, shadow = false).clip(shape).padding(start = Spacing.m, end = Spacing.s, top = Spacing.s, bottom = Spacing.s),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {

@@ -74,7 +74,8 @@ fun Keycap(
 ) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    val down by animateFloatAsState(if (pressed || selected) 1f else 0f, if (pressed) Motion.pressSpring() else Motion.releaseSpring(), label = "key")
+    // A key that can't be pressed now sits sunk flush with no side showing, so it never looks pressable.
+    val down by animateFloatAsState(if (pressed || selected || !enabled) 1f else 0f, if (pressed) Motion.pressSpring() else Motion.releaseSpring(), label = "key")
     val shape = RoundedCornerShape(Radii.small)
     val skirt = CahangirColors.Shadow
     val accent = CahangirColors.Accent
@@ -85,7 +86,7 @@ fun Keycap(
             .drawBehind {
                 // The skirt: the key's side, visible below the cap while the key is up.
                 val r = CornerRadius(14.dp.toPx())
-                drawRoundRect(skirt.copy(alpha = 0.55f), topLeft = Offset(0f, KEY_TRAVEL.toPx()), size = Size(size.width, size.height - KEY_TRAVEL.toPx()), cornerRadius = r)
+                if (enabled) drawRoundRect(skirt.copy(alpha = 0.55f), topLeft = Offset(0f, KEY_TRAVEL.toPx()), size = Size(size.width, size.height - KEY_TRAVEL.toPx()), cornerRadius = r)
             },
     ) {
         Box(
@@ -93,7 +94,7 @@ fun Keycap(
                 .graphicsLayer { translationY = down * KEY_TRAVEL.toPx() }
                 .then(if (fill) Modifier.fillMaxWidth() else Modifier)
                 .heightIn(min = minHeight)
-                .glass(shape, level = GlassLevel.Raised, shadow = false)
+                .glass(shape, opacity = if (enabled) 1f else 0.5f, level = if (enabled) GlassLevel.Raised else GlassLevel.Card, shadow = false)
                 .then(if (selected) Modifier.border(1.5.dp, accent.copy(alpha = 0.85f), shape) else Modifier)
                 .clip(shape)
                 .clickable(interactionSource = interaction, indication = null, enabled = enabled, role = role, onClick = onClick)

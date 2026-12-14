@@ -1,0 +1,236 @@
+package com.cahangir.launcher.feature.home
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.cahangir.launcher.R
+import com.cahangir.launcher.core.cahangir.DayRibbon
+import com.cahangir.launcher.core.cahangir.HomeGlance
+import com.cahangir.launcher.designsystem.CahangirColors
+import com.cahangir.launcher.designsystem.CahangirType
+import com.cahangir.launcher.designsystem.GlassCard
+import com.cahangir.launcher.designsystem.RibbonSpan
+import com.cahangir.launcher.designsystem.Spacing
+import com.cahangir.launcher.designsystem.TimeRibbon
+import kotlin.math.cos
+import kotlin.math.sin
+
+/*
+ * The two Cahangir home widgets. They read today's plan (the same day ribbon the Calendar shows), never invent
+ * numbers, and stay still: no looping animation, only the numbers change as the day moves. Both adapt to their
+ * grid size: 1 cell = the essential figure; wider = words beside it; two rows = the day's ribbon or what follows.
+ */
+
+/** "2 h 5 min", "45 min", "3 h". */
+@Composable
+internal fun durationText(minutes: Int): String {
+    val (h, m) = HomeGlance.split(minutes)
+    return when {
+        h == 0 -> stringResource(R.string.duration_m, m)
+        m == 0 -> stringResource(R.string.duration_h, h)
+        else -> stringResource(R.string.duration_h_m, h, m)
+    }
+}
+
+private fun clock(min: Int): String = "%02d:%02d".format((min / 60).coerceIn(0, 24), min % 60)
+
+@Composable
+private fun kindColor(kind: String): Color = if (kind == "work") CahangirColors.Accent else CahangirColors.TextSecondary
+
+/** Time left today and how much of it is free: a ring for the day, the numbers beside it. */
+@Composable
+internal fun DayTimeModule(glance: HomeGlance?, onOpen: (() -> Unit)?) {
+    GlassCard(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(Spacing.m), onClick = onOpen) {
+        BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            val boxW = maxWidth
+            val boxH = maxHeight
+            val narrow = boxW < 150.dp
+            val tall = boxH > 120.dp
+            when {
+                glance == null -> EmptyGlance(narrow)
+                glance.dayOff -> GlanceWords(stringResource(R.string.glance_today), stringResource(R.string.glance_day_off), null, narrow)
+                narrow -> DayRing(glance, minOf(boxW, boxH), showFigure = true)
+                else -> Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        DayRing(glance, minOf(if (tall) 72.dp else boxH, 72.dp), showFigure = false)
+                        Spacer(Modifier.width(Spacing.m))
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(stringResource(R.string.glance_today).uppercase(), style = CahangirType.eyebrow, color = CahangirColors.Accent, maxLines = 1)
+                            Text(
+                                if (glance.leftMin > 0) stringResource(R.string.glance_left, durationText(glance.leftMin)) else stringResource(R.string.glance_day_done),
+                                style = MaterialTheme.typography.titleMedium, color = CahangirColors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            )
+                            if (glance.leftMin > 0) Text(
+                                stringResource(R.string.glance_free, durationText(glance.freeLeftMin)),
+                                style = MaterialTheme.typography.bodyMedium, color = CahangirColors.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                    if (tall) {
+                        Spacer(Modifier.height(Spacing.s))
+                        TimeRibbon(
+                            glance.wakeMin, glance.sleepMin,
+                            glance.spans.map { RibbonSpan(it.startMin, it.endMin, it.kind, it.title) },
+                            nowMin = glance.nowMin,
+                            description = stringResource(R.string.glance_ribbon_description),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * The day as a ring: the faint track is the whole waking day, the bright arc is what is left of it (it shortens
+ * clockwise as the day goes), and the small bead marks now. Inside, when there is room, the hours left.
+ */
+@Composable
+private fun DayRing(glance: HomeGlance, size: Dp, showFigure: Boolean) {
+    val track = CahangirColors.SurfaceMuted
+    val accent = CahangirColors.Accent
+    val bead = CahangirColors.TextPrimary
+    val shadow = CahangirColors.Shadow
+    val label = stringResource(R.string.glance_left, durationText(glance.leftMin))
+    Box(Modifier.size(size).semantics { contentDescription = label }, contentAlignment = Alignment.Center) {
+        Canvas(Modifier.fillMaxSize()) {
+            val stroke = (this.size.minDimension * 0.09f).coerceIn(4.dp.toPx(), 7.dp.toPx())
+            val inset = stroke / 2 + 1.dp.toPx()
+            val arcSize = Size(this.size.width - inset * 2, this.size.height - inset * 2)
+            val topLeft = Offset(inset, inset)
+            // Recessed channel: a slightly darker, shadowed track.
+            drawArc(shadow.copy(alpha = 0.25f), -90f, 360f, false, topLeft.copy(y = topLeft.y + 1.dp.toPx()), arcSize, style = Stroke(stroke))
+            drawArc(track.copy(alpha = 0.7f), -90f, 360f, false, topLeft, arcSize, style = Stroke(stroke))
+            val done = glance.progress
+            if (done < 1f) drawArc(accent, -90f + 360f * done, 360f * (1f - done), false, topLeft, arcSize, style = Stroke(stroke, cap = StrokeCap.Round))
+            if (done in 0f..1f && glance.leftMin > 0) {
+                val angle = Math.toRadians((-90.0 + 360.0 * done))
+                val r = arcSize.width / 2
+                val c = Offset(this.size.width / 2, this.size.height / 2)
+                drawCircle(bead, stroke * 0.42f, Offset(c.x + r * cos(angle).toFloat(), c.y + r * sin(angle).toFloat()))
+            }
+        }
+        if (showFigure) {
+            val (h, m) = HomeGlance.split(glance.leftMin)
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    if (h > 0) "${h}h" else "${m}m",
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Light), color = CahangirColors.TextPrimary, maxLines = 1,
+                )
+                if (h > 0 && size > 72.dp) Text("%02d".format(m) + "m", style = MaterialTheme.typography.labelSmall, color = CahangirColors.TextMuted, maxLines = 1)
+            }
+        }
+    }
+}
+
+/** What is on now, or the nearest thing next today, with how long until it starts or ends. */
+@Composable
+internal fun NextUpModule(glance: HomeGlance?, onOpen: (() -> Unit)?) {
+    GlassCard(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(Spacing.m), onClick = onOpen) {
+        BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) {
+            val narrow = maxWidth < 150.dp
+            val tall = maxHeight > 120.dp
+            if (glance == null) EmptyGlance(narrow)
+            else Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center) {
+                val now = glance.current
+                val next = glance.next
+                when {
+                    now != null -> SpanLine(
+                        eyebrow = stringResource(R.string.glance_now),
+                        span = now,
+                        detail = stringResource(R.string.glance_until, clock(now.endMin), durationText(now.endMin - glance.nowMin)),
+                        narrow = narrow,
+                    )
+                    next != null -> SpanLine(
+                        eyebrow = stringResource(R.string.glance_next_at, clock(next.startMin)),
+                        span = next,
+                        detail = stringResource(R.string.glance_in, durationText(next.startMin - glance.nowMin)),
+                        narrow = narrow,
+                    )
+                    else -> GlanceWords(
+                        stringResource(R.string.glance_next),
+                        stringResource(R.string.glance_nothing_next),
+                        if (glance.leftMin > 0) stringResource(R.string.glance_free_until, clock(glance.sleepMin)) else null,
+                        narrow,
+                    )
+                }
+                // Two rows: what follows, quietly.
+                if (tall && !narrow) {
+                    val after = glance.upcoming.filter { it != next || now != null }.take(2)
+                    if (after.isNotEmpty()) Spacer(Modifier.height(Spacing.s))
+                    after.forEach { s ->
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().height(22.dp)) {
+                            Box(Modifier.size(6.dp).clip(RoundedCornerShape(3.dp)).background(kindColor(s.kind)))
+                            Spacer(Modifier.width(Spacing.s))
+                            Text(clock(s.startMin), style = MaterialTheme.typography.labelLarge, color = CahangirColors.TextSecondary, maxLines = 1)
+                            Spacer(Modifier.width(Spacing.s))
+                            Text(s.title.ifBlank { stringResource(R.string.glance_untitled) }, style = MaterialTheme.typography.bodyMedium,
+                                color = CahangirColors.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** One item with a coloured edge: commitments in the text tone, planned sessions in the accent. */
+@Composable
+private fun SpanLine(eyebrow: String, span: DayRibbon.Span, detail: String, narrow: Boolean) {
+    Row(Modifier.fillMaxWidth().height(if (narrow) 64.dp else 56.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.width(3.dp).fillMaxHeight().clip(RoundedCornerShape(2.dp)).background(kindColor(span.kind)))
+        Spacer(Modifier.width(Spacing.m))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            Text(eyebrow.uppercase(), style = CahangirType.eyebrow, color = CahangirColors.Accent, maxLines = 1)
+            Text(span.title.ifBlank { stringResource(R.string.glance_untitled) }, style = MaterialTheme.typography.titleMedium,
+                color = CahangirColors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(detail, style = MaterialTheme.typography.bodySmall, color = CahangirColors.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+@Composable
+private fun GlanceWords(eyebrow: String, title: String, detail: String?, narrow: Boolean) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(eyebrow.uppercase(), style = CahangirType.eyebrow, color = CahangirColors.Accent, maxLines = 1)
+        Text(title, style = if (narrow) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.titleMedium,
+            color = CahangirColors.TextPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        if (detail != null && !narrow) Text(detail, style = MaterialTheme.typography.bodySmall, color = CahangirColors.TextSecondary, maxLines = 1)
+    }
+}
+
+/** Before the plan has loaded (or when Cahangir has nothing for today yet). */
+@Composable
+private fun EmptyGlance(narrow: Boolean) =
+    GlanceWords(stringResource(R.string.glance_today), stringResource(R.string.glance_loading), if (narrow) null else stringResource(R.string.glance_open_plan), narrow)

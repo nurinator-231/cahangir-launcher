@@ -246,7 +246,9 @@ fun AppItem(
     var coords by remember { mutableStateOf<LayoutCoordinates?>(null) }
     val openLabel = stringResource(R.string.action_open)
     val moreLabel = stringResource(R.string.action_more)
+    val longPressClaim = LocalLongPressClaim.current
     val openMenu = {
+        longPressClaim?.claim()
         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
         menuOpen = true
     }

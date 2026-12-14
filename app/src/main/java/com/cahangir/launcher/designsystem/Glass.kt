@@ -22,7 +22,10 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 
-/** How high a glass surface sits: cards on the wallpaper, or raised items inside a card. */
+/**
+ * How high a glass surface sits, back to front and dark to light: [Card] on the wallpaper or a page, [Raised] keys and
+ * tiles one step lighter, [Solid] popups, menus and sheets the lightest (the top layer).
+ */
 enum class GlassLevel { Card, Raised, Solid }
 
 /**
@@ -44,7 +47,7 @@ fun Modifier.glass(shape: Shape, opacity: Float = 1f, level: GlassLevel = GlassL
     val t = LocalThemeTokens.current
     val depth = t.glassDepth
     val top = when (level) { GlassLevel.Card -> t.glassTop; GlassLevel.Raised -> t.raisedTop; GlassLevel.Solid -> t.surfaceRaised }
-    val bottom = when (level) { GlassLevel.Card -> t.glassBottom; GlassLevel.Raised -> t.raisedBottom; GlassLevel.Solid -> t.surfaceRaised }
+    val bottom = when (level) { GlassLevel.Card -> t.glassBottom; GlassLevel.Raised -> t.raisedBottom; GlassLevel.Solid -> t.surfaceRaisedBottom }
     val o = opacity.coerceIn(0f, 1.4f)
     return drawWithCache {
         val outline = shape.createOutline(size, layoutDirection, this)

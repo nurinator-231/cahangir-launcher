@@ -798,7 +798,7 @@ private class SwipeToHome(
             active = true
             pulled = 0f
             direction = if (deltaY > 0f) 1f else -1f
-            expansion.beginClosing()
+            expansion.beginClosing(upward = direction < 0f)
         }
         pulled = (pulled + deltaY * direction).coerceIn(0f, distancePx)
         val value = 1f - pulled / distancePx

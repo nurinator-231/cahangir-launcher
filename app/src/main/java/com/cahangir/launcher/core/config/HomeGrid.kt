@@ -29,6 +29,9 @@ object HomeGrid {
         ModuleType.FOCUS -> SpanSpec(2, 1, columns, 2, columns, 1)
         ModuleType.ASSISTANT -> SpanSpec(1, 1, columns, 1, columns, 1)
         ModuleType.APPS_PANEL -> SpanSpec(2, 1, columns, rows, columns, 2)
+        // 1×1: a ring alone; 2+ wide: words beside it; 2 rows: the day's ribbon too.
+        ModuleType.DAY_TIME -> SpanSpec(1, 1, columns, 2, minOf(2, columns), 1)
+        ModuleType.NEXT_UP -> SpanSpec(1, 1, columns, 2, minOf(2, columns), 1)
         null -> SpanSpec(1, 1, columns, rows, 1, 1)
     }
 

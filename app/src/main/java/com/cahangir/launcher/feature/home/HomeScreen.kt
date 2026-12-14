@@ -3,6 +3,12 @@ package com.cahangir.launcher.feature.home
 import com.cahangir.launcher.core.config.SpanSpec
 import com.cahangir.launcher.core.system.SystemActions
 import androidx.compose.ui.platform.LocalContext
+import androidx.activity.compose.BackHandler
+import androidx.compose.runtime.CompositionLocalProvider
+import com.cahangir.launcher.designsystem.PillButton
+import com.cahangir.launcher.ui.LocalLongPressClaim
+import com.cahangir.launcher.ui.LongPressClaim
+import com.cahangir.launcher.core.cahangir.HomeGlance
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.CoroutineScope
 import androidx.compose.runtime.rememberCoroutineScope
@@ -124,6 +130,8 @@ class HomeCallbacks(
     val openCahangirMenu: () -> Unit = {},
     /** The assistant capsule's microphone: the voice panel (voice-unavailable for now). */
     val openVoice: () -> Unit = {},
+    /** The Cahangir day widgets: today's plan. */
+    val openPlan: () -> Unit = {},
 )
 
 @Composable
@@ -138,8 +146,18 @@ fun HomeScreen(
     callbacks: HomeCallbacks,
     expansion: AppsExpansion,
     editing: HomeEditing?,
+    /** Long-press menu on each home item (normal mode only); null = no item menus. */
+    itemActions: HomeItemActions? = null,
+    /** Today at a glance for the Cahangir day widgets (null until the plan has loaded). */
+    glance: HomeGlance? = null,
 ) {
     val interactive = editing == null
+    val claim = remember { LongPressClaim() }
+    val arranging = if (interactive) itemActions?.arranging else null
+    val currentItemActions by rememberUpdatedState(itemActions)
+    val currentArranging by rememberUpdatedState(arranging)
+    // Back (or a tap on empty space) ends arranging one item in place.
+    BackHandler(enabled = arranging != null) { itemActions?.onArrange(null) }
     // Swipe up → All apps, driven by the finger: the Applications surface grows with the drag, follows it back down,
     // and on release opens or returns by distance and fling speed (SwipeRelease), settling with a spring.
     val distancePx = with(LocalDensity.current) { SWIPE_DISTANCE.toPx() }
@@ -176,8 +194,13 @@ fun HomeScreen(
     val dragState = rememberDraggableState { delta -> swipe.drag(delta) }
     val gestures = if (!interactive) Modifier else Modifier
         .nestedScroll(swipeUp)
-        // Long-press empty space → edit the home layout (as on One UI).
-        .pointerInput(Unit) { detectTapGestures(onLongPress = { callbacks.openEditor(EditorSection.MODULES) }) }
+        // Long-press empty space → edit the home layout (as on One UI). A press on a home item is the item's own.
+        .pointerInput(Unit) {
+            detectTapGestures(
+                onTap = { if (currentArranging != null) currentItemActions?.onArrange(null) },
+                onLongPress = { if (!claim.onItem) callbacks.openEditor(EditorSection.MODULES) },
+            )
+        }
         .draggable(dragState, Orientation.Vertical, onDragStopped = { velocity -> swipe.release(velocity) })
 
     Box(Modifier.fillMaxSize().then(gestures)) {
@@ -191,18 +214,24 @@ fun HomeScreen(
 
         Column(Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = config.home.horizontalPaddingDp.dp)) {
             Row(Modifier.fillMaxWidth().padding(top = Spacing.xs), horizontalArrangement = Arrangement.End) {
-                if (interactive) {
+                if (arranging != null) {
+                    PillButton(stringResource(R.string.home_item_arrange_done), { itemActions?.onArrange(null) })
+                } else if (interactive) {
                     IconTile(CahangirIcons.Tools, stringResource(R.string.tools_open), callbacks.openTools)
                 } else {
                     Spacer(Modifier.size(48.dp))
                 }
             }
-            HomeCanvas(
-                config = config,
-                editing = editing,
-                modifier = Modifier.weight(1f).fillMaxWidth(),
-            ) { module, size ->
-                ModuleContent(module, size, config, focus, panelApps, membership, nowMillis, actions, callbacks, expansion, interactive)
+            CompositionLocalProvider(LocalLongPressClaim provides claim) {
+                HomeCanvas(
+                    config = config,
+                    editing = editing,
+                    itemActions = if (interactive) itemActions else null,
+                    claim = claim,
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                ) { module, size, live ->
+                    ModuleContent(module, size, config, focus, panelApps, membership, nowMillis, actions, callbacks, expansion, live, glance)
+                }
             }
             Spacer(Modifier.height(Spacing.s))
             if (!config.hasVisibleAllAppsEntry()) {
@@ -231,9 +260,15 @@ fun HomeScreen(
 private fun HomeCanvas(
     config: LauncherConfig,
     editing: HomeEditing?,
+    itemActions: HomeItemActions?,
+    claim: LongPressClaim,
     modifier: Modifier,
-    content: @Composable (ModuleInstance, DpSize) -> Unit,
+    content: @Composable (ModuleInstance, DpSize, Boolean) -> Unit,
 ) {
+    val arranging = itemActions?.arranging
+    // Arranging one item in place: only that item gets the move/resize controls (saved at once, no editor).
+    fun editingFor(id: String, section: EditorSection): HomeEditing? = editing
+        ?: itemActions?.takeIf { it.arranging == id }?.let { a -> HomeEditing(selected = section, onSelect = {}, onMove = a.onMove, onResize = a.onResize) }
     val layout = config.home
     // One screen of rows fills the space above the fixed dock; more screens continue below it and scroll.
     BoxWithConstraints(modifier) {
@@ -246,7 +281,7 @@ private fun HomeCanvas(
         // actually sits below the first screen (so nothing is ever out of reach), and empty extra screens stay hidden.
         val firstScreenOnly = layout.modules.none { it.visible && it.isPlaced && it.rect.bottom > layout.gridRows } &&
             layout.widgets.none { it.isPlaced && it.rect.bottom > layout.gridRows }
-        val scrolls = if (editing != null) true else layout.pages > 1 && !firstScreenOnly
+        val scrolls = if (editing != null || arranging != null) true else layout.pages > 1 && !firstScreenOnly
         val density = LocalDensity.current
         val haptics = LocalHapticFeedback.current
         val scope = rememberCoroutineScope()
@@ -266,19 +301,27 @@ private fun HomeCanvas(
         Column(Modifier.fillMaxWidth().then(if (editing != null) Modifier.nestedScroll(extend.connection) else Modifier)
             .verticalScroll(scroll, enabled = scrolls)) {
             Box(Modifier.fillMaxWidth().height(cellH * rows)) {
-                if (editing != null) GridGuides(cols, rows, cellW, cellH)
+                if (editing != null || arranging != null) GridGuides(cols, rows, cellW, cellH)
                 layout.modules.filter { it.visible && it.moduleType != null && it.isPlaced }.forEach { m ->
                     key(m.id) {
                         val section = if (m.moduleType == ModuleType.CLOCK) EditorSection.CLOCK
                             else if (m.moduleType == ModuleType.APPS_PANEL) EditorSection.APPS_PANEL else EditorSection.MODULES
-                        PlacedItem(m.id, m.rect, HomeGrid.spec(m.moduleType, cols, layout.gridRows), section, config, cellW, cellH, editing) { size -> content(m, size) }
+                        val itemEditing = editingFor(m.id, section)
+                        PlacedItem(m.id, m.rect, HomeGrid.spec(m.moduleType, cols, layout.gridRows), section, config, cellW, cellH, itemEditing,
+                            menu = itemActions?.takeIf { arranging == null }?.let { a ->
+                                HomeItemMenuSpec(isWidget = false, onArrange = { a.onArrange(m.id) }, onSettings = { a.onSettings(section) }, onRemove = { a.onRemove(m.id) })
+                            }, claim = claim) { size -> content(m, size, itemEditing == null) }
                     }
                 }
                 // Native widgets on the same grid: placed, moved and resized like modules, within their app's own sizes.
                 layout.widgets.filter { it.isPlaced }.forEach { w ->
                     key(w.gridId) {
-                        PlacedItem(w.gridId, w.rect, w.spec(cols, layout.gridRows), EditorSection.MODULES, config, cellW, cellH, editing) { size ->
-                            HomeWidgetView(w, size, interactive = editing == null)
+                        val itemEditing = editingFor(w.gridId, EditorSection.MODULES)
+                        PlacedItem(w.gridId, w.rect, w.spec(cols, layout.gridRows), EditorSection.MODULES, config, cellW, cellH, itemEditing,
+                            menu = itemActions?.takeIf { arranging == null }?.let { a ->
+                                HomeItemMenuSpec(isWidget = true, onArrange = { a.onArrange(w.gridId) }, onSettings = null, onRemove = { a.onRemove(w.gridId) })
+                            }, claim = claim) { size ->
+                            HomeWidgetView(w, size, interactive = itemEditing == null)
                         }
                     }
                 }
@@ -300,6 +343,9 @@ private fun GridGuides(cols: Int, rows: Int, cellW: Dp, cellH: Dp) {
         )
     }
 }
+
+/** The long-press menu of one home item. */
+private class HomeItemMenuSpec(val isWidget: Boolean, val onArrange: () -> Unit, val onSettings: (() -> Unit)?, val onRemove: () -> Unit)
 
 /** What [PlacedItem] needs of a module or widget: its grid id and rectangle. */
 private data class GridItem(val id: String, val rect: GridRect) {
@@ -324,9 +370,13 @@ private fun PlacedItem(
     cellW: Dp,
     cellH: Dp,
     editing: HomeEditing?,
+    /** Normal mode: what a long-press on this item offers (null = no menu). */
+    menu: HomeItemMenuSpec? = null,
+    claim: LongPressClaim? = null,
     content: @Composable (DpSize) -> Unit,
 ) {
     val m = GridItem(id, rect)
+    var menuOpen by remember { mutableStateOf(false) }
     val density = LocalDensity.current
     val haptics = LocalHapticFeedback.current
     val cellWpx = with(density) { cellW.toPx() }
@@ -376,6 +426,12 @@ private fun PlacedItem(
             .size(size)
             .graphicsLayer { if (moving) { scaleX = 1.03f; scaleY = 1.03f; alpha = 0.92f } }
             .then(
+                if (editing == null && menu != null && claim != null) Modifier.homeItemLongPress(claim) {
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    menuOpen = true
+                } else Modifier,
+            )
+            .then(
                 if (editing == null) Modifier else Modifier
                     .padding(2.dp)
                     .border(if (selected) 1.5.dp else 1.dp, if (selected) CahangirColors.Accent else CahangirColors.WallpaperText.copy(alpha = 0.3f), shape)
@@ -397,6 +453,7 @@ private fun PlacedItem(
         contentAlignment = Alignment.Center,
     ) {
         content(size)
+        if (menu != null) HomeItemMenu(menuOpen, { menuOpen = false }, menu.isWidget, menu.onArrange, menu.onSettings, menu.onRemove)
         if (editing != null) {
             val handleLabel = stringResource(R.string.layout_resize_handle)
             Box(
@@ -447,6 +504,7 @@ private fun ModuleContent(
     callbacks: HomeCallbacks,
     expansion: AppsExpansion,
     interactive: Boolean,
+    glance: HomeGlance?,
 ) {
     // 1 column → icon form; 2 → compact card; 3+ → the full card filling its area.
     val sized = module.copy(
@@ -487,6 +545,8 @@ private fun ModuleContent(
                 )
             }
         }
+        ModuleType.DAY_TIME -> DayTimeModule(glance, callbacks.openPlan.takeIf { interactive })
+        ModuleType.NEXT_UP -> NextUpModule(glance, callbacks.openPlan.takeIf { interactive })
         null -> Unit
     }
 }

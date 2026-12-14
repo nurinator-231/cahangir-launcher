@@ -293,6 +293,8 @@ private fun moduleLabel(t: ModuleType) = stringResource(
         ModuleType.FOCUS -> R.string.module_focus
         ModuleType.ASSISTANT -> R.string.module_assistant
         ModuleType.APPS_PANEL -> R.string.module_apps_panel
+        ModuleType.DAY_TIME -> R.string.module_day_time
+        ModuleType.NEXT_UP -> R.string.module_next_up
     },
 )
 

@@ -41,7 +41,13 @@ data class ThemeTokens(
     val rimShadow: Color,
     /** 0..1.5: how strongly the 3D glass layers are drawn. */
     val glassDepth: Float,
+    /**
+     * The top layer: popups, menus, dialogs and sheets. Depth reads back to front as darkest page → lighter keys →
+     * lightest windows, so whatever floats over the rest is always the lightest thing on screen.
+     */
     val surfaceRaised: Color,
+    /** Lower edge of a top-layer surface (slightly deeper than [surfaceRaised], so popups keep their glass bevel). */
+    val surfaceRaisedBottom: Color,
     val surfaceMuted: Color,
     val overlayTop: Color,
     val overlayBottom: Color,
@@ -104,6 +110,8 @@ object ThemeResolver {
         // Dark glass over a bright wallpaper turns mid-grey and light text loses contrast, so it gets denser there.
         val minGlass = if (!p.isLight && wallpaperDarkText == true) BRIGHT_WALLPAPER_MIN_GLASS else 0.15f
         val glass = (p.glassAlpha * config.surfaceOpacity).coerceIn(minGlass, 1f)
+        // What a layer is lightened towards: white light on dark presets, pure white paper on light ones.
+        val lift = Color.White
         val hairline = if (p.isLight) Color.White.copy(alpha = p.hairlineAlpha) else Color.White.copy(alpha = p.hairlineAlpha)
         return ThemeTokens(
             isLight = p.isLight,
@@ -121,17 +129,21 @@ object ThemeResolver {
             glassBottom = p.base.copy(alpha = (glass * 0.94f).coerceAtMost(1f)),
             hairline = hairline,
             edgeLight = if (p.isLight) Color.White.copy(alpha = 0.85f) else Color.White.copy(alpha = (p.hairlineAlpha * 2.2f).coerceIn(0.10f, 0.30f)),
-            raisedTop = lerp(p.top, accent, if (p.isLight) 0.10f else 0.16f).copy(alpha = (glass + 0.12f).coerceAtMost(1f)),
-            raisedBottom = lerp(p.base, accent, if (p.isLight) 0.06f else 0.10f).copy(alpha = (glass + 0.08f).coerceAtMost(1f)),
+            // Keys and tiles sit one step lighter than the card or page under them (middle layer).
+            raisedTop = lerp(lerp(p.top, lift, if (p.isLight) 0.30f else 0.07f), accent, if (p.isLight) 0.10f else 0.15f).copy(alpha = (glass + 0.16f).coerceAtMost(1f)),
+            raisedBottom = lerp(lerp(p.base, lift, if (p.isLight) 0.25f else 0.05f), accent, if (p.isLight) 0.06f else 0.10f).copy(alpha = (glass + 0.12f).coerceAtMost(1f)),
             shadow = if (p.isLight) Color(0xFF243A52) else Color.Black,
             sheen = Color.White.copy(alpha = if (p.isLight) 0.55f else if (config.preset == ThemePreset.FROSTED_GLASS) 0.17f else 0.10f),
             rimShadow = if (p.isLight) Color(0xFF243A52).copy(alpha = 0.16f) else Color.Black.copy(alpha = 0.38f),
             glassDepth = config.glassDepth,
-            surfaceRaised = p.top.copy(alpha = 0.97f),
+            // Top layer (popups, sheets, dialogs): the lightest tone of the theme, still its own hue.
+            surfaceRaised = lerp(p.top, lift, if (p.isLight) 0.75f else 0.13f).copy(alpha = 0.98f),
+            surfaceRaisedBottom = lerp(p.top, lift, if (p.isLight) 0.45f else 0.06f).copy(alpha = 0.98f),
             surfaceMuted = lerp(p.top, text, 0.10f).copy(alpha = 0.85f),
-            overlayTop = p.base.copy(alpha = (0.84f * config.surfaceOpacity).coerceIn(0.6f, 0.98f)),
-            overlayBottom = lerp(p.base, if (p.isLight) Color.White else Color.Black, 0.35f)
-                .copy(alpha = (0.93f * config.surfaceOpacity).coerceIn(0.7f, 0.99f)),
+            // Bottom layer (full pages): the darkest tone, so cards and keys on it step up into the light.
+            overlayTop = lerp(p.base, Color.Black, if (p.isLight) 0.04f else 0.22f).copy(alpha = (0.86f * config.surfaceOpacity).coerceIn(0.6f, 0.98f)),
+            overlayBottom = lerp(p.base, Color.Black, if (p.isLight) 0.10f else 0.48f)
+                .copy(alpha = (0.94f * config.surfaceOpacity).coerceIn(0.7f, 0.99f)),
             scrim = (if (darkOnWallpaper) Color.White else Color.Black).copy(alpha = (0.27f * config.wallpaperDim).coerceIn(0f, 0.8f)),
             cornerScale = config.cornerScale,
             spacingScale = config.density.scale,
