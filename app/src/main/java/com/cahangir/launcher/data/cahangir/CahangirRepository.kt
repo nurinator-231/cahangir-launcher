@@ -2,6 +2,8 @@ package com.cahangir.launcher.data.cahangir
 
 import android.content.Context
 import android.util.Log
+import com.cahangir.launcher.core.cahangir.AdminMode
+import com.cahangir.launcher.core.cahangir.AdminProblem
 import com.cahangir.launcher.core.cahangir.ApiError
 import com.cahangir.launcher.core.cahangir.ApprovalProblem
 import com.cahangir.launcher.core.cahangir.OwnerProblem
@@ -728,6 +730,33 @@ class CahangirRepository(private val context: Context, private val scope: Corout
     suspend fun devices(): List<CahangirApi.Device>? = withContext(io) {
         try { api()?.devices() } catch (e: ApiError) { if (e.authLost) onAuthLost(e is ApiError.Forbidden); null }
     }
+
+    // ---- Admin mode (server 4.5+): removing devices -------------------------------------------------------------
+    // Needs the owner sign-in above PLUS admin mode on the server (password again + a single-use admin code made on
+    // the server, or a 2FA code). The server checks every call; nothing here grants anything.
+
+    sealed interface AdminCall<out T> {
+        data class Ok<T>(val value: T) : AdminCall<T>
+        data class Failed(val problem: AdminProblem) : AdminCall<Nothing>
+    }
+
+    private inline fun <T> asAdmin(block: (CahangirApi, CahangirApi.OwnerSession) -> T): AdminCall<T> {
+        val api = api() ?: return AdminCall.Failed(AdminProblem.NOT_PAIRED)
+        val session = ownerSession?.takeIf { it.valid() } ?: return AdminCall.Failed(AdminProblem.SIGN_IN_NEEDED)
+        return try {
+            AdminCall.Ok(block(api, session))
+        } catch (e: ApiError) {
+            if (e.authLost) onAuthLost(e is ApiError.Forbidden)
+            val p = AdminMode.problem(e)
+            if (p == AdminProblem.SIGN_IN_NEEDED) ownerSession = null
+            AdminCall.Failed(p)
+        }
+    }
+
+    suspend fun adminElevate(password: String, code: String) = withContext(io) { asAdmin { a, s -> a.adminElevate(s, password, code) } }
+    suspend fun adminExit() = withContext(io) { asAdmin { a, s -> a.adminExit(s) } }
+    suspend fun adminDevices() = withContext(io) { asAdmin { a, s -> a.adminDevices(s) } }
+    suspend fun removeDevice(deviceId: String) = withContext(io) { asAdmin { a, s -> a.removeDevice(s, deviceId) } }
 
     /** For Flight Mode: the mesh key and the device list, so the phone reaches Copilot without a second code. */
     suspend fun flightServerView(): ServerView = withContext(io) {
