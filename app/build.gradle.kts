@@ -1,3 +1,7 @@
+import java.net.HttpURLConnection
+import java.net.URI
+import java.security.MessageDigest
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -15,7 +19,7 @@ val fixedDebugKeystore: String? = providers.environmentVariable("CAHANGIR_DEBUG_
 // The speaker model (about 30 MB) is NOT bundled: the phone downloads and checks it during voice setup.
 val depsDir = rootProject.layout.projectDirectory.dir(".deps").asFile
 fun pinnedDownload(url: String, sha256: String, target: File): File {
-    fun sha(f: File) = java.security.MessageDigest.getInstance("SHA-256").let { md ->
+    fun sha(f: File) = MessageDigest.getInstance("SHA-256").let { md ->
         f.inputStream().use { input ->
             val buf = ByteArray(1 shl 16)
             while (true) { val n = input.read(buf); if (n < 0) break; md.update(buf, 0, n) }
@@ -25,12 +29,12 @@ fun pinnedDownload(url: String, sha256: String, target: File): File {
     if (target.isFile && sha(target) == sha256) return target
     target.parentFile.mkdirs()
     val part = File(target.path + ".part")
-    var connection = java.net.URI(url).toURL().openConnection() as java.net.HttpURLConnection
+    var connection = URI(url).toURL().openConnection() as HttpURLConnection
     var redirects = 0
     while (connection.responseCode in 300..399 && redirects++ < 5) {
         val next = connection.getHeaderField("Location")
         connection.disconnect()
-        connection = java.net.URI(url).resolve(next).toURL().openConnection() as java.net.HttpURLConnection
+        connection = URI(url).resolve(next).toURL().openConnection() as HttpURLConnection
     }
     check(connection.responseCode == 200) { "Download failed (${connection.responseCode}): $url" }
     connection.inputStream.use { input -> part.outputStream().use { input.copyTo(it) } }
