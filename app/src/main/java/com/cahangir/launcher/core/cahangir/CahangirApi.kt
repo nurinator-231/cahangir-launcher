@@ -36,6 +36,11 @@ sealed class ApiError(message: String) : Exception(message) {
      * ([error] = invalid_credentials | mfa_required | mfa_invalid | session_required). Never means re-pairing.
      */
     class Owner(val error: String, val serverMessage: String) : ApiError("owner_$error")
+    /**
+     * 403 about ADMIN MODE, not this device (server 4.5+): admin mode is off or ran out (admin_required), or the
+     * password / admin code was wrong or already used (admin_proof_failed). Never means re-pairing.
+     */
+    class Admin(val error: String, val serverMessage: String) : ApiError("admin_$error")
     class Server(val code: Int) : ApiError("server_$code")
     class BadResponse : ApiError("bad_response")
 
@@ -88,6 +93,12 @@ class CahangirApi(private val transport: HttpTransport, private val baseUrl: Str
         const val SMART_TEACH = "/api/smart/teach"
         const val SMART_WORK_HOURS = "/api/smart/work-hours"
         const val SMART_DAY_OVERRIDE = "/api/smart/day-override"
+        // Server schema 8 (4.5+): admin mode. Removing a device needs an owner session in admin mode (a 404 = older server).
+        const val ADMIN_STATUS = "/api/admin/status"
+        const val ADMIN_ELEVATE = "/api/admin/elevate"
+        const val ADMIN_EXIT = "/api/admin/exit"
+        const val ADMIN_DEVICES = "/api/portal/devices"
+        const val ADMIN_REMOVE = "/api/admin/devices/{device_id}/remove"
         val ALL = mapOf(
             "pair" to ("POST" to PAIR), "whoami" to ("GET" to WHOAMI), "capabilities" to ("GET" to CAPABILITIES),
             "rotate_token" to ("POST" to ROTATE), "unpair" to ("POST" to UNPAIR), "health" to ("GET" to HEALTH),
@@ -104,8 +115,11 @@ class CahangirApi(private val transport: HttpTransport, private val baseUrl: Str
             "timetable_confirm" to ("POST" to TIMETABLE_CONFIRM),
             "smart_today" to ("GET" to SMART_TODAY), "smart_ask" to ("POST" to SMART_ASK), "smart_teach" to ("POST" to SMART_TEACH),
             "smart_work_hours" to ("PUT" to SMART_WORK_HOURS), "smart_day_override" to ("POST" to SMART_DAY_OVERRIDE),
+            "admin_status" to ("GET" to ADMIN_STATUS), "admin_elevate" to ("POST" to ADMIN_ELEVATE), "admin_exit" to ("POST" to ADMIN_EXIT),
+            "admin_devices" to ("GET" to ADMIN_DEVICES), "admin_remove_device" to ("POST" to ADMIN_REMOVE),
         )
         internal val OWNER_ERRORS = setOf("invalid_credentials", "mfa_required", "mfa_invalid", "session_required")
+        internal val ADMIN_ERRORS = setOf("admin_required", "admin_proof_failed")
     }
 
     data class Paired(val deviceId: String, val token: String)
@@ -126,6 +140,12 @@ class CahangirApi(private val transport: HttpTransport, private val baseUrl: Str
         override fun toString() = "OwnerSession(expiresAt=$expiresAt)"
     }
     data class Scope(val scope: String, val description: String)
+    /** [adminUntil] = epoch ms while admin mode is on, else null. */
+    data class AdminStatus(val admin: Boolean, val adminUntil: Long?, val mfaEnabled: Boolean)
+    /** A device as the owner sees it (revoked ones included). [status] = trusted | restricted | revoked. */
+    data class RegistryDevice(val id: String, val name: String, val platform: String, val status: String, val lastSeenAt: Long, val lastSyncAt: Long) {
+        val revoked: Boolean get() = status == "revoked"
+    }
     data class ExistingDevice(val id: String, val name: String, val revoked: Boolean, val sameKey: Boolean)
     /** What the server says about a scanned pairing request (never what the QR code claims). */
     data class PairingDetails(
@@ -161,7 +181,7 @@ class CahangirApi(private val transport: HttpTransport, private val baseUrl: Str
         val errorCode = (detail as? JsonObject)?.str("error") ?: res.errorCode
         throw when (res.code) {
             401 -> if (errorCode in Paths.OWNER_ERRORS) ApiError.Owner(errorCode!!, detailText) else ApiError.Unauthorized()
-            403 -> ApiError.Forbidden(detailText)
+            403 -> if (errorCode in Paths.ADMIN_ERRORS) ApiError.Admin(errorCode!!, detailText) else ApiError.Forbidden(detailText)
             429 -> ApiError.RateLimited(res.retryAfterSeconds ?: (detail as? JsonObject)?.long("retry_after_s"))
             503 -> if ((detail as? JsonObject)?.str("error") == "ai_unavailable") ApiError.AiUnavailable(detailText) else ApiError.Server(503)
             in 400..499 -> ApiError.Rejected(res.code, detailText, errorCode)
@@ -324,6 +344,34 @@ class CahangirApi(private val transport: HttpTransport, private val baseUrl: Str
 
     fun pairingReject(owner: OwnerSession, r: PairingRef) {
         call("POST", Paths.PAIRING_REJECT, jsonObjectOf(*ref(r)), owner = owner, timeoutMs = 10_000)
+    }
+
+    // ---- Server schema 8 (4.5+): admin mode and removing devices ----------------------------------------------
+
+    private fun adminStatusOf(o: JsonObject): AdminStatus {
+        val admin = o.flag("admin")
+        return AdminStatus(admin, if (admin) o.long("admin_until") else null, o.flag("mfa_enabled"))
+    }
+
+    fun adminStatus(owner: OwnerSession): AdminStatus = adminStatusOf(call("GET", Paths.ADMIN_STATUS, owner = owner, timeoutMs = 8_000).obj())
+
+    /** Password again plus an admin code made on the server (or, with 2FA, an authenticator / recovery code). Never kept. */
+    fun adminElevate(owner: OwnerSession, password: String, code: String): AdminStatus =
+        adminStatusOf(call("POST", Paths.ADMIN_ELEVATE, jsonObjectOf("password" to password, "code" to code.trim()), owner = owner, timeoutMs = 15_000).obj())
+
+    fun adminExit(owner: OwnerSession): AdminStatus = adminStatusOf(call("POST", Paths.ADMIN_EXIT, owner = owner, timeoutMs = 8_000).obj())
+
+    fun adminDevices(owner: OwnerSession): List<RegistryDevice> =
+        (call("GET", Paths.ADMIN_DEVICES, owner = owner, timeoutMs = 8_000) as? JsonArray ?: throw ApiError.BadResponse()).mapNotNull { e ->
+            val o = e as? JsonObject ?: return@mapNotNull null
+            RegistryDevice(o.str("device_id") ?: return@mapNotNull null, o.str("device_name") ?: "", o.str("platform") ?: "",
+                o.str("status") ?: "trusted", o.long("last_seen_at") ?: 0, o.long("last_sync_at") ?: 0)
+        }
+
+    /** Revokes (if it still works) and removes another device. The server refuses this phone itself (409 own_device). */
+    fun removeDevice(owner: OwnerSession, deviceId: String) {
+        val path = Paths.ADMIN_REMOVE.replace("{device_id}", java.net.URLEncoder.encode(deviceId, "UTF-8").replace("+", "%20"))
+        call("POST", path, jsonObjectOf("confirm_device_id" to deviceId), owner = owner, timeoutMs = 10_000)
     }
 
     // ---- Server schema 6: one command pipeline for text and voice, availability, sources ----------

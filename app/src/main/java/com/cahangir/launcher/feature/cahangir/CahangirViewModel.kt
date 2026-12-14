@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.cahangir.launcher.AppContainer
+import com.cahangir.launcher.core.cahangir.AdminProblem
 import com.cahangir.launcher.core.cahangir.ApprovalProblem
 import com.cahangir.launcher.core.cahangir.CahangirApi
 import com.cahangir.launcher.core.cahangir.OwnerProblem
@@ -268,6 +269,108 @@ class CahangirViewModel(private val repo: CahangirRepository) : ViewModel() {
     fun rotateToken(done: (Boolean) -> Unit) = viewModelScope.launch { done(repo.rotateToken()) }
     fun syncNow() = viewModelScope.launch { repo.syncNow() }
     fun loadDevices() = viewModelScope.launch { _devices.value = repo.devices() }
+
+    // ---- Admin mode (server 4.5+): removing devices (AdminDevices.kt) -----------------------------------------
+    /** OFF → SIGN_IN (owner sign-in, if not signed in) → PROOF (password + admin code) → ON (≈5 min, server-checked). */
+    enum class AdminStage { OFF, SIGN_IN, PROOF, ON }
+    data class AdminUi(
+        val stage: AdminStage = AdminStage.OFF,
+        val mfa: Boolean = false,
+        val busy: Boolean = false,
+        val signInProblem: OwnerProblem? = null,
+        val problem: AdminProblem? = null,
+        val adminUntil: Long? = null,
+        val registry: List<CahangirApi.RegistryDevice>? = null,
+        val removing: String? = null,
+        val removedName: String? = null,
+    )
+    private val _admin = MutableStateFlow(AdminUi())
+    val admin: StateFlow<AdminUi> = _admin.asStateFlow()
+    private var adminExpiry: Job? = null
+
+    fun openAdmin() {
+        _admin.value = AdminUi(stage = if (repo.ownerSignedIn()) AdminStage.PROOF else AdminStage.SIGN_IN)
+    }
+
+    fun adminSignIn(username: String, password: String, otp: String?, recovery: String?) {
+        if (_admin.value.busy) return
+        _admin.update { it.copy(busy = true, signInProblem = null, problem = null) }
+        viewModelScope.launch {
+            when (val p = repo.ownerSignIn(username, password, otp, recovery)) {
+                null -> _admin.update { it.copy(busy = false, stage = AdminStage.PROOF, mfa = false) }
+                OwnerProblem.MFA_REQUIRED -> _admin.update { it.copy(busy = false, mfa = true) }
+                else -> _admin.update { it.copy(busy = false, signInProblem = p) }
+            }
+        }
+    }
+
+    fun adminElevate(password: String, code: String) {
+        if (_admin.value.busy || password.isEmpty() || code.isBlank()) return
+        _admin.update { it.copy(busy = true, problem = null) }
+        viewModelScope.launch {
+            when (val r = repo.adminElevate(password, code)) {
+                is CahangirRepository.AdminCall.Ok -> if (r.value.admin) {
+                    _admin.update { it.copy(busy = false, stage = AdminStage.ON, adminUntil = r.value.adminUntil, removedName = null) }
+                    watchAdminExpiry(r.value.adminUntil)
+                    loadRegistry()
+                } else _admin.update { it.copy(busy = false, problem = AdminProblem.FAILED) }
+                is CahangirRepository.AdminCall.Failed -> adminFailed(r.problem)
+            }
+        }
+    }
+
+    private fun watchAdminExpiry(until: Long?) {
+        adminExpiry?.cancel()
+        if (until == null) return
+        adminExpiry = viewModelScope.launch {
+            delay((until - System.currentTimeMillis()).coerceAtLeast(0))
+            _admin.update { if (it.stage == AdminStage.ON) it.copy(stage = AdminStage.PROOF, adminUntil = null, registry = null, problem = AdminProblem.ADMIN_ENDED) else it }
+        }
+    }
+
+    private fun adminFailed(p: AdminProblem) {
+        _admin.update {
+            when (p) {
+                AdminProblem.SIGN_IN_NEEDED -> it.copy(busy = false, removing = null, stage = AdminStage.SIGN_IN, adminUntil = null, registry = null, problem = p)
+                AdminProblem.ADMIN_ENDED -> it.copy(busy = false, removing = null, stage = AdminStage.PROOF, adminUntil = null, registry = null, problem = p)
+                else -> it.copy(busy = false, removing = null, problem = p)
+            }
+        }
+        if (p == AdminProblem.SIGN_IN_NEEDED || p == AdminProblem.ADMIN_ENDED) adminExpiry?.cancel()
+    }
+
+    private fun loadRegistry() = viewModelScope.launch {
+        when (val r = repo.adminDevices()) {
+            is CahangirRepository.AdminCall.Ok -> _admin.update { it.copy(registry = r.value) }
+            is CahangirRepository.AdminCall.Failed -> adminFailed(r.problem)
+        }
+    }
+
+    fun removeDevice(device: CahangirApi.RegistryDevice) {
+        val s = _admin.value
+        if (s.stage != AdminStage.ON || s.removing != null || device.id == deviceId) return
+        _admin.update { it.copy(removing = device.id, problem = null, removedName = null) }
+        viewModelScope.launch {
+            when (val r = repo.removeDevice(device.id)) {
+                is CahangirRepository.AdminCall.Ok -> {
+                    _admin.update { st -> st.copy(removing = null, removedName = device.name, registry = st.registry?.filterNot { it.id == device.id }) }
+                    loadRegistry(); loadDevices()
+                }
+                is CahangirRepository.AdminCall.Failed -> {
+                    adminFailed(r.problem)
+                    if (r.problem == AdminProblem.NOT_FOUND) { loadRegistry(); loadDevices() }
+                }
+            }
+        }
+    }
+
+    /** Ends admin mode on the server (best effort; it also ends by itself) and closes the card. */
+    fun closeAdmin() {
+        adminExpiry?.cancel()
+        val wasOn = _admin.value.stage == AdminStage.ON
+        _admin.value = AdminUi()
+        if (wasOn) viewModelScope.launch { repo.adminExit() }
+    }
 
     // ---- Approving a new device from a scanned QR code ----------------------------------------
     /** The pairing secret is kept only here, in memory, while this flow is open. */

@@ -42,11 +42,14 @@ class LauncherContractTest {
             val path = raw.replace(Regex("^/api/pairing/requests/pr_[0-9a-f]{16}/claim$"), CahangirApi.Paths.PAIRING_CLAIM)
                 .replace(Regex("^/api/pairing/invites/pi_[0-9a-f]{16}/cancel$"), CahangirApi.Paths.INVITE_CANCEL)
                 .replace(Regex("^/api/pairing/invites/pi_[0-9a-f]{16}$"), CahangirApi.Paths.INVITE_STATUS)
+                .replace(Regex("^/api/admin/devices/[^/]+/remove$"), CahangirApi.Paths.ADMIN_REMOVE)
             seen[req.method + " " + path] = req
             HttpResponse(200, when (path) {
                 CahangirApi.Paths.PAIR -> """{"device_id":"d","api_token":"cg_x"}"""
                 CahangirApi.Paths.AI_CHAT -> """{"text":"hi","provider":"groq","model":"m"}"""
                 CahangirApi.Paths.DEVICES -> "[]"
+                CahangirApi.Paths.ADMIN_DEVICES -> """[{"device_id":"d2","device_name":"PC","platform":"windows","status":"revoked","last_seen_at":1,"last_sync_at":0,"revoked_at":2}]"""
+                CahangirApi.Paths.ADMIN_STATUS, CahangirApi.Paths.ADMIN_ELEVATE, CahangirApi.Paths.ADMIN_EXIT -> """{"admin":true,"admin_until":9999999999999,"mfa_enabled":false}"""
                 CahangirApi.Paths.P2P_CREDENTIALS -> """{"mesh_key":"${"ab".repeat(32)}","key_id":1,"device_id":"d"}"""
                 CahangirApi.Paths.SYNC -> """{"protocol":2,"server_rev":0,"has_more":false}"""
                 CahangirApi.Paths.OWNER_LOGIN -> """{"owner_session":"os","session_id":"s","expires_at":9999999999999}"""
@@ -72,6 +75,10 @@ class LauncherContractTest {
         api.pairingClaim(join.requestId, 1L, "MEUCIQ" + "A".repeat(90))
         val invite = api.inviteCreate(owner)
         api.inviteStatus(owner, invite.inviteId); api.inviteCancel(owner, invite.inviteId)
+        assertTrue(api.adminElevate(owner, "pw", "ABCDE-FGHJK").admin); api.adminStatus(owner); api.adminExit(owner)
+        val registry = api.adminDevices(owner)
+        assertTrue(registry.single().revoked)
+        api.removeDevice(owner, "d2")
         val signer = object : DeviceSigner { override val publicKey = "MFkw" + "A".repeat(120); override fun sign(message: ByteArray) = "MEUCIQ" + "A".repeat(90) }
         api.inviteRedeem(JoinLink.parse(JoinLink.build("http://100.64.0.1:8000", false, invite.inviteId, invite.secret))!!, "d", "S25", "0.1.0", signer)
         api.command("Sabah saat 10-da görüş", "voice", "cmd_1", "Asia/Baku", 1L)
@@ -121,6 +128,15 @@ class LauncherContractTest {
         assertTrue(err(403, """{"detail":"Device access has been revoked."}""") is ApiError.Forbidden)
         assertEquals(7L, (err(429, "{}") as ApiError.RateLimited).retryAfterSeconds)
         assertTrue(err(503, """{"detail":{"error":"ai_unavailable","message":"All enabled free AI providers are unavailable right now."}}""") is ApiError.AiUnavailable)
+        // 403 about admin mode is never "this device was revoked" (that would wipe the pairing).
+        val notAdmin = err(403, """{"detail":{"error":"admin_required","message":"Turn on admin mode first."}}""")
+        assertTrue(notAdmin is ApiError.Admin && !notAdmin.authLost)
+        assertEquals(AdminProblem.ADMIN_ENDED, AdminMode.problem(notAdmin))
+        assertEquals(AdminProblem.WRONG_PROOF, AdminMode.problem(err(403, """{"detail":{"error":"admin_proof_failed","message":"x"}}""")))
+        assertEquals(AdminProblem.OWN_DEVICE, AdminMode.problem(err(409, """{"detail":{"error":"own_device","message":"x"}}""")))
+        assertEquals(AdminProblem.NOT_FOUND, AdminMode.problem(err(404, """{"detail":{"error":"not_found","message":"x"}}""")))
+        assertEquals(AdminProblem.OLD_SERVER, AdminMode.problem(err(404, """{"detail":"Not Found"}""")))
+        assertEquals(AdminProblem.NOT_PAIRED, AdminMode.problem(err(403, """{"detail":"Device access has been revoked."}""")))
         assertTrue(err(413, "{}") is ApiError.Rejected)
         assertTrue(err(502, "") is ApiError.Server)
     }

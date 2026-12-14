@@ -98,7 +98,7 @@ fun DevicesPage(vm: CahangirViewModel, onBack: () -> Unit) {
     LaunchedEffect(connection is Connection.Paired) {
         if (connection !is Connection.Paired && !joinOffered) { joinOffered = true; vm.showJoin() }
     }
-    DisposableEffect(Unit) { onDispose { vm.hideScanPrompt(); vm.hideJoin() } } // leaving Devices never leaves a popup armed
+    DisposableEffect(Unit) { onDispose { vm.hideScanPrompt(); vm.hideJoin(); vm.closeAdmin() } } // leaving Devices never leaves a popup armed
     val inviteShown = approval.inviting && approval.invite != null && connection is Connection.Paired
     val anyPopup = promptShown || join.visible || inviteShown
     // The page sinks behind a popup: a soft blur (Android 12+, ignored before) and no TalkBack focus.
@@ -137,6 +137,8 @@ fun DevicesPage(vm: CahangirViewModel, onBack: () -> Unit) {
                     }
                     // Shown unless the server reports it cannot do QR pairing (backend older than 4.2).
                     if (caps?.features?.get("qr_pairing") != false) item { AddDeviceCard(vm) }
+                    // Admin mode (server 4.5+): the only way to remove a device from this phone.
+                    if (caps?.features?.get("admin_mode") == true) item { AdminModeCard(vm) }
                     item { SectionLabel(stringResource(R.string.devices_others)) }
                     val list = devices
                     if (list == null) item { Text(stringResource(R.string.devices_loading), color = CahangirColors.TextSecondary) }

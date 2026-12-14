@@ -1040,4 +1040,30 @@
     <string name="import_problem_past">This time has already passed.</string>
     <string name="import_problem_too_many">Only the first %1$d lines are read.</string>
     <string name="import_format_template">Turn what I tell you into a Cahangir list. Reply with only the list, one item per line, in this format (kind | title | fields), dates as YYYY-MM-DD and times as HH:MM:\n\n#cahangir v1\ntapşırıq | Title | 2026-12-14 | 90 dəq | yüksək\ntapşırıq | Title | vaxt qalsa | 60 dəq\ngörüş | Title | 2026-12-15 10:00-11:00 | yer: Place\nxatırlat | Text | 2026-12-16 09:00\ndərs | Title | bazar ertəsi 09:00-10:30 | otaq 3-205\nhədəf | Title | həftədə 300 dəq | kiber\n\nPriorities: təcili, yüksək, orta, aşağı. Tasks without a day have no deadline. Use \"vaxt qalsa\" for things to do only if time is left. Goal categories: oxu, kiber, idman, inkişaf, iş, sağlamlıq.\n\nMy tasks:</string>
+    <!-- Devices: admin mode (server 4.5+) -->
+    <string name="admin_title">Admin mode</string>
+    <string name="admin_off_body">Removing a device needs admin mode: your password again and a one-time admin code made on the server.</string>
+    <string name="admin_open">Turn on admin mode</string>
+    <string name="admin_sign_in_body">First sign in with your Cahangir account.</string>
+    <string name="admin_proof_title">Prove you are the admin</string>
+    <string name="admin_proof_body">Enter your password again and an admin code. Make the code on the server with: python -m app.admin_code create. With 2FA on, an authenticator or recovery code works too.</string>
+    <string name="admin_code_field">Admin code</string>
+    <string name="admin_turn_on">Turn on</string>
+    <string name="admin_on_title">Admin mode is on</string>
+    <string name="admin_on_body">It ends by itself. Removing a device signs it out for good; it must be paired again to come back.</string>
+    <string name="admin_left">%1$s left</string>
+    <string name="admin_exit">Exit admin mode</string>
+    <string name="admin_status_active">active</string>
+    <string name="admin_status_revoked">revoked</string>
+    <string name="admin_remove">Remove</string>
+    <string name="admin_removing">Removing…</string>
+    <string name="admin_remove_title">Remove %1$s?</string>
+    <string name="admin_remove_body">The device loses access at once and is deleted from the list. This cannot be undone.</string>
+    <string name="admin_removed">%1$s was removed.</string>
+    <string name="admin_p_wrong">Wrong password or admin code, or the code was already used or ran out.</string>
+    <string name="admin_p_sign_in">Your sign-in ended. Sign in again.</string>
+    <string name="admin_p_ended">Admin mode ended. Turn it on again.</string>
+    <string name="admin_p_own">This phone cannot remove itself. Use Unpair instead.</string>
+    <string name="admin_p_gone">That device is already gone.</string>
+    <string name="admin_p_old_server">The server is too old for admin mode. Update it first.</string>
 </resources>
