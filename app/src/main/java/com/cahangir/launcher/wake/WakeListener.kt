@@ -54,6 +54,7 @@ class WakeListener(context: Context, private val onWake: () -> Unit) {
                 engine?.reset()
             }
             matcher = WakeMatcher(profile)
+            Log.i(TAG, "listening (voice check ${if (withVoiceCheck && profile.voiceprint != null) "on" else "off"})")
             main.post { openMic() }
         }
         return true
@@ -69,6 +70,7 @@ class WakeListener(context: Context, private val onWake: () -> Unit) {
 
     /** Closes the microphone. The engine stays loaded, so the next [start] is quick. */
     fun stop(state: WakeState = WakeState.PAUSED) {
+        if (listening || isListening) Log.i(TAG, "stopped")
         listening = false
         mic?.stop()
         mic = null
@@ -92,11 +94,15 @@ class WakeListener(context: Context, private val onWake: () -> Unit) {
         val e = engine ?: return
         val m = matcher ?: return
         for (heard in e.accept(chunk)) {
-            if (heard.seconds < WakeCalibration.MIN_SECONDS) continue
+            if (heard.seconds < WakeCalibration.MIN_SECONDS) { Log.i(TAG, "speech %.2fs: too short".format(heard.seconds)); continue }
             val phrase = m.match(heard.features)
-            if (!phrase.accepted) continue
             val voice = heard.embedding?.let { m.voiceSimilarity(it) } ?: 1f
-            if (!m.voiceAccepted(voice)) { Log.d(TAG, "Wake phrase heard, but not your voice (%.2f)".format(voice)); continue }
+            // Numbers only (no audio): lets a wake that did not happen be checked with `adb logcat -s CahangirWake`.
+            Log.i(TAG, "speech %.2fs: phrase distance %.3f (limit %.3f), voice %.2f (limit %.2f)".format(
+                heard.seconds, phrase.distance, m.phraseLimit, voice, m.voiceLimit))
+            if (!phrase.accepted) continue
+            if (!m.voiceAccepted(voice)) continue
+            Log.i(TAG, "wake")
             e.reset()
             listening = false
             main.post {

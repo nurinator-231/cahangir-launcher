@@ -134,6 +134,8 @@ class WakeMatcher(private val profile: WakeProfile) {
     }
 
     fun voiceAccepted(similarity: Float): Boolean = profile.voiceprint == null || similarity >= profile.voiceThreshold()
+    val phraseLimit: Float get() = profile.phraseThreshold()
+    val voiceLimit: Float get() = if (profile.voiceprint == null) 0f else profile.voiceThreshold()
 }
 
 object Voiceprint {
