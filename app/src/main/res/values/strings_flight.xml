@@ -5,6 +5,7 @@
     <string name="flight_title">FLIGHT MODE</string>
     <string name="flight_open_menu">Open Flight Mode menu</string>
     <string name="flight_close">Close Flight Mode</string>
+    <string name="flight_intro_description">Cahangir entry animation. Tap to skip.</string>
     <string name="flight_drawer_foot">Read-only monitoring of Cahangir AIR and the ESP32-S3 scanner through Cahangir Copilot, plus a labelled flight simulation. Nothing here controls an aircraft or a device.</string>
 
     <string name="flight_s_air">Cahangir AIR · distance</string>

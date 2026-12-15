@@ -2,6 +2,14 @@ package com.cahangir.launcher.feature.flight
 
 import android.os.SystemClock
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.platform.LocalContext
+import com.cahangir.launcher.feature.flight.intro.FlightIntroLayer
+import com.cahangir.launcher.feature.flight.intro.IntroTargets
+import com.cahangir.launcher.feature.flight.intro.LocalIntroTargets
+import com.cahangir.launcher.feature.flight.intro.introAllowed
+import com.cahangir.launcher.feature.flight.intro.introTarget
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -113,12 +121,16 @@ class FlightActions(
  */
 @Composable
 fun FlightModeScreen(vm: FlightViewModel, onClose: () -> Unit) {
+    val context = LocalContext.current
+    val animationsOff = rememberAnimationsOff()
+    // Entry scene: 0 = playing, panels hidden; 1 = panels shown, scene finishing; 2 = done.
+    val intro = remember { mutableIntStateOf(if (introAllowed(context, animationsOff)) 0 else 2) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     DisposableEffect(lifecycle, vm) {
         val observer = LifecycleEventObserver { _, e ->
             when (e) {
                 Lifecycle.Event.ON_RESUME -> vm.start()
-                Lifecycle.Event.ON_PAUSE -> vm.stop()
+                Lifecycle.Event.ON_PAUSE -> { vm.stop(); intro.intValue = 2 }   // leaving mid-scene: just show the panels
                 else -> Unit
             }
         }
@@ -128,10 +140,39 @@ fun FlightModeScreen(vm: FlightViewModel, onClose: () -> Unit) {
     }
     val state by vm.state.collectAsStateWithLifecycle()
     val pair by vm.pair.collectAsStateWithLifecycle()
-    FlightModeContent(
-        state = state, pair = pair, savedAddress = vm.savedAddress,
-        actions = remember(vm) { FlightActions(onClose, vm::refresh, vm::pair, vm::clearPairResult, vm::forget, vm::connectViaServer) },
-    )
+    val targets = remember { IntroTargets() }
+    var sceneOn by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        if (intro.intValue != 0) return@LaunchedEffect
+        delay(320)                       // let the panel's own open animation settle before the scene layer goes on top
+        sceneOn = true
+        delay(9_000)                     // safety: never keep Flight Mode hidden
+        if (intro.intValue == 0) intro.intValue = 2
+    }
+    BackHandler(enabled = intro.intValue < 2) { intro.intValue = 2; onClose() }
+    val shown by animateFloatAsState(if (intro.intValue >= 1) 1f else 0f, tween(600), label = "flight-boot")
+
+    Box(Modifier.fillMaxSize().background(FlightColors.Background)) {
+        Box(Modifier.fillMaxSize().graphicsLayer { alpha = shown; val k = 0.985f + 0.015f * shown; scaleX = k; scaleY = k }) {
+            CompositionLocalProvider(LocalIntroTargets provides (if (intro.intValue == 0) targets else null)) {
+                FlightModeContent(
+                    state = state, pair = pair, savedAddress = vm.savedAddress,
+                    actions = remember(vm) { FlightActions(onClose, vm::refresh, vm::pair, vm::clearPairResult, vm::forget, vm::connectViaServer) },
+                )
+            }
+        }
+        if (intro.intValue == 0 && !sceneOn) {
+            // the hidden panels must not take taps before the scene layer is up
+            Box(Modifier.fillMaxSize().pointerInput(Unit) { awaitEachGesture { awaitFirstDown().consume() } })
+        }
+        if (sceneOn && intro.intValue < 2) {
+            FlightIntroLayer(
+                targets = targets,
+                onBoot = { if (intro.intValue == 0) intro.intValue = 1 },
+                onDone = { intro.intValue = 2 },
+            )
+        }
+    }
 }
 
 @Composable
@@ -296,7 +337,8 @@ private fun TopBar(state: FlightState, active: FlightSection, onMenu: () -> Unit
             .fillMaxWidth()
             .statusBarsPadding()
             .padding(horizontal = 6.dp)
-            .height(60.dp),
+            .height(60.dp)
+            .introTarget("top"),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         RoundIconButton(FlightIcons.Menu, stringResource(R.string.flight_open_menu), onMenu, Modifier.testTag("flight-menu"))
@@ -343,7 +385,7 @@ private fun FlightList(
     ) {
         for (section in FlightSection.ordered) {
             item(key = section.key, contentType = section.key) {
-                Box(Modifier.navigationBarsPaddingIfLast(section).testTag("section-${section.key}")) {
+                Box(Modifier.navigationBarsPaddingIfLast(section).introTarget("s-${section.key}").testTag("section-${section.key}")) {
                     when (section) {
                         FlightSection.AIR -> AirPanel(state, onConnect = { onNavigate(FlightSection.CONNECTION) })
                         FlightSection.RADAR -> RadarPanel(state, onConnect = { onNavigate(FlightSection.CONNECTION) })

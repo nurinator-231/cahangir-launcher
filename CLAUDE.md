@@ -193,6 +193,14 @@ UI redesign/customization → widgets → Daily Briefing → Knowledge Base → 
   **2026-12-14 (branch `claude/air-in-flight-mode`, not merged, not device-tested):** Flight Mode opens on a new
   **Cahangir AIR · distance** panel (Copilot 0.4+ `/api/v1/air/status`, fixtures `air_status_*.json`); top status
   follows the panel on screen. Matches Copilot 0.4.1, whose scanner is off by default. See docs/FLIGHT_MODE.md.
+  **2026-12-15 (branch `claude/copilot-intro-scene`, from `claude/integration-dec14`, not merged, not device-tested):**
+  opening Flight Mode plays Copilot's entry scene (logo builds, jet flies the trail, logo bursts into green particles
+  that draw the Flight panels' edges, then the panels fade in). `feature/flight/intro/`: `IntroShaders.kt` holds the
+  same GLSL as cahangir-copilot `copilot/web/intro/intro.js` (change both together), `IntroRenderer.kt` is a
+  GLES 2.0 port of its timing and camera, `FlightIntro.kt` the overlay (GLSurfaceView on top, tap skips). Assets in
+  `app/src/main/assets/intro/` come from cahangir-design `copilot-cockpit/intro/assets` (logo v3.1 with the trail
+  notch fixed). No scene with animations off or TalkBack; Back, leaving the app or any GL error shows the panels at
+  once; 9 s safety. See docs/FLIGHT_MODE.md › Entry scene.
   **2026-12-14 (branch `claude/home-widgets-depth`, from `claude/stable-apk-signing`, not merged, not device-tested):**
   - Long-press a home module or native widget → its menu: *Resize or move* (only that item gets the move/resize
     controls, saved at once, Back/Done/tap outside ends it), *Settings* (modules), *Remove*. `HomeItemActions`,

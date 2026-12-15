@@ -46,6 +46,26 @@ connection, Live telemetry, Scan data · measurements, Flight simulation, Event 
 - Animations: radar sweep eased between polls (only while live), drawer 220/180 ms. With animations off in
   Android settings everything snaps.
 
+## Entry scene (since 2026-12-15)
+
+Opening Flight Mode plays the same entry scene as Cahangir Copilot's desktop start-up (about 5.6 s): a spark on the
+horizon, the three towers rise, the jet takes off along the trail and climbs out, the ring sweeps, glint and wordmark,
+afterburner, the jet leaves and the logo bursts into green particles that draw the edges of the Flight panels;
+then the panels fade in.
+
+- Code: `feature/flight/intro/`. `IntroShaders.kt` is the GLSL from cahangir-copilot `copilot/web/intro/intro.js`,
+  byte for byte; `IntroRenderer.kt` ports its timing, camera and particle targets to OpenGL ES 2.0 (units are dp,
+  like CSS pixels there; at most 2 pixels per dp). Change the scene in both repos together.
+- Assets: `app/src/main/assets/intro/` (logo.webp, meta.png = reveal order + layer ids, jet.webp, burner.webp,
+  wordmark.png, geo.json), built by cahangir-design `copilot-cockpit/intro/build_assets.py`.
+- `FlightModeScreen` keeps the panels hidden (and untappable) until the particles have drawn them; the top bar and
+  each panel report their bounds through `Modifier.introTarget` / `LocalIntroTargets` only while the scene runs.
+- A tap anywhere (or the SKIP label) jumps to the jet leaving. Back closes Flight Mode at once. No scene with
+  animations off in Android settings or with TalkBack; leaving the app, a GL error or a 9 s safety timer show the
+  panels immediately.
+- The scene is a `GLSurfaceView` with `setZOrderOnTop(true)`, added 320 ms after opening so the panel's own open
+  animation has settled, and removed when the scene ends.
+
 ## Connection and polling
 
 - Settings: host, port (8765) and a 6-digit pairing code shown by Copilot (Settings › Pair a phone). The

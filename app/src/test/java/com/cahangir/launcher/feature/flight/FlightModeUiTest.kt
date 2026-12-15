@@ -190,4 +190,17 @@ class FlightModeUiTest {
         compose.waitForIdle()
         compose.onNodeWithTag("tele-angle").assertTextEquals("90°")
     }
+
+    @Test fun panelsReportWhereTheyAreForTheEntrySceneOnlyWhileItAsks() {
+        val targets = com.cahangir.launcher.feature.flight.intro.IntroTargets()
+        compose.setContent {
+            androidx.compose.runtime.CompositionLocalProvider(com.cahangir.launcher.feature.flight.intro.LocalIntroTargets provides targets) {
+                FlightModeContent(liveState(), PairUi(), "http://192.168.4.2:8765", actions, tickClock = false, nowElapsed = { now })
+            }
+        }
+        compose.waitForIdle()
+        val top = targets.rects["top"]; val air = targets.rects["s-air"]
+        assertTrue("top bar reported", top != null && top.width > 0f && top.height > 0f)
+        assertTrue("AIR panel reported below the top bar", air != null && air.top >= top!!.bottom - 1f)
+    }
 }
