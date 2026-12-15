@@ -48,6 +48,7 @@ import com.cahangir.launcher.designsystem.SectionLabel
 import com.cahangir.launcher.designsystem.Spacing
 import com.cahangir.launcher.designsystem.StatusChip
 import com.cahangir.launcher.wake.WakeBus
+import com.cahangir.launcher.wake.WakeMode
 import com.cahangir.launcher.wake.WakeCalibration
 import com.cahangir.launcher.wake.WakeMatcher
 import com.cahangir.launcher.wake.WakePhrase
@@ -143,7 +144,8 @@ fun WakeSetupPage(onBack: () -> Unit) {
         store.enabled = on
         enabled = store.enabled
         if (enabled) {
-            if (Build.VERSION.SDK_INT >= 33) askNotify.launch(Manifest.permission.POST_NOTIFICATIONS)
+            // Only background listening (groundwork, not offered yet) shows notifications; the home screen needs none.
+            if (store.mode == WakeMode.BACKGROUND && Build.VERSION.SDK_INT >= 33) askNotify.launch(Manifest.permission.POST_NOTIFICATIONS)
             WakeService.startIfEnabled(context)
         } else {
             WakeService.stop(context)
@@ -166,6 +168,8 @@ fun WakeSetupPage(onBack: () -> Unit) {
                     val stateText = when {
                         profile == null -> stringResource(R.string.wake_state_not_set_up)
                         !enabled -> stringResource(R.string.wake_state_off)
+                        store.mode == WakeMode.HOME_SCREEN && state == WakeState.NO_MICROPHONE -> stringResource(R.string.wake_state_no_mic)
+                        store.mode == WakeMode.HOME_SCREEN -> stringResource(R.string.wake_state_home)
                         state == WakeState.LISTENING -> stringResource(R.string.wake_state_listening)
                         state == WakeState.NO_MICROPHONE -> stringResource(R.string.wake_state_no_mic)
                         else -> stringResource(R.string.wake_state_paused)
@@ -323,7 +327,7 @@ fun WakeSetupPage(onBack: () -> Unit) {
                             testResult = null
                         })
                     }
-                    if (Build.VERSION.SDK_INT >= 34 && !context.getSystemService(NotificationManager::class.java).canUseFullScreenIntent()) {
+                    if (store.mode == WakeMode.BACKGROUND && Build.VERSION.SDK_INT >= 34 && !context.getSystemService(NotificationManager::class.java).canUseFullScreenIntent()) {
                         Spacer(Modifier.height(Spacing.m))
                         Text(stringResource(R.string.wake_full_screen_why), style = MaterialTheme.typography.bodySmall, color = CahangirColors.TextSecondary)
                         Spacer(Modifier.height(Spacing.s))

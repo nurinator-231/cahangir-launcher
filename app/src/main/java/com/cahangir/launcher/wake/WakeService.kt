@@ -6,14 +6,16 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.os.Handler
-import android.os.HandlerThread
 import android.os.IBinder
 import android.os.Looper
+import android.os.PowerManager
 import android.util.Log
 import com.cahangir.launcher.MainActivity
 import com.cahangir.launcher.R
@@ -24,32 +26,37 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 
 /**
- * Listens for "Hey / Ay / Ae Cahangir" while voice wake is on. A foreground service of type microphone: Android
- * shows its notification and the green microphone dot the whole time, so listening is never hidden.
+ * Groundwork for [WakeMode.BACKGROUND] (not offered in the app yet): listens for "Hey / Ay / Ae Cahangir" outside the
+ * launcher. A foreground service of type microphone, so Android shows its notification and the green microphone dot
+ * the whole time it runs.
  *
- * Everything stays on the phone. Nothing is recorded or sent; only after the wake phrase does the usual voice panel
- * open, and that panel's speech recognition is the phone's own (Google), as before.
+ * To spare the battery it listens only while the screen is on, and it leaves the microphone to any launcher panel that
+ * needs it. The listening itself is [WakeListener], the same as on the home screen.
  *
- * Android 14+ only lets a microphone service start while the app is in front, so [MainActivity] starts it when the
- * launcher is shown. If Android stops it later, it starts again the next time the home screen appears.
+ * Android 14+ only lets a microphone service start while the app is in front, so [startIfEnabled] is called when the
+ * launcher is shown.
  */
 class WakeService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val main = Handler(Looper.getMainLooper())
-    private lateinit var worker: HandlerThread
-    private lateinit var workerHandler: Handler
-    @Volatile private var engine: WakeEngine? = null
-    @Volatile private var matcher: WakeMatcher? = null
-    private var mic: MicCapture? = null
-    @Volatile private var pausedAfterWake = false
+    private var listener: WakeListener? = null
+    private var pausedAfterWake = false
+    private var screenOn = true
     private val resumeAfterWake = Runnable { pausedAfterWake = false; applyMic() }
+
+    private val screen = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            screenOn = intent.action != Intent.ACTION_SCREEN_OFF
+            applyMic()
+        }
+    }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onCreate() {
         super.onCreate()
-        worker = HandlerThread("cahangir-wake").also { it.start() }
-        workerHandler = Handler(worker.looper)
+        screenOn = getSystemService(PowerManager::class.java).isInteractive
+        registerReceiver(screen, IntentFilter().apply { addAction(Intent.ACTION_SCREEN_OFF); addAction(Intent.ACTION_SCREEN_ON) })
         scope.launch { WakeBus.holdMic.collect { held -> if (!held && pausedAfterWake) { main.removeCallbacks(resumeAfterWake); main.postDelayed(resumeAfterWake, 800) }; applyMic() } }
     }
 
@@ -60,8 +67,10 @@ class WakeService : Service() {
             return START_NOT_STICKY
         }
         val store = WakeStore(this)
-        val profile = store.profile()
-        if (!store.enabled || profile == null || !hasMicPermission(this)) { shutdown(); return START_NOT_STICKY }
+        if (store.mode != WakeMode.BACKGROUND || !store.enabled || store.profile() == null || !hasMicPermission(this)) {
+            shutdown()
+            return START_NOT_STICKY
+        }
         try {
             startForeground(NOTIFICATION_ID, listeningNotification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
         } catch (e: Exception) {
@@ -70,61 +79,24 @@ class WakeService : Service() {
             shutdown()
             return START_NOT_STICKY
         }
-        if (engine == null || profile != currentProfile) {
-            currentProfile = profile
-            workerHandler.post {
-                engine?.close()
-                engine = runCatching { WakeEngine(applicationContext, store.speakerModel.takeIf { store.speakerModelReady() }) }
-                    .onFailure { Log.e(TAG, "Wake engine failed", it) }.getOrNull()
-                matcher = WakeMatcher(profile)
-                main.post { applyMic() }
-            }
-        } else {
-            applyMic()
-        }
+        // Restart the listener so a new sensitivity or a voice taught again is used.
+        listener?.stop()
+        if (listener == null) listener = WakeListener(this) { onWake() }
+        applyMic()
         return START_NOT_STICKY
     }
 
-    private var currentProfile: WakeProfile? = null
-
-    /** Opens or releases the microphone so it is free whenever the voice panel or voice setup needs it. */
+    /** Opens or releases the microphone: off while the screen is off, a panel uses it, or just after a wake. */
     private fun applyMic() {
-        val shouldListen = engine != null && !pausedAfterWake && !WakeBus.holdMic.value
-        val running = mic?.isRunning == true
-        if (shouldListen && !running) {
-            val m = MicCapture { chunk -> workerHandler.post { onChunk(chunk) } }
-            mic = m
-            WakeBus.state(if (m.start()) WakeState.LISTENING else WakeState.NO_MICROPHONE)
-        } else if (!shouldListen && running) {
-            mic?.stop()
-            mic = null
-            WakeBus.state(WakeState.PAUSED)
-        } else if (!shouldListen) {
-            WakeBus.state(WakeState.PAUSED)
-        }
-    }
-
-    /** On the worker thread. */
-    private fun onChunk(chunk: FloatArray) {
-        val e = engine ?: return
-        val m = matcher ?: return
-        if (pausedAfterWake) return
-        for (heard in e.accept(chunk)) {
-            if (heard.seconds < WakeCalibration.MIN_SECONDS) continue
-            val phrase = m.match(heard.features)
-            if (!phrase.accepted) continue
-            val voice = heard.embedding?.let { m.voiceSimilarity(it) } ?: 1f
-            if (!m.voiceAccepted(voice)) { Log.d(TAG, "Wake phrase heard, but not your voice (%.2f)".format(voice)); continue }
-            e.reset()
-            main.post { onWake() }
-            return
-        }
+        val l = listener ?: return
+        val shouldListen = screenOn && !pausedAfterWake && !WakeBus.holdMic.value
+        if (shouldListen && !l.isListening) l.start()
+        else if (!shouldListen && l.isListening) l.stop()
+        else if (!shouldListen) WakeBus.state(WakeState.PAUSED)
     }
 
     private fun onWake() {
         pausedAfterWake = true
-        mic?.stop(); mic = null
-        WakeBus.state(WakeState.PAUSED)
         // Listen again once the panel closes (holdMic goes false), or after a while if no panel ever opened.
         main.removeCallbacks(resumeAfterWake)
         main.postDelayed(resumeAfterWake, RESUME_WITHOUT_PANEL_MS)
@@ -142,21 +114,17 @@ class WakeService : Service() {
 
     private fun shutdown() {
         main.removeCallbacks(resumeAfterWake)
-        mic?.stop(); mic = null
+        listener?.close(); listener = null
         WakeBus.state(WakeState.OFF)
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
     }
 
     override fun onDestroy() {
-        mic?.stop(); mic = null
         main.removeCallbacks(resumeAfterWake)
+        runCatching { unregisterReceiver(screen) }
         scope.cancel()
-        val e = engine
-        engine = null
-        workerHandler.post { e?.close() }
-        worker.quitSafely()
-        WakeBus.state(WakeState.OFF)
+        listener?.close(); listener = null
         super.onDestroy()
     }
 
@@ -221,9 +189,14 @@ class WakeService : Service() {
         fun hasMicPermission(context: Context) =
             context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
 
-        /** Starts listening if it is on. Call while the launcher is in front (Android 14+ rule for the microphone). */
+        /**
+         * Starts background listening if it is on and [WakeMode.BACKGROUND] is chosen; otherwise makes sure the
+         * service is not running (an earlier version always used it). Call while the launcher is in front: Android
+         * 14+ only lets a microphone service start then.
+         */
         fun startIfEnabled(context: Context) {
             val store = WakeStore(context)
+            if (store.mode != WakeMode.BACKGROUND) { stop(context); return }
             if (!store.enabled || !hasMicPermission(context)) return
             runCatching { context.startForegroundService(Intent(context, WakeService::class.java)) }
                 .onFailure { Log.w(TAG, "Could not start listening", it) }

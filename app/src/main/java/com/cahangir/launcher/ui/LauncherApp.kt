@@ -454,8 +454,12 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
                 onBack = vm::back,
             )
         }
-        // "Hey Cahangir": the listening service leaves the microphone alone while a panel here uses it, and a wake
-        // opens the voice panel (wake/WakeService.kt).
+        // "Hey Cahangir" listens only on the bare home screen (wake/HomeWake.kt): any page, panel, the app drawer,
+        // Focus or the editor stops it. A wake opens the voice panel. (micInUse is for the background groundwork,
+        // wake/WakeService.kt, which leaves the microphone to these panels.)
+        val homeShown = screen == Screen.Home && hub == Hub.None && !assistantOpen && !voiceOpen && editor == null &&
+            widgetStep == null
+        LaunchedEffect(homeShown) { com.cahangir.launcher.wake.WakeBus.homeShown(homeShown) }
         val micInUse = assistantOpen || voiceOpen || hub == Hub.WakeVoice
         LaunchedEffect(micInUse) { com.cahangir.launcher.wake.WakeBus.panelUsesMic(micInUse) }
         LaunchedEffect(Unit) { com.cahangir.launcher.wake.WakeBus.wakes.collect { vm.openVoiceFromWake() } }

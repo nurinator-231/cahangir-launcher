@@ -21,18 +21,29 @@ separated by the voiceprint (same voice cosine ≥ 0.41, other voice ≤ 0.26). 
 
 ## Pipeline (all on the phone)
 
-1. `WakeService` (foreground service, type microphone; notification "Listening for Hey Cahangir" with **Turn off**).
-   Android 14+ only lets a microphone service start while the app is in front, so `MainActivity.onResume` starts it.
+1. Where it listens (`WakeMode`, chosen by the user on 2026-12-15: home screen only for now):
+   - `HOME_SCREEN` (in use): `HomeWake`, owned by `MainActivity`, listens only while `WakeBus.homeInFront` is true:
+     the launcher is resumed and shows its bare home screen (no hub page, panel, drawer, Focus, editor or widget
+     picker). It runs inside the activity while it is in front, so there is **no foreground service and no
+     notification** (Android still shows its green mic dot). Opening anything, switching app, Recents or screen off
+     stops it at once; it starts again 0.7 s after the bare home screen is back.
+   - `BACKGROUND` (groundwork only, no switch in the app): `WakeService`, a foreground service of type microphone with
+     its notification. It pauses while the screen is off and while a launcher panel uses the mic. `MainActivity.onResume`
+     calls `WakeService.startIfEnabled`, which only starts it in this mode and otherwise stops it (APKs #55-#57 always
+     ran it).
+   Both use the same core, `WakeListener` (steps 2-7).
 2. `MicCapture`: AudioRecord, VOICE_RECOGNITION source, 16 kHz mono, 512-sample chunks. Nothing is written anywhere.
 3. `WakeEngine`: Silero VAD (sherpa-onnx, asset `wake/silero_vad.onnx`) cuts speech segments.
 4. `Mfcc` (13 cepstra, 25 ms / 10 ms, mean-normalised) → `Dtw.prefixDistance` against every template; the end of the
    segment is free, so "Hey Cahangir saat 4-də…" in one breath still matches.
 5. Accept when the best distance < `phraseBase × sensitivity` (Low 1.0, Normal 1.15, High 1.35).
 6. Voice check (if the CAM++ model was downloaded): cosine with the voiceprint ≥ `voiceBase × factor`.
-7. Wake: the microphone is released, the voice panel opens (`WakeBus` → `LauncherViewModel.openVoiceFromWake`). Outside
-   the launcher: the service tries to bring it forward and posts a full-screen notification; on the lock screen the
+7. Wake: the microphone is released, the voice panel opens (`WakeBus` → `LauncherViewModel.openVoiceFromWake`). On the
+   home screen the panel takes home out of front, so listening simply stops until you are back. Background mode only,
+   outside the launcher: the service tries to bring it forward and posts a full-screen notification; on the lock screen the
    launcher asks Android to unlock first, then opens the panel. Listening resumes when the panel closes (or after 30 s).
-8. While the chat/voice panel or the setup page is open, the service leaves the microphone alone.
+8. While the chat/voice panel or the setup page is open, nothing listens (home: not the bare home screen; background:
+   the service leaves the microphone alone).
 
 ## Enrolment ("teach your voice")
 
@@ -60,6 +71,23 @@ CC-BY-NC) is a possible later step.
 ## Limits to tell the user
 
 - Loud background noise (TV, street) lowers recognition; raise sensitivity or teach again in that place.
-- Android shows the green microphone dot and a notification the whole time it listens.
-- Samsung battery saving can stop the service; it restarts when the home screen is shown again.
+- Only on the bare home screen for now. Android shows the green microphone dot while it listens (no notification).
 - The command after the wake phrase is still recognised by the phone's own recogniser (Google, needs internet).
+
+## Later: listening in the background without draining the battery
+
+The user wants this later, when Cahangir runs at home and "Hey Cahangir" in the room should wake it. Notes for that work:
+
+- Android makes every app except the system assistant show a notification while it uses the microphone in the
+  background (foreground service type microphone). Gemini avoids it because it is the system assistant and uses the
+  phone's low-power hotword chip (`AlwaysOnHotwordDetector` / sound trigger), which only privileged system apps may
+  load models into. So for a third-party launcher the notification stays; the aim is low battery use.
+- What is already there: `WakeMode.BACKGROUND`, `WakeService` (pauses with the screen off and while a panel uses the
+  mic), `WakeListener` shared with the home screen. Turning it on needs a switch on the setup page that sets
+  `WakeStore.mode`, plus asking for notifications and full-screen intents (code kept on the setup page).
+- Cheapest next steps for battery, in order: (1) an energy gate before Silero VAD (skip chunks whose RMS stays under
+  the room's noise floor; most of a quiet room's audio never reaches the model); (2) run MFCC/DTW only on VAD segments
+  of 0.35-2.5 s (already so); (3) optional schedule (listen only at home: Wi-Fi SSID or hours); (4) measure with
+  `adb shell dumpsys batterystats` before and after.
+- Better still for "in the room": let a home device listen (an I2S microphone on the ESP32-S3 of Cahangir AIR, or the
+  home PC) and send only the wake event to the phone or server, so the phone does not listen at all.

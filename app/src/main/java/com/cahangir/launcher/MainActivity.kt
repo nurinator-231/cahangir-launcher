@@ -10,10 +10,12 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.lifecycle.lifecycleScope
 import com.cahangir.launcher.feature.cahangir.CahangirViewModel
 import com.cahangir.launcher.ui.LauncherApp
 import com.cahangir.launcher.ui.LauncherViewModel
 import com.cahangir.launcher.ui.LocalIconCache
+import com.cahangir.launcher.wake.HomeWake
 import com.cahangir.launcher.wake.WakeBus
 import com.cahangir.launcher.wake.WakeService
 
@@ -22,6 +24,8 @@ class MainActivity : ComponentActivity() {
     private val container get() = (application as CahangirApplication).container
     private val viewModel: LauncherViewModel by viewModels { LauncherViewModel.factory(container) }
     private val cahangir: CahangirViewModel by viewModels { CahangirViewModel.factory(container) }
+    /** "Hey Cahangir" while the home screen is in front (wake/HomeWake.kt). */
+    private var homeWake: HomeWake? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge(
@@ -30,6 +34,7 @@ class MainActivity : ComponentActivity() {
         )
         super.onCreate(savedInstanceState)
         if (savedInstanceState == null) handleWake(intent)
+        homeWake = HomeWake(this, lifecycleScope).also { it.attach() }
         setContent {
             CompositionLocalProvider(LocalIconCache provides container.iconCache) {
                 CompositionLocalProvider(com.cahangir.launcher.feature.home.LocalWidgetHost provides container.widgets) {
@@ -65,8 +70,21 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         // Off the main thread: sync if the last successful sync is older than 15 minutes (no polling).
         container.cahangir.onForeground()
-        // "Hey Cahangir" (if turned on): Android 14+ only lets the microphone service start while the app is in front.
+        WakeBus.launcherResumed(true)
+        // Background listening is groundwork only: this stops the service an earlier version used, unless background
+        // mode is chosen (Android 14+ only lets a microphone service start while the app is in front).
         WakeService.startIfEnabled(this)
+    }
+
+    override fun onPause() {
+        WakeBus.launcherResumed(false)
+        super.onPause()
+    }
+
+    override fun onDestroy() {
+        homeWake?.close()
+        homeWake = null
+        super.onDestroy()
     }
 
     override fun onNewIntent(intent: Intent) {

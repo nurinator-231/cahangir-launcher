@@ -11,7 +11,7 @@ import kotlinx.serialization.json.Json
  * Where voice wake keeps its things, all inside this app's private storage (removed with the app):
  * - wake/profile.json: the MFCC templates and the voiceprint ([WakeProfile]). Never any recording.
  * - wake/speaker.onnx: the speaker-check model, downloaded once during setup and checked by SHA-256.
- * - SharedPreferences "cahangir_wake": whether listening is on.
+ * - SharedPreferences "cahangir_wake": whether listening is on, and where it listens ([WakeMode]).
  */
 class WakeStore(context: Context) {
     private val app = context.applicationContext
@@ -25,6 +25,11 @@ class WakeStore(context: Context) {
     var enabled: Boolean
         get() = prefs.getBoolean(KEY_ENABLED, false) && profileFile.isFile
         set(value) { prefs.edit().putBoolean(KEY_ENABLED, value).apply() }
+
+    /** Where listening runs. Only [WakeMode.HOME_SCREEN] is offered for now; see [WakeMode]. */
+    var mode: WakeMode
+        get() = WakeMode.entries.firstOrNull { it.name == prefs.getString(KEY_MODE, null) } ?: WakeMode.HOME_SCREEN
+        set(value) { prefs.edit().putString(KEY_MODE, value.name).apply() }
 
     fun profile(): WakeProfile? = runCatching { json.decodeFromString(WakeProfile.serializer(), profileFile.readText()) }.getOrNull()
 
@@ -82,6 +87,7 @@ class WakeStore(context: Context) {
     }
 
     companion object {
+        private const val KEY_MODE = "mode"
         private const val KEY_ENABLED = "enabled"
         const val SPEAKER_MODEL_URL =
             "https://github.com/k2-fsa/sherpa-onnx/releases/download/speaker-recongition-models/3dspeaker_speech_campplus_sv_en_voxceleb_16k.onnx"
@@ -99,3 +105,15 @@ class WakeStore(context: Context) {
         }
     }
 }
+
+/**
+ * Where "Hey Cahangir" listens.
+ *
+ * - [HOME_SCREEN] (the one in use): only while the launcher's home screen is in front. Listening happens inside the
+ *   launcher itself, so Android shows no notification (only its green microphone dot) and nothing runs once you open
+ *   another app, open a launcher page or the screen turns off. See [HomeWake].
+ * - [BACKGROUND] (groundwork, not offered in the app yet): keeps listening in other apps through [WakeService], a
+ *   foreground service that Android requires to show a notification. It pauses while the screen is off to save the
+ *   battery. Turning it on later only needs a switch on the setup page that sets [WakeStore.mode].
+ */
+enum class WakeMode { HOME_SCREEN, BACKGROUND }

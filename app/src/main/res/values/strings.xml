@@ -1070,17 +1070,18 @@
     <!-- "Hey Cahangir" voice wake (wake/, feature/wake/WakeSetupPage.kt) -->
     <string name="wake_title">Hey Cahangir</string>
     <string name="wake_menu_sub">Wake Cahangir with your voice</string>
-    <string name="wake_intro">Say \"Hey Cahangir\", \"Ay Cahangir\" or \"Ae Cahangir\" and the voice panel opens; then say your command, for example \"saat 4-də boşammı?\". Listening runs on this phone only: nothing is recorded or sent until the voice panel opens.</string>
+    <string name="wake_intro">Say \"Hey Cahangir\", \"Ay Cahangir\" or \"Ae Cahangir\" and the voice panel opens; then say your command, for example \"saat 4-də boşammı?\". It listens only while the home screen is in front, and stops when you open an app or a page or the screen turns off. Listening runs on this phone only: nothing is recorded or sent until the voice panel opens.</string>
     <string name="wake_section_status">Status</string>
     <string name="wake_state_not_set_up">Not set up yet</string>
     <string name="wake_state_off">Off</string>
+    <string name="wake_state_home">On: listens while the home screen is in front</string>
     <string name="wake_state_listening">Listening for \"Hey Cahangir\"</string>
     <string name="wake_state_paused">Paused while the microphone is in use</string>
     <string name="wake_state_no_mic">Microphone busy or not allowed</string>
     <string name="wake_turn_on">Turn on</string>
     <string name="wake_turn_off">Turn off</string>
     <string name="wake_section_mic">Microphone</string>
-    <string name="wake_mic_why">To hear the wake phrase, Cahangir needs the microphone. Android shows a green dot and a notification whenever it listens.</string>
+    <string name="wake_mic_why">To hear the wake phrase, Cahangir needs the microphone. It listens only on the home screen, with no notification; Android shows its green dot while it listens.</string>
     <string name="wake_mic_allow">Allow microphone</string>
     <string name="wake_section_voice_check">Only my voice</string>
     <string name="wake_voice_check_why">Optional: a voice model (about 30 MB, downloaded once from the sherpa-onnx project on GitHub) learns your voice, so other people saying \"Hey Cahangir\" do not wake it.</string>
