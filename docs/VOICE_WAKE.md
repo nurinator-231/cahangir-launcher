@@ -21,16 +21,19 @@ separated by the voiceprint (same voice cosine ≥ 0.41, other voice ≤ 0.26). 
 
 ## Pipeline (all on the phone)
 
-1. Where it listens (`WakeMode`, chosen by the user on 2026-12-15: home screen only for now):
-   - `HOME_SCREEN` (in use): `HomeWake`, owned by `MainActivity`, listens only while `WakeBus.homeInFront` is true:
+1. Where it listens (`WakeMode`, a choice on the setup page). On 2026-12-15 the user first chose home screen only, then,
+   since the phone's default home app is Samsung One UI, "Samsung-da da dinləsin": `BACKGROUND` is now the default.
+   - `HOME_SCREEN`: `HomeWake`, owned by `MainActivity`, listens only while `WakeBus.homeInFront` is true:
      the launcher is resumed and shows its bare home screen (no hub page, panel, drawer, Focus, editor or widget
      picker). It runs inside the activity while it is in front, so there is **no foreground service and no
      notification** (Android still shows its green mic dot). Opening anything, switching app, Recents or screen off
      stops it at once; it starts again 0.7 s after the bare home screen is back.
-   - `BACKGROUND` (groundwork only, no switch in the app): `WakeService`, a foreground service of type microphone with
-     its notification. It pauses while the screen is off and while a launcher panel uses the mic. `MainActivity.onResume`
-     calls `WakeService.startIfEnabled`, which only starts it in this mode and otherwise stops it (APKs #55-#57 always
-     ran it).
+   - `BACKGROUND` (default): `WakeService`, a foreground service of type microphone with its notification. It pauses
+     while the screen is off and while a launcher panel uses the mic. `MainActivity.onResume` calls
+     `WakeService.startIfEnabled`, which only starts it in this mode and otherwise stops it. Android 14+ forbids starting
+     a microphone service from the background or at boot, so after a reboot (or if Samsung stops it) Cahangir must be
+     opened once. A wake inside another app opens the panel by itself only with "appear on top" (SYSTEM_ALERT_WINDOW,
+     asked on the setup page, no overlay is drawn); otherwise a heads-up notification is tapped.
    Both use the same core, `WakeListener` (steps 2-7).
 2. `MicCapture`: AudioRecord, VOICE_RECOGNITION source, 16 kHz mono, 512-sample chunks. Nothing is written anywhere.
 3. `WakeEngine`: Silero VAD (sherpa-onnx, asset `wake/silero_vad.onnx`) cuts speech segments.
@@ -71,7 +74,9 @@ CC-BY-NC) is a possible later step.
 ## Limits to tell the user
 
 - Loud background noise (TV, street) lowers recognition; raise sensitivity or teach again in that place.
-- Only on the bare home screen for now. Android shows the green microphone dot while it listens (no notification).
+- Everywhere mode: a "Listening" notification the whole time, paused with the screen off; open Cahangir once after a
+  reboot. Home mode: only on Cahangir's bare home screen, no notification. Both show Android's green microphone dot.
+- `adb logcat -s CahangirWake` prints each speech segment's numbers (phrase distance vs limit, voice vs limit), never audio.
 - The command after the wake phrase is still recognised by the phone's own recogniser (Google, needs internet).
 
 ## Later: listening in the background without draining the battery

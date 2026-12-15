@@ -1070,18 +1070,25 @@
     <!-- "Hey Cahangir" voice wake (wake/, feature/wake/WakeSetupPage.kt) -->
     <string name="wake_title">Hey Cahangir</string>
     <string name="wake_menu_sub">Wake Cahangir with your voice</string>
-    <string name="wake_intro">Say \"Hey Cahangir\", \"Ay Cahangir\" or \"Ae Cahangir\" and the voice panel opens; then say your command, for example \"saat 4-də boşammı?\". It listens only while the home screen is in front, and stops when you open an app or a page or the screen turns off. Listening runs on this phone only: nothing is recorded or sent until the voice panel opens.</string>
+    <string name="wake_intro">Say \"Hey Cahangir\", \"Ay Cahangir\" or \"Ae Cahangir\" and the voice panel opens; then say your command, for example \"saat 4-də boşammı?\". Listening runs on this phone only: nothing is recorded or sent until the voice panel opens.</string>
     <string name="wake_section_status">Status</string>
     <string name="wake_state_not_set_up">Not set up yet</string>
     <string name="wake_state_off">Off</string>
     <string name="wake_state_home">On: listens while the home screen is in front</string>
+    <string name="wake_section_where">Where it listens</string>
+    <string name="wake_where_everywhere">Everywhere</string>
+    <string name="wake_where_home">Only on Cahangir home</string>
+    <string name="wake_where_everywhere_why">Listens on any screen while the phone screen is on, also over Samsung\'s home screen and other apps. Android shows a \"Listening\" notification the whole time, and it pauses when the screen turns off to save the battery. After a restart of the phone, open Cahangir once to start listening again.</string>
+    <string name="wake_where_home_why">Listens only while Cahangir\'s own home screen is in front. No notification; it stops when you open an app or a page.</string>
+    <string name="wake_overlay_why">To open the voice panel by itself when you are in another app, allow Cahangir to appear on top. Without it, a notification appears and you tap it.</string>
+    <string name="wake_overlay_open">Allow appear on top</string>
     <string name="wake_state_listening">Listening for \"Hey Cahangir\"</string>
     <string name="wake_state_paused">Paused while the microphone is in use</string>
     <string name="wake_state_no_mic">Microphone busy or not allowed</string>
     <string name="wake_turn_on">Turn on</string>
     <string name="wake_turn_off">Turn off</string>
     <string name="wake_section_mic">Microphone</string>
-    <string name="wake_mic_why">To hear the wake phrase, Cahangir needs the microphone. It listens only on the home screen, with no notification; Android shows its green dot while it listens.</string>
+    <string name="wake_mic_why">To hear the wake phrase, Cahangir needs the microphone. Android shows its green dot while it listens.</string>
     <string name="wake_mic_allow">Allow microphone</string>
     <string name="wake_section_voice_check">Only my voice</string>
     <string name="wake_voice_check_why">Optional: a voice model (about 30 MB, downloaded once from the sherpa-onnx project on GitHub) learns your voice, so other people saying \"Hey Cahangir\" do not wake it.</string>

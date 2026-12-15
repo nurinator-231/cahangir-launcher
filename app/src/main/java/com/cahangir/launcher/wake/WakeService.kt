@@ -26,7 +26,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 
 /**
- * Groundwork for [WakeMode.BACKGROUND] (not offered in the app yet): listens for "Hey / Ay / Ae Cahangir" outside the
+ * [WakeMode.BACKGROUND]: listens for "Hey / Ay / Ae Cahangir" outside the
  * launcher. A foreground service of type microphone, so Android shows its notification and the green microphone dot
  * the whole time it runs.
  *
@@ -106,8 +106,8 @@ class WakeService : Service() {
         }
         val open = Intent(this, MainActivity::class.java).setAction(ACTION_WAKE)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-        // Android may refuse to bring an app forward on its own; the notification below then lets you tap in,
-        // and over the lock screen it opens the launcher by itself.
+        // Android lets an app come forward on its own only if you allowed it to appear on top (setup page); otherwise
+        // the notification below lets you tap in, and over the lock screen it opens the launcher by itself.
         runCatching { startActivity(open) }
         postWakeNotification(open)
     }

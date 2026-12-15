@@ -71,8 +71,8 @@ class MainActivity : ComponentActivity() {
         // Off the main thread: sync if the last successful sync is older than 15 minutes (no polling).
         container.cahangir.onForeground()
         WakeBus.launcherResumed(true)
-        // Background listening is groundwork only: this stops the service an earlier version used, unless background
-        // mode is chosen (Android 14+ only lets a microphone service start while the app is in front).
+        // "Hey Cahangir" everywhere (WakeMode.BACKGROUND): Android 14+ only lets the microphone service start while the
+        // app is in front, so it starts here; in home-screen mode this stops it.
         WakeService.startIfEnabled(this)
     }
 

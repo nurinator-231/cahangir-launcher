@@ -26,9 +26,9 @@ class WakeStore(context: Context) {
         get() = prefs.getBoolean(KEY_ENABLED, false) && profileFile.isFile
         set(value) { prefs.edit().putBoolean(KEY_ENABLED, value).apply() }
 
-    /** Where listening runs. Only [WakeMode.HOME_SCREEN] is offered for now; see [WakeMode]. */
+    /** Where listening runs, chosen on the setup page; see [WakeMode]. */
     var mode: WakeMode
-        get() = WakeMode.entries.firstOrNull { it.name == prefs.getString(KEY_MODE, null) } ?: WakeMode.HOME_SCREEN
+        get() = WakeMode.entries.firstOrNull { it.name == prefs.getString(KEY_MODE, null) } ?: WakeMode.BACKGROUND
         set(value) { prefs.edit().putString(KEY_MODE, value.name).apply() }
 
     fun profile(): WakeProfile? = runCatching { json.decodeFromString(WakeProfile.serializer(), profileFile.readText()) }.getOrNull()
@@ -109,11 +109,12 @@ class WakeStore(context: Context) {
 /**
  * Where "Hey Cahangir" listens.
  *
- * - [HOME_SCREEN] (the one in use): only while the launcher's home screen is in front. Listening happens inside the
+ * - [BACKGROUND] (default, the user's choice on 2026-12-15: "Samsung-da da dinləsin"): on any screen, also over
+ *   another home app, through [WakeService], a foreground service that Android requires to show a notification. It
+ *   pauses while the screen is off to save the battery. Android only lets it start while Cahangir is in front, so after
+ *   a restart of the phone Cahangir has to be opened once.
+ * - [HOME_SCREEN]: only while the launcher's home screen is in front. Listening happens inside the
  *   launcher itself, so Android shows no notification (only its green microphone dot) and nothing runs once you open
  *   another app, open a launcher page or the screen turns off. See [HomeWake].
- * - [BACKGROUND] (groundwork, not offered in the app yet): keeps listening in other apps through [WakeService], a
- *   foreground service that Android requires to show a notification. It pauses while the screen is off to save the
- *   battery. Turning it on later only needs a switch on the setup page that sets [WakeStore.mode].
  */
 enum class WakeMode { HOME_SCREEN, BACKGROUND }

@@ -41,6 +41,10 @@
          FOREGROUND_SERVICE_MICROPHONE: the listening service, always with its notification and Android's mic dot. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <!-- "Hey Cahangir" everywhere: only if the user allows "appear on top" on the voice setup page, Android lets the
+         launcher open the voice panel by itself when the wake phrase is heard inside another app. Cahangir draws no
+         overlay windows. Without it, a notification is shown to tap. -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
 
     <!--
       Package visibility (Android 11+): a launcher only needs to see apps that expose a

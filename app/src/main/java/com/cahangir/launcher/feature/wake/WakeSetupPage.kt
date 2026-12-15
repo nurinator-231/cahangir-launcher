@@ -35,6 +35,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.cahangir.launcher.R
 import com.cahangir.launcher.designsystem.CahangirColors
@@ -88,6 +89,14 @@ fun WakeSetupPage(onBack: () -> Unit) {
     var enrolling by remember { mutableStateOf(false) }
     var testResult by remember { mutableStateOf<String?>(null) }
     val state by WakeBus.state.collectAsStateWithLifecycle()
+    var mode by remember { mutableStateOf(store.mode) }
+    // Re-read when you come back from Android's settings.
+    var canOverlay by remember { mutableStateOf(Settings.canDrawOverlays(context)) }
+    LifecycleResumeEffect(Unit) {
+        canOverlay = Settings.canDrawOverlays(context)
+        micGranted = WakeService.hasMicPermission(context)
+        onPauseOrDispose { }
+    }
 
     // Rebuilt when the voice model arrives, so new takes carry a voiceprint.
     val recorder = remember(modelReady) { WakeRecorder(context, store.speakerModel.takeIf { modelReady }) }
@@ -140,12 +149,20 @@ fun WakeSetupPage(onBack: () -> Unit) {
         }
     }
 
+    fun chooseMode(m: WakeMode) {
+        store.mode = m
+        mode = m
+        if (m == WakeMode.BACKGROUND && Build.VERSION.SDK_INT >= 33) askNotify.launch(Manifest.permission.POST_NOTIFICATIONS)
+        // In front now, so Android lets the microphone service start; in home-screen mode this stops it.
+        if (enabled) WakeService.startIfEnabled(context) else WakeService.stop(context)
+    }
+
     fun setEnabled(on: Boolean) {
         store.enabled = on
         enabled = store.enabled
         if (enabled) {
             // Only background listening (groundwork, not offered yet) shows notifications; the home screen needs none.
-            if (store.mode == WakeMode.BACKGROUND && Build.VERSION.SDK_INT >= 33) askNotify.launch(Manifest.permission.POST_NOTIFICATIONS)
+            if (mode == WakeMode.BACKGROUND && Build.VERSION.SDK_INT >= 33) askNotify.launch(Manifest.permission.POST_NOTIFICATIONS)
             WakeService.startIfEnabled(context)
         } else {
             WakeService.stop(context)
@@ -168,8 +185,8 @@ fun WakeSetupPage(onBack: () -> Unit) {
                     val stateText = when {
                         profile == null -> stringResource(R.string.wake_state_not_set_up)
                         !enabled -> stringResource(R.string.wake_state_off)
-                        store.mode == WakeMode.HOME_SCREEN && state == WakeState.NO_MICROPHONE -> stringResource(R.string.wake_state_no_mic)
-                        store.mode == WakeMode.HOME_SCREEN -> stringResource(R.string.wake_state_home)
+                        mode == WakeMode.HOME_SCREEN && state == WakeState.NO_MICROPHONE -> stringResource(R.string.wake_state_no_mic)
+                        mode == WakeMode.HOME_SCREEN -> stringResource(R.string.wake_state_home)
                         state == WakeState.LISTENING -> stringResource(R.string.wake_state_listening)
                         state == WakeState.NO_MICROPHONE -> stringResource(R.string.wake_state_no_mic)
                         else -> stringResource(R.string.wake_state_paused)
@@ -181,6 +198,31 @@ fun WakeSetupPage(onBack: () -> Unit) {
                             if (enabled) OutlinePill(stringResource(R.string.wake_turn_off), onClick = { setEnabled(false) })
                             else PillButton(stringResource(R.string.wake_turn_on), onClick = { setEnabled(true) })
                         }
+                    }
+                }
+            }
+            if (profile != null && !enrolling) item {
+                GlassCard(Modifier.fillMaxWidth()) {
+                    SectionLabel(stringResource(R.string.wake_section_where))
+                    Spacer(Modifier.height(Spacing.m))
+                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                        ChoiceChip(stringResource(R.string.wake_where_everywhere), selected = mode == WakeMode.BACKGROUND, onClick = { chooseMode(WakeMode.BACKGROUND) })
+                        ChoiceChip(stringResource(R.string.wake_where_home), selected = mode == WakeMode.HOME_SCREEN, onClick = { chooseMode(WakeMode.HOME_SCREEN) })
+                    }
+                    Spacer(Modifier.height(Spacing.m))
+                    Text(
+                        stringResource(if (mode == WakeMode.BACKGROUND) R.string.wake_where_everywhere_why else R.string.wake_where_home_why),
+                        style = MaterialTheme.typography.bodyMedium, color = CahangirColors.TextSecondary,
+                    )
+                    if (mode == WakeMode.BACKGROUND && !canOverlay) {
+                        Spacer(Modifier.height(Spacing.m))
+                        Text(stringResource(R.string.wake_overlay_why), style = MaterialTheme.typography.bodySmall, color = CahangirColors.TextSecondary)
+                        Spacer(Modifier.height(Spacing.s))
+                        OutlinePill(stringResource(R.string.wake_overlay_open), onClick = {
+                            runCatching {
+                                context.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + context.packageName)))
+                            }
+                        })
                     }
                 }
             }
@@ -327,7 +369,7 @@ fun WakeSetupPage(onBack: () -> Unit) {
                             testResult = null
                         })
                     }
-                    if (store.mode == WakeMode.BACKGROUND && Build.VERSION.SDK_INT >= 34 && !context.getSystemService(NotificationManager::class.java).canUseFullScreenIntent()) {
+                    if (mode == WakeMode.BACKGROUND && Build.VERSION.SDK_INT >= 34 && !context.getSystemService(NotificationManager::class.java).canUseFullScreenIntent()) {
                         Spacer(Modifier.height(Spacing.m))
                         Text(stringResource(R.string.wake_full_screen_why), style = MaterialTheme.typography.bodySmall, color = CahangirColors.TextSecondary)
                         Spacer(Modifier.height(Spacing.s))
