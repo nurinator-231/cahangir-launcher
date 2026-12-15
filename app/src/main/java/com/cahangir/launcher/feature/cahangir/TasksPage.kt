@@ -170,7 +170,7 @@ private fun ProposalCard(result: Proposals.Result, onSave: () -> Unit, onDiscard
         if (result.items.isEmpty()) Text(stringResource(R.string.proposal_nothing), color = CahangirColors.TextSecondary)
         for (item in result.items) {
             val detail = when (item) {
-                is Proposals.TaskProposal -> listOfNotNull(stringResource(R.string.proposal_task), item.deadline?.let { stringResource(R.string.proposal_due, formatWhen(context, it)) }, item.estimatedMinutes?.let { stringResource(R.string.proposal_minutes, it) }, item.priority.takeIf { it != "medium" }).joinToString(" · ")
+                is Proposals.TaskProposal -> listOfNotNull(stringResource(R.string.proposal_task), item.deadline?.let { stringResource(R.string.proposal_due, formatDue(context, it)) }, item.estimatedMinutes?.let { stringResource(R.string.proposal_minutes, it) }, item.priority.takeIf { it != "medium" }).joinToString(" · ")
                 is Proposals.ReminderProposal -> listOfNotNull(stringResource(R.string.proposal_reminder), formatWhen(context, item.due), item.repeat?.let { stringResource(R.string.proposal_repeats) }).joinToString(" · ")
             }
             Text("• " + item.title, style = MaterialTheme.typography.bodyLarge, color = CahangirColors.TextPrimary)
@@ -242,7 +242,7 @@ private fun TaskRow(t: TaskItem, onToggle: () -> Unit, onDelete: () -> Unit, onE
             Column(Modifier.weight(1f)) {
                 Text(t.title, style = MaterialTheme.typography.bodyLarge, color = if (t.done) CahangirColors.TextMuted else CahangirColors.TextPrimary,
                     textDecoration = if (t.done) TextDecoration.LineThrough else null)
-                val meta = listOfNotNull(t.deadline?.let { stringResource(R.string.proposal_due, formatWhen(context, it)) }, t.priority.takeIf { it != "medium" },
+                val meta = listOfNotNull(t.deadline?.let { stringResource(R.string.proposal_due, formatDue(context, it)) }, t.priority.takeIf { it != "medium" },
                     if (t.error != null) stringResource(R.string.sync_rejected) else if (t.pending) stringResource(R.string.sync_waiting) else null)
                 if (meta.isNotEmpty()) Text(meta.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = CahangirColors.TextSecondary)
             }

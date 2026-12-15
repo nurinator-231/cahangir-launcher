@@ -336,7 +336,21 @@ class CahangirRepository(private val context: Context, private val scope: Corout
     private fun plannerInput(now: Long): String {
         val tasks = liveRows("tasks")
         val blocks = liveRows("plan_blocks")
-        return PlanBridge.input(tasks, liveRows("events"), blocks, now, plannerLang(), PlanBridge.history(blocks, tasks.associateBy { it.str("id") ?: "" }))
+        val events = liveRows("events")
+        return PlanBridge.input(tasks, events, blocks, now, plannerLang(), PlanBridge.history(blocks, tasks.associateBy { it.str("id") ?: "" }, events, now),
+            plannerPrefs())
+    }
+
+    /** The user's waking hours (Planning settings, cached on this phone) so plans never start before waking or end after sleep. */
+    private fun plannerPrefs(): JsonObject? = cachedWaking()?.let { jsonObjectOf("waking" to it) }
+
+    private fun cachedWaking(): JsonObject? = try {
+        dao.meta(META_WAKING)?.let { CahangirJson.parseToJsonElement(it) as? JsonObject }
+    } catch (e: Exception) { null }
+
+    private fun cacheWaking(settings: JsonObject?) {
+        val w = settings?.get("waking") as? JsonObject ?: return
+        dao.setMeta(META_WAKING, CahangirJson.encodeToString(JsonObject.serializer(), w))
     }
 
     private suspend fun <T> withPlanner(fallback: T, block: () -> T): T = withContext(plannerThread) {
@@ -902,10 +916,11 @@ class CahangirRepository(private val context: Context, private val scope: Corout
     }
 
     suspend fun planningSettings(): JsonObject? = withContext(io) {
-        try { api()?.planningSettings() } catch (e: ApiError) { null }
+        try { api()?.planningSettings()?.also(::cacheWaking) } catch (e: ApiError) { null }
     }
 
     suspend fun savePlanningSettings(waking: JsonObject): JsonObject? = withContext(io) {
+        cacheWaking(jsonObjectOf("waking" to waking))
         try { api()?.updatePlanningSettings(null, waking, null) } catch (e: ApiError) { null }
     }
 
@@ -1093,6 +1108,7 @@ class CahangirRepository(private val context: Context, private val scope: Corout
         const val AUTH_LOST_MARK = -1L
         const val FOREGROUND_STALE_MS = 15 * 60_000L
         private const val META_LAST_PLAN = "plan_last_confirmed_at"
+        private const val META_WAKING = "planning_waking"
         private const val META_TIMETABLE_HISTORY = "timetable_history"
         private const val TIMETABLE_HISTORY = 5
         private val PRIORITIES = setOf("low", "medium", "high", "urgent")

@@ -51,9 +51,28 @@ object PlanBridge {
     /**
      * Completed sessions with a recorded real duration become learning history
      * ({category, title, estimated_minutes = planned, actual_minutes}); oldest first, at most 50. The title lets
-     * planner.js learn per subject ("Fizika" separately from other study work).
+     * planner.js learn per subject ("Fizika" separately from other study work); start_minute (minute of the local day the
+     * session really started) lets it learn the usual time of day. Past one-off events (not repeating, not all-day, last
+     * [EVENT_HISTORY_DAYS] days) are added as {title, category, start_minute, from_event}: when the user went to the
+     * barber or the doctor teaches when such things fit (planner.js learnedTimeFor; durations ignore them).
      */
-    fun history(blocks: List<JsonObject>, tasks: Map<String, JsonObject>): List<JsonObject> = blocks
+    fun history(blocks: List<JsonObject>, tasks: Map<String, JsonObject>, events: List<JsonObject> = emptyList(), now: Long = System.currentTimeMillis()): List<JsonObject> =
+        eventHistory(events, now) + sessionHistory(blocks, tasks)
+
+    const val EVENT_HISTORY_DAYS = 120L
+
+    fun eventHistory(events: List<JsonObject>, now: Long): List<JsonObject> = events
+        .filter { e ->
+            val s = e.long("start_at") ?: return@filter false
+            !e.flag("deleted") && !e.flag("all_day") && e.str("recurrence").isNullOrBlank() && (e["recurrence"] as? JsonObject) == null &&
+                s < now && s > now - EVENT_HISTORY_DAYS * 86_400_000L
+        }
+        .sortedBy { it.long("start_at") }
+        .takeLast(50)
+        .map { e -> jsonObjectOf("title" to (e.str("title") ?: ""), "category" to (e.str("category") ?: "general"),
+            "start_minute" to PlanCalendar.minuteOfDay(e.long("start_at") ?: 0), "from_event" to true) }
+
+    private fun sessionHistory(blocks: List<JsonObject>, tasks: Map<String, JsonObject>): List<JsonObject> = blocks
         .filter { it.str("status") == "done" && !it.flag("deleted") && it.long("actual_start") != null && it.long("actual_end") != null }
         .sortedBy { it.long("actual_end") }
         .takeLast(50)
@@ -62,7 +81,8 @@ object PlanBridge {
             val actual = ((b.long("actual_end") ?: 0) - (b.long("actual_start") ?: 0)) / 60_000
             if (planned <= 0 || actual <= 0) null
             else jsonObjectOf("category" to (tasks[b.str("task_id")]?.str("category") ?: "general"),
-                "title" to (tasks[b.str("task_id")]?.str("title") ?: b.str("title") ?: ""), "estimated_minutes" to planned, "actual_minutes" to actual)
+                "title" to (tasks[b.str("task_id")]?.str("title") ?: b.str("title") ?: ""), "estimated_minutes" to planned, "actual_minutes" to actual,
+                "start_minute" to PlanCalendar.minuteOfDay(b.long("actual_start") ?: 0))
         }
 
     /**

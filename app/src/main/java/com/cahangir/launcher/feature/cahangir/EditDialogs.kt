@@ -72,7 +72,7 @@ fun TaskEditDialog(task: TaskItem, onSave: (title: String, deadline: Long?, prio
                 CahangirField(title, { title = it }, stringResource(R.string.task_edit_name))
                 Text(stringResource(R.string.task_edit_deadline), style = MaterialTheme.typography.labelMedium, color = CahangirColors.TextSecondary)
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
-                    OutlinePill(deadline?.let { whenText(context, it) } ?: stringResource(R.string.task_edit_no_deadline), { pickDateTime(context, deadline) { deadline = it } })
+                    OutlinePill(deadline?.let { if (com.cahangir.launcher.core.cahangir.PlanCalendar.isDayOnly(it)) DateFormat.getMediumDateFormat(context).format(Date(it)) else whenText(context, it) } ?: stringResource(R.string.task_edit_no_deadline), { pickDateTime(context, deadline) { deadline = it } })
                     if (deadline != null) OutlinePill(stringResource(R.string.task_edit_clear), { deadline = null })
                 }
                 Text(stringResource(R.string.task_edit_priority), style = MaterialTheme.typography.labelMedium, color = CahangirColors.TextSecondary)

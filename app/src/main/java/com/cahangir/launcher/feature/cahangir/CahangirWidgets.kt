@@ -26,6 +26,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
+import com.cahangir.launcher.core.cahangir.PlanCalendar
 import com.cahangir.launcher.data.cahangir.ReminderAlarms
 import com.cahangir.launcher.designsystem.CahangirColors
 import com.cahangir.launcher.designsystem.Radii
@@ -57,6 +58,14 @@ fun CahangirField(value: String, onChange: (String) -> Unit, placeholder: String
 fun formatWhen(context: Context, ms: Long): String = DateUtils.formatDateTime(
     context, ms, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_ABBREV_ALL,
 )
+
+/**
+ * A task deadline. One given only as a day is stored as 23:59 that day (see planner.js isDayOnly):
+ * it is shown as the day alone, never as "23:59".
+ */
+fun formatDue(context: Context, ms: Long): String =
+    if (PlanCalendar.isDayOnly(ms)) DateUtils.formatDateTime(context, ms, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_ABBREV_ALL)
+    else formatWhen(context, ms)
 
 fun formatAgo(ms: Long): String = DateUtils.getRelativeTimeSpanString(ms, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS).toString()
 

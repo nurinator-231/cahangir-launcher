@@ -49,6 +49,14 @@ object PlanCalendar {
         return x.get(Calendar.YEAR) == y.get(Calendar.YEAR) && x.get(Calendar.MONTH) == y.get(Calendar.MONTH)
     }
 
+    /** A deadline given only as a day is stored as 23:59 that day (planner.js isDayOnly): show the day, not "23:59". */
+    fun isDayOnly(ms: Long, zone: TimeZone = TimeZone.getDefault()): Boolean = cal(ms, zone).let {
+        it.get(Calendar.HOUR_OF_DAY) == 23 && it.get(Calendar.MINUTE) == 59
+    }
+
+    /** Minute of the local day (0..1439). */
+    fun minuteOfDay(ms: Long, zone: TimeZone = TimeZone.getDefault()): Int = cal(ms, zone).let { it.get(Calendar.HOUR_OF_DAY) * 60 + it.get(Calendar.MINUTE) }
+
     fun dayOfMonth(dayMs: Long, zone: TimeZone = TimeZone.getDefault()): Int = cal(dayMs, zone).get(Calendar.DAY_OF_MONTH)
 
     /** Relative label for an agenda day header: 0 = today, 1 = tomorrow, -1 = yesterday, null = use the weekday name. */

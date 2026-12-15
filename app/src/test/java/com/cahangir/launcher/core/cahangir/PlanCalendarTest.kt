@@ -16,6 +16,13 @@ class PlanCalendarTest {
     private fun day(y: Int, m: Int, d: Int, z: TimeZone = baku) = Calendar.getInstance(z).apply { clear(); set(y, m - 1, d) }.timeInMillis
     private fun dow(ms: Long, z: TimeZone = baku) = Calendar.getInstance(z).apply { timeInMillis = ms }.get(Calendar.DAY_OF_WEEK)
 
+    @Test fun aDeadlineGivenOnlyAsADayIsRecognised() {
+        val d = day(2026, 12, 15)
+        assertTrue(PlanCalendar.isDayOnly(d + (23 * 60 + 59) * 60_000L, baku))
+        assertFalse(PlanCalendar.isDayOnly(d + 18 * 3_600_000L, baku))
+        assertEquals(16 * 60 + 30, PlanCalendar.minuteOfDay(d + (16 * 60 + 30) * 60_000L, baku))
+    }
+
     @Test fun monthGridStartsOnTheChosenWeekdayAndShowsSixWeeks() {
         val dec = day(2026, 12, 12)
         val sun = PlanCalendar.monthGrid(dec, Calendar.SUNDAY, baku)

@@ -35,11 +35,12 @@ class SmartPlannerTest {
                 });
                 check('slots ' + c.name, got, H.resolve(c.expected));
               });
+              F.activities.forEach(function (c) { var k = P.activityKind(c.title); check('activity ' + c.title, k ? k.kind : null, c.kind); });
               return n + '|' + bad.join('\n');
             })()
         """.trimIndent()
         val (count, mismatches) = engine().evalString(script).split("|", limit = 2)
-        assertTrue("smart cases were lost", count.toInt() >= 15)
+        assertTrue("smart cases were lost", count.toInt() >= 30)
         assertEquals("smart rules differ on Rhino:\n$mismatches", "", mismatches)
     }
 

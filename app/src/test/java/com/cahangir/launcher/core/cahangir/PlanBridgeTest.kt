@@ -91,6 +91,31 @@ class PlanBridgeTest {
         assertTrue(p.summary!!.contains("moved"))
     }
 
+    @Test fun barberGivenOnlyADayIsPlannedThatDayInOpeningHours() {
+        TimeZone.setDefault(TimeZone.getTimeZone("Asia/Baku"))
+        val tasks = listOf(task("b", "title" to "Bərbərə getmək", "category" to "personal", "deadline" to at(15, 23, 59)))
+        val prefs = jsonObjectOf("waking" to jsonObjectOf("default" to listOf("07:00", "23:00")))
+        val p = PlanBridge.parsePlan(engine.callJson("plan", PlannerEngine.jsonArg(PlanBridge.input(tasks, emptyList(), emptyList(), at(14, 9), "az", prefs = prefs))))
+        val s = p.add.single()
+        assertTrue("on the day it was given for", s.start >= at(15, 10) && s.end <= at(15, 19))
+        assertEquals(45L * 60_000, s.end - s.start)
+        assertEquals("kind", p.analysis.getValue("b").durationSource)
+    }
+
+    @Test fun historyLearnsTimeOfDayFromSessionsAndPastEvents() {
+        TimeZone.setDefault(TimeZone.getTimeZone("Asia/Baku"))
+        val tasks = mapOf("t" to task("t"))
+        val done = jsonObjectOf("id" to "b", "task_id" to "t", "status" to "done", "start_at" to at(10, 16), "end_at" to at(10, 17),
+            "actual_start" to at(10, 16, 30), "actual_end" to at(10, 17, 30))
+        val past = jsonObjectOf("id" to "e1", "title" to "Bərbər", "start_at" to at(1, 15), "end_at" to at(1, 16))
+        val weekly = jsonObjectOf("id" to "e2", "title" to "Fizika", "start_at" to at(2, 9), "recurrence" to "{\"type\":\"weekly\"}")
+        val future = jsonObjectOf("id" to "e3", "title" to "Bərbər", "start_at" to at(20, 15))
+        val h = PlanBridge.history(listOf(done), tasks, listOf(past, weekly, future), at(14, 9))
+        assertEquals(2, h.size)
+        assertEquals(15L * 60, h[0].long("start_minute")); assertEquals("Bərbər", h[0].str("title"))
+        assertEquals(16L * 60 + 30, h[1].long("start_minute")); assertEquals(60L, h[1].long("actual_minutes"))
+    }
+
     @Test fun historyComesFromCompletedSessionsWithRealTimes() {
         val tasks = mapOf("t" to task("t"))
         val done = jsonObjectOf("id" to "b", "task_id" to "t", "status" to "done", "start_at" to 0L, "end_at" to 3_600_000L,
