@@ -219,6 +219,13 @@ data class AppsScreenConfig(
         }
     }
 
+    /** Inside folder [id]: [key] takes [target]'s place (drag-and-drop in the open folder). */
+    fun moveInFolder(id: String, key: AppKey, target: AppKey): AppsScreenConfig = copy(
+        folders = folders.map { f ->
+            if (f.id != id) f else with(IconMoves) { f.copy(apps = f.apps.placedAt(key, target)) }
+        },
+    )
+
     fun renameFolder(id: String, name: String) = copy(folders = folders.map { if (it.id == id) it.copy(name = name) else it })
 
     /** Deletes the folder; its apps return to the grid in its place. Nothing is uninstalled. */

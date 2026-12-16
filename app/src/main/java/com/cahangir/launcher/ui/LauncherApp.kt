@@ -187,6 +187,7 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
             deleteFolder = vm::requestDeleteFolder,
             drop = vm::dropOnGridItem,
             update = vm::updateApplications,
+            moveInFolder = vm::moveInFolder,
         )
     }
     val actions = remember(vm, expansion) {
@@ -328,6 +329,7 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
             editing = editing,
             itemActions = itemActions,
             glance = homeGlance,
+            onDropIcon = vm::dropHomeIcon,
         )
         }
 

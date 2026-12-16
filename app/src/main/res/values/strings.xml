@@ -85,7 +85,10 @@
     <string name="folder_delete_title">Delete “%1$s”?</string>
     <string name="folder_delete_body">The folder is removed and its apps go back to All apps in its place. No app is uninstalled.</string>
     <string name="folder_description">Folder %1$s, %2$d apps</string>
-    <string name="folder_hint">Long-press an app to move it out of the folder.</string>
+    <string name="folder_hint">Hold an app and drag it to a new place, or drag it out of the card to take it out.</string>
+    <string name="folder_release_out">Let go to take it out of the folder</string>
+    <string name="folder_open">Open folder</string>
+    <string name="folder_drag_hint">Keep holding and move to drag the folder</string>
     <string name="apps_arrange_title">Arrange</string>
     <string name="apps_arrange_done">Done</string>
     <string name="apps_arrange_pick">pick up or place here</string>
@@ -236,6 +239,9 @@
     <string name="glance_nothing_next">Nothing else today</string>
     <string name="glance_free_until">Free until %1$s</string>
     <string name="glance_untitled">Untitled</string>
+    <string name="glance_free_block">Free time</string>
+    <string name="glance_peek_now">Now · %1$s left</string>
+    <string name="glance_peek_done">Done</string>
     <string name="glance_loading">Your day appears here</string>
     <string name="glance_open_plan">Tap to open the plan</string>
     <!-- Long-press on a home item -->

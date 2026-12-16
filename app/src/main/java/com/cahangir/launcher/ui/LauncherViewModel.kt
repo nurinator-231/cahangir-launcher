@@ -19,6 +19,8 @@ import com.cahangir.launcher.core.config.AppsScreenConfig
 import com.cahangir.launcher.core.model.AppGrid
 import com.cahangir.launcher.feature.apps.FolderPrompt
 import com.cahangir.launcher.core.model.AppKey
+import com.cahangir.launcher.core.config.IconMoves
+import com.cahangir.launcher.core.config.IconZone
 import com.cahangir.launcher.core.model.BackOrder
 import com.cahangir.launcher.core.model.BackStep
 import com.cahangir.launcher.core.model.CahangirDestination
@@ -579,6 +581,8 @@ class LauncherViewModel(
 
     fun removeFromFolder(entry: AppEntry) = updateApps { it.removeFromFolder(entry.key) }
 
+    fun moveInFolder(folderId: String, key: AppKey, target: AppKey) = updateApps { it.moveInFolder(folderId, key, target) }
+
     fun renameFolder(id: String, name: String) {
         _folderPrompt.value = null
         updateApps { it.renameFolder(id, name) }
@@ -605,6 +609,25 @@ class LauncherViewModel(
 
     fun removeFromDock(key: AppKey) {
         viewModelScope.launch { configRepository.update { it.copy(dock = it.dock.remove(key)) } }
+    }
+
+    /**
+     * Drag-and-drop of an app icon on home: reorder inside the Apps panel or the dock, or move it between them
+     * (swapping with the icon it lands on when the other place is full). See [IconMoves.drop].
+     */
+    fun dropHomeIcon(from: IconZone, key: AppKey, to: IconZone, target: AppKey?) {
+        val c = savedConfig.value ?: return
+        val installed = installedKeys
+        when (IconMoves.drop(c.appsPanel, c.dock, installed, from, key, to, target)) {
+            is IconMoves.Result.Moved -> viewModelScope.launch {
+                configRepository.update { cfg ->
+                    (IconMoves.drop(cfg.appsPanel, cfg.dock, installed, from, key, to, target) as? IconMoves.Result.Moved)
+                        ?.let { cfg.copy(appsPanel = it.panel, dock = it.dock) } ?: cfg
+                }
+            }
+            IconMoves.Result.Full -> _messages.tryEmit(UiMessage(if (to == IconZone.DOCK) R.string.message_dock_full else R.string.message_panel_full))
+            IconMoves.Result.Unchanged -> Unit
+        }
     }
 
     // --- Home Editor --------------------------------------------------------

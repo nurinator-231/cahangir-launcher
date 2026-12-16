@@ -98,6 +98,11 @@ import com.cahangir.launcher.feature.editor.EditorSection
 import com.cahangir.launcher.ui.AppActions
 import com.cahangir.launcher.ui.AppMembership
 import kotlin.math.roundToInt
+import androidx.compose.ui.geometry.isSpecified
+import androidx.compose.ui.layout.positionInWindow
+import com.cahangir.launcher.core.config.IconZone
+import com.cahangir.launcher.core.model.AppKey
+import com.cahangir.launcher.ui.AppIcon
 
 /**
  * Editing state passed to the home screen while the Home Editor is open. In edit mode every
@@ -150,9 +155,14 @@ fun HomeScreen(
     itemActions: HomeItemActions? = null,
     /** Today at a glance for the Cahangir day widgets (null until the plan has loaded). */
     glance: HomeGlance? = null,
+    /** Drag-and-drop of panel and dock icons (normal mode only); null = icons can't be dragged. */
+    onDropIcon: ((from: IconZone, key: AppKey, to: IconZone, target: AppKey?) -> Unit)? = null,
 ) {
     val interactive = editing == null
     val claim = remember { LongPressClaim() }
+    val dropIcon by rememberUpdatedState(onDropIcon)
+    val iconDrag = remember(claim) { HomeIconDrag(claim) { from, key, to, target -> dropIcon?.invoke(from, key, to, target) } }
+    var rootOrigin by remember { mutableStateOf(Offset.Zero) }
     val arranging = if (interactive) itemActions?.arranging else null
     val currentItemActions by rememberUpdatedState(itemActions)
     val currentArranging by rememberUpdatedState(arranging)
@@ -203,7 +213,8 @@ fun HomeScreen(
         }
         .draggable(dragState, Orientation.Vertical, onDragStopped = { velocity -> swipe.release(velocity) })
 
-    Box(Modifier.fillMaxSize().then(gestures)) {
+    Box(Modifier.fillMaxSize().onGloballyPositioned { rootOrigin = it.positionInWindow() }.then(gestures)) {
+    CompositionLocalProvider(LocalHomeIconDrag provides iconDrag.takeIf { interactive && onDropIcon != null && arranging == null }) {
         // Gentle scrims only where text and the dock sit; the middle stays pure wallpaper.
         val scrim = CahangirColors.Scrim
         Box(Modifier.fillMaxWidth().height(220.dp).background(Brush.verticalGradient(listOf(scrim, Color.Transparent))))
@@ -251,6 +262,22 @@ fun HomeScreen(
                 }
             }
             Spacer(Modifier.height(Spacing.m))
+        }
+    }
+        // The icon being dragged follows the finger, slightly lifted (as in All apps).
+        val lifted = iconDrag.dragged
+        val liftedSize = iconDrag.draggedSize
+        if (lifted != null && liftedSize != null && iconDrag.pointer.isSpecified) {
+            val half = with(LocalDensity.current) { (liftedSize / 2).toPx() }
+            Box(
+                Modifier
+                    .offset {
+                        val p = iconDrag.pointer
+                        if (!p.isSpecified) IntOffset.Zero
+                        else IntOffset((p.x - rootOrigin.x - half).roundToInt(), (p.y - rootOrigin.y - half * 1.4f).roundToInt())
+                    }
+                    .graphicsLayer { scaleX = 1.12f; scaleY = 1.12f; shadowElevation = 18f; shape = RoundedCornerShape(liftedSize * 0.3f); clip = false },
+            ) { AppIcon(lifted.second, liftedSize) }
         }
     }
 }

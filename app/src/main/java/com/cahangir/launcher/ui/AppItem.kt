@@ -128,7 +128,7 @@ class AppDrag(
 )
 
 /** Tap → [onTap]; long-press → [onLongPress]; long-press then move → drag via [drag]. */
-private fun Modifier.tapHoldDrag(
+internal fun Modifier.tapHoldDrag(
     key: Any,
     onTap: () -> Unit,
     onLongPress: () -> Unit,

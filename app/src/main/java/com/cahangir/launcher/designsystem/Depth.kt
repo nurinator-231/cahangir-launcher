@@ -24,6 +24,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -149,6 +154,10 @@ fun TimeRibbon(
     modifier: Modifier = Modifier,
     nowMin: Int? = null,
     description: String,
+    /** Index into [spans] of the block that is picked (outlined), if any. */
+    selectedIndex: Int? = null,
+    /** When set, a tap on a block reports its index (null = a tap off every block); also offered to TalkBack. */
+    onSpanTap: ((Int?) -> Unit)? = null,
 ) {
     val bar = CahangirColors.SurfaceMuted
     // Commitments are solid, light-bodied blocks: occupied time must look fuller than free time, not hollow.
@@ -159,7 +168,38 @@ fun TimeRibbon(
     val accent = CahangirColors.Accent
     val accentMuted = CahangirColors.AccentMuted
     val nowColor = CahangirColors.TextPrimary
-    Canvas(modifier.fillMaxWidth().height(44.dp).semantics { contentDescription = description }) {
+    val ring = CahangirColors.TextPrimary
+    val tap by rememberUpdatedState(onSpanTap)
+    val latestSpans by rememberUpdatedState(spans)
+    val interactive = onSpanTap != null
+    Canvas(
+        modifier.fillMaxWidth().height(44.dp)
+            .then(
+                if (!interactive) Modifier else Modifier.pointerInput(wakeMin, sleepMin) {
+                    detectTapGestures { p ->
+                        val total = (sleepMin - wakeMin).coerceAtLeast(1)
+                        fun x(m: Int) = ((m - wakeMin).coerceIn(0, total).toFloat() / total) * size.width
+                        // A small block is hard to hit: the nearest one within a finger's width counts, busy before free.
+                        val slop = 12.dp.toPx()
+                        val hit = latestSpans.withIndex()
+                            .filter { (_, s) -> p.x >= x(s.startMin) - slop && p.x <= x(s.endMin) + slop }
+                            .minWithOrNull(
+                                compareBy<IndexedValue<RibbonSpan>> { if (it.value.kind == "free") 1 else 0 }
+                                    .thenBy { (_, s) -> if (p.x in x(s.startMin)..x(s.endMin)) 0f else minOf(kotlin.math.abs(p.x - x(s.startMin)), kotlin.math.abs(p.x - x(s.endMin))) },
+                            )
+                        tap?.invoke(hit?.index)
+                    }
+                },
+            )
+            .semantics {
+                contentDescription = description
+                if (interactive) {
+                    customActions = spans.mapIndexed { i, s ->
+                        CustomAccessibilityAction(s.label.ifBlank { "%02d:%02d".format(s.startMin / 60, s.startMin % 60) }) { tap?.invoke(i); true }
+                    }
+                }
+            },
+    ) {
         val total = (sleepMin - wakeMin).coerceAtLeast(1)
         fun x(m: Int) = ((m - wakeMin).coerceIn(0, total).toFloat() / total) * size.width
         val barTop = size.height * 0.42f
@@ -177,6 +217,17 @@ fun TimeRibbon(
                 "work" -> drawSlab(x0, barTop - 6.dp.toPx(), w, barH + 6.dp.toPx(), accent.copy(alpha = 0.9f), accentMuted.copy(alpha = 0.9f), edge, shadow)
                 else -> drawSlab(x0, barTop - 10.dp.toPx(), w, barH + 10.dp.toPx(), busyTop, busyBottom, edge, shadow)
             }
+        }
+        // The picked block gets a clear outline, so it is obvious which one the text above describes.
+        selectedIndex?.let { spans.getOrNull(it) }?.let { s ->
+            val x0 = x(s.startMin)
+            val w = (x(s.endMin) - x0).coerceAtLeast(2.dp.toPx())
+            val lift = when (s.kind) { "free" -> 0f; "work" -> 6.dp.toPx(); else -> 10.dp.toPx() }
+            val pad = 2.dp.toPx()
+            drawRoundRect(
+                ring.copy(alpha = 0.9f), Offset(x0 - pad, barTop - lift - pad), Size(w + pad * 2, barH + lift + pad * 2),
+                CornerRadius(if (s.kind == "free") (barH + pad * 2) / 2 else 6.dp.toPx()), style = Stroke(1.5.dp.toPx()),
+            )
         }
         nowMin?.takeIf { it in wakeMin..sleepMin }?.let { m ->
             val nx = x(m)

@@ -58,6 +58,11 @@ import com.cahangir.launcher.designsystem.onWallpaper
 import com.cahangir.launcher.ui.AppActions
 import com.cahangir.launcher.ui.AppItem
 import com.cahangir.launcher.ui.AppMembership
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.runtime.DisposableEffect
+import com.cahangir.launcher.core.config.IconZone
 
 /**
  * The Applications Panel: chosen apps in a grid that always ends with the All apps tile.
@@ -76,6 +81,9 @@ fun AppsPanel(
     modifier: Modifier = Modifier,
     surfaceModifier: Modifier = Modifier,
 ) {
+    // Hold an icon and move it to reorder (or drag it into the dock). Only on the live home screen.
+    val iconDrag = LocalHomeIconDrag.current?.takeIf { enabled }
+    val dropTarget = iconDrag?.target()
     Column(modifier.fillMaxWidth()) {
         if (config.showHeader) {
             SectionHeader(
@@ -87,7 +95,9 @@ fun AppsPanel(
             Spacer(Modifier.height(Spacing.xs))
         }
         GlassCard(
-            modifier = surfaceModifier.fillMaxWidth(),
+            modifier = surfaceModifier.fillMaxWidth()
+                .then(if (iconDrag != null) Modifier.onGloballyPositioned { iconDrag.zones[IconZone.PANEL] = it.boundsInWindow() } else Modifier)
+                .then(if (dropTarget?.first == IconZone.PANEL && iconDrag?.dragged?.first == IconZone.DOCK) Modifier.border(1.5.dp, CahangirColors.Accent.copy(alpha = 0.7f), RoundedCornerShape(config.cornerRadiusDp.dp)) else Modifier),
             shape = RoundedCornerShape(config.cornerRadiusDp.dp),
             contentPadding = PaddingValues(horizontal = Spacing.s, vertical = Spacing.m),
             style = config.background,
@@ -112,6 +122,8 @@ fun AppsPanel(
                                         labelSize = config.labelSizeSp.sp,
                                         onWallpaper = false,
                                         labelColor = CahangirColors.TextSecondary,
+                                        modifier = Modifier.dragSlot(iconDrag, IconZone.PANEL, entry, dropTarget),
+                                        drag = iconDrag?.dragFor(IconZone.PANEL, entry, config.iconSizeDp.dp),
                                     )
                                 } else {
                                     AllAppsTile(onOpenAll, enabled, config.iconSizeDp.dp, config.showLabels, config.labelSizeSp)
@@ -189,9 +201,13 @@ fun Dock(
 ) {
     val labelWidth = if (dock.showLabels) 64f else 0f
     val cellDp = maxOf(dock.iconSizeDp + 8f, labelWidth) + dock.itemSpacingDp
+    val iconDrag = LocalHomeIconDrag.current?.takeIf { enabled }
+    val dropTarget = iconDrag?.target()
     Box(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         GlassCard(
-            modifier = Modifier.fillMaxWidth(dock.widthFraction),
+            modifier = Modifier.fillMaxWidth(dock.widthFraction)
+                .then(if (iconDrag != null) Modifier.onGloballyPositioned { iconDrag.zones[IconZone.DOCK] = it.boundsInWindow() } else Modifier)
+                .then(if (dropTarget?.first == IconZone.DOCK && iconDrag?.dragged?.first == IconZone.PANEL) Modifier.border(1.5.dp, CahangirColors.Accent.copy(alpha = 0.7f), RoundedCornerShape(Radii.scaled(dock.cornerRadiusDp.dp, 1f))) else Modifier),
             shape = RoundedCornerShape(Radii.scaled(dock.cornerRadiusDp.dp, 1f)),
             contentPadding = PaddingValues(horizontal = Spacing.s, vertical = dock.verticalPaddingDp.dp),
             style = dock.background,
@@ -229,7 +245,10 @@ fun Dock(
                                         actions = actions,
                                         enabled = enabled,
                                         labelSize = dock.labelSizeSp.sp,
-                                        modifier = if (dock.showLabels) Modifier.width(labelWidth.dp) else Modifier,
+                                        modifier = (if (dock.showLabels) Modifier.width(labelWidth.dp) else Modifier)
+                                            .dragSlot(iconDrag, IconZone.DOCK, entry, dropTarget)
+                                            .then(if (iconDrag != null) Modifier.claimsPress(iconDrag.claim) else Modifier),
+                                        drag = iconDrag?.dragFor(IconZone.DOCK, entry, dock.iconSizeDp.dp),
                                     )
                                 } else {
                                     Box(Modifier.padding(horizontal = Spacing.xs, vertical = Spacing.s)) {
@@ -280,6 +299,23 @@ fun FallbackAllApps(onClick: () -> Unit, enabled: Boolean) {
             Text(stringResource(R.string.open_app_drawer), style = MaterialTheme.typography.labelLarge, color = CahangirColors.TextPrimary)
         }
     }
+}
+
+/**
+ * An icon's slot while home drag-and-drop is on: registers its bounds, fades the icon that is being dragged, and
+ * outlines the icon the dragged one would take the place of.
+ */
+@Composable
+private fun Modifier.dragSlot(drag: HomeIconDrag?, zone: IconZone, entry: AppEntry, target: Pair<IconZone, com.cahangir.launcher.core.model.AppKey?>?): Modifier {
+    if (drag == null) return this
+    DisposableEffect(drag, zone, entry.key) { onDispose { drag.bounds.remove(zone to entry.key) } }
+    val lifted = drag.dragged?.let { it.first == zone && it.second.key == entry.key } == true
+    val isTarget = target?.first == zone && target.second == entry.key
+    val shape = RoundedCornerShape(Radii.small)
+    return this
+        .onGloballyPositioned { drag.bounds[zone to entry.key] = it.boundsInWindow() }
+        .graphicsLayer { alpha = if (lifted) 0.25f else 1f }
+        .then(if (isTarget) Modifier.border(1.5.dp, CahangirColors.Accent.copy(alpha = 0.75f), shape) else Modifier)
 }
 
 /** Composition key of the All apps tile/button, distinct from every app key. */

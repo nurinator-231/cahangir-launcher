@@ -19,6 +19,15 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -71,6 +80,10 @@ private fun kindColor(kind: String): Color = if (kind == "work") CahangirColors.
 /** Time left today and how much of it is free: a ring for the day, the numbers beside it. */
 @Composable
 internal fun DayTimeModule(glance: HomeGlance?, onOpen: (() -> Unit)?) {
+    // The block picked on the ribbon (index into glance.spans); it lets go by itself after a few seconds.
+    var pick by remember { mutableStateOf<Int?>(null) }
+    LaunchedEffect(glance?.spans) { if (pick != null && pick !in glance?.spans.orEmpty().indices) pick = null }
+    LaunchedEffect(pick) { if (pick != null) { delay(PEEK_MS); pick = null } }
     GlassCard(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(Spacing.m), onClick = onOpen) {
         BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             val boxW = maxWidth
@@ -85,7 +98,10 @@ internal fun DayTimeModule(glance: HomeGlance?, onOpen: (() -> Unit)?) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         DayRing(glance, minOf(if (tall) 72.dp else boxH, 72.dp), showFigure = false)
                         Spacer(Modifier.width(Spacing.m))
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        val picked = pick?.let { glance.spans.getOrNull(it) }
+                        if (picked != null) {
+                            SpanPeek(picked, glance.nowMin, Modifier.weight(1f))
+                        } else Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(stringResource(R.string.glance_today).uppercase(), style = CahangirType.eyebrow, color = CahangirColors.Accent, maxLines = 1)
                             Text(
                                 if (glance.leftMin > 0) stringResource(R.string.glance_left, durationText(glance.leftMin)) else stringResource(R.string.glance_day_done),
@@ -99,11 +115,15 @@ internal fun DayTimeModule(glance: HomeGlance?, onOpen: (() -> Unit)?) {
                     }
                     if (tall) {
                         Spacer(Modifier.height(Spacing.s))
+                        val freeLabel = stringResource(R.string.glance_free_block)
                         TimeRibbon(
                             glance.wakeMin, glance.sleepMin,
-                            glance.spans.map { RibbonSpan(it.startMin, it.endMin, it.kind, it.title) },
+                            glance.spans.map { RibbonSpan(it.startMin, it.endMin, it.kind, it.title.ifBlank { if (it.kind == "free") freeLabel else "" }) },
                             nowMin = glance.nowMin,
                             description = stringResource(R.string.glance_ribbon_description),
+                            selectedIndex = pick,
+                            // Tap a block to see what it is; tap it again (or off the blocks) to go back to the day's totals.
+                            onSpanTap = if (onOpen == null) null else { i -> pick = if (i == pick) null else i },
                         )
                     }
                 }
@@ -150,6 +170,35 @@ private fun DayRing(glance: HomeGlance, size: Dp, showFigure: Boolean) {
                 )
                 if (h > 0 && size > 72.dp) Text("%02d".format(m) + "m", style = MaterialTheme.typography.labelSmall, color = CahangirColors.TextMuted, maxLines = 1)
             }
+        }
+    }
+}
+
+/** How long a tapped ribbon block stays described before the totals come back. */
+private const val PEEK_MS = 6_000L
+
+/** One ribbon block, described in place of the day's totals: what it is, when, and whether it is now, later or done. */
+@Composable
+private fun SpanPeek(span: DayRibbon.Span, nowMin: Int, modifier: Modifier = Modifier) {
+    val free = span.kind == "free"
+    val status = when {
+        nowMin >= span.endMin -> stringResource(R.string.glance_peek_done)
+        nowMin >= span.startMin -> stringResource(R.string.glance_peek_now, durationText(span.endMin - nowMin))
+        else -> stringResource(R.string.glance_in, durationText(span.startMin - nowMin))
+    }
+    val title = when {
+        span.title.isNotBlank() -> span.title
+        free -> stringResource(R.string.glance_free_block)
+        else -> stringResource(R.string.glance_untitled)
+    }
+    val detail = "${clock(span.startMin)}–${clock(span.endMin)} · ${durationText(span.endMin - span.startMin)}"
+    Row(modifier.height(IntrinsicSize.Min).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }, verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.width(3.dp).fillMaxHeight().clip(RoundedCornerShape(2.dp)).background(if (free) CahangirColors.TextMuted else kindColor(span.kind)))
+        Spacer(Modifier.width(Spacing.s))
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(status.uppercase(), style = CahangirType.eyebrow, color = CahangirColors.Accent, maxLines = 1)
+            Text(title, style = MaterialTheme.typography.titleMedium, color = CahangirColors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(detail, style = MaterialTheme.typography.bodyMedium, color = CahangirColors.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
