@@ -15,6 +15,7 @@ import com.cahangir.launcher.core.cahangir.PairingRef
 import com.cahangir.launcher.core.cahangir.Proposals
 import com.cahangir.launcher.core.cahangir.Command
 import com.cahangir.launcher.core.cahangir.DayRibbon
+import com.cahangir.launcher.core.cahangir.flag
 import com.cahangir.launcher.core.cahangir.long
 import com.cahangir.launcher.core.cahangir.str
 import com.cahangir.launcher.data.cahangir.CahangirRepository
@@ -63,6 +64,8 @@ data class WorkspaceUi(
     val waking: kotlinx.serialization.json.JsonObject = DEFAULT_WAKING,
     val settingsOnServer: Boolean = false,
     val settingsProblem: Boolean = false,
+    /** Today's evening wrap-up (done, still open, tomorrow's first item), counted at the last refresh. */
+    val wrapUp: com.cahangir.launcher.core.cahangir.Evening.WrapUp? = null,
 ) {
     companion object {
         val DEFAULT_WAKING = com.cahangir.launcher.core.cahangir.jsonObjectOf("default" to listOf("08:00", "22:00"))
@@ -739,7 +742,21 @@ class CahangirViewModel(private val repo: CahangirRepository) : ViewModel() {
             sessionsDone = weekBlocks.count { it.str("status") == "done" },
             freeWeekMinutes = if (days.isNotEmpty()) days.sumOf { it.freeMinutes } else null,
         )
-        _workspace.update { it.copy(today = ribbon, week = days, birthdays = birthdays, holidays = holidays, upcoming = upcoming, stats = stats, loaded = true) }
+        val dayStart = today.atStartOfDay(zone).toInstant().toEpochMilli()
+        val taskTitles = tasks.associate { (it.str("id") ?: "") to (it.str("title") ?: "") }
+        val wrapUp = com.cahangir.launcher.core.cahangir.Evening.wrapUp(
+            tasks = tasks.map { t ->
+                com.cahangir.launcher.core.cahangir.Evening.Task(t.str("title").orEmpty(), t.str("status"), t.long("completed_at"), t.long("deadline"), t.flag("deleted"))
+            },
+            blocks = blocks.mapNotNull { b ->
+                val s = b.long("start_at") ?: return@mapNotNull null
+                com.cahangir.launcher.core.cahangir.Evening.Block(taskTitles[b.str("task_id")].orEmpty().ifBlank { b.str("title").orEmpty() },
+                    b.str("status"), s, b.long("end_at") ?: s, b.flag("deleted"))
+            },
+            dayStart = dayStart, now = System.currentTimeMillis(),
+            tomorrowSpans = days.firstOrNull { it.date == today.plusDays(1) }?.spans,
+        )
+        _workspace.update { it.copy(today = ribbon, week = days, birthdays = birthdays, holidays = holidays, upcoming = upcoming, stats = stats, wrapUp = wrapUp, loaded = true) }
     }
 
     fun loadPlanningSettings() = viewModelScope.launch {

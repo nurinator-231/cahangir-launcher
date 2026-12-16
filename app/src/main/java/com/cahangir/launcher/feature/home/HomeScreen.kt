@@ -148,6 +148,10 @@ class HomeCallbacks(
     val gesture: (com.cahangir.launcher.core.config.HomeGesture) -> Unit = {},
     /** A long-press on empty space while the home layout is locked (says how to unlock). */
     val layoutLocked: () -> Unit = {},
+    /** The evening wrap-up: open the plan on tomorrow. */
+    val planTomorrow: () -> Unit = {},
+    /** The evening wrap-up: propose moving what is still open to tomorrow (a preview in the plan, saved on Confirm). */
+    val moveOpenToTomorrow: () -> Unit = {},
 )
 
 @Composable
@@ -170,6 +174,8 @@ fun HomeScreen(
     onDropIcon: ((from: IconZone, key: AppKey, to: IconZone, target: AppKey?) -> Unit)? = null,
     /** The day mode on now, for the chip on the Apps panel (null = no chip). */
     dayMode: DayModeUi? = null,
+    /** Today's wrap-up, shown as a pill (and its card) in the evening when the Evening settings allow it. */
+    wrapUp: com.cahangir.launcher.core.cahangir.Evening.WrapUp? = null,
 ) {
     val interactive = editing == null
     val claim = remember { LongPressClaim() }
@@ -245,6 +251,16 @@ fun HomeScreen(
         )
         .draggable(dragState, Orientation.Vertical, onDragStopped = { velocity -> swipe.release(velocity) })
 
+    // The evening wrap-up: a pill in the top row, its card over home. "Not tonight" hides it until tomorrow.
+    val today = remember(nowMillis / 60_000L) {
+        java.time.Instant.ofEpochMilli(nowMillis).atZone(java.time.ZoneId.systemDefault()).toLocalDate().toEpochDay()
+    }
+    var wrapDismissedDay by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(-1L) }
+    var wrapOpen by remember { mutableStateOf(false) }
+    val showWrap = interactive && arranging == null && config.evening.wrapUp && wrapUp != null && !wrapUp.isEmpty &&
+        dayMode?.mode == com.cahangir.launcher.core.config.DayMode.EVENING && wrapDismissedDay != today
+    androidx.compose.runtime.LaunchedEffect(showWrap) { if (!showWrap) wrapOpen = false }
+    BackHandler(enabled = wrapOpen) { wrapOpen = false }
     Box(Modifier.fillMaxSize().onGloballyPositioned { rootOrigin = it.positionInWindow() }.then(gestures)) {
     CompositionLocalProvider(LocalHomeIconDrag provides iconDrag.takeIf { interactive && onDropIcon != null && arranging == null }) {
         // Gentle scrims only where text and the dock sit; the middle stays pure wallpaper.
@@ -256,7 +272,9 @@ fun HomeScreen(
         )
 
         Column(Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = config.home.horizontalPaddingDp.dp)) {
-            Row(Modifier.fillMaxWidth().padding(top = Spacing.xs), horizontalArrangement = Arrangement.End) {
+            Row(Modifier.fillMaxWidth().padding(top = Spacing.xs), verticalAlignment = Alignment.CenterVertically) {
+                if (showWrap && wrapUp != null) WrapUpPill(wrapUp, { wrapOpen = true })
+                Spacer(Modifier.weight(1f))
                 if (arranging != null) {
                     PillButton(stringResource(R.string.home_item_arrange_done), { itemActions?.onArrange(null) })
                 } else if (interactive) {
@@ -310,6 +328,35 @@ fun HomeScreen(
                     }
                     .graphicsLayer { scaleX = 1.12f; scaleY = 1.12f; shadowElevation = 18f; shape = RoundedCornerShape(liftedSize * 0.3f); clip = false },
             ) { AppIcon(lifted.second, liftedSize) }
+        }
+        androidx.compose.animation.AnimatedVisibility(
+            visible = wrapOpen && wrapUp != null,
+            enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(Motion.SHORT)),
+            exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(Motion.SHORT)),
+        ) {
+            val w = wrapUp
+            // The card settles down into place as the scrim fades in (a fresh start each time it opens).
+            val appear = remember { androidx.compose.animation.core.Animatable(0f) }
+            androidx.compose.runtime.LaunchedEffect(Unit) { appear.animateTo(1f, androidx.compose.animation.core.tween(Motion.MEDIUM)) }
+            Box(
+                Modifier.fillMaxSize().background(CahangirColors.Scrim)
+                    .clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null) { wrapOpen = false }
+                    .systemBarsPadding().padding(horizontal = Spacing.l, vertical = 56.dp),
+                contentAlignment = Alignment.TopCenter,
+            ) {
+                if (w != null) WrapUpCard(
+                    w,
+                    onPlanTomorrow = { wrapOpen = false; callbacks.planTomorrow() },
+                    onMoveOpen = { wrapOpen = false; callbacks.moveOpenToTomorrow() },
+                    onNotTonight = { wrapOpen = false; wrapDismissedDay = today },
+                    modifier = Modifier.graphicsLayer {
+                        val p = appear.value
+                        translationY = (1f - p) * -24.dp.toPx()
+                        scaleX = 0.96f + 0.04f * p
+                        scaleY = 0.96f + 0.04f * p
+                    },
+                )
+            }
         }
     }
 }

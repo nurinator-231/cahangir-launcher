@@ -1417,4 +1417,33 @@
     <string name="ink_color_blue">Blue</string>
     <string name="ink_color_white">White</string>
     <string name="timeline_kind_event">Event</string>
+    <!-- Evening wrap-up and warm dim -->
+    <string name="wrapup_pill_done">Today · %1$d done</string>
+    <string name="wrapup_pill_open">%1$d done · %2$d open</string>
+    <string name="wrapup_open_description">Evening wrap-up: %1$s. Opens the summary.</string>
+    <string name="wrapup_title">Today, wrapped up</string>
+    <string name="wrapup_subtitle">What got done, what is still open, and how tomorrow starts.</string>
+    <string name="wrapup_done">Tasks done</string>
+    <string name="wrapup_sessions">Sessions</string>
+    <string name="wrapup_open">Still open</string>
+    <string name="wrapup_still_open">Still open from today</string>
+    <string name="wrapup_more">and %1$d more</string>
+    <string name="wrapup_tomorrow_first">Tomorrow starts at %1$s with %2$s</string>
+    <string name="wrapup_tomorrow_free">Nothing planned for tomorrow yet</string>
+    <string name="wrapup_untitled">an untitled item</string>
+    <string name="wrapup_plan_tomorrow">Plan tomorrow</string>
+    <string name="wrapup_move_open">Move open to tomorrow</string>
+    <string name="wrapup_not_tonight">Not tonight</string>
+    <string name="evening_group">Evening</string>
+    <string name="evening_wrapup">Evening wrap-up</string>
+    <string name="evening_wrapup_hint">In Evening mode a small pill on home opens today\'s summary: done, still open, tomorrow\'s first item. Moving open items only proposes a plan; nothing changes until you confirm it.</string>
+    <string name="evening_dim">Warm dim</string>
+    <string name="evening_dim_hint">A warm shade over the launcher from %1$s, growing slowly.</string>
+    <string name="evening_dim_strength">Strength</string>
+    <string name="evening_dim_ramp">Fade in over</string>
+    <string name="evening_ramp_now">At once</string>
+    <string name="evening_ramp_min">%1$d min</string>
+    <string name="evening_ramp_hours">%1$d h</string>
+    <string name="evening_dim_until">Until</string>
+    <string name="evening_dim_honest">The dim covers this launcher only, not other apps. For the whole screen, use Android\'s eye comfort or night light setting.</string>
 </resources>

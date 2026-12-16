@@ -26,6 +26,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -256,6 +257,16 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
                 }
             },
             layoutLocked = { vm.say(R.string.layout_locked_notice) },
+            planTomorrow = {
+                cahangir.calendarSelect(System.currentTimeMillis() + 86_400_000L)
+                vm.openPlan()
+            },
+            moveOpenToTomorrow = {
+                // Only a proposal: the plan opens on its preview, and nothing moves until Confirm.
+                cahangir.calendarSelect(System.currentTimeMillis() + 86_400_000L)
+                cahangir.proposeReplan(com.cahangir.launcher.core.cahangir.jsonObjectOf("type" to "move_unfinished", "to" to "tomorrow"))
+                vm.openPlan()
+            },
         )
     }
     val hubContext = LocalContext.current
@@ -370,6 +381,7 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
             glance = homeGlance,
             onDropIcon = if (c.lockLayout) null else vm::dropHomeIcon,
             dayMode = dayModeUi,
+            wrapUp = workspace.wrapUp.takeIf { planAware },
         )
         }
 
@@ -516,6 +528,16 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
             AssistantPanel(cahangir, onDismiss = vm::closeVoice, startWithVoice = true)
         }
 
+        // The warm evening dim over the launcher (never over other apps): it grows after the evening starts and ends in
+        // the morning. Draw-only: it takes no touches and no accessibility focus. Off while the editor shows true colors.
+        val dimTarget = if (editor != null) 0f else {
+            val t = java.time.Instant.ofEpochMilli(now).atZone(java.time.ZoneId.systemDefault())
+            com.cahangir.launcher.core.cahangir.Evening.dimLevel(c.evening, c.modes.eveningStartMin, t.hour * 60 + t.minute,
+                manualEvening = manualMode && activeMode == com.cahangir.launcher.core.config.DayMode.EVENING)
+        }
+        val dim by animateFloatAsState(dimTarget, tween(1200), label = "eveningDim")
+        if (dim > 0.001f) Box(Modifier.fillMaxSize().drawBehind { drawRect(EVENING_DIM_COLOR, alpha = dim) })
+
         MindfulPause(pendingLaunch, onOpen = vm::confirmPendingLaunch, onStay = vm::dismissPendingLaunch)
         if (editor?.confirmDiscard == true) {
             AlertDialog(
@@ -531,3 +553,6 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
 }
 
 private const val GLANCE_REFRESH_MS = 15 * 60_000L
+
+/** A deep amber: over the screen it both dims and warms (less blue light from this launcher in the evening). */
+private val EVENING_DIM_COLOR = androidx.compose.ui.graphics.Color(0xFF2A1300)

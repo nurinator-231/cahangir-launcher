@@ -205,3 +205,37 @@ data class SearchConfig(
     /** Enter in the search field with no app match searches the web. */
     val enterSearchesWeb: Boolean = true,
 )
+
+// ---------------------------------------------------------------------------------------------
+// The evening: a short wrap-up of the day on home, and a warm dim over the launcher
+// ---------------------------------------------------------------------------------------------
+
+/**
+ * Honest limits: the warm dim tints this launcher (home, All apps, its own pages), not other apps. Android's own
+ * eye comfort / night light setting covers the whole screen.
+ */
+@Serializable
+data class EveningConfig(
+    /** A small "Today" pill on home in the evening; it opens the day's wrap-up (done, still open, tomorrow's first item). */
+    val wrapUp: Boolean = true,
+    val warmDim: Boolean = true,
+    /** Percent of warm shade at full strength. */
+    val dimStrength: Int = 28,
+    /** The dim grows over this many minutes after the evening starts (0 = at once). */
+    val rampMinutes: Int = 60,
+    /** Minutes from midnight: the dim ends here in the morning. */
+    val dimEndMin: Int = 6 * 60,
+) {
+    fun sanitized() = copy(
+        dimStrength = dimStrength.coerceIn(MIN_STRENGTH, MAX_STRENGTH),
+        rampMinutes = rampMinutes.coerceIn(0, MAX_RAMP),
+        dimEndMin = (dimEndMin.coerceIn(0, MAX_END) / 15) * 15,
+    )
+
+    companion object {
+        const val MIN_STRENGTH = 5
+        const val MAX_STRENGTH = 60
+        const val MAX_RAMP = 180
+        const val MAX_END = 12 * 60
+    }
+}

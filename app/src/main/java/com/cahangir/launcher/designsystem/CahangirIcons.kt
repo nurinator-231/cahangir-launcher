@@ -220,6 +220,13 @@ object CahangirIcons {
             lineTo(19.5f, 9f); quadTo(20.5f, 10f, 19.5f, 11f); lineTo(11.5f, 19f); close(); moveTo(9f, 8.5f); lineTo(15.5f, 15f); moveTo(11.5f, 19f); lineTo(20f, 19f)
         }
     }
+    val Moon by lazy {
+        icon("moon") {
+            // A crescent: the outer arc, then the inner bite back to the start.
+            moveTo(20f, 14.5f); quadTo(17.5f, 20.5f, 11.5f, 20.5f); quadTo(3.5f, 20f, 3.5f, 12f); quadTo(4f, 5.5f, 10f, 3.8f)
+            quadTo(7.5f, 9f, 11f, 13f); quadTo(14.5f, 16.5f, 20f, 14.5f); close()
+        }
+    }
     val Trash by lazy {
         icon("trash") {
             moveTo(4f, 7f); lineTo(20f, 7f); moveTo(9f, 7f); lineTo(9f, 4.5f); lineTo(15f, 4.5f); lineTo(15f, 7f)

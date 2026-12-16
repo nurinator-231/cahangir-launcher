@@ -77,6 +77,32 @@ fun LazyListScope.modesSection(
         }
     }
     item {
+        val ev = draft.evening
+        val v: (String?, (com.cahangir.launcher.core.config.EveningConfig) -> com.cahangir.launcher.core.config.EveningConfig) -> Unit =
+            { key, f -> edit(key) { it.copy(evening = f(it.evening)) } }
+        EditorGroup(stringResource(R.string.evening_group)) {
+            SwitchRow(stringResource(R.string.evening_wrapup), ev.wrapUp, { on -> v(null) { it.copy(wrapUp = on) } },
+                description = stringResource(R.string.evening_wrapup_hint))
+            SwitchRow(stringResource(R.string.evening_dim), ev.warmDim, { on -> v(null) { it.copy(warmDim = on) } },
+                description = stringResource(R.string.evening_dim_hint, clockText(m.eveningStartMin)))
+            if (ev.warmDim) {
+                SettingSlider(
+                    stringResource(R.string.evening_dim_strength), ev.dimStrength.toFloat(),
+                    com.cahangir.launcher.core.config.EveningConfig.MIN_STRENGTH.toFloat()..com.cahangir.launcher.core.config.EveningConfig.MAX_STRENGTH.toFloat(),
+                    "${ev.dimStrength}%",
+                    { x -> v("evening.strength") { it.copy(dimStrength = x.roundToInt()) } },
+                )
+                ChoiceRow(stringResource(R.string.evening_dim_ramp), listOf(0, 30, 60, 120), ev.rampMinutes,
+                    { r -> if (r == 0) stringResource(R.string.evening_ramp_now) else if (r < 60) stringResource(R.string.evening_ramp_min, r) else stringResource(R.string.evening_ramp_hours, r / 60) },
+                ) { r -> v(null) { it.copy(rampMinutes = r) } }
+                ChoiceRow(stringResource(R.string.evening_dim_until), listOf(4 * 60, 5 * 60, 6 * 60, 7 * 60, 8 * 60), ev.dimEndMin, { clockText(it) }) { end ->
+                    v(null) { it.copy(dimEndMin = end) }
+                }
+                HintText(stringResource(R.string.evening_dim_honest))
+            }
+        }
+    }
+    item {
         EditorGroup(stringResource(R.string.modes_group_mode)) {
             ChoiceRow(null, DayMode.entries, editing, { dayModeLabel(it) }) { onPickMode(it) }
             HintText(stringResource(

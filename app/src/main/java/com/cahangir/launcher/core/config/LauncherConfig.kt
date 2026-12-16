@@ -40,6 +40,8 @@ data class LauncherConfig(
     val lockLayout: Boolean = false,
     /** What the All apps search finds besides apps (calculator, settings, contacts, plan, web). */
     val search: SearchConfig = SearchConfig(),
+    /** The evening wrap-up on home and the warm dim over the launcher. */
+    val evening: EveningConfig = EveningConfig(),
 ) {
     /** Clamps every value into its valid range and repairs structural problems. Idempotent. */
     fun sanitized(): LauncherConfig = copy(
@@ -52,6 +54,7 @@ data class LauncherConfig(
         applications = applications.sanitized(),
         modes = modes.sanitized(),
         pause = pause.sanitized(),
+        evening = evening.sanitized(),
     )
 
     /**
