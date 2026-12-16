@@ -171,7 +171,7 @@ fun ToolsSheet(config: LauncherConfig, actions: HubActions) {
                 ) { actions.toggleLock(!config.lockLayout) }
                 QuickTile(CahangirIcons.Pulse, stringResource(R.string.editor_gestures), Modifier.weight(1f)) { actions.openSection(EditorSection.GESTURES) }
                 QuickTile(CahangirIcons.Bell, stringResource(R.string.editor_notifications), Modifier.weight(1f)) { actions.openSection(EditorSection.NOTIFICATIONS) }
-                Spacer(Modifier.weight(1f))
+                QuickTile(CahangirIcons.Shield, stringResource(R.string.editor_privacy), Modifier.weight(1f)) { actions.openSection(EditorSection.PRIVACY) }
             }
         }
     }
@@ -240,6 +240,7 @@ private val settingsEntries = listOf(
     SettingsEntry(EditorSection.APPLICATIONS, CahangirIcons.Gamepad, R.string.settings_cat_apps, R.string.settings_cat_apps_sum),
     SettingsEntry(EditorSection.THEME, CahangirIcons.Sparkle, R.string.settings_cat_theme, R.string.settings_cat_theme_sum),
     SettingsEntry(EditorSection.ICONS, CahangirIcons.Apps, R.string.settings_cat_icons, R.string.settings_cat_icons_sum),
+    SettingsEntry(EditorSection.PRIVACY, CahangirIcons.Shield, R.string.settings_cat_privacy, R.string.settings_cat_privacy_sum),
     SettingsEntry(EditorSection.GENERAL, CahangirIcons.Settings, R.string.settings_cat_general, R.string.settings_cat_general_sum),
 )
 

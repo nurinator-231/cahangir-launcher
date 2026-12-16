@@ -235,6 +235,13 @@ object CahangirIcons {
             moveTo(12f, 3f); lineTo(12f, 5f); moveTo(10f, 20.5f); quadTo(12f, 22f, 14f, 20.5f)
         }
     }
+    val Shield by lazy {
+        icon("shield") {
+            // A shield with a check: privacy.
+            moveTo(12f, 3f); lineTo(19f, 6f); lineTo(19f, 11.5f); quadTo(19f, 17.5f, 12f, 21f); quadTo(5f, 17.5f, 5f, 11.5f); lineTo(5f, 6f); close()
+            moveTo(9f, 12f); lineTo(11.2f, 14.2f); lineTo(15f, 10f)
+        }
+    }
     val Trash by lazy {
         icon("trash") {
             moveTo(4f, 7f); lineTo(20f, 7f); moveTo(9f, 7f); lineTo(9f, 4.5f); lineTo(15f, 4.5f); lineTo(15f, 7f)

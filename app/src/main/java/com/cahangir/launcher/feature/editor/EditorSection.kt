@@ -19,4 +19,5 @@ enum class EditorSection(@StringRes val label: Int) {
     GESTURES(R.string.editor_gestures),
     NOTIFICATIONS(R.string.editor_notifications),
     ICONS(R.string.editor_icons),
+    PRIVACY(R.string.editor_privacy),
 }

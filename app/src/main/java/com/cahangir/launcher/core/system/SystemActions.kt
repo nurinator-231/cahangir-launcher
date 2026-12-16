@@ -73,6 +73,14 @@ object SystemActions {
         return start(context, Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) || start(context, Intent(Settings.ACTION_SETTINGS))
     }
 
+    /** Android's "Alarms & reminders" page for this app (Android 12+), else its App info. */
+    fun openExactAlarmSettings(context: Context): Boolean {
+        if (android.os.Build.VERSION.SDK_INT >= 31 &&
+            start(context, Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, android.net.Uri.fromParts("package", context.packageName, null)))
+        ) return true
+        return openOwnAppInfo(context)
+    }
+
     /** One app's notification settings (to set it to Silent while its notifications are batched). */
     fun openAppNotificationSettings(context: Context, pkg: String): Boolean =
         start(context, Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, pkg)) ||

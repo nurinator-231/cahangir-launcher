@@ -109,7 +109,9 @@ fun HomeEditorPanel(
     var gestureService by remember { mutableStateOf(com.cahangir.launcher.core.system.HomeActionsService.isEnabled(context)) }
     var notifAccess by remember { mutableStateOf(com.cahangir.launcher.core.system.NotificationHub.isAllowed(context)) }
     var notifWaiting by remember { mutableStateOf(0) }
+    var privacyStatus by remember { mutableStateOf(PrivacyStatus.read(context)) }
     LifecycleResumeEffect(Unit) {
+        privacyStatus = PrivacyStatus.read(context)
         isDefaultHome = SystemActions.isDefaultHome(context)
         gestureService = com.cahangir.launcher.core.system.HomeActionsService.isEnabled(context)
         notifAccess = com.cahangir.launcher.core.system.NotificationHub.isAllowed(context)
@@ -239,6 +241,15 @@ fun HomeEditorPanel(
                             actions.edit,
                         )
                         EditorSection.ICONS -> iconsSection(draft.icons, apps, actions.edit)
+                        EditorSection.PRIVACY -> privacySection(
+                            privacyStatus,
+                            PrivacyLinks(
+                                notifications = { SystemActions.openNotificationAccess(context) },
+                                accessibility = { SystemActions.openAccessibilitySettings(context) },
+                                appInfo = { SystemActions.openOwnAppInfo(context) },
+                                alarms = { SystemActions.openExactAlarmSettings(context) },
+                            ),
+                        )
                         EditorSection.NOTIFICATIONS -> notificationsSection(
                             draft.notifications, apps,
                             NotificationsUi(
