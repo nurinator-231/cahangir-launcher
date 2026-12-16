@@ -15,7 +15,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import com.cahangir.launcher.core.cahangir.ItemAlerts
+import com.cahangir.launcher.core.cahangir.ReminderStyle
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -57,18 +62,24 @@ private val ESTIMATES = listOf(15, 30, 45, 60, 90, 120, 180)
 /** Title, deadline, priority and estimate of one task. Saving changes nothing in the plan until the user re-plans. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun TaskEditDialog(task: TaskItem, onSave: (title: String, deadline: Long?, priority: String, minutes: Int?) -> Unit, onDelete: () -> Unit, onDismiss: () -> Unit) {
+fun TaskEditDialog(
+    task: TaskItem, onSave: (title: String, deadline: Long?, priority: String, minutes: Int?) -> Unit, onDelete: () -> Unit, onDismiss: () -> Unit,
+    isNew: Boolean = false,
+    /** When set, the deadline's alert can be chosen here; [onAlert] gets it on Save (null = follow the default). */
+    alert: ItemAlerts.Rule? = null, alertDefault: ItemAlerts.Rule? = null, onAlert: ((ItemAlerts.Rule?) -> Unit)? = null,
+) {
     val context = LocalContext.current
     var title by rememberSaveable(task.id) { mutableStateOf(task.title) }
     var deadline by rememberSaveable(task.id) { mutableStateOf(task.deadline) }
     var priority by rememberSaveable(task.id) { mutableStateOf(task.priority) }
     var minutes by rememberSaveable(task.id) { mutableStateOf(task.estimatedMinutes) }
+    var rule by remember(task.id) { mutableStateOf(alert) }
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = CahangirColors.SurfaceRaised,
-        title = { Text(stringResource(R.string.task_edit_title)) },
+        title = { Text(stringResource(if (isNew) R.string.task_new_title else R.string.task_edit_title)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
                 CahangirField(title, { title = it }, stringResource(R.string.task_edit_name))
                 Text(stringResource(R.string.task_edit_deadline), style = MaterialTheme.typography.labelMedium, color = CahangirColors.TextSecondary)
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
@@ -85,12 +96,17 @@ fun TaskEditDialog(task: TaskItem, onSave: (title: String, deadline: Long?, prio
                     ESTIMATES.forEach { m -> ChoiceChip(if (m >= 60) stringResource(R.string.plan_hours_minutes, m / 60, m % 60) else stringResource(R.string.plan_minutes, m), minutes == m, { minutes = m }) }
                 }
                 Text(stringResource(R.string.task_edit_estimate_note), style = MaterialTheme.typography.bodySmall, color = CahangirColors.TextMuted)
+                if (onAlert != null && alertDefault != null) {
+                    val timed = deadline?.let { !com.cahangir.launcher.core.cahangir.PlanCalendar.isDayOnly(it) } == true
+                    if (timed) AlertChooser(rule, alertDefault) { rule = it }
+                    else if (deadline != null) Text(stringResource(R.string.alert_needs_time), style = MaterialTheme.typography.bodySmall, color = CahangirColors.TextMuted)
+                }
             }
         },
-        confirmButton = { TextButton(onClick = { onSave(title, deadline, priority, minutes) }, enabled = title.isNotBlank()) { Text(stringResource(R.string.save)) } },
+        confirmButton = { TextButton(onClick = { onAlert?.invoke(rule); onSave(title, deadline, priority, minutes) }, enabled = title.isNotBlank()) { Text(stringResource(R.string.save)) } },
         dismissButton = {
             Row {
-                TextButton(onClick = onDelete) { Text(stringResource(R.string.delete), color = CahangirColors.Danger) }
+                if (!isNew) TextButton(onClick = onDelete) { Text(stringResource(R.string.delete), color = CahangirColors.Danger) }
                 TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
             }
         },
@@ -98,23 +114,45 @@ fun TaskEditDialog(task: TaskItem, onSave: (title: String, deadline: Long?, prio
 }
 
 /** Text and time of one reminder. Saving re-arms its alarm for the new time (and clears a snooze). */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun ReminderEditDialog(reminder: ReminderItem, onSave: (text: String, due: Long) -> Unit, onDismiss: () -> Unit) {
+fun ReminderEditDialog(
+    reminder: ReminderItem, onSave: (text: String, due: Long) -> Unit, onDismiss: () -> Unit,
+    isNew: Boolean = false,
+    /** When set: how this phone presents it (ring or notification) and a Delete key. */
+    style: ReminderStyle? = null, onStyle: ((ReminderStyle) -> Unit)? = null, onDelete: (() -> Unit)? = null,
+) {
     val context = LocalContext.current
     var text by rememberSaveable(reminder.id) { mutableStateOf(reminder.text) }
     var due by rememberSaveable(reminder.id) { mutableStateOf(reminder.due ?: (System.currentTimeMillis() + 3600_000L)) }
+    var chosen by remember(reminder.id) { mutableStateOf(style ?: ReminderStyle.DEFAULT) }
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = CahangirColors.SurfaceRaised,
-        title = { Text(stringResource(R.string.reminder_edit_title)) },
+        title = { Text(stringResource(if (isNew) R.string.reminder_new_title else R.string.reminder_edit_title)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
                 CahangirField(text, { text = it }, stringResource(R.string.reminders_add_hint))
                 OutlinePill(whenText(context, due), { pickDateTime(context, due) { due = it } }, modifier = Modifier.padding(top = Spacing.xs))
                 if (due <= System.currentTimeMillis()) Text(stringResource(R.string.reminder_edit_past), style = MaterialTheme.typography.bodySmall, color = CahangirColors.Danger)
+                if (onStyle != null) {
+                    Text(stringResource(R.string.alert_title), style = MaterialTheme.typography.labelMedium, color = CahangirColors.TextSecondary)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.xs), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                        ChoiceChip(stringResource(R.string.alert_style_default), chosen == ReminderStyle.DEFAULT, { chosen = ReminderStyle.DEFAULT })
+                        ChoiceChip(stringResource(R.string.alert_style_ring), chosen == ReminderStyle.ALARM, { chosen = ReminderStyle.ALARM })
+                        ChoiceChip(stringResource(R.string.alert_style_notify), chosen == ReminderStyle.NOTIFICATION, { chosen = ReminderStyle.NOTIFICATION })
+                    }
+                }
             }
         },
-        confirmButton = { TextButton(onClick = { onSave(text, due) }, enabled = text.isNotBlank() && due > System.currentTimeMillis()) { Text(stringResource(R.string.save)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+        confirmButton = {
+            TextButton(onClick = { onStyle?.invoke(chosen); onSave(text, due) }, enabled = text.isNotBlank() && due > System.currentTimeMillis()) { Text(stringResource(R.string.save)) }
+        },
+        dismissButton = {
+            Row {
+                if (onDelete != null && !isNew) TextButton(onClick = onDelete) { Text(stringResource(R.string.delete), color = CahangirColors.Danger) }
+                TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+            }
+        },
     )
 }

@@ -25,6 +25,7 @@ import android.os.VibrationEffect
 import android.os.VibratorManager
 import android.util.Log
 import com.cahangir.launcher.CahangirApplication
+import com.cahangir.launcher.core.cahangir.ItemAlerts
 import com.cahangir.launcher.R
 import com.cahangir.launcher.core.cahangir.RingQueue
 import com.cahangir.launcher.core.cahangir.Ringing
@@ -114,12 +115,16 @@ class AlarmService : Service() {
             ACTION_SNOOZE -> {
                 val target = id ?: prefs.ringing().current?.id
                 val minutes = intent.getIntExtra(EXTRA_MINUTES, prefs.settings.value.snoozeMinutes)
-                if (target != null && target != TEST_ID) repoJob { repo -> repo.snoozeReminder(target, minutes) }
+                if (target != null && ItemAlerts.isAlertKey(target)) {
+                    val text = prefs.ringing().items.firstOrNull { it.id == target }?.text
+                    alertJob { ItemAlarms.snooze(this, target, minutes, text) }
+                } else if (target != null && target != TEST_ID) repoJob { repo -> repo.snoozeReminder(target, minutes) }
                 update(prefs.ringing().remove(target ?: ""))
             }
             ACTION_DONE -> {
                 val target = id ?: prefs.ringing().current?.id
-                if (target != null && target != TEST_ID) repoJob { repo -> repo.completeReminder(target) }
+                if (target != null && ItemAlerts.isAlertKey(target)) alertJob { ItemAlarms.done(this, target) }
+                else if (target != null && target != TEST_ID) repoJob { repo -> repo.completeReminder(target) }
                 update(prefs.ringing().remove(target ?: ""))
             }
             ACTION_RETAIN -> update(prefs.ringing().retain(intent.getStringArrayExtra(EXTRA_ACTIVE)?.toSet().orEmpty()))
@@ -164,6 +169,12 @@ class AlarmService : Service() {
         container.appScopeForJobs.launch {
             try { block(container.cahangir) } catch (e: Exception) { Log.e("CahangirAlarm", "Alarm action failed", e) }
         }
+    }
+
+    /** Calendar-item alerts keep their state in [ItemAlertPrefs]; the work is small but touches the disk. */
+    private fun alertJob(block: () -> Unit) {
+        val container = (applicationContext as CahangirApplication).container
+        container.appScopeForJobs.launch { try { block() } catch (e: Exception) { Log.e("CahangirAlarm", "Alert action failed", e) } }
     }
 
     override fun onDestroy() {
@@ -212,8 +223,10 @@ class AlarmService : Service() {
 
         /** Stops alarms whose reminder is no longer active here (completed, deleted, moved to another device). */
         fun retainActive(context: Context, activeReminders: Set<String>, keepTest: Boolean = true) {
-            val active = if (keepTest) activeReminders + TEST_ID else activeReminders
             val q = AlarmPrefs.get(context).ringing()
+            // Calendar-item alerts ("alert:…") are not reminders: they ring until the user stops them.
+            val alerts = if (keepTest) q.items.map { it.id }.filter(ItemAlerts::isAlertKey) else emptyList()
+            val active = (if (keepTest) activeReminders + TEST_ID else activeReminders) + alerts
             if (q.isEmpty || q.items.all { it.id in active }) return
             val i = Intent(context, AlarmService::class.java).setAction(ACTION_RETAIN).putExtra(EXTRA_ACTIVE, active.toTypedArray())
             runCatching { context.startService(i) }.onFailure { AlarmPrefs.get(context).saveRinging(q.retain(active)) }

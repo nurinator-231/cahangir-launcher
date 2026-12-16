@@ -89,7 +89,7 @@ object Timetable {
             val options = splitEntries(cellLines.sortedBy { it.top }).map { lessonOf(day!!, col!!, it) }.filter { it.title.isNotBlank() }
             val flags = buildSet {
                 if (options.size > 1) add(Flag.MULTIPLE_OPTIONS)
-                if (cellLines.any { '?' in it.text }) add(Flag.UNCLEAR_LETTERS)
+                if (options.any { AzText.looksBroken(it.title) || it.teacher?.let(AzText::looksBroken) == true }) add(Flag.UNCLEAR_LETTERS)
                 if (options.any { it.room == null }) add(Flag.NO_ROOM)
             }
             Cell(day!!, col!!.start, col.end, options, flags)
@@ -124,7 +124,8 @@ object Timetable {
         var title = words.joinToString(" ").replace(Regex("""\s+"""), " ").trim()
         val kind = KIND.find(title)?.groupValues?.get(1)
         if (kind != null) title = title.removeSuffix(kind).trim()
-        return Lesson(day, col.start, col.end, title, kind, room, teacher)
+        // The Latin OCR model has no "ə" and drops ş/ı/ğ/ç/ö/ü: put them back where it is certain (see AzText).
+        return Lesson(day, col.start, col.end, AzText.repair(title), kind, room, teacher?.let(AzText::repair))
     }
 
     // ---- Comparing a new timetable with the current one --------------------------------------------------------------

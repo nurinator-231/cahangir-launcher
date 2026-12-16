@@ -147,6 +147,7 @@
 
         <receiver android:name=".data.cahangir.ReminderAlarmReceiver" android:exported="false" />
         <receiver android:name=".data.cahangir.ReminderActionReceiver" android:exported="false" />
+        <receiver android:name=".data.cahangir.ItemAlertReceiver" android:exported="false" />
         <receiver android:name=".data.cahangir.ReminderSystemReceiver" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
