@@ -201,7 +201,12 @@ private fun ToolTile(icon: ImageVector, title: String, subtitle: String, highlig
 }
 
 @Composable
-private fun QuickTile(icon: ImageVector, label: String, modifier: Modifier, highlighted: Boolean = false, onClick: () -> Unit) {
+private fun QuickTile(icon: ImageVector, label: String, modifier: Modifier, onClick: () -> Unit) =
+    QuickTile(icon, label, modifier, highlighted = false, onClick = onClick)
+
+/** A quick tile that can show an "on" state (an accent edge), like the layout lock. */
+@Composable
+private fun QuickTile(icon: ImageVector, label: String, modifier: Modifier, highlighted: Boolean, onClick: () -> Unit) {
     val shape = RoundedCornerShape(Radii.small)
     Column(
         modifier
