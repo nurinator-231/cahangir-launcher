@@ -24,7 +24,8 @@ System navigation gestures must never be altered.
 | Tasks: create / edit / complete / delete | DONE (device) | edit dialog: title, deadline, priority, estimate |
 | Reminders: create / edit / delete / snooze, single alert, ownership | DONE (device) | |
 | Persistent alarm: ring, Stop, Snooze, over lock screen | PARTIAL | device: ring, Stop, Snooze, lock screen (17:25 run). Missing on device: notification swipe, 2 close alarms, reboot, time-zone, permission denial |
-| Task start / end / completion alerts | NOT STARTED | sessions have no start/end notification yet |
+| Task start / end / completion alerts | PARTIAL (unit) | calendar-item alerts (`ItemAlerts` + `ItemAlarms`): events, sessions, timed deadlines ring at start or N min before; defaults in Alarms, per item in its editor. Not yet device-tested |
+| Calendar edited by hand (add / edit / delete / drag, weekly "only this day") | PARTIAL (CI) | Plan page: "+" chooser, tap any item to edit, hold + drag in Day view (5-min steps); overdue rows Done / Tomorrow / Edit. Not yet device-tested |
 | Yearly reminders, birthdays/anniversaries at 00:00 | DONE (device) | special-date manager page: NOT STARTED (low priority per user) |
 | Planner engine (priority, deadline, deps, breaks, capacity, replan, undo, no duplicates) | DONE (unit + device) | 41 planner tests, 47 fixtures |
 | Plan page (preview diff, undo, banner, session actions) | PARTIAL | device-tested except "Busy then, move it" and Week tab |
@@ -459,6 +460,14 @@ While editing, the home screen is inert (no launches, no gestures), and tapping 
     shows new / moved / removed / kept sessions with duration, priority and reason. Completing or deleting a task removes its
     future sessions at once (`PlanUpkeep`); a changed task or event after the last confirmed plan shows "Update plan".
     Tasks are editable (title, deadline, priority, estimate) from Tasks and Plan.
+  - Calendar by hand (`ItemEditor.kt`): everything Cahangir can add, the user can too. Events are local-first `events`
+    rows (`source=launcher`); a weekly event's single-day change goes to `exceptions.moved` / `cancelled` (same format the
+    server's day overrides use, read by planner.js `expandEvents`). A session moved by hand is pinned (`locked=1`).
+  - Calendar-item alerts are device-local (SharedPreferences `cahangir_item_alerts`, nothing synced): one default per kind
+    and an override per item (`events:<id>`, `plan_blocks:<id>`, `tasks:<id>`), one AlarmManager alarm (request code 3),
+    rung through `AlarmService` with keys `alert:<entity>:<id>:<start>` and the same `AlarmPolicy` (quiet hours, style).
+  - Timetable OCR text: ML Kit's Latin model has no "ə" (prints "?" or "7") and drops ş ı ğ ç ö ü. `AzText.repair`
+    restores them for timetable titles and teachers; stored events are repaired once (`az_text_repair_v1`).
   - Planner: lazy Rhino engine, time zone set per call (a Context otherwise keeps its first zone), released after 60 s idle.
     `PlannerEquivalenceTest` runs the 33 shared fixtures and checks the asset's SHA-256 against the fixtures.
   - Chat history is in memory only (≤ 30 messages, last 8 sent), cleared on unpair.
