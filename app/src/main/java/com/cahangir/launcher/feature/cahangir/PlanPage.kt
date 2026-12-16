@@ -259,16 +259,17 @@ fun PlanScreen(ui: PlanUi, tasks: List<TaskItem>, canUndo: Boolean, stale: Boole
                 }
             }
             val itemUi: @Composable (JsonObject) -> Unit = { item ->
+                val openDay: () -> Unit = {
+                    item.long("start")?.let { at -> actions.select(PlanCalendar.dayStart(at)); dayView = true; openSession = null }
+                    Unit
+                }
                 PlanItem(item, now, accent, companion, expanded = openSession == item.str("id") && item.str("type") == "block",
                     onTap = {
                         if (item.str("type") == "block") openSession = if (openSession == item.str("id")) null else item.str("id")
                         else editFor(item)?.let(actions.edit)
                     },
                     // Holding an item in the agenda opens its day as a timeline, where it can be dragged to a new time.
-                    onLongPress = if (dayView) null else openDay@{
-                        val at = item.long("start") ?: return@openDay
-                        actions.select(PlanCalendar.dayStart(at)); dayView = true; openSession = null
-                    },
+                    onLongPress = openDay.takeIf { !dayView },
                     onEditTask = actions.editTask, priority = item.str("task_id")?.let { priorities[it] }, actions = actions)
             }
             if (dayView) DayTimeline(selected, ui.days[selected], now, accent, companion, header, itemUi, onTap = { item ->
