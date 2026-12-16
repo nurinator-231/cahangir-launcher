@@ -232,6 +232,15 @@ UI redesign/customization → widgets → Daily Briefing → Knowledge Base → 
   in All apps (move only; long-press menu Open/Rename/Delete), drag-reorder inside an open folder and drag out of the
   card to take an app out, home Apps panel / dock drag-reorder and panel↔dock moves (swap when full) via
   `HomeIconDrag` + pure `IconMoves` (unit-tested), day widget ribbon: tap a block to see title, time and status.
+- 2026-12-16, same branch, 13-item customization round (CI builds #67–#79, all compile + unit tests in CI only, none
+  yet checked on the S25): day modes (`DayModes`, per-mode panel set, auto from the plan, mode chip), one-tap Start on
+  plan blocks, mindful pause (`PauseConfig`), home gestures (`GesturesConfig`, `HomeActionsService` = lock / recents /
+  screenshot only, user-enabled), drag from All apps to panel/dock + layout lock, layout backup/restore (SAF file,
+  `ConfigCodec`), universal search (apps, contacts on demand, settings, plan, calculator), calendar merge + pen layer,
+  pinch zoom and task alarms, evening wrap-up + warm dim (`EveningConfig`), notification dots/previews and opt-in quiet
+  batches (`NotificationsService`, `NotificationRules`; content in memory / held prefs only, never in backups),
+  icon shapes / 3D light / monochrome / icon packs (`IconsConfig`, `IconRenderer`, `IconPacks`), All apps folders on
+  the panel and dock (`HomeFolders` sentinel `AppKey`, `HomeFolder.kt`), Settings › Privacy (`PrivacySection`).
 
 ### Next tasks (in order)
 0. On the S25: Devices › Add a device: scan Copilot's QR (and a portal-made test request), owner sign-in with 2FA,
@@ -571,8 +580,10 @@ VS Code: `.vscode/settings.json` (git-ignored, machine-local) points the Java ex
 - Home modules are moved and resized by dragging in edit mode (`HomeGrid`). Dock and Applications Panel apps are still
   reordered with up/down buttons in their editor sections.
 - In All apps, an app can be dragged onto another app (new folder), onto a folder, onto Games, or between apps; arrange
-  mode (tap-to-place) still works. There is no drag between dock, panel and All apps, and folders can't be put on the
-  home panel or dock.
+  mode (tap-to-place) still works. Apps drag from All apps onto the panel/dock; folders are put on the panel/dock from
+  the folder's menu (not by drag yet).
+- Notification batching can't stop the first sound: Android plays it before the listener can cancel. The page offers
+  a button to set the app to Silent in Android's own settings.
 - No favorites or recent apps yet.
 - Cahangir integration not verified on a device: Keystore vault, SQLite DAO, JobScheduler, alarms, notifications and
   Rhino on ART are compiled and (for the pure parts) unit-tested, but never run on Android. No emulator was available.
