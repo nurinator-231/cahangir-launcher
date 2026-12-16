@@ -1139,4 +1139,73 @@
     <string name="wake_listening_text">On this phone only. Nothing is recorded.</string>
     <string name="wake_heard_title">Cahangir is listening</string>
     <string name="wake_heard_text">Tap to say your command</string>
+
+    <!-- Day modes: the Apps panel follows today's plan -->
+    <string name="editor_modes">Day modes</string>
+    <string name="settings_cat_modes">Day modes</string>
+    <string name="settings_cat_modes_sum">The panel follows your plan, one-tap Start, mindful pause</string>
+    <string name="tools_day_modes">Day modes</string>
+    <string name="mode_class">Class</string>
+    <string name="mode_focus">Focus</string>
+    <string name="mode_evening">Evening</string>
+    <string name="mode_normal">Normal</string>
+    <string name="mode_auto">Auto (follow the plan)</string>
+    <string name="mode_settings">Mode settings</string>
+    <string name="mode_chip_description">Day mode: %1$s. Tap to change</string>
+    <string name="modes_group_auto">Automatic</string>
+    <string name="modes_explainer">Home changes with your day: in class, in a planned study session and in the evening the Apps panel can show other apps. Pick a mode by hand any time from the small label on the panel; it lasts until the end of the day.</string>
+    <string name="modes_follow_plan">Follow today\'s plan</string>
+    <string name="modes_follow_plan_hint">Off = the usual panel unless you pick a mode by hand</string>
+    <string name="modes_evening_start">Evening starts at</string>
+    <string name="modes_show_chip">Mode label on the panel</string>
+    <string name="modes_show_chip_hint">Shows which mode is on, and lets you change it</string>
+    <string name="modes_start_button">Start button on plan blocks</string>
+    <string name="modes_start_button_hint">In Next up and in a block picked on the day ribbon</string>
+    <string name="modes_group_mode">Mode</string>
+    <string name="modes_class_hint">Classes, lessons and other commitments in your plan.</string>
+    <string name="modes_focus_hint">Study and work sessions your plan made for you.</string>
+    <string name="modes_evening_hint">From the evening start time, when no plan block is on.</string>
+    <string name="modes_mode_on">%1$s mode</string>
+    <string name="modes_keywords">Words in the block title</string>
+    <string name="modes_keywords_hint">Separate with commas. A block whose title has one of these is in this mode, whatever kind it is.</string>
+    <string name="modes_keywords_class_example">e.g. lecture, seminar, lab</string>
+    <string name="modes_keywords_focus_example">e.g. study, exam, practice</string>
+    <string name="modes_group_panel">Apps panel in this mode</string>
+    <string name="modes_own_panel">Own apps for this mode</string>
+    <string name="modes_own_panel_hint">Off = the usual panel apps. Starts as a copy of them.</string>
+    <string name="modes_group_start">Start</string>
+    <string name="modes_start_explainer">What Start on a block in this mode does.</string>
+    <string name="modes_start_focus">Start Focus for the rest of the block</string>
+    <string name="modes_start_focus_hint">Asks before distracting apps until the block ends</string>
+    <string name="modes_start_app">Open an app</string>
+    <string name="modes_start_app_none">None</string>
+    <string name="modes_start_app_missing">Not installed</string>
+    <string name="modes_start_app_clear">Remove the start app</string>
+    <string name="modes_start_app_choose">Choose app</string>
+    <string name="modes_pick">Choose</string>
+    <string name="modes_search_apps">Search apps</string>
+    <string name="modes_no_match">No app with that name</string>
+    <string name="modes_picker_done">Done</string>
+    <string name="start_block">Start</string>
+    <string name="start_nothing_set">Choose what Start does for this mode</string>
+    <string name="start_app_missing">Focus is on. The start app is not installed.</string>
+    <string name="start_focus_started">Focus is on until the block ends</string>
+
+    <!-- Mindful pause before distracting apps -->
+    <string name="pause_group">Mindful pause</string>
+    <string name="pause_explainer">Before an app you marked as distracting opens from this home screen, a short pause shows what the time is for.</string>
+    <string name="pause_enabled">Pause with a countdown</string>
+    <string name="pause_seconds">Wait before Open</string>
+    <string name="pause_seconds_none">No wait</string>
+    <string name="pause_seconds_value">%1$d s</string>
+    <string name="pause_during_blocks">Also during plan blocks</string>
+    <string name="pause_during_blocks_hint">In class or a study session, even without Focus</string>
+    <string name="pause_honest">Android lets no launcher block other apps. This only pauses apps opened from here.</string>
+    <string name="pause_focus_eyebrow">Focus</string>
+    <string name="pause_block_eyebrow">Now: %1$s</string>
+    <string name="pause_left">%1$s left</string>
+    <string name="pause_question">Do you want to open %1$s now?</string>
+    <string name="pause_stay">Stay on track</string>
+    <string name="pause_open">Open %1$s</string>
+    <string name="pause_open_in">Open in %1$d</string>
 </resources>

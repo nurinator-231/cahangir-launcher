@@ -31,6 +31,10 @@ data class LauncherConfig(
     val home: HomeLayout = HomeLayout(),
     val appsPanel: AppsPanelConfig = AppsPanelConfig(),
     val applications: AppsScreenConfig = AppsScreenConfig(),
+    /** The Apps panel follows the day's plan (class, focus session, evening); "Start" on plan blocks. */
+    val modes: ModesConfig = ModesConfig(),
+    /** A short breath before a distracting app opens from this launcher during Focus or a plan block. */
+    val pause: PauseConfig = PauseConfig(),
 ) {
     /** Clamps every value into its valid range and repairs structural problems. Idempotent. */
     fun sanitized(): LauncherConfig = copy(
@@ -41,6 +45,8 @@ data class LauncherConfig(
         home = home.sanitized(),
         appsPanel = appsPanel.sanitized(),
         applications = applications.sanitized(),
+        modes = modes.sanitized(),
+        pause = pause.sanitized(),
     )
 
     /**

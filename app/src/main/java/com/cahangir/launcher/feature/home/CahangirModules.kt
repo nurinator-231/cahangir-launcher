@@ -79,7 +79,12 @@ private fun kindColor(kind: String): Color = if (kind == "work") CahangirColors.
 
 /** Time left today and how much of it is free: a ring for the day, the numbers beside it. */
 @Composable
-internal fun DayTimeModule(glance: HomeGlance?, onOpen: (() -> Unit)?) {
+internal fun DayTimeModule(
+    glance: HomeGlance?,
+    onOpen: (() -> Unit)?,
+    /** "Start" for a block picked on the ribbon (null = not offered for it). */
+    startFor: (DayRibbon.Span) -> (() -> Unit)? = { null },
+) {
     // The block picked on the ribbon (index into glance.spans); it lets go by itself after a few seconds.
     var pick by remember { mutableStateOf<Int?>(null) }
     LaunchedEffect(glance?.spans) { if (pick != null && pick !in glance?.spans.orEmpty().indices) pick = null }
@@ -100,7 +105,7 @@ internal fun DayTimeModule(glance: HomeGlance?, onOpen: (() -> Unit)?) {
                         Spacer(Modifier.width(Spacing.m))
                         val picked = pick?.let { glance.spans.getOrNull(it) }
                         if (picked != null) {
-                            SpanPeek(picked, glance.nowMin, Modifier.weight(1f))
+                            SpanPeek(picked, glance.nowMin, Modifier.weight(1f), startFor(picked)?.let { start -> { pick = null; start() } })
                         } else Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(stringResource(R.string.glance_today).uppercase(), style = CahangirType.eyebrow, color = CahangirColors.Accent, maxLines = 1)
                             Text(
@@ -179,7 +184,7 @@ private const val PEEK_MS = 6_000L
 
 /** One ribbon block, described in place of the day's totals: what it is, when, and whether it is now, later or done. */
 @Composable
-private fun SpanPeek(span: DayRibbon.Span, nowMin: Int, modifier: Modifier = Modifier) {
+private fun SpanPeek(span: DayRibbon.Span, nowMin: Int, modifier: Modifier = Modifier, onStart: (() -> Unit)? = null) {
     val free = span.kind == "free"
     val status = when {
         nowMin >= span.endMin -> stringResource(R.string.glance_peek_done)
@@ -195,17 +200,26 @@ private fun SpanPeek(span: DayRibbon.Span, nowMin: Int, modifier: Modifier = Mod
     Row(modifier.height(IntrinsicSize.Min).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }, verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.width(3.dp).fillMaxHeight().clip(RoundedCornerShape(2.dp)).background(if (free) CahangirColors.TextMuted else kindColor(span.kind)))
         Spacer(Modifier.width(Spacing.s))
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(status.uppercase(), style = CahangirType.eyebrow, color = CahangirColors.Accent, maxLines = 1)
             Text(title, style = MaterialTheme.typography.titleMedium, color = CahangirColors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(detail, style = MaterialTheme.typography.bodyMedium, color = CahangirColors.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        if (onStart != null) {
+            Spacer(Modifier.width(Spacing.s))
+            StartBlockPill(onStart)
         }
     }
 }
 
 /** What is on now, or the nearest thing next today, with how long until it starts or ends. */
 @Composable
-internal fun NextUpModule(glance: HomeGlance?, onOpen: (() -> Unit)?) {
+internal fun NextUpModule(
+    glance: HomeGlance?,
+    onOpen: (() -> Unit)?,
+    /** "Start" for the block shown (null = not offered for it). */
+    startFor: (DayRibbon.Span) -> (() -> Unit)? = { null },
+) {
     GlassCard(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(Spacing.m), onClick = onOpen) {
         BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) {
             val narrow = maxWidth < 150.dp
@@ -220,12 +234,14 @@ internal fun NextUpModule(glance: HomeGlance?, onOpen: (() -> Unit)?) {
                         span = now,
                         detail = stringResource(R.string.glance_until, clock(now.endMin), durationText(now.endMin - glance.nowMin)),
                         narrow = narrow,
+                        onStart = startFor(now),
                     )
                     next != null -> SpanLine(
                         eyebrow = stringResource(R.string.glance_next_at, clock(next.startMin)),
                         span = next,
                         detail = stringResource(R.string.glance_in, durationText(next.startMin - glance.nowMin)),
                         narrow = narrow,
+                        onStart = startFor(next),
                     )
                     else -> GlanceWords(
                         stringResource(R.string.glance_next),
@@ -256,7 +272,7 @@ internal fun NextUpModule(glance: HomeGlance?, onOpen: (() -> Unit)?) {
 
 /** One item with a coloured edge: commitments in the text tone, planned sessions in the accent. */
 @Composable
-private fun SpanLine(eyebrow: String, span: DayRibbon.Span, detail: String, narrow: Boolean) {
+private fun SpanLine(eyebrow: String, span: DayRibbon.Span, detail: String, narrow: Boolean, onStart: (() -> Unit)? = null) {
     Row(Modifier.fillMaxWidth().height(if (narrow) 64.dp else 56.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.width(3.dp).fillMaxHeight().clip(RoundedCornerShape(2.dp)).background(kindColor(span.kind)))
         Spacer(Modifier.width(Spacing.m))
@@ -265,6 +281,11 @@ private fun SpanLine(eyebrow: String, span: DayRibbon.Span, detail: String, narr
             Text(span.title.ifBlank { stringResource(R.string.glance_untitled) }, style = MaterialTheme.typography.titleMedium,
                 color = CahangirColors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(detail, style = MaterialTheme.typography.bodySmall, color = CahangirColors.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        // Too narrow for words and a button: the card's own tap still opens the plan.
+        if (onStart != null && !narrow) {
+            Spacer(Modifier.width(Spacing.s))
+            StartBlockPill(onStart)
         }
     }
 }

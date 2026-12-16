@@ -137,6 +137,10 @@ class HomeCallbacks(
     val openVoice: () -> Unit = {},
     /** The Cahangir day widgets: today's plan. */
     val openPlan: () -> Unit = {},
+    /** "Start" on a plan block: Focus for the rest of it and/or the mode's app. */
+    val startBlock: (com.cahangir.launcher.core.cahangir.DayRibbon.Span) -> Unit = {},
+    /** The mode chip: a mode by hand for today (null = Normal), or [auto] = follow the plan again. */
+    val chooseMode: (mode: com.cahangir.launcher.core.config.DayMode?, auto: Boolean) -> Unit = { _, _ -> },
 )
 
 @Composable
@@ -157,6 +161,8 @@ fun HomeScreen(
     glance: HomeGlance? = null,
     /** Drag-and-drop of panel and dock icons (normal mode only); null = icons can't be dragged. */
     onDropIcon: ((from: IconZone, key: AppKey, to: IconZone, target: AppKey?) -> Unit)? = null,
+    /** The day mode on now, for the chip on the Apps panel (null = no chip). */
+    dayMode: DayModeUi? = null,
 ) {
     val interactive = editing == null
     val claim = remember { LongPressClaim() }
@@ -241,7 +247,7 @@ fun HomeScreen(
                     claim = claim,
                     modifier = Modifier.weight(1f).fillMaxWidth(),
                 ) { module, size, live ->
-                    ModuleContent(module, size, config, focus, panelApps, membership, nowMillis, actions, callbacks, expansion, live, glance)
+                    ModuleContent(module, size, config, focus, panelApps, membership, nowMillis, actions, callbacks, expansion, live, glance, dayMode)
                 }
             }
             Spacer(Modifier.height(Spacing.s))
@@ -532,6 +538,7 @@ private fun ModuleContent(
     expansion: AppsExpansion,
     interactive: Boolean,
     glance: HomeGlance?,
+    dayMode: DayModeUi?,
 ) {
     // 1 column → icon form; 2 → compact card; 3+ → the full card filling its area.
     val sized = module.copy(
@@ -554,7 +561,8 @@ private fun ModuleContent(
         ModuleType.APPS_PANEL -> {
             // The panel shows as many rows as its grid area holds.
             val p = config.appsPanel
-            val header = if (p.showHeader) 30f else 0f
+            val chip = dayMode?.takeIf { it.chipVisible && interactive }
+            val header = if (p.showHeader) 30f else if (chip != null) 34f else 0f
             val cell = p.iconSizeDp + (if (p.showLabels) 24f else 0f) + 16f
             val fitRows = ((size.height.value - header - 26f + p.rowSpacingDp) / (cell + p.rowSpacingDp)).toInt().coerceAtLeast(1)
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
@@ -566,16 +574,31 @@ private fun ModuleContent(
                     enabled = interactive,
                     onOpenAll = { callbacks.openApps(true) },
                     onEdit = { callbacks.openEditor(EditorSection.APPS_PANEL) }.takeIf { interactive },
+                    modeChip = chip?.let { ui ->
+                        @Composable { DayModeChip(ui, enabled = true, onChoose = callbacks.chooseMode, onSettings = { callbacks.openEditor(EditorSection.MODES) }) }
+                    },
                     surfaceModifier = Modifier
                         .onGloballyPositioned { expansion.panelBounds = it.boundsInWindow() }
                         .panelHandOff(expansion),
                 )
             }
         }
-        ModuleType.DAY_TIME -> DayTimeModule(glance, callbacks.openPlan.takeIf { interactive })
-        ModuleType.NEXT_UP -> NextUpModule(glance, callbacks.openPlan.takeIf { interactive })
+        ModuleType.DAY_TIME -> DayTimeModule(glance, callbacks.openPlan.takeIf { interactive }, startFor(config, glance, callbacks, interactive))
+        ModuleType.NEXT_UP -> NextUpModule(glance, callbacks.openPlan.takeIf { interactive }, startFor(config, glance, callbacks, interactive))
         null -> Unit
     }
+}
+
+/** "Start" for a plan block where the settings offer it (never in the editor). */
+private fun startFor(
+    config: LauncherConfig,
+    glance: HomeGlance?,
+    callbacks: HomeCallbacks,
+    interactive: Boolean,
+): (com.cahangir.launcher.core.cahangir.DayRibbon.Span) -> (() -> Unit)? = { span ->
+    if (interactive && glance != null && com.cahangir.launcher.core.cahangir.DayModes.canStart(config.modes, span, glance.nowMin)) {
+        { callbacks.startBlock(span) }
+    } else null
 }
 
 /** The dock in edit mode: a tap selects its settings (it isn't moved on the grid). */

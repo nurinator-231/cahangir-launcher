@@ -20,6 +20,10 @@ import com.cahangir.launcher.core.model.AppGrid
 import com.cahangir.launcher.feature.apps.FolderPrompt
 import com.cahangir.launcher.core.model.AppKey
 import com.cahangir.launcher.core.config.IconMoves
+import com.cahangir.launcher.core.config.DayMode
+import com.cahangir.launcher.core.cahangir.DayModes
+import com.cahangir.launcher.core.cahangir.DayRibbon
+import com.cahangir.launcher.core.cahangir.HomeGlance
 import com.cahangir.launcher.core.config.IconZone
 import com.cahangir.launcher.core.model.BackOrder
 import com.cahangir.launcher.core.model.BackStep
@@ -58,6 +62,29 @@ enum class Screen { Home, Apps, Focus }
 enum class Hub { None, Tools, Settings, Widgets, Workspace, Cahangir, CahangirInfo, Tasks, Devices, Status, Memory, Plan, Alarms, Timetable, Flight, WakeVoice }
 
 data class UiMessage(@StringRes val text: Int, val arg: String? = null)
+
+/** Today's plan at this minute, as the home screen last saw it ([glance] null = no plan loaded). */
+data class DayNow(val glance: HomeGlance?, val nowMillis: Long) {
+    val nowMin: Int get() = minuteOfDay(nowMillis)
+}
+
+/** An app waiting behind the mindful pause (or Focus's question) before it opens. */
+data class PendingLaunch(val entry: AppEntry, val pause: DayModes.Pause)
+
+internal fun minuteOfDay(millis: Long): Int =
+    java.time.Instant.ofEpochMilli(millis).atZone(java.time.ZoneId.systemDefault()).let { it.hour * 60 + it.minute }
+
+/** Local midnight that ends the day of [millis]. */
+internal fun endOfDay(millis: Long): Long {
+    val zone = java.time.ZoneId.systemDefault()
+    return java.time.Instant.ofEpochMilli(millis).atZone(zone).toLocalDate().plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
+}
+
+/** [minute] (from midnight) of the day of [millis], as epoch millis. */
+internal fun atMinute(millis: Long, minute: Int): Long {
+    val zone = java.time.ZoneId.systemDefault()
+    return java.time.Instant.ofEpochMilli(millis).atZone(zone).toLocalDate().atStartOfDay(zone).plusMinutes(minute.toLong()).toInstant().toEpochMilli()
+}
 
 /** Home Editor state. [session.draft] is what the home screen renders while editing. */
 data class EditorUi(
@@ -103,19 +130,38 @@ class LauncherViewModel(
             c.dock.visibleApps(byKey.keys).mapNotNull { byKey[it] }
         }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
+    private val _day = MutableStateFlow(DayNow(null, System.currentTimeMillis()))
+    /** Today's plan now (pushed by the home screen every minute while it shows). */
+    val day: StateFlow<DayNow> = _day.asStateFlow()
+
+    fun updateDay(glance: HomeGlance?, nowMillis: Long) { _day.value = DayNow(glance, nowMillis) }
+
+    /** A day mode chosen by hand on the mode chip, until it runs out. */
+    val modeOverride: StateFlow<DayModes.Override?> =
+        preferences.modeOverride.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    /** The day mode on now (null = the usual panel). The editor always shows and edits the usual panel. */
+    val activeMode: StateFlow<DayMode?> =
+        combine(config.filterNotNull(), _day, modeOverride, _editor) { c, d, o, e ->
+            if (e != null) null else DayModes.resolve(c.modes, d.nowMin, d.glance?.current, o, d.nowMillis)
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
     val panelApps: StateFlow<List<AppEntry>> =
-        combine(apps, config.filterNotNull()) { apps, c ->
+        combine(apps, config.filterNotNull(), activeMode) { apps, c, mode ->
             val byKey = apps.associateBy { it.key }
-            c.appsPanel.visibleApps(byKey.keys).mapNotNull { byKey[it] }
+            panelFor(c, mode).visibleApps(byKey.keys).mapNotNull { byKey[it] }
         }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    /** The panel as [mode] shows it: its own apps (when it has its own set), every other setting from the panel. */
+    private fun panelFor(c: LauncherConfig, mode: DayMode?) = c.appsPanel.copy(apps = DayModes.panelApps(c, mode))
 
     /** Where each app is (dock, panel, hidden, distracting), for long-press menus. */
     val membership: StateFlow<AppMembership> =
-        combine(config.filterNotNull(), preferences.focus, apps) { c, f, all ->
+        combine(config.filterNotNull(), preferences.focus, apps, activeMode) { c, f, all, mode ->
             AppMembership(
                 games = all.asSequence().filter { c.applications.isGame(it.key, it.category) }.mapTo(HashSet()) { it.key },
                 dock = c.dock.apps.toSet(),
-                panel = c.appsPanel.apps.toSet(),
+                panel = DayModes.panelApps(c, mode).toSet(),
                 hidden = c.applications.hiddenApps.toSet(),
                 distracting = f.distractingPackages,
                 folderOf = c.applications.folders.flatMap { folder -> folder.apps.map { it to folder.name } }.toMap(),
@@ -138,8 +184,8 @@ class LauncherViewModel(
     val assistantOpen: StateFlow<Boolean> = _assistantOpen.asStateFlow()
 
 
-    private val _pendingLaunch = MutableStateFlow<AppEntry?>(null)
-    val pendingLaunch: StateFlow<AppEntry?> = _pendingLaunch.asStateFlow()
+    private val _pendingLaunch = MutableStateFlow<PendingLaunch?>(null)
+    val pendingLaunch: StateFlow<PendingLaunch?> = _pendingLaunch.asStateFlow()
 
     private val _messages = MutableSharedFlow<UiMessage>(extraBufferCapacity = 4)
     val messages: SharedFlow<UiMessage> = _messages.asSharedFlow()
@@ -430,15 +476,18 @@ class LauncherViewModel(
 
     fun requestLaunch(entry: AppEntry) {
         if (_editor.value != null) return // never launch while editing
-        if (focus.value.shouldConfirmLaunch(entry.key.packageName, System.currentTimeMillis())) {
-            _pendingLaunch.value = entry
-        } else {
-            launchNow(entry)
-        }
+        val now = System.currentTimeMillis()
+        val c = savedConfig.value
+        val pause = if (c != null) {
+            DayModes.pauseFor(c.pause, c.modes, focus.value, entry.key.packageName, now, minuteOfDay(now), _day.value.glance?.current)
+        } else if (focus.value.shouldConfirmLaunch(entry.key.packageName, now)) {
+            DayModes.Pause(DayModes.PauseReason.Focus(focus.value.remainingMinutes(now)), 0)
+        } else null
+        if (pause != null) _pendingLaunch.value = PendingLaunch(entry, pause) else launchNow(entry)
     }
 
     fun confirmPendingLaunch() {
-        _pendingLaunch.value?.let(::launchNow)
+        _pendingLaunch.value?.let { launchNow(it.entry) }
         _pendingLaunch.value = null
     }
 
@@ -474,12 +523,16 @@ class LauncherViewModel(
 
     private val installedKeys get() = apps.value.mapTo(HashSet()) { it.key }
 
+    /** Panel edits go to the panel that shows now: the day mode's own set, or the usual panel apps. */
     fun addToPanel(entry: AppEntry) {
         val c = savedConfig.value ?: return
         val installed = installedKeys
-        when (c.appsPanel.add(entry.key, installed)) {
+        val mode = activeMode.value
+        when (panelFor(c, mode).add(entry.key, installed)) {
             is ListEdit.Changed -> viewModelScope.launch {
-                configRepository.update { cfg -> (cfg.appsPanel.add(entry.key, installed) as? ListEdit.Changed)?.let { cfg.copy(appsPanel = it.value) } ?: cfg }
+                configRepository.update { cfg ->
+                    (panelFor(cfg, mode).add(entry.key, installed) as? ListEdit.Changed)?.let { DayModes.withPanelApps(cfg, mode, it.value.apps) } ?: cfg
+                }
             }
             ListEdit.Full -> _messages.tryEmit(UiMessage(R.string.message_panel_full))
             ListEdit.AlreadyPresent -> Unit
@@ -487,7 +540,8 @@ class LauncherViewModel(
     }
 
     fun removeFromPanel(key: AppKey) {
-        viewModelScope.launch { configRepository.update { it.copy(appsPanel = it.appsPanel.remove(key)) } }
+        val mode = activeMode.value
+        viewModelScope.launch { configRepository.update { DayModes.withPanelApps(it, mode, DayModes.panelApps(it, mode) - key) } }
     }
 
     fun toggleHidden(entry: AppEntry) {
@@ -618,15 +672,49 @@ class LauncherViewModel(
     fun dropHomeIcon(from: IconZone, key: AppKey, to: IconZone, target: AppKey?) {
         val c = savedConfig.value ?: return
         val installed = installedKeys
-        when (IconMoves.drop(c.appsPanel, c.dock, installed, from, key, to, target)) {
+        val mode = activeMode.value
+        when (IconMoves.drop(panelFor(c, mode), c.dock, installed, from, key, to, target)) {
             is IconMoves.Result.Moved -> viewModelScope.launch {
                 configRepository.update { cfg ->
-                    (IconMoves.drop(cfg.appsPanel, cfg.dock, installed, from, key, to, target) as? IconMoves.Result.Moved)
-                        ?.let { cfg.copy(appsPanel = it.panel, dock = it.dock) } ?: cfg
+                    (IconMoves.drop(panelFor(cfg, mode), cfg.dock, installed, from, key, to, target) as? IconMoves.Result.Moved)
+                        ?.let { DayModes.withPanelApps(cfg.copy(dock = it.dock), mode, it.panel.apps) } ?: cfg
                 }
             }
             IconMoves.Result.Full -> _messages.tryEmit(UiMessage(if (to == IconZone.DOCK) R.string.message_dock_full else R.string.message_panel_full))
             IconMoves.Result.Unchanged -> Unit
+        }
+    }
+
+    // --- Day modes and "Start" on plan blocks ----------------------------------------------
+
+    /** The mode chip: [auto] = follow the plan again; otherwise [mode] (null = Normal) until the end of the day. */
+    fun chooseMode(mode: DayMode?, auto: Boolean) {
+        val now = System.currentTimeMillis()
+        viewModelScope.launch { preferences.setModeOverride(if (auto) null else DayModes.Override(mode, endOfDay(now))) }
+    }
+
+    /**
+     * "Start" on a plan block: Focus for the rest of it and/or the mode's start app, as the mode is set up.
+     * A block started early switches to its mode until the block ends.
+     */
+    fun startBlock(span: DayRibbon.Span) {
+        if (_editor.value != null) return
+        val c = savedConfig.value ?: return
+        val now = System.currentTimeMillis()
+        val nowMin = minuteOfDay(now)
+        val plan = DayModes.startPlan(c.modes, span, nowMin) ?: return
+        if (!plan.doesSomething) {
+            _messages.tryEmit(UiMessage(R.string.start_nothing_set))
+            openEditor(EditorSection.MODES)
+            return
+        }
+        if (span.startMin > nowMin) viewModelScope.launch { preferences.setModeOverride(DayModes.Override(plan.mode, atMinute(now, span.endMin))) }
+        plan.focusMinutes?.let { startFocus(it) }
+        val app = plan.app?.let { key -> apps.value.firstOrNull { it.key == key } }
+        when {
+            app != null -> launchNow(app)
+            plan.app != null -> _messages.tryEmit(UiMessage(R.string.start_app_missing))
+            else -> _messages.tryEmit(UiMessage(R.string.start_focus_started))
         }
     }
 

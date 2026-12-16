@@ -11,6 +11,7 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.cahangir.launcher.core.cahangir.DayModes
 import com.cahangir.launcher.core.config.LegacyImport
 import com.cahangir.launcher.core.model.FocusState
 import java.io.IOException
@@ -34,6 +35,7 @@ class LauncherPreferences(context: Context) {
         val focusUntil = longPreferencesKey("focus_active_until")
         val distracting = stringSetPreferencesKey("focus_distracting_packages")
         val focusPaused = longPreferencesKey("focus_paused_remaining")
+        val modeOverride = stringPreferencesKey("day_mode_override")
 
         // 0.1.0 layout keys (imported into launcher_config.json, then removed).
         val legacyModules = stringPreferencesKey("home_modules")
@@ -62,6 +64,13 @@ class LauncherPreferences(context: Context) {
             val current = it[Keys.distracting] ?: emptySet()
             it[Keys.distracting] = if (packageName in current) current - packageName else current + packageName
         }
+    }
+
+    /** A day mode chosen by hand on the mode chip (runtime state: it runs out by itself). */
+    val modeOverride: Flow<DayModes.Override?> = data.map { DayModes.Override.decode(it[Keys.modeOverride]) }.distinctUntilChanged()
+
+    suspend fun setModeOverride(value: DayModes.Override?) {
+        store.edit { if (value == null) it.remove(Keys.modeOverride) else it[Keys.modeOverride] = value.encode() }
     }
 
     suspend fun readLegacyLayout(): LegacyImport.Snapshot? {

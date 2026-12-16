@@ -155,6 +155,7 @@ fun ToolsSheet(config: LauncherConfig, actions: HubActions) {
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
                 QuickTile(CahangirIcons.Gamepad, stringResource(R.string.games_title), Modifier.weight(1f), actions.openGames)
                 QuickTile(CahangirIcons.Focus, stringResource(R.string.focus_title), Modifier.weight(1f), actions.openFocus)
+                QuickTile(CahangirIcons.Target, stringResource(R.string.tools_day_modes), Modifier.weight(1f)) { actions.openSection(EditorSection.MODES) }
                 QuickTile(CahangirIcons.Settings, stringResource(R.string.settings_title), Modifier.weight(1f), actions.openSettings)
             }
         }
@@ -211,6 +212,7 @@ private val settingsEntries = listOf(
     SettingsEntry(EditorSection.MODULES, CahangirIcons.Move, R.string.settings_cat_layout, R.string.settings_cat_layout_sum),
     SettingsEntry(EditorSection.CLOCK, CahangirIcons.Timer, R.string.settings_cat_clock, R.string.settings_cat_clock_sum),
     SettingsEntry(EditorSection.APPS_PANEL, CahangirIcons.Apps, R.string.settings_cat_panel, R.string.settings_cat_panel_sum),
+    SettingsEntry(EditorSection.MODES, CahangirIcons.Target, R.string.settings_cat_modes, R.string.settings_cat_modes_sum),
     SettingsEntry(EditorSection.DOCK, CahangirIcons.Pin, R.string.settings_cat_dock, R.string.settings_cat_dock_sum),
     SettingsEntry(EditorSection.APPLICATIONS, CahangirIcons.Gamepad, R.string.settings_cat_apps, R.string.settings_cat_apps_sum),
     SettingsEntry(EditorSection.THEME, CahangirIcons.Sparkle, R.string.settings_cat_theme, R.string.settings_cat_theme_sum),

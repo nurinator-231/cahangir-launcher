@@ -106,6 +106,8 @@ fun HomeEditorPanel(
     val version = remember {
         runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "?"
     }
+    // Which day mode the Day modes page shows (the one on now is not known here: Class first).
+    var editingMode by remember { mutableStateOf(com.cahangir.launcher.core.config.DayMode.CLASS) }
     val listState = rememberLazyListState()
     LaunchedEffect(section) { listState.scrollToItem(0) }
     val draft = session.draft
@@ -174,6 +176,10 @@ fun HomeEditorPanel(
                         EditorSection.APPLICATIONS -> applicationsSection(draft.applications, apps, actions.edit)
                         EditorSection.MODULES -> modulesSection(draft.home, actions.edit)
                         EditorSection.THEME -> themeSection(draft.theme, wallpaperPrimary, actions.edit)
+                        EditorSection.MODES -> {
+                            modesSection(draft, apps, editingMode, { editingMode = it }, actions.edit)
+                            pauseSection(draft.pause, actions.edit)
+                        }
                         EditorSection.GENERAL -> generalSection(
                             config = draft,
                             isDefaultHome = isDefaultHome,

@@ -80,18 +80,28 @@ fun AppsPanel(
     onEdit: (() -> Unit)?,
     modifier: Modifier = Modifier,
     surfaceModifier: Modifier = Modifier,
+    /** The day mode chip, beside the header (or at the top of the card without one). */
+    modeChip: (@Composable () -> Unit)? = null,
 ) {
     // Hold an icon and move it to reorder (or drag it into the dock). Only on the live home screen.
     val iconDrag = LocalHomeIconDrag.current?.takeIf { enabled }
     val dropTarget = iconDrag?.target()
     Column(modifier.fillMaxWidth()) {
         if (config.showHeader) {
-            SectionHeader(
-                stringResource(R.string.panel_title),
-                action = stringResource(R.string.panel_edit).takeIf { onEdit != null },
-                onAction = onEdit,
-                onWallpaper = true,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f)) {
+                    SectionHeader(
+                        stringResource(R.string.panel_title),
+                        action = stringResource(R.string.panel_edit).takeIf { onEdit != null },
+                        onAction = onEdit,
+                        onWallpaper = true,
+                    )
+                }
+                if (modeChip != null) { Spacer(Modifier.width(Spacing.s)); modeChip() }
+            }
+            Spacer(Modifier.height(Spacing.xs))
+        } else if (modeChip != null) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { modeChip() }
             Spacer(Modifier.height(Spacing.xs))
         }
         GlassCard(

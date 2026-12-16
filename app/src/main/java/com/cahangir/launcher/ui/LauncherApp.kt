@@ -47,6 +47,8 @@ import com.cahangir.launcher.data.cahangir.Connection
 import com.cahangir.launcher.feature.cahangir.CahangirMenuSheet
 import com.cahangir.launcher.core.config.ThemeConfig
 import com.cahangir.launcher.core.system.rememberMinuteClock
+import com.cahangir.launcher.feature.home.DayModeUi
+import com.cahangir.launcher.feature.focus.MindfulPause
 import com.cahangir.launcher.designsystem.CahangirColors
 import com.cahangir.launcher.designsystem.CahangirTheme
 import com.cahangir.launcher.designsystem.ThemeResolver
@@ -101,6 +103,8 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
     val editor by vm.editor.collectAsStateWithLifecycle()
     val assistantOpen by vm.assistantOpen.collectAsStateWithLifecycle()
     val pendingLaunch by vm.pendingLaunch.collectAsStateWithLifecycle()
+    val activeMode by vm.activeMode.collectAsStateWithLifecycle()
+    val modeOverride by vm.modeOverride.collectAsStateWithLifecycle()
     val now by rememberMinuteClock()
     val context = LocalContext.current
 
@@ -232,6 +236,8 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
             openCahangirMenu = vm::openCahangirMenu,
             openVoice = vm::openVoice,
             openPlan = vm::openPlan,
+            startBlock = vm::startBlock,
+            chooseMode = vm::chooseMode,
         )
     }
     val hubContext = LocalContext.current
@@ -269,11 +275,13 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
             openFocus = { vm.navigate(Screen.Focus) },
         )
     }
-    // Cahangir day widgets on home: today's plan, refreshed while home is in front (and every 15 minutes there).
+    // Today's plan on home (the day widgets, day modes and the mindful pause), refreshed while home is in front
+    // (and every 15 minutes there). Nothing that needs it on = no plan requests at all.
     val dayWidgets = c.home.modules.any { it.visible && (it.type == ModuleType.DAY_TIME.key || it.type == ModuleType.NEXT_UP.key) }
+    val planAware = dayWidgets || c.modes.enabled || (c.pause.enabled && c.pause.duringBlocks)
     val workspace by cahangir.workspace.collectAsStateWithLifecycle()
     val glanceScope = rememberCoroutineScope()
-    if (dayWidgets) LifecycleResumeEffect(Unit) {
+    if (planAware) LifecycleResumeEffect(Unit) {
         cahangir.onPageOpened()
         cahangir.loadPlanningSettings()
         val job = glanceScope.launch {
@@ -284,10 +292,13 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
         }
         onPauseOrDispose { job.cancel() }
     }
-    val homeGlance = workspace.today?.takeIf { dayWidgets && it.date == java.time.LocalDate.now() }?.let { d ->
+    val homeGlance = workspace.today?.takeIf { planAware && it.date == java.time.LocalDate.now() }?.let { d ->
         val t = java.time.Instant.ofEpochMilli(now).atZone(java.time.ZoneId.systemDefault())
         HomeGlance.of(d, t.hour * 60 + t.minute)
     }
+    LaunchedEffect(homeGlance, now) { vm.updateDay(homeGlance, now) }
+    val manualMode = modeOverride?.let { it.untilMillis > now } == true
+    val dayModeUi = DayModeUi(activeMode, manualMode, c.modes.showChip)
     val homeArrange by vm.homeArrange.collectAsStateWithLifecycle()
     val itemActions = remember(vm, homeArrange) {
         HomeItemActions(
@@ -330,6 +341,7 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
             itemActions = itemActions,
             glance = homeGlance,
             onDropIcon = vm::dropHomeIcon,
+            dayMode = dayModeUi,
         )
         }
 
@@ -472,16 +484,7 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
             AssistantPanel(cahangir, onDismiss = vm::closeVoice, startWithVoice = true)
         }
 
-        pendingLaunch?.let { entry ->
-            AlertDialog(
-                onDismissRequest = vm::dismissPendingLaunch,
-                containerColor = CahangirColors.SurfaceRaised,
-                title = { Text(stringResource(R.string.focus_confirm_title)) },
-                text = { Text(stringResource(R.string.focus_confirm_body, entry.label)) },
-                confirmButton = { TextButton(onClick = vm::confirmPendingLaunch) { Text(stringResource(R.string.focus_open_anyway)) } },
-                dismissButton = { TextButton(onClick = vm::dismissPendingLaunch) { Text(stringResource(R.string.focus_stay_focused)) } },
-            )
-        }
+        MindfulPause(pendingLaunch, onOpen = vm::confirmPendingLaunch, onStay = vm::dismissPendingLaunch)
         if (editor?.confirmDiscard == true) {
             AlertDialog(
                 onDismissRequest = vm::keepEditing,
