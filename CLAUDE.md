@@ -227,6 +227,10 @@ UI redesign/customization → widgets → Daily Briefing → Knowledge Base → 
 - Spec Milestones 1 and 2: `LauncherConfig` document, theme presets and tokens, Home Editor
   (live preview, undo/redo, save/cancel), clock customization engine, dock with 1–10 apps.
 - Spec Milestone 3 (+ design refresh): see docs/ROADMAP.md §3.
+- 2026-12-16 (`claude/launcher-customize`, on top of `claude/wake-everywhere`): folders and the Games tile drag
+  in All apps (move only; long-press menu Open/Rename/Delete), drag-reorder inside an open folder and drag out of the
+  card to take an app out, home Apps panel / dock drag-reorder and panel↔dock moves (swap when full) via
+  `HomeIconDrag` + pure `IconMoves` (unit-tested), day widget ribbon: tap a block to see title, time and status.
 
 ### Next tasks (in order)
 0. On the S25: Devices › Add a device: scan Copilot's QR (and a portal-made test request), owner sign-in with 2FA,
@@ -235,8 +239,9 @@ UI redesign/customization → widgets → Daily Briefing → Knowledge Base → 
    Cahangir integration items (pairing, alarms, notifications, Rhino speed on first use).
    Then: ownership in the Windows CahangirAI app; measure Rhino on a low-memory phone (fallback candidate:
    androidx.javascriptengine).
-2. Next from the device audit: drag between dock / panel / All apps, drag inside open folders, notification
-   badges (opt-in NotificationListener), themed monochrome icons, Graphics-memory pass on a release build.
+2. Next from the device audit: drag from All apps onto home, notification badges (opt-in NotificationListener),
+   themed monochrome icons, layout lock, home gestures (double-tap), layout backup/restore, folders on home,
+   Graphics-memory pass on a release build. (Done 2026-12-16 on `claude/launcher-customize`, see milestones.)
 3. Milestones 5–8 as listed in docs/ROADMAP.md (full Applications and folders, drag-and-drop and profiles,
    gestures and Quick Panel, Focus and assistant, performance and accessibility on the S25).
    Focus enforcement stays honest: **no AccessibilityService blocking, no Device Owner**.
