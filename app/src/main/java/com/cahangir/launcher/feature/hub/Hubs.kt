@@ -239,6 +239,7 @@ private val settingsEntries = listOf(
     SettingsEntry(EditorSection.DOCK, CahangirIcons.Pin, R.string.settings_cat_dock, R.string.settings_cat_dock_sum),
     SettingsEntry(EditorSection.APPLICATIONS, CahangirIcons.Gamepad, R.string.settings_cat_apps, R.string.settings_cat_apps_sum),
     SettingsEntry(EditorSection.THEME, CahangirIcons.Sparkle, R.string.settings_cat_theme, R.string.settings_cat_theme_sum),
+    SettingsEntry(EditorSection.ICONS, CahangirIcons.Apps, R.string.settings_cat_icons, R.string.settings_cat_icons_sum),
     SettingsEntry(EditorSection.GENERAL, CahangirIcons.Settings, R.string.settings_cat_general, R.string.settings_cat_general_sum),
 )
 

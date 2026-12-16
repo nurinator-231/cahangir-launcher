@@ -44,6 +44,8 @@ data class LauncherConfig(
     val evening: EveningConfig = EveningConfig(),
     /** Notification dots and previews on icons, and batched delivery (needs Notification access, off until allowed). */
     val notifications: NotificationsConfig = NotificationsConfig(),
+    /** Icon shape, icon pack, monochrome and depth for every app icon. */
+    val icons: IconsConfig = IconsConfig(),
 ) {
     /** Clamps every value into its valid range and repairs structural problems. Idempotent. */
     fun sanitized(): LauncherConfig = copy(
@@ -58,6 +60,7 @@ data class LauncherConfig(
         pause = pause.sanitized(),
         evening = evening.sanitized(),
         notifications = notifications.sanitized(),
+        icons = icons.sanitized(),
     )
 
     /**

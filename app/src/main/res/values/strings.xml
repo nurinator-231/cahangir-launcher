@@ -1491,4 +1491,29 @@
         <item quantity="one">%1$d notification</item>
         <item quantity="other">%1$d notifications</item>
     </plurals>
+    <!-- Icons: shape, pack, monochrome, depth -->
+    <string name="editor_icons">Icons</string>
+    <string name="settings_cat_icons">Icons</string>
+    <string name="settings_cat_icons_sum">Shape, 3D light, monochrome, icon packs</string>
+    <string name="icons_group_preview">Your icons</string>
+    <string name="icons_preview_hint">Changes show here first, then on home, the dock, All apps and search.</string>
+    <string name="icons_group_shape">Shape</string>
+    <string name="icons_shape_system">As the app ships</string>
+    <string name="icons_shape_circle">Circle</string>
+    <string name="icons_shape_squircle">Squircle</string>
+    <string name="icons_shape_rounded">Rounded square</string>
+    <string name="icons_shape_teardrop">Teardrop</string>
+    <string name="icons_depth">3D light</string>
+    <string name="icons_depth_hint">A soft light on top and a shade below, like the glass keys</string>
+    <string name="icons_group_mono">Monochrome</string>
+    <string name="icons_mono">One-colour icons</string>
+    <string name="icons_mono_hint">Apps that have a themed icon use it. Apps without one are shown in grey.</string>
+    <string name="icons_mono_tint">Colour</string>
+    <string name="icons_tint_accent">Accent</string>
+    <string name="icons_tint_white">White</string>
+    <string name="icons_group_pack">Icon pack</string>
+    <string name="icons_pack_none">None</string>
+    <string name="icons_pack_hint">A pack replaces only the icons it includes. Other apps keep their own icon in the shape above.</string>
+    <string name="icons_pack_none_installed">No icon packs installed. Packs made for Nova or ADW launchers from the Play Store work here.</string>
+    <string name="icons_pack_missing">The chosen pack is no longer installed, so the apps\' own icons are shown.</string>
 </resources>

@@ -238,6 +238,7 @@ fun HomeEditorPanel(
                             ),
                             actions.edit,
                         )
+                        EditorSection.ICONS -> iconsSection(draft.icons, apps, actions.edit)
                         EditorSection.NOTIFICATIONS -> notificationsSection(
                             draft.notifications, apps,
                             NotificationsUi(

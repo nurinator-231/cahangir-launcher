@@ -80,6 +80,9 @@ import com.cahangir.launcher.designsystem.onWallpaper
 
 val LocalIconCache = staticCompositionLocalOf<IconCache> { error("IconCache not provided") }
 
+/** How icons are drawn (shape, pack, monochrome, depth); the apps' own icons until the user changes it. */
+val LocalIconStyle = staticCompositionLocalOf { com.cahangir.launcher.data.apps.IconStyle() }
+
 /** All per-app actions, passed down once instead of many separate lambdas. */
 @Stable
 class AppActions(
@@ -214,7 +217,12 @@ internal fun <K, V : Any> rememberLoadedFor(key: K, cached: (K) -> V?, load: sus
 @Composable
 fun AppIcon(entry: AppEntry, size: Dp, modifier: Modifier = Modifier) {
     val cache = LocalIconCache.current
-    val icon: ImageBitmap? = rememberLoadedFor(entry.key, cache::cached) { cache.load(entry) }
+    val style = LocalIconStyle.current
+    val loaded: ImageBitmap? = rememberLoadedFor(entry.key to style, { (k, st) -> cache.cached(k, st) }) { cache.load(entry, style) }
+    // While a new icon style is drawn, keep showing the previous picture of this app (no blank flash).
+    val last = remember(entry.key) { arrayOfNulls<ImageBitmap>(1) }
+    if (loaded != null) last[0] = loaded
+    val icon = loaded ?: last[0]
     if (icon != null) {
         Image(icon, contentDescription = null, modifier = modifier.size(size), filterQuality = FilterQuality.Medium)
     } else {

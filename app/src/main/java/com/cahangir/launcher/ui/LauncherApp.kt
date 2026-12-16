@@ -21,6 +21,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -103,7 +104,15 @@ fun LauncherApp(vm: LauncherViewModel, cahangir: CahangirViewModel) {
     }
     val badges = remember(notifApps, notifCfg) { notifCfg?.let { AppBadges(notifApps, it.dots, it.badgeStyle, it.preview) } ?: AppBadges() }
     CahangirTheme(tokens) {
-        androidx.compose.runtime.CompositionLocalProvider(LocalAppBadges provides badges) { LauncherContent(vm, cahangir, wallpaperPrimary) }
+        val iconColors = com.cahangir.launcher.core.icons.IconRenderer.Colors(
+            accent = CahangirColors.Accent.toArgb(),
+            plate = CahangirColors.SurfaceRaised.copy(alpha = 1f).toArgb(),
+        )
+        val iconConfig = config?.icons ?: com.cahangir.launcher.core.config.IconsConfig()
+        val iconStyle = remember(iconConfig, iconColors) { com.cahangir.launcher.data.apps.IconStyle(iconConfig, iconColors) }
+        androidx.compose.runtime.CompositionLocalProvider(LocalAppBadges provides badges, LocalIconStyle provides iconStyle) {
+            LauncherContent(vm, cahangir, wallpaperPrimary)
+        }
     }
 }
 
