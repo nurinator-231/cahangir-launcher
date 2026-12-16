@@ -66,6 +66,11 @@ class LauncherPreferences(context: Context) {
         }
     }
 
+    /** Replaces the Focus list of distracting apps (a restored backup). */
+    suspend fun setDistracting(packages: Set<String>) {
+        store.edit { it[Keys.distracting] = packages }
+    }
+
     /** A day mode chosen by hand on the mode chip (runtime state: it runs out by itself). */
     val modeOverride: Flow<DayModes.Override?> = data.map { DayModes.Override.decode(it[Keys.modeOverride]) }.distinctUntilChanged()
 

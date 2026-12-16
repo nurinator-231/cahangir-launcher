@@ -441,6 +441,8 @@ fun LazyListScope.generalSection(
     onWallpaper: () -> Unit,
     onOpenFocus: () -> Unit,
     onRestoreAll: () -> Unit,
+    onSaveBackup: () -> Unit = {},
+    onOpenBackup: () -> Unit = {},
 ) {
     item {
         EditorGroup(stringResource(R.string.settings_home_app)) {
@@ -471,6 +473,15 @@ fun LazyListScope.generalSection(
         EditorGroup(stringResource(R.string.focus_title)) {
             HintText(stringResource(R.string.focus_limitation))
             PillButton(stringResource(R.string.settings_open_focus), onOpenFocus, primary = false)
+        }
+    }
+    item {
+        EditorGroup(stringResource(R.string.backup_title)) {
+            HintText(stringResource(R.string.backup_hint))
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                PillButton(stringResource(R.string.backup_save), onSaveBackup)
+                PillButton(stringResource(R.string.backup_open), onOpenBackup, primary = false)
+            }
         }
     }
     item {

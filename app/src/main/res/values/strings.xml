@@ -1267,4 +1267,17 @@
     <string name="message_layout_unlocked">Home layout unlocked</string>
     <string name="tools_lock_layout">Lock layout</string>
     <string name="tools_unlock_layout">Unlock layout</string>
+    <!-- Layout backup -->
+    <string name="backup_title">Backup</string>
+    <string name="backup_hint">Saves your whole home setup to a file you choose: layout, panel, dock, folders, day modes, gestures, theme and the Focus list. Use it on a new phone or after a reinstall. Wallpaper and widgets are not in the file.</string>
+    <string name="backup_save">Save backup</string>
+    <string name="backup_open">Restore</string>
+    <string name="backup_saved">Backup saved</string>
+    <string name="backup_save_failed">Couldn\'t save the backup</string>
+    <string name="backup_invalid">That file isn\'t a Cahangir home backup</string>
+    <string name="backup_restore_title">Restore this backup?</string>
+    <string name="backup_restore_body">Your current home setup is replaced by the one in the file. Widgets on this phone stay and are placed again. Save a backup first if you may want the current setup back.</string>
+    <string name="backup_restore_confirm">Restore</string>
+    <string name="backup_restored">Home setup restored</string>
+    <string name="backup_restored_widgets">Home setup restored. %1$s widgets from the backup need adding again in Tools → Widgets.</string>
 </resources>

@@ -290,6 +290,9 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
             save = vm::saveEditor,
             cancel = vm::cancelEditor,
             openFocus = { vm.navigate(Screen.Focus) },
+            backupText = vm::backupText,
+            restoreBackup = vm::restoreBackup,
+            say = vm::say,
         )
     }
     // Today's plan on home (the day widgets, day modes and the mindful pause), refreshed while home is in front

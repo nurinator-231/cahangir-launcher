@@ -25,6 +25,7 @@ import com.cahangir.launcher.core.cahangir.DayModes
 import com.cahangir.launcher.core.cahangir.DayRibbon
 import com.cahangir.launcher.core.cahangir.HomeGlance
 import com.cahangir.launcher.core.config.IconZone
+import com.cahangir.launcher.core.config.LayoutBackup
 import com.cahangir.launcher.core.model.BackOrder
 import com.cahangir.launcher.core.model.BackStep
 import com.cahangir.launcher.core.model.CahangirDestination
@@ -798,6 +799,31 @@ class LauncherViewModel(
         viewModelScope.launch {
             configRepository.replace(ui.session.draft)
             _editor.value = null
+        }
+    }
+
+    /** The whole home setup as a backup file's text (null until the config has loaded). */
+    suspend fun backupText(mainSerial: Long, otherSerials: List<Long>): String? {
+        val c = savedConfig.value ?: return null
+        val distracting = preferences.focus.first().distractingPackages
+        return LayoutBackup.export(c, distracting, mainSerial, otherSerials, System.currentTimeMillis())
+    }
+
+    /** Restores a backup file's text: replaces the home setup (keeping this phone's widgets) and closes the editor. */
+    fun restoreBackup(text: String, mainSerial: Long, otherSerials: List<Long>) {
+        viewModelScope.launch {
+            val keep = savedConfig.value?.home?.widgets.orEmpty()
+            val restored = try {
+                LayoutBackup.restore(text, mainSerial, otherSerials, keep)
+            } catch (e: IllegalArgumentException) {
+                say(R.string.backup_invalid)
+                return@launch
+            }
+            _editor.value = null
+            configRepository.replace(restored.config)
+            preferences.setDistracting(restored.distracting)
+            if (restored.droppedWidgets > 0) _messages.tryEmit(UiMessage(R.string.backup_restored_widgets, restored.droppedWidgets.toString()))
+            else say(R.string.backup_restored)
         }
     }
 

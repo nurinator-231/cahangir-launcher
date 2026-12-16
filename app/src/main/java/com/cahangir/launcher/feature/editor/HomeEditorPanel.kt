@@ -45,6 +45,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.cahangir.launcher.R
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Stable
 import androidx.compose.ui.semantics.contentDescription
@@ -72,6 +73,12 @@ class EditorActions(
     val save: () -> Unit,
     val cancel: () -> Unit,
     val openFocus: () -> Unit,
+    /** The saved home setup as a backup file's text (main profile serial, other profiles' serials). */
+    val backupText: suspend (Long, List<Long>) -> String? = { _, _ -> null },
+    /** Replaces the home setup with a backup file's text. */
+    val restoreBackup: (String, Long, List<Long>) -> Unit = { _, _, _ -> },
+    /** A short message (a toast on home). */
+    val say: (Int) -> Unit = {},
 )
 
 /**
@@ -107,6 +114,43 @@ fun HomeEditorPanel(
     }
     val version = remember {
         runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "?"
+    }
+    // Backup: the system file picker saves or opens a JSON file the user chooses (nothing leaves the phone by itself).
+    val backupScope = androidx.compose.runtime.rememberCoroutineScope()
+    var restoreText by remember { mutableStateOf<String?>(null) }
+    val saveBackup = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/json"),
+    ) { uri ->
+        if (uri != null) backupScope.launch {
+            val (main, others) = com.cahangir.launcher.data.backup.BackupFiles.profiles(context)
+            val text = actions.backupText(main, others)
+            val ok = text != null && com.cahangir.launcher.data.backup.BackupFiles.write(context, uri, text)
+            actions.say(if (ok) R.string.backup_saved else R.string.backup_save_failed)
+        }
+    }
+    val openBackup = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri != null) backupScope.launch {
+            val text = com.cahangir.launcher.data.backup.BackupFiles.read(context, uri)
+            if (text == null) actions.say(R.string.backup_invalid) else restoreText = text
+        }
+    }
+    restoreText?.let { text ->
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { restoreText = null },
+            containerColor = CahangirColors.SurfaceRaised,
+            title = { Text(stringResource(R.string.backup_restore_title)) },
+            text = { Text(stringResource(R.string.backup_restore_body)) },
+            confirmButton = {
+                androidx.compose.material3.TextButton(onClick = {
+                    restoreText = null
+                    val (main, others) = com.cahangir.launcher.data.backup.BackupFiles.profiles(context)
+                    actions.restoreBackup(text, main, others)
+                }) { Text(stringResource(R.string.backup_restore_confirm)) }
+            },
+            dismissButton = { androidx.compose.material3.TextButton(onClick = { restoreText = null }) { Text(stringResource(R.string.cancel)) } },
+        )
     }
     // Which day mode the Day modes page shows (the one on now is not known here: Class first).
     var editingMode by remember { mutableStateOf(com.cahangir.launcher.core.config.DayMode.CLASS) }
@@ -200,6 +244,8 @@ fun HomeEditorPanel(
                             onWallpaper = { SystemActions.openWallpaperPicker(context) },
                             onOpenFocus = actions.openFocus,
                             onRestoreAll = { actions.edit(null) { it.restoredDefaults() } },
+                            onSaveBackup = { saveBackup.launch(backupFileName()) },
+                            onOpenBackup = { openBackup.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) },
                         )
                     }
                 }
@@ -240,3 +286,7 @@ private fun LivePreview(section: EditorSection, draft: LauncherConfig, preview: 
         }
     }
 }
+
+/** cahangir-home-2026-12-16.json */
+private fun backupFileName(): String =
+    "cahangir-home-" + java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.ROOT).format(java.util.Date()) + ".json"
