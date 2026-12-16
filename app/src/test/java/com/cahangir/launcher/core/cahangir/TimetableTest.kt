@@ -50,18 +50,20 @@ class TimetableTest {
         assertEquals(listOf(1, 2, 3), d.days)
         val mon9 = d.cells.single { it.day == 1 && it.start == 9 * 60 }
         assertEquals(10 * 60 + 20, mon9.end)
-        assertEquals(Lesson(1, 540, 620, "Riyazi analiz-1", "S", "2-504", "?hm?dov Saleh"), mon9.options.single())
-        assertTrue("lost letters are flagged, never guessed", Flag.UNCLEAR_LETTERS in mon9.flags)
+        // The Latin OCR's "?" for "ə" is put back (AzText); only what stays unclear is flagged.
+        assertEquals(Lesson(1, 540, 620, "Riyazi analiz-1", "S", "2-504", "Əhmədov Saleh"), mon9.options.single())
+        assertFalse(Flag.UNCLEAR_LETTERS in mon9.flags)
 
         val mon1030 = d.cells.single { it.day == 1 && it.start == 630 }
         assertEquals(listOf("5-k408", "5-k500"), mon1030.options.map { it.room })
         assertTrue("stacked sub-rows are a choice for the user", Flag.MULTIPLE_OPTIONS in mon1030.flags)
         assertEquals("S", mon1030.options[0].kind)
 
-        assertEquals("X?tti c?br", d.cells.single { it.day == 1 && it.start == 720 }.options.single().title)
+        assertEquals("Xətti cəbr", d.cells.single { it.day == 1 && it.start == 720 }.options.single().title)
         assertEquals(listOf(1 to 540, 1 to 630, 1 to 720, 2 to 720, 3 to 540, 3 to 720), d.cells.map { it.day to it.start })
         val wed12 = d.cells.single { it.day == 3 && it.start == 720 }.options.single()
-        assertEquals("Proqramlasdirmanin ?saslari-1" to "L", wed12.title to wed12.kind)
+        assertEquals("Proqramlaşdırmanın Əsasları-1" to "L", wed12.title to wed12.kind)
+        assertEquals("Xarici dildə işgüzar və akademik kommunikasiya -1", mon1030.options[0].title)
         assertTrue(d.needsReview)
     }
 

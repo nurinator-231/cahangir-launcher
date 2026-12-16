@@ -52,6 +52,15 @@ import com.cahangir.launcher.designsystem.OptionsMenu
 import com.cahangir.launcher.designsystem.Radii
 import com.cahangir.launcher.designsystem.glass
 import kotlin.math.abs
+import kotlin.math.roundToInt
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.zIndex
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -126,18 +135,43 @@ fun PlanPage(vm: CahangirViewModel, onBack: () -> Unit, onOpenTimetable: () -> U
     val tasks by vm.tasks.collectAsStateWithLifecycle()
     val canUndo by vm.canUndoPlan.collectAsStateWithLifecycle()
     val stale by vm.planStale.collectAsStateWithLifecycle()
-    var editTask by remember { mutableStateOf<String?>(null) }
+    // The item being edited by hand (or "+"'s chooser), and a weekly event dropped at a new time (only this day or every week?).
+    var edit by remember { mutableStateOf<PlanEdit?>(null) }
+    var weeklyDrop by remember { mutableStateOf<Pair<JsonObject, Long>?>(null) }
     LaunchedEffect(Unit) { vm.onPageOpened(); vm.refreshAgenda() }
     LaunchedEffect(tasks) { vm.refreshAgenda() }
+    val tomorrowOf = { t: TaskItem -> onDay(t.deadline ?: (PlanCalendar.dayStart(System.currentTimeMillis()) + 86_400_000L - 60_000L),
+        PlanCalendar.addDays(PlanCalendar.dayStart(System.currentTimeMillis()), 1)) }
     PlanScreen(ui, tasks, canUndo, stale, PlanActions(
         propose = vm::proposePlan, replan = vm::proposeReplan, undo = { vm.undoPlan() }, select = vm::calendarSelect,
         shiftMonth = vm::calendarShiftMonth, today = { vm.calendarToday() }, onTime = { vm.sessionOnTime(it) },
         lock = { id, l -> vm.sessionLocked(id, l) }, confirm = vm::confirmPreview, discard = { vm.discardPreview() },
-        editTask = { editTask = it }, openTimetable = onOpenTimetable, add = onAdd,
+        editTask = { edit = PlanEdit.Task(it) }, openTimetable = onOpenTimetable,
+        add = { edit = PlanEdit.Choose(ui.selected.takeIf { it > 0 } ?: PlanCalendar.dayStart(System.currentTimeMillis())) },
+        edit = { edit = it },
+        move = { item, newStart -> if (item.str("type") == "event" && item.flag("recurring")) weeklyDrop = item to newStart else moveItem(vm, item, newStart, onlyThis = false) },
+        taskDone = { vm.setTaskDone(it, true) },
+        taskTomorrow = { id -> tasks.firstOrNull { it.id == id }?.let { vm.setTaskDeadline(id, tomorrowOf(it)) } },
     ))
-    editTask?.let { id -> tasks.firstOrNull { it.id == id } }?.let { t ->
-        TaskEditDialog(t, onSave = { title, deadline, priority, minutes -> vm.updateTask(t.id, title, deadline, priority, minutes); editTask = null },
-            onDelete = { vm.deleteTask(t.id); editTask = null }, onDismiss = { editTask = null })
+    PlanEditorHost(vm, edit, tasks, onChange = { edit = it }, onAsk = onAdd)
+    weeklyDrop?.let { (item, newStart) ->
+        ScopeDialog(stringResource(R.string.move_scope_title, item.str("title") ?: ""), stringResource(R.string.move_scope_body),
+            thisLabel = stringResource(R.string.event_scope_this), allLabel = stringResource(R.string.event_scope_all),
+            onThis = { moveItem(vm, item, newStart, onlyThis = true); weeklyDrop = null },
+            onAll = { moveItem(vm, item, newStart, onlyThis = false); weeklyDrop = null }, onDismiss = { weeklyDrop = null })
+    }
+}
+
+/** An item dropped at [newStart] on the Day timeline: same length, new time. */
+private fun moveItem(vm: CahangirViewModel, item: JsonObject, newStart: Long, onlyThis: Boolean) {
+    val id = item.str("id") ?: return
+    val start = item.long("start") ?: return
+    val len = (item.long("end") ?: start) - start
+    when (item.str("type")) {
+        "event" -> vm.editEvent(id, start, null, null, null, null, newStart, newStart + maxOf(len, 60_000L), onlyThis)
+        "block" -> vm.moveBlock(id, newStart, newStart + maxOf(len, 5 * 60_000L))
+        "reminder" -> if (newStart > System.currentTimeMillis()) vm.moveReminder(id, item.str("title") ?: "", newStart)
+        "deadline" -> vm.setTaskDeadline(id, newStart)
     }
 }
 
@@ -146,6 +180,12 @@ class PlanActions(
     val propose: () -> Unit, val replan: (JsonObject) -> Unit, val undo: () -> Unit, val select: (Long) -> Unit, val shiftMonth: (Int) -> Unit,
     val today: () -> Unit, val onTime: (String) -> Unit, val lock: (String, Boolean) -> Unit, val confirm: () -> Unit, val discard: () -> Unit,
     val editTask: (String) -> Unit, val openTimetable: () -> Unit, val add: () -> Unit,
+    /** Open the hand editor for an item (or a new one). */
+    val edit: (PlanEdit) -> Unit = {},
+    /** An item held and dragged on the Day timeline to a new start. */
+    val move: (JsonObject, Long) -> Unit = { _, _ -> },
+    val taskDone: (String) -> Unit = {},
+    val taskTomorrow: (String) -> Unit = {},
 )
 
 /** The Plan screen itself, stateless apart from what is purely visual (fold, Agenda/Day, the open session). */
@@ -211,25 +251,31 @@ fun PlanScreen(ui: PlanUi, tasks: List<TaskItem>, canUndo: Boolean, stale: Boole
                 if (ui.failed) item { Text(stringResource(R.string.plan_failed), style = MaterialTheme.typography.bodySmall, color = CahangirColors.TextMuted) }
                 ui.preview?.let { p -> item { PreviewCard(p, titles, onConfirm = actions.confirm, onDiscard = actions.discard) } }
                 if (overdue.isNotEmpty() || unplanned.isNotEmpty()) item {
-                    NeedsTime(overdue.size, unplanned.size, showOpen) { showOpen = !showOpen }
+                    NeedsTime(overdue.size, unplanned.size, showOpen, onPlan = actions.propose.takeIf { !ui.working }) { showOpen = !showOpen }
                 }
                 if (showOpen) {
-                    items(overdue, key = { "o" + it.id }) { t -> SimpleTaskRow(t.title, t.deadline?.let { formatShort(it) }, emphasized = true) { actions.editTask(t.id) } }
-                    items(unplanned, key = { "u" + it.id }) { t -> SimpleTaskRow(t.title, t.deadline?.let { formatShort(it) }, emphasized = false) { actions.editTask(t.id) } }
+                    items(overdue, key = { "o" + it.id }) { t -> OpenTaskRow(t, t.deadline?.let { formatShort(it) }, overdue = true, actions) }
+                    items(unplanned, key = { "u" + it.id }) { t -> OpenTaskRow(t, t.deadline?.let { formatShort(it) }, overdue = false, actions) }
                 }
             }
             val itemUi: @Composable (JsonObject) -> Unit = { item ->
+                val openDay: () -> Unit = {
+                    item.long("start")?.let { at -> actions.select(PlanCalendar.dayStart(at)); dayView = true; openSession = null }
+                    Unit
+                }
                 PlanItem(item, now, accent, companion, expanded = openSession == item.str("id") && item.str("type") == "block",
                     onTap = {
                         if (item.str("type") == "block") openSession = if (openSession == item.str("id")) null else item.str("id")
-                        else item.str("task_id")?.let(actions.editTask)
+                        else editFor(item)?.let(actions.edit)
                     },
+                    // Holding an item in the agenda opens its day as a timeline, where it can be dragged to a new time.
+                    onLongPress = openDay.takeIf { !dayView },
                     onEditTask = actions.editTask, priority = item.str("task_id")?.let { priorities[it] }, actions = actions)
             }
             if (dayView) DayTimeline(selected, ui.days[selected], now, accent, companion, header, itemUi, onTap = { item ->
                 if (item.str("type") == "block") openSession = if (openSession == item.str("id")) null else item.str("id")
-                else item.str("task_id")?.let(actions.editTask)
-            }, open = openSession)
+                else editFor(item)?.let(actions.edit)
+            }, open = openSession, onMove = actions.move)
             else AgendaList(selected, today, ui.days, header, itemUi)
         }
         // "+": add by typing or speaking (the command sheet), above the list like a raised glass key.
@@ -373,7 +419,7 @@ private fun DayHeader(day: Long, today: Long) {
 /** One item: its time on the left, then a raised glass slab with a coloured edge (what kind of thing it is). */
 @Composable
 private fun PlanItem(item: JsonObject, now: Long, accent: Color, companion: Color, expanded: Boolean, onTap: () -> Unit,
-                     onEditTask: (String) -> Unit, priority: String?, actions: PlanActions) {
+                     onEditTask: (String) -> Unit, priority: String?, actions: PlanActions, onLongPress: (() -> Unit)? = null) {
     val type = item.str("type")
     val kind = PlanCalendar.kindOf(item)
     val done = item.str("status") == "done" || item.flag("done")
@@ -392,7 +438,8 @@ private fun PlanItem(item: JsonObject, now: Long, accent: Color, companion: Colo
         }
         Column(
             Modifier.weight(1f).glass(shape, level = if (item.isTappable()) GlassLevel.Raised else GlassLevel.Card, shadow = item.isTappable()).clip(shape)
-                .then(if (item.isTappable()) Modifier.clickable(onClick = onTap, role = Role.Button) else Modifier)
+                .then(if (item.isTappable()) Modifier.combinedClickable(onClick = onTap, onLongClick = onLongPress, role = Role.Button,
+                    onLongClickLabel = onLongPress?.let { stringResource(R.string.plan_day_view) }) else Modifier)
                 .drawBehind { drawRect(Brush.verticalGradient(listOf(color, color.copy(alpha = 0.55f))), size = androidx.compose.ui.geometry.Size(4.dp.toPx(), size.height)) }
                 .padding(start = Spacing.l, end = Spacing.m, top = Spacing.m, bottom = Spacing.m),
         ) {
@@ -439,6 +486,7 @@ private fun SessionActions(item: JsonObject, now: Long, onEditTask: (String) -> 
         }
         ChoiceChip(stringResource(if (item.flag("locked")) R.string.plan_unpin else R.string.plan_pin), item.flag("locked"),
             { actions.lock(id, !item.flag("locked")) }, role = Role.Button)
+        editFor(item)?.let { e -> ChoiceChip(stringResource(R.string.session_edit_open), false, { actions.edit(e) }, role = Role.Button) }
         item.str("task_id")?.let { taskId -> ChoiceChip(stringResource(R.string.task_edit_open), false, { onEditTask(taskId) }, role = Role.Button) }
     }
 }
@@ -449,7 +497,8 @@ private fun SessionActions(item: JsonObject, now: Long, onEditTask: (String) -> 
  */
 @Composable
 private fun ColumnScope.DayTimeline(day: Long, agenda: JsonObject?, now: Long, accent: Color, companion: Color, header: LazyListScope.() -> Unit,
-                                    itemUi: @Composable (JsonObject) -> Unit, onTap: (JsonObject) -> Unit, open: String?) {
+                                    itemUi: @Composable (JsonObject) -> Unit, onTap: (JsonObject) -> Unit, open: String?,
+                                    onMove: (JsonObject, Long) -> Unit = { _, _ -> }) {
     val items = (agenda?.get("items") as? JsonArray)?.mapNotNull { it as? JsonObject }.orEmpty()
     val allDay = items.filter { it.flag("all_day") }
     val timed = items.filter { !it.flag("all_day") }
@@ -467,6 +516,7 @@ private fun ColumnScope.DayTimeline(day: Long, agenda: JsonObject?, now: Long, a
         item(key = "dayhead") {
             Text(DateFormat.format("EEEE, d MMMM", Date(day)).toString(), style = MaterialTheme.typography.titleLarge, color = CahangirColors.TextPrimary,
                 modifier = Modifier.padding(top = Spacing.s).semantics { heading() })
+            if (timed.any { it.isMovable() }) Text(stringResource(R.string.move_hint), style = MaterialTheme.typography.bodySmall, color = CahangirColors.TextMuted)
         }
         if (allDay.isNotEmpty()) items(allDay, key = { "a" + (it.str("id") ?: "") }) { itemUi(it) }
         if (timed.isEmpty() && allDay.isEmpty()) item(key = "none") {
@@ -476,6 +526,7 @@ private fun ColumnScope.DayTimeline(day: Long, agenda: JsonObject?, now: Long, a
             val hours = (firstHour until 24)
             val railTop = day + firstHour * 3_600_000L
             val lineColor = CahangirColors.Hairline
+            val hourPx = with(LocalDensity.current) { hour.toPx() }
             BoxWithConstraints(Modifier.fillMaxWidth().height(hour * hours.count())) {
                 val labelW = 68.dp
                 val laneArea = maxWidth - labelW
@@ -495,7 +546,8 @@ private fun ColumnScope.DayTimeline(day: Long, agenda: JsonObject?, now: Long, a
                     val (lane, count) = lanes[i]
                     val w = laneArea / count
                     TimelineBlock(it, kindColor(PlanCalendar.kindOf(it), accent, companion), selected = open == it.str("id"),
-                        modifier = Modifier.offset(x = labelW + w * lane, y = top).width(w - 2.dp).height(height - 2.dp), onTap = { onTap(it) })
+                        modifier = Modifier.offset(x = labelW + w * lane, y = top).width(w - 2.dp).height(height - 2.dp), onTap = { onTap(it) },
+                        hourPx = hourPx, onMove = { newStart -> onMove(it, newStart.coerceIn(day, day + 86_400_000L - 5 * 60_000L)) })
                 }
                 // Now.
                 if (now in railTop until day + 86_400_000L) {
@@ -511,28 +563,71 @@ private fun ColumnScope.DayTimeline(day: Long, agenda: JsonObject?, now: Long, a
     LaunchedEffect(day) { list.scrollToItem(0) }
 }
 
-/** A plan item reacts to a tap only when there is something to open: a study session (its actions) or a task (its editor). */
-private fun JsonObject.isTappable(): Boolean = str("type") == "block" || str("task_id") != null
+/** Every calendar item can be opened: a study session (its actions), an event, a deadline (its task) or a reminder (its editor). */
+private fun JsonObject.isTappable(): Boolean = str("type") in EDITABLE || str("task_id") != null
+private val EDITABLE = setOf("block", "event", "deadline", "reminder")
+
+/** What can be held and dragged on the timeline: timed items that are not finished. */
+private fun JsonObject.isMovable(): Boolean = str("type") in EDITABLE && !flag("all_day") && str("status") != "done" && !flag("done")
+
+/** Dragged this far (px, [hourPx] per hour) → minutes, in 5-minute steps. */
+private fun snapMinutes(dy: Float, hourPx: Float): Int = if (hourPx <= 0f) 0 else ((dy / hourPx) * 12f).roundToInt() * 5
 
 @Composable
-private fun TimelineBlock(item: JsonObject, color: Color, selected: Boolean, modifier: Modifier, onTap: () -> Unit) {
+private fun TimelineBlock(item: JsonObject, color: Color, selected: Boolean, modifier: Modifier, onTap: () -> Unit,
+                          hourPx: Float = 0f, onMove: (Long) -> Unit = {}) {
     val shape = RoundedCornerShape(10.dp)
+    val haptic = LocalHapticFeedback.current
+    var dragY by remember(item) { mutableFloatStateOf(0f) }
+    var dragging by remember(item) { mutableStateOf(false) }
+    val movable = item.isMovable() && hourPx > 0f
+    val shift = snapMinutes(dragY, hourPx) * 60_000L
+    val start = item.long("start") ?: 0
+    val lift by animateFloatAsState(if (dragging) 1f else 0f, tween(Motion.SHORT), label = "lift")
+    val moveLabel = if (movable) stringResource(R.string.move_hint) else null
     Column(
-        modifier.glass(shape, level = if (item.isTappable()) GlassLevel.Raised else GlassLevel.Card, shadow = item.isTappable()).clip(shape)
-            .then(if (selected) Modifier.border(1.5.dp, color, shape) else Modifier)
-            .background(color.copy(alpha = 0.14f))
+        modifier
+            .zIndex(if (dragging) 2f else 0f)
+            // The gesture sits outside the moving layer, so the finger's travel is measured against the rail, not the block.
+            .then(if (movable) Modifier.pointerInput(item) {
+                detectDragGesturesAfterLongPress(
+                    onDragStart = { dragging = true; dragY = 0f; haptic.performHapticFeedback(HapticFeedbackType.LongPress) },
+                    onDragEnd = {
+                        val m = snapMinutes(dragY, hourPx)
+                        dragging = false; dragY = 0f
+                        if (m != 0) onMove(start + m * 60_000L)
+                    },
+                    onDragCancel = { dragging = false; dragY = 0f },
+                ) { change, amount ->
+                    change.consume()
+                    val before = snapMinutes(dragY, hourPx)
+                    dragY += amount.y
+                    if (snapMinutes(dragY, hourPx) != before) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                }
+            } else Modifier)
+            // Held: the block lifts off the rail (bigger, deeper shadow) and follows the finger in 5-minute steps.
+            .graphicsLayer {
+                translationY = dragY
+                scaleX = 1f + 0.04f * lift; scaleY = 1f + 0.04f * lift
+                shadowElevation = 18.dp.toPx() * lift; this.shape = shape; clip = false
+            }
+            .glass(shape, level = if (item.isTappable()) GlassLevel.Raised else GlassLevel.Card, shadow = item.isTappable()).clip(shape)
+            .then(if (selected || dragging) Modifier.border(1.5.dp, color, shape) else Modifier)
+            .background(color.copy(alpha = if (dragging) 0.26f else 0.14f))
             .then(if (item.isTappable()) Modifier.clickable(role = Role.Button, onClick = onTap) else Modifier)
+            .semantics { if (moveLabel != null) stateDescription = moveLabel }
             .drawBehind { drawRect(color, size = androidx.compose.ui.geometry.Size(3.dp.toPx(), size.height)) }
             .padding(start = 10.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
     ) {
         Text(item.str("title") ?: "", style = MaterialTheme.typography.labelLarge, color = CahangirColors.TextPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        Text(timeRange(item), style = MaterialTheme.typography.labelSmall, color = CahangirColors.TextSecondary, maxLines = 1)
+        if (dragging) Text(stringResource(R.string.move_to, timeRange(item, shift)), style = MaterialTheme.typography.labelSmall, color = color, maxLines = 1)
+        else Text(timeRange(item), style = MaterialTheme.typography.labelSmall, color = CahangirColors.TextSecondary, maxLines = 1)
     }
 }
 
 /** Open tasks without a session: one quiet line that unfolds into the list. */
 @Composable
-private fun NeedsTime(overdue: Int, unplanned: Int, open: Boolean, onToggle: () -> Unit) {
+private fun NeedsTime(overdue: Int, unplanned: Int, open: Boolean, onPlan: (() -> Unit)? = null, onToggle: () -> Unit) {
     val shape = RoundedCornerShape(Radii.small)
     Row(Modifier.fillMaxWidth().glass(shape, level = GlassLevel.Raised).clip(shape).clickable(role = Role.Button, onClick = onToggle)
         .padding(horizontal = Spacing.l, vertical = Spacing.m), verticalAlignment = Alignment.CenterVertically) {
@@ -540,6 +635,8 @@ private fun NeedsTime(overdue: Int, unplanned: Int, open: Boolean, onToggle: () 
             if (overdue > 0) Text(pluralStringResource(R.plurals.plan_overdue_n, overdue, overdue), style = MaterialTheme.typography.bodyMedium, color = CahangirColors.Danger)
             if (unplanned > 0) Text(pluralStringResource(R.plurals.plan_unplanned_n, unplanned, unplanned), style = MaterialTheme.typography.bodyMedium, color = CahangirColors.TextSecondary)
         }
+        if (onPlan != null) Keycap(stringResource(R.string.plan_needs_time_plan), onPlan, icon = CahangirIcons.Sparkle, minHeight = 36.dp,
+            modifier = Modifier.padding(end = Spacing.s))
         Icon(if (open) CahangirIcons.ChevronUp else CahangirIcons.ChevronDown, null, tint = CahangirColors.TextMuted)
     }
 }
@@ -615,10 +712,16 @@ private fun PreviewCard(p: PlanBridge.Preview, titles: Map<String, String>, onCo
 }
 
 @Composable
-private fun SimpleTaskRow(title: String, due: String?, emphasized: Boolean, onClick: () -> Unit) {
-    GlassCard(contentPadding = PaddingValues(Spacing.m), onClick = onClick) {
-        Text(title, style = MaterialTheme.typography.bodyLarge, color = CahangirColors.TextPrimary)
-        if (due != null) Text(due, style = MaterialTheme.typography.bodySmall, color = if (emphasized) CahangirColors.Danger else CahangirColors.TextSecondary)
+@OptIn(ExperimentalLayoutApi::class)
+private fun OpenTaskRow(t: TaskItem, due: String?, overdue: Boolean, actions: PlanActions) {
+    GlassCard(contentPadding = PaddingValues(Spacing.m), onClick = { actions.editTask(t.id) }) {
+        Text(t.title, style = MaterialTheme.typography.bodyLarge, color = CahangirColors.TextPrimary)
+        if (due != null) Text(due, style = MaterialTheme.typography.bodySmall, color = if (overdue) CahangirColors.Danger else CahangirColors.TextSecondary)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.s), verticalArrangement = Arrangement.spacedBy(Spacing.s), modifier = Modifier.padding(top = Spacing.s)) {
+            ChoiceChip(stringResource(R.string.overdue_done), false, { actions.taskDone(t.id) }, role = Role.Button)
+            if (overdue) ChoiceChip(stringResource(R.string.overdue_tomorrow), false, { actions.taskTomorrow(t.id) }, role = Role.Button)
+            ChoiceChip(stringResource(R.string.overdue_edit), false, { actions.editTask(t.id) }, role = Role.Button)
+        }
     }
 }
 
@@ -630,9 +733,9 @@ private fun labelFor(type: String?) = when (type) {
 }
 
 @Composable
-private fun timeRange(item: JsonObject): String {
-    val s = item.long("start") ?: return ""
-    val e = item.long("end") ?: s
+private fun timeRange(item: JsonObject, shift: Long = 0L): String {
+    val s = (item.long("start") ?: return "") + shift
+    val e = (item.long("end") ?: (s - shift)) + shift
     return if (e > s) clock(s) + "–" + clock(e) else clock(s)
 }
 

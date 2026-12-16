@@ -168,6 +168,7 @@ class CahangirViewModel(private val repo: CahangirRepository) : ViewModel() {
     val plan: StateFlow<PlanUi> = _plan.asStateFlow()
     val canUndoPlan: StateFlow<Boolean> = repo.canUndoPlan
     fun refreshAgenda() = viewModelScope.launch {
+        repo.repairOcrTextOnce()
         val now = System.currentTimeMillis()
         _plan.update { it.copy(today = repo.agenda(now), week = repo.week(now), plannedTasks = repo.plannedTaskIds(now)) }
         if (_plan.value.month == 0L) _plan.update { it.copy(month = PlanCalendar.monthStart(now), selected = PlanCalendar.dayStart(now)) }
@@ -227,6 +228,38 @@ class CahangirViewModel(private val repo: CahangirRepository) : ViewModel() {
     fun undoPlan() = viewModelScope.launch { repo.undoLastPlan(); refreshAgenda() }
     fun sessionOnTime(id: String) = viewModelScope.launch { repo.completeSessionOnTime(id); refreshAgenda() }
     fun sessionLocked(id: String, locked: Boolean) = viewModelScope.launch { repo.setSessionLocked(id, locked); refreshAgenda() }
+    // ---- Editing calendar items by hand (Plan page): everything Cahangir can add or change, the user can too ----
+    private val itemAlertPrefs = repo.itemAlertPrefs
+    val itemAlertDefaults = itemAlertPrefs.defaults
+    val itemAlertOverrides = itemAlertPrefs.overrides
+    fun setItemAlert(target: String, rule: com.cahangir.launcher.core.cahangir.ItemAlerts.Rule?) {
+        itemAlertPrefs.setOverride(target, rule); viewModelScope.launch { repo.rescheduleAlarms() }
+    }
+    fun setItemAlertDefault(kind: com.cahangir.launcher.core.cahangir.ItemAlerts.Kind, rule: com.cahangir.launcher.core.cahangir.ItemAlerts.Rule) {
+        itemAlertPrefs.setDefault(kind, rule); viewModelScope.launch { repo.rescheduleAlarms() }
+    }
+    suspend fun event(id: String) = repo.event(id)
+    suspend fun block(id: String) = repo.block(id)
+    /** Saves an edit and then the item's alert choice (a new item gets its alert once its id is known: only the default). */
+    private fun edit(block: suspend () -> Unit) = viewModelScope.launch { block(); refreshAgenda() }
+    fun createEvent(title: String, start: Long, end: Long, location: String, notes: String, weekly: Boolean, alert: com.cahangir.launcher.core.cahangir.ItemAlerts.Rule?) =
+        edit { repo.createEvent(title, start, end, location, notes, weekly)?.let { id -> if (alert != null) itemAlertPrefs.setOverride("events:$id", alert); repo.rescheduleAlarms() } }
+    fun editEvent(id: String, shownStart: Long, title: String?, location: String?, notes: String?, weekly: Boolean?, newStart: Long, newEnd: Long, onlyThis: Boolean) =
+        edit { repo.editEvent(id, shownStart, title, location, notes, weekly, newStart, newEnd, onlyThis) }
+    fun deleteEvent(id: String, shownStart: Long, onlyThis: Boolean) = edit { repo.deleteEvent(id, shownStart, onlyThis) }
+    fun moveBlock(id: String, start: Long, end: Long) = edit { repo.moveBlock(id, start, end) }
+    fun deleteBlock(id: String) = edit { repo.deleteBlock(id) }
+    fun setTaskDeadline(id: String, deadline: Long?) = edit { repo.setTaskDeadline(id, deadline) }
+    fun addTask(title: String, deadline: Long?, priority: String, minutes: Int?, alert: com.cahangir.launcher.core.cahangir.ItemAlerts.Rule?) {
+        if (title.isNotBlank()) edit { val id = repo.createTask(title.trim(), deadline, priority, minutes); if (alert != null) { itemAlertPrefs.setOverride("tasks:$id", alert); repo.rescheduleAlarms() } }
+    }
+    /** A reminder made here notifies on this phone; [style]: ring or notification (DEFAULT = the Alarms setting). */
+    fun addReminder(text: String, due: Long, style: ReminderStyle) {
+        if (text.isNotBlank()) edit { val id = repo.createReminder(text, due, null, notifyHere = true); if (style != ReminderStyle.DEFAULT) { repo.alarmPrefs.setStyle(id, style); repo.rescheduleAlarms() } }
+    }
+    fun moveReminder(id: String, text: String, due: Long) = edit { repo.updateReminder(id, text, due) }
+    fun deleteReminderNow(id: String) = edit { repo.deleteReminder(id) }
+
     // Persistent alarms (Part 16): presentation on THIS phone only
     val alarmSettings: StateFlow<AlarmSettings> = repo.alarmPrefs.settings
     val reminderStyles: StateFlow<Map<String, ReminderStyle>> = repo.alarmPrefs.styles

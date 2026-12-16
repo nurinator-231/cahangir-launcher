@@ -45,8 +45,13 @@ object ReminderAlarms {
         (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) &&
             context.getSystemService(NotificationManager::class.java).areNotificationsEnabled()
 
-    /** Must be called off the main thread (reads the database). */
+    /** Must be called off the main thread (reads the database). Also re-arms the calendar-item alerts ([ItemAlarms]). */
     fun reschedule(context: Context) {
+        rescheduleReminders(context)
+        try { ItemAlarms.reschedule(context) } catch (e: Exception) { ItemAlarms.log(e) }
+    }
+
+    private fun rescheduleReminders(context: Context) {
         val am = context.getSystemService(AlarmManager::class.java)
         val repo = (context.applicationContext as CahangirApplication).container.cahangir
         if (repo.isAuthLost()) { am.cancel(firePending(context)); return }
@@ -85,6 +90,7 @@ object ReminderAlarms {
     fun cancelAll(context: Context) {
         AlarmService.stopAll(context)
         context.getSystemService(AlarmManager::class.java).cancel(firePending(context))
+        ItemAlarms.cancel(context)
         context.getSystemService(NotificationManager::class.java).cancelAll()
     }
 
@@ -159,6 +165,14 @@ class ReminderActionReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val id = intent.getStringExtra("id") ?: return
         val repo = (context.applicationContext as CahangirApplication).container.cahangir
+        // A calendar-item alert ("alert:…") has no reminder behind it: Done only dismisses, Snooze rings again later.
+        if (com.cahangir.launcher.core.cahangir.ItemAlerts.isAlertKey(id)) return async(context) {
+            when (intent.action) {
+                DONE -> ItemAlarms.done(context, id)
+                SNOOZE -> ItemAlarms.snooze(context, id, AlarmPrefs.get(context).settings.value.snoozeMinutes, null)
+            }
+            context.getSystemService(NotificationManager::class.java).cancel(id.hashCode())
+        }
         async(context) {
             when (intent.action) {
                 DONE -> repo.completeReminder(id)

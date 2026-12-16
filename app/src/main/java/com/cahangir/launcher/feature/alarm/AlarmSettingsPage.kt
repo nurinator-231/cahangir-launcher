@@ -33,6 +33,10 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.cahangir.launcher.R
 import com.cahangir.launcher.core.cahangir.AlarmPolicy
+import com.cahangir.launcher.core.cahangir.ItemAlerts
+import com.cahangir.launcher.feature.cahangir.AlertChooser
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import com.cahangir.launcher.core.cahangir.QuietHours
 import com.cahangir.launcher.data.cahangir.AlarmService
 import com.cahangir.launcher.data.cahangir.ReminderAlarms
@@ -70,6 +74,7 @@ fun alarmReadiness(context: Context) = AlarmReadiness(
 fun AlarmSettingsPage(vm: CahangirViewModel, onBack: () -> Unit) {
     val context = LocalContext.current
     val settings by vm.alarmSettings.collectAsStateWithLifecycle()
+    val itemDefaults by vm.itemAlertDefaults.collectAsStateWithLifecycle()
     var ready by remember { mutableStateOf(alarmReadiness(context)) }
     LifecycleResumeEffect(Unit) { ready = alarmReadiness(context); onPauseOrDispose { } }
     val pkg = Uri.parse("package:" + context.packageName)
@@ -137,6 +142,19 @@ fun AlarmSettingsPage(vm: CahangirViewModel, onBack: () -> Unit) {
                             .putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false)
                             .putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, settings.soundUri?.let(Uri::parse) ?: Settings.System.DEFAULT_ALARM_ALERT_URI))
                     }, subtitle = soundTitle)
+                }
+            }
+            // Calendar items (events and lessons, study sessions, timed deadlines): what alerts when their time comes.
+            item { SectionLabel(stringResource(R.string.alert_defaults_title), Modifier.padding(top = Spacing.s)) }
+            item {
+                GlassCard(contentPadding = PaddingValues(Spacing.m)) {
+                    Text(stringResource(R.string.alert_defaults_body), style = MaterialTheme.typography.bodySmall, color = CahangirColors.TextSecondary)
+                    listOf(ItemAlerts.Kind.EVENT to R.string.alert_kind_event, ItemAlerts.Kind.SESSION to R.string.alert_kind_session,
+                        ItemAlerts.Kind.DEADLINE to R.string.alert_kind_deadline).forEach { (kind, label) ->
+                        Spacer(Modifier.height(Spacing.m))
+                        AlertChooser(itemDefaults[kind] ?: ItemAlerts.DEFAULTS.getValue(kind), default = null,
+                            onChange = { r -> vm.setItemAlertDefault(kind, r ?: ItemAlerts.Rule.OFF) }, title = stringResource(label))
+                    }
                 }
             }
             item { SectionLabel(stringResource(R.string.alarm_snooze_label)) }

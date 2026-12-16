@@ -1,0 +1,64 @@
+package com.cahangir.launcher.core.cahangir
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.time.ZoneId
+import java.time.ZonedDateTime
+
+class ItemAlertsTest {
+    private val zone = ZoneId.of("Asia/Baku")
+    private fun at(d: Int, h: Int, m: Int = 0) = ZonedDateTime.of(2026, 12, d, h, m, 0, 0, zone).toInstant().toEpochMilli()
+
+    // Weekly lesson first saved on Monday Nov 30, Wednesday 09:00–10:20 (same shape as Timetable.toEvent).
+    private val lesson = jsonObjectOf("id" to "evt_1", "title" to "Fizika", "start_at" to at(2, 9), "end_at" to at(2, 10, 20),
+        "all_day" to 0, "recurrence" to "{\"type\":\"weekly\"}", "source" to "timetable")
+
+    @Test fun weeklyEventsExpandWithMovedAndCancelledWeeks() {
+        assertEquals(listOf(at(9, 9), at(16, 9), at(23, 9)), ItemAlerts.eventStarts(lesson, at(8, 0), at(24, 0), zone))
+        val exc = ItemAlerts.withCancelled(ItemAlerts.withMoved(ItemAlerts.Exceptions(), at(16, 9), at(16, 12), at(16, 13, 20)), at(23, 9))
+        val changed = lesson.with("exceptions" to exc.toJson())
+        assertEquals(listOf(at(9, 9), at(16, 12)), ItemAlerts.eventStarts(changed, at(8, 0), at(24, 0), zone))
+        // The shown start leads back to the series' own start (needed to move it again).
+        assertEquals(at(16, 9), ItemAlerts.scheduledStart(ItemAlerts.exceptions(changed), at(16, 12)))
+        assertEquals(at(9, 9), ItemAlerts.scheduledStart(ItemAlerts.exceptions(changed), at(9, 9)))
+        // Moving a moved week replaces its entry.
+        val again = ItemAlerts.withMoved(ItemAlerts.exceptions(changed), at(16, 9), at(16, 15), at(16, 16))
+        assertEquals(1, again.moved.size)
+        assertEquals(at(16, 15), again.moved.single().start)
+    }
+
+    @Test fun alertsFollowOverridesThenDefaults() {
+        val task = jsonObjectOf("id" to "tsk_1", "title" to "Hesabat", "deadline" to at(16, 18), "status" to "todo")
+        val dayOnly = jsonObjectOf("id" to "tsk_2", "title" to "Bərbər", "deadline" to at(16, 23, 59), "status" to "todo")
+        val done = jsonObjectOf("id" to "tsk_3", "title" to "Old", "deadline" to at(16, 17), "status" to "done")
+        val block = jsonObjectOf("id" to "blk_1", "task_id" to "tsk_1", "start_at" to at(16, 15), "end_at" to at(16, 16), "status" to "planned")
+        val occ = ItemAlerts.occurrences(listOf(lesson), listOf(block), listOf(task, dayOnly, done), at(16, 0), at(17, 0), zone)
+        assertEquals(listOf("Fizika" to at(16, 9), "Hesabat" to at(16, 15), "Hesabat" to at(16, 18)), occ.map { it.title to it.start })
+
+        val alerts = ItemAlerts.alerts(occ, mapOf("plan_blocks:blk_1" to ItemAlerts.Rule.OFF, "tasks:tsk_1" to ItemAlerts.Rule(30, ReminderStyle.ALARM)), ItemAlerts.DEFAULTS)
+        assertEquals(listOf(at(16, 8, 50), at(16, 17, 30)), alerts.map { it.trigger })
+        assertEquals(ReminderStyle.ALARM, alerts[1].rule.style)
+    }
+
+    @Test fun dueAndNextRespectFiredAndLateness() {
+        val occ = ItemAlerts.occurrences(listOf(lesson), emptyList(), emptyList(), at(16, 0), at(17, 0), zone)
+        val alerts = ItemAlerts.alerts(occ, emptyMap(), ItemAlerts.DEFAULTS)
+        assertEquals(at(16, 8, 50), ItemAlerts.nextTrigger(alerts, emptySet(), emptyList(), at(16, 7)))
+        assertTrue(ItemAlerts.due(alerts, emptySet(), at(16, 8, 49)).isEmpty())
+        val due = ItemAlerts.due(alerts, emptySet(), at(16, 8, 50))
+        assertEquals(1, due.size)
+        assertTrue(ItemAlerts.due(alerts, setOf(due.single().key), at(16, 8, 51)).isEmpty())
+        // Long after the lesson started nothing rings any more (the phone was off).
+        assertTrue(ItemAlerts.due(alerts, emptySet(), at(16, 9, 30)).isEmpty())
+        assertNull(ItemAlerts.nextTrigger(alerts, setOf(due.single().key), emptyList(), at(16, 8, 51)))
+        assertEquals(at(16, 9, 5), ItemAlerts.nextTrigger(alerts, setOf(due.single().key), listOf(at(16, 9, 5)), at(16, 8, 51)))
+    }
+
+    @Test fun rulesRoundTrip() {
+        assertEquals(ItemAlerts.Rule(15, ReminderStyle.NOTIFICATION), ItemAlerts.Rule.decode(ItemAlerts.Rule(15, ReminderStyle.NOTIFICATION).encode()))
+        assertEquals(ItemAlerts.Rule.OFF, ItemAlerts.Rule.decode("off"))
+        assertNull(ItemAlerts.Rule.decode("nonsense"))
+    }
+}

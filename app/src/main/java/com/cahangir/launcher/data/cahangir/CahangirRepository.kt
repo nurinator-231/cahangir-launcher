@@ -28,6 +28,8 @@ import com.cahangir.launcher.core.cahangir.StoredRow
 import com.cahangir.launcher.core.cahangir.SyncEngine
 import com.cahangir.launcher.core.cahangir.UrlConnectionTransport
 import com.cahangir.launcher.core.cahangir.flag
+import com.cahangir.launcher.core.cahangir.AzText
+import com.cahangir.launcher.core.cahangir.ItemAlerts
 import com.cahangir.launcher.core.cahangir.jsonObjectOf
 import com.cahangir.launcher.core.cahangir.long
 import com.cahangir.launcher.core.cahangir.str
@@ -149,6 +151,9 @@ class CahangirRepository(private val context: Context, private val scope: Corout
     /** This phone's alarm presentation (local, not synced): settings, per-reminder style, ringing queue. */
     val alarmPrefs: AlarmPrefs get() = AlarmPrefs.get(context)
 
+    /** This phone's alert choices for calendar items (events, sessions, timed deadlines); local, not synced. */
+    val itemAlertPrefs: ItemAlertPrefs get() = ItemAlertPrefs.get(context)
+
     /** Re-arms the reminder alarm after a presentation change (style, settings). Off the main thread. */
     suspend fun rescheduleAlarms() = withContext(Dispatchers.IO) { ReminderAlarms.reschedule(context) }
 
@@ -181,8 +186,14 @@ class CahangirRepository(private val context: Context, private val scope: Corout
 
     // ---- Tasks ---------------------------------------------------------------------------------
 
-    suspend fun createTask(title: String, deadline: Long? = null, priority: String = "medium", estimatedMinutes: Int? = null, category: String = "general") = mutate {
-        store.saveLocal("tasks", newId("tasks"), jsonObjectOf("title" to title.trim().take(500), "priority" to priority, "deadline" to deadline,
+    suspend fun createTask(title: String, deadline: Long? = null, priority: String = "medium", estimatedMinutes: Int? = null, category: String = "general"): String {
+        val id = newId("tasks")
+        createTaskWithId(id, title, deadline, priority, estimatedMinutes, category)
+        return id
+    }
+
+    private suspend fun createTaskWithId(id: String, title: String, deadline: Long?, priority: String, estimatedMinutes: Int?, category: String) = mutate {
+        store.saveLocal("tasks", id, jsonObjectOf("title" to title.trim().take(500), "priority" to priority, "deadline" to deadline,
             "estimated_minutes" to estimatedMinutes, "status" to "todo", "category" to category, "source" to "launcher", "description" to ""))
     }
 
@@ -246,6 +257,113 @@ class CahangirRepository(private val context: Context, private val scope: Corout
         }
     }
 
+    /**
+     * One-time repair of lesson titles read by the Latin-only OCR before [AzText] existed ("?saslari" → "Əsasları").
+     * Touches only events that came from a timetable or still show lost letters; the change syncs like any edit.
+     */
+    suspend fun repairOcrTextOnce() {
+        if (withContext(io) { dao.meta(META_AZ_REPAIR) } != null) return
+        mutate {
+            store.daoTransaction {
+                for (e in liveRows("events")) {
+                    val id = e.str("id") ?: continue
+                    val title = e.str("title") ?: continue
+                    val fromOcr = e.str("source") == Timetable.SOURCE || AzText.looksBroken(title) || LOST_SCHWA.containsMatchIn(title)
+                    if (!fromOcr) continue
+                    val fixed = AzText.repair(title)
+                    val notes = e.str("notes")
+                    val fixedNotes = notes?.lines()?.joinToString("\n") { l -> if (l.startsWith("teacher:")) "teacher:" + AzText.repair(l.removePrefix("teacher:")) else l }
+                    if (fixed != title || fixedNotes != notes) store.saveLocal("events", id, jsonObjectOf("title" to fixed, "notes" to fixedNotes))
+                }
+                dao.setMeta(META_AZ_REPAIR, System.currentTimeMillis().toString())
+            }
+        }
+    }
+
+    // ---- Calendar items edited by hand (the Plan page's editor and drag) -------------------------
+
+    /** Rows the calendar-item alerts are computed from ([ItemAlarms]). Off the main thread. */
+    fun alertSources(): Triple<List<JsonObject>, List<JsonObject>, List<JsonObject>> = Triple(liveRows("events"), liveRows("plan_blocks"), liveRows("tasks"))
+
+    suspend fun event(id: String): JsonObject? = withContext(io) { store.get("events", id)?.data?.with("id" to id) }
+    suspend fun block(id: String): JsonObject? = withContext(io) { store.get("plan_blocks", id)?.data?.with("id" to id) }
+
+    /** A new event. [weekly]: repeats every week on the same weekday and time. */
+    suspend fun createEvent(title: String, start: Long, end: Long, location: String, notes: String, weekly: Boolean): String? {
+        if (title.isBlank() || end <= start) return null
+        val id = newId("events")
+        createEventWithId(id, title, start, end, location, notes, weekly)
+        return id
+    }
+
+    private suspend fun createEventWithId(id: String, title: String, start: Long, end: Long, location: String, notes: String, weekly: Boolean) = mutate {
+        store.saveLocal("events", id, jsonObjectOf("title" to title.trim().take(500), "start_at" to start, "end_at" to end, "all_day" to 0,
+            "location" to location.trim().take(200), "notes" to notes.trim().take(4000), "recurrence" to if (weekly) WEEKLY else null,
+            "source" to "launcher", "confirmed" to 1))
+    }
+
+    /**
+     * Edits the event shown at [shownStart]. Title, place, notes and "every week" belong to the whole event. The new
+     * time [newStart, newEnd) goes, for a weekly event, either to that one week only ([onlyThis], kept in
+     * `exceptions` like the server's day changes) or to every week (the series shifts by the same amount).
+     */
+    suspend fun editEvent(id: String, shownStart: Long, title: String?, location: String?, notes: String?, weekly: Boolean?,
+                          newStart: Long, newEnd: Long, onlyThis: Boolean) = mutate {
+        val e = store.get("events", id)?.data ?: return@mutate
+        if (newEnd <= newStart) return@mutate
+        val start = e.long("start_at") ?: return@mutate
+        val wasWeekly = ItemAlerts.recurrence(e) != null
+        val nowWeekly = weekly ?: wasWeekly
+        val fields = buildList<Pair<String, Any?>> {
+            title?.takeIf { it.isNotBlank() }?.let { add("title" to it.trim().take(500)) }
+            location?.let { add("location" to it.trim().take(200)) }
+            notes?.let { add("notes" to it.trim().take(4000)) }
+            if (weekly != null && weekly != wasWeekly) add("recurrence" to if (weekly) WEEKLY else null)
+        }.toMutableList()
+        when {
+            !wasWeekly || !nowWeekly -> { fields += "start_at" to newStart; fields += "end_at" to newEnd; if (wasWeekly) fields += "exceptions" to null }
+            onlyThis -> {
+                val exc = ItemAlerts.exceptions(e)
+                val scheduled = ItemAlerts.scheduledStart(exc, shownStart)
+                val len = (e.long("end_at") ?: start) - start
+                if (newStart != shownStart || newEnd - newStart != (exc.moved.firstOrNull { it.from == scheduled }?.let { it.end - it.start } ?: len))
+                    fields += "exceptions" to ItemAlerts.withMoved(exc, scheduled, newStart, newEnd).toJson()
+            }
+            else -> {
+                // Every week: the series moves by the same amount, kept within a week so its first week stays.
+                val scheduled = ItemAlerts.scheduledStart(ItemAlerts.exceptions(e), shownStart)
+                val d = newStart - scheduled
+                val delta = d - (d / WEEK_MS) * WEEK_MS
+                fields += "start_at" to start + delta
+                fields += "end_at" to start + delta + (newEnd - newStart)
+            }
+        }
+        if (fields.isNotEmpty()) store.saveLocal("events", id, jsonObjectOf(*fields.toTypedArray()))
+    }
+
+    /** Deletes the event, or for a weekly one with [onlyThis] skips only the week shown at [shownStart]. */
+    suspend fun deleteEvent(id: String, shownStart: Long, onlyThis: Boolean) = mutate {
+        val e = store.get("events", id)?.data ?: return@mutate
+        if (onlyThis && ItemAlerts.recurrence(e) != null) {
+            val exc = ItemAlerts.exceptions(e)
+            store.saveLocal("events", id, jsonObjectOf("exceptions" to ItemAlerts.withCancelled(exc, ItemAlerts.scheduledStart(exc, shownStart)).toJson()))
+        } else store.deleteLocal("events", id)
+    }
+
+    /** A study session moved by hand: new time, pinned so the next plan keeps it there. */
+    suspend fun moveBlock(id: String, start: Long, end: Long) = mutate {
+        if (store.get("plan_blocks", id) == null || end <= start) return@mutate
+        store.saveLocal("plan_blocks", id, jsonObjectOf("start_at" to start, "end_at" to end, "locked" to 1))
+    }
+
+    suspend fun deleteBlock(id: String) = mutate { store.deleteLocal("plan_blocks", id) }
+
+    /** Only the deadline changes (dragging a deadline, the quick "Tomorrow" on an overdue task). */
+    suspend fun setTaskDeadline(id: String, deadline: Long?) = mutate {
+        if (store.get("tasks", id) == null) return@mutate
+        store.saveLocal("tasks", id, jsonObjectOf("deadline" to deadline))
+    }
+
     /** Earlier timetables (newest first): when each was replaced, and its lessons. */
     suspend fun timetableHistory(): List<Pair<Long, List<Timetable.Lesson>>> = withContext(io) {
         timetableHistoryJson().mapNotNull { v ->
@@ -268,9 +386,15 @@ class CahangirRepository(private val context: Context, private val scope: Corout
     // ---- Reminders -----------------------------------------------------------------------------
 
     /** [notifyHere]: this phone becomes the notifying device (callers check the notification permission first). */
-    suspend fun createReminder(text: String, due: Long, repeat: String? = null, notifyHere: Boolean) = mutate {
+    suspend fun createReminder(text: String, due: Long, repeat: String? = null, notifyHere: Boolean): String {
+        val id = newId("reminders")
+        createReminderWithId(id, text, due, repeat, notifyHere)
+        return id
+    }
+
+    private suspend fun createReminderWithId(id: String, text: String, due: Long, repeat: String?, notifyHere: Boolean) = mutate {
         val me = vault.read().deviceId
-        store.saveLocal("reminders", newId("reminders"), jsonObjectOf("text" to text.trim().take(2000), "due" to due, "snooze" to null, "done" to 0, "timer" to 0,
+        store.saveLocal("reminders", id, jsonObjectOf("text" to text.trim().take(2000), "due" to due, "snooze" to null, "done" to 0, "timer" to 0,
             "repeat" to repeat, "kind" to "custom", "notify_devices" to if (notifyHere) "[\"$me\"]" else null))
     }
 
@@ -1110,6 +1234,10 @@ class CahangirRepository(private val context: Context, private val scope: Corout
         private const val META_LAST_PLAN = "plan_last_confirmed_at"
         private const val META_WAKING = "planning_waking"
         private const val META_TIMETABLE_HISTORY = "timetable_history"
+        private val LOST_SCHWA = Regex("""(^|\s)[7?]\p{Ll}{2,}""")
+        private const val META_AZ_REPAIR = "az_text_repair_v1"
+        private const val WEEK_MS = 7 * 86_400_000L
+        private const val WEEKLY = "{\"type\":\"weekly\"}"
         private const val TIMETABLE_HISTORY = 5
         private val PRIORITIES = setOf("low", "medium", "high", "urgent")
         const val IMPORT_SOURCE = "import"
