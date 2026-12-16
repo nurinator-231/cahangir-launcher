@@ -8,6 +8,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.semantics.onClick
 import com.cahangir.launcher.core.model.AppKey
+import com.cahangir.launcher.core.config.IconZone
 import com.cahangir.launcher.ui.tapHoldDrag
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
@@ -159,6 +160,8 @@ class AppsScreenCallbacks(
     val update: ((AppsScreenConfig) -> AppsScreenConfig) -> Unit = {},
     /** Inside an open folder: app [key] takes [target]'s place (drag-and-drop). */
     val moveInFolder: (folderId: String, key: AppKey, target: AppKey) -> Unit = { _, _, _ -> },
+    /** An app dropped on the "Home panel" or "Dock" target that shows at the top while it is dragged. */
+    val dropHome: (AppEntry, IconZone) -> Unit = { _, _ -> },
 )
 
 /**
@@ -181,6 +184,8 @@ fun ApplicationsScreen(
     startInGames: Boolean = false,
     /** Open with the search field focused and the keyboard up (a home gesture). */
     startWithSearch: Boolean = false,
+    /** Dragging an app shows "Home panel" / "Dock" drop targets (off while the home layout is locked). */
+    homeDrop: Boolean = config.dropToHome,
 ) {
     val searchFocus = remember { androidx.compose.ui.focus.FocusRequester() }
     var query by rememberSaveable { mutableStateOf("") }
@@ -327,6 +332,7 @@ fun ApplicationsScreen(
                         callbacks.drop(draggedId, targetId, shared ?: context.getString(R.string.folder_default_name))
                     },
                     onDropMove = { draggedId, targetId -> callbacks.move(draggedId, targetId) },
+                    onDropHome = callbacks.dropHome.takeIf { homeDrop },
                     onRenameFolder = callbacks.renameFolder,
                     onDeleteFolder = callbacks.deleteFolder,
                 )
@@ -427,11 +433,21 @@ private class GridDrag {
     var detached by mutableStateOf(false)
     /** Visible cells' bounds in window coordinates, by item id (removed when a cell leaves composition). */
     val bounds = mutableMapOf<String, Rect>()
+    /** The "Home panel" / "Dock" drop targets' bounds (window coordinates) while they show. */
+    val zones = mutableMapOf<IconZone, Rect>()
+    var homeTargets = false
+
+    /** The home target under the finger (only for an app, and only while the targets show). */
+    fun zone(): IconZone? {
+        if (!homeTargets || dragged !is GridCell.App || pointer == Offset.Unspecified) return null
+        return zones.entries.firstOrNull { it.value.contains(pointer) }?.key
+    }
 
     /** The cell under the finger, and whether the finger is over its centre (merge) or not (move). */
     fun target(): Pair<String, DropHint>? {
         val d = dragged ?: return null
         if (pointer == Offset.Unspecified) return null
+        if (zone() != null) return null // a home target sits over the top row: it wins
         val (id, rect) = bounds.entries.firstOrNull { it.key != d.id && it.value.contains(pointer) } ?: return null
         val inner = Rect(
             rect.left + rect.width * 0.2f, rect.top + rect.height * 0.08f,
@@ -460,20 +476,26 @@ private fun PagedGrid(
     onDropMove: (draggedId: String, targetId: String) -> Unit = { _, _ -> },
     onRenameFolder: (folderId: String) -> Unit = {},
     onDeleteFolder: (folderId: String) -> Unit = {},
+    /** Drop on the "Home panel" / "Dock" targets; null = no targets. */
+    onDropHome: ((AppEntry, IconZone) -> Unit)? = null,
 ) {
     val density = LocalDensity.current
     val haptics = LocalHapticFeedback.current
     val drag = remember { GridDrag() }
+    drag.homeTargets = onDropHome != null
     var origin by remember { mutableStateOf(Offset.Zero) }
     // Insets are handled by the search field below the grid.
     // Finishes a drag: drop on the target under the finger (if any), then clear. Shared by the app's own gesture and the
     // grid-level tracking that takes over when the app's page leaves the screen.
     val mergeNow by rememberUpdatedState(onDropMerge)
     val moveNow by rememberUpdatedState(onDropMove)
+    val homeNow by rememberUpdatedState(onDropHome)
     fun finishDrag(drop: Boolean) {
         val cell = drag.dragged
+        val zone = if (drop) drag.zone() else null
         val t = if (drop) drag.target() else null
-        if (cell != null && t != null) when (t.second) {
+        if (cell is GridCell.App && zone != null) homeNow?.invoke(cell.item, zone)
+        else if (cell != null && t != null) when (t.second) {
             DropHint.MERGE -> mergeNow(cell.id, t.first)
             DropHint.MOVE -> moveNow(cell.id, t.first)
             DropHint.NONE -> Unit
@@ -528,6 +550,8 @@ private fun PagedGrid(
         }
         // A gentle tick when the drop target changes.
         LaunchedEffect(target) { if (target != null) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove) }
+        val zone = drag.zone()
+        LaunchedEffect(zone) { if (zone != null) haptics.performHapticFeedback(HapticFeedbackType.LongPress) }
 
         // One stable AppDrag per cell: a new instance would restart the gesture mid-drag.
         val merge by rememberUpdatedState(onDropMerge)
@@ -585,6 +609,33 @@ private fun PagedGrid(
                 }
             }
             PageIndicator(pages.size, pager.currentPage, Modifier.fillMaxWidth().height(indicatorHeight))
+        }
+
+        // Dragging an app: "Home panel" and "Dock" targets float in at the top (glass, lifted when the app is over one).
+        val draggedApp = (drag.dragged as? GridCell.App)?.item
+        AnimatedVisibility(
+            visible = draggedApp != null && onDropHome != null,
+            modifier = Modifier.align(Alignment.TopCenter),
+            enter = fadeIn(tween(Motion.SHORT)) + slideInVertically(tween(Motion.SHORT)) { -it / 2 },
+            exit = fadeOut(tween(Motion.SHORT)) + slideOutVertically(tween(Motion.SHORT)) { -it / 2 },
+        ) {
+            // Keeps the last app while the targets fade out after the drop.
+            val last = remember { arrayOfNulls<AppEntry>(1) }
+            if (draggedApp != null) last[0] = draggedApp
+            val app = last[0]
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = Spacing.m, vertical = Spacing.s),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.s),
+            ) {
+                HomeDropTarget(
+                    zone = IconZone.PANEL, drag = drag, already = app != null && app.key in membership.panel,
+                    modifier = Modifier.weight(1f),
+                )
+                HomeDropTarget(
+                    zone = IconZone.DOCK, drag = drag, already = app != null && app.key in membership.dock,
+                    modifier = Modifier.weight(1f),
+                )
+            }
         }
 
         // The dragged item follows the finger, slightly lifted.
@@ -663,6 +714,45 @@ private fun Cell(
             // Arrange mode: a layer on top takes every tap, so apps can't launch and the whole cell is the target.
             val label = stringResource(if (isPicked) R.string.apps_arrange_put_back else R.string.apps_arrange_pick)
             Box(Modifier.matchParentSize().clip(shape).clickable(onClickLabel = label, onClick = onTap))
+        }
+    }
+}
+
+/** One drop target at the top of All apps while an app is dragged: Home panel or Dock. */
+@Composable
+private fun HomeDropTarget(zone: IconZone, drag: GridDrag, already: Boolean, modifier: Modifier = Modifier) {
+    val over = drag.zone() == zone
+    val shape = RoundedCornerShape(Radii.card)
+    val lift by animateFloatAsState(if (over) 1.06f else 1f, tween(Motion.SHORT), label = "dropLift")
+    DisposableEffect(zone) { onDispose { drag.zones.remove(zone) } }
+    Row(
+        modifier
+            .onGloballyPositioned { drag.zones[zone] = it.boundsInWindow() }
+            .graphicsLayer { scaleX = lift; scaleY = lift; alpha = if (already) 0.55f else 1f }
+            .glass(shape, level = GlassLevel.Raised)
+            .then(
+                if (over) Modifier.border(2.dp, CahangirColors.Accent, shape).background(CahangirColors.AccentContainer.copy(alpha = 0.45f), shape)
+                else Modifier.border(1.dp, CahangirColors.Accent.copy(alpha = 0.25f), shape),
+            )
+            .height(56.dp)
+            .padding(horizontal = Spacing.m),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center,
+    ) {
+        Icon(
+            if (zone == IconZone.PANEL) CahangirIcons.Apps else CahangirIcons.Pin, null,
+            tint = if (over) CahangirColors.Accent else CahangirColors.TextPrimary, modifier = Modifier.size(20.dp),
+        )
+        Spacer(Modifier.width(Spacing.s))
+        Column {
+            Text(
+                stringResource(if (zone == IconZone.PANEL) R.string.apps_drop_panel else R.string.apps_drop_dock),
+                style = MaterialTheme.typography.labelLarge, color = CahangirColors.TextPrimary, maxLines = 1,
+            )
+            if (already) Text(
+                stringResource(R.string.apps_drop_already),
+                style = MaterialTheme.typography.labelSmall, color = CahangirColors.TextMuted, maxLines = 1,
+            )
         }
     }
 }

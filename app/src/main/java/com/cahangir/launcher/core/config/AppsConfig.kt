@@ -123,6 +123,8 @@ data class AppsScreenConfig(
     /** Apps the user marked as games, and system "games" the user says are not games. */
     val markedGames: List<AppKey> = emptyList(),
     val unmarkedGames: List<AppKey> = emptyList(),
+    /** While an app is dragged, "Home panel" and "Dock" targets appear at the top to drop it on. */
+    val dropToHome: Boolean = true,
 ) {
     /** A game by the system category (`ApplicationInfo.CATEGORY_GAME` = 0) unless the user overrode it. */
     fun isGame(key: AppKey, category: Int): Boolean =

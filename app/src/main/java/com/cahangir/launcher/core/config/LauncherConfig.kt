@@ -36,6 +36,8 @@ data class LauncherConfig(
     /** A short breath before a distracting app opens from this launcher during Focus or a plan block. */
     val pause: PauseConfig = PauseConfig(),
     val gestures: GesturesConfig = GesturesConfig(),
+    /** Home layout lock: icons and widgets on home can't be added, moved or removed by accident (Settings still can). */
+    val lockLayout: Boolean = false,
 ) {
     /** Clamps every value into its valid range and repairs structural problems. Idempotent. */
     fun sanitized(): LauncherConfig = copy(

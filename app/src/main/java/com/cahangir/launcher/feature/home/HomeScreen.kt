@@ -146,6 +146,8 @@ class HomeCallbacks(
     val chooseMode: (mode: com.cahangir.launcher.core.config.DayMode?, auto: Boolean) -> Unit = { _, _ -> },
     /** A gesture on empty home space (double tap, swipe down/left/right), run as the Gestures settings say. */
     val gesture: (com.cahangir.launcher.core.config.HomeGesture) -> Unit = {},
+    /** A long-press on empty space while the home layout is locked (says how to unlock). */
+    val layoutLocked: () -> Unit = {},
 )
 
 @Composable
@@ -224,7 +226,9 @@ fun HomeScreen(
             detectTapGestures(
                 onTap = { if (currentArranging != null) currentItemActions?.onArrange(null) },
                 onDoubleTap = if (doubleTap) { _ -> if (currentArranging == null && !claim.onItem) callbacks.gesture(HomeGesture.DOUBLE_TAP) } else null,
-                onLongPress = { if (!claim.onItem) callbacks.openEditor(EditorSection.MODULES) },
+                onLongPress = {
+                    if (!claim.onItem) { if (config.lockLayout) callbacks.layoutLocked() else callbacks.openEditor(EditorSection.MODULES) }
+                },
             )
         }
         .then(

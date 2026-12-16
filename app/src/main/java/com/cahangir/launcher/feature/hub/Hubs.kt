@@ -44,6 +44,7 @@ import com.cahangir.launcher.R
 import com.cahangir.launcher.core.config.LauncherConfig
 import com.cahangir.launcher.core.config.ModuleType
 import com.cahangir.launcher.designsystem.CahangirColors
+import androidx.compose.foundation.border
 import com.cahangir.launcher.designsystem.CahangirIcons
 import com.cahangir.launcher.designsystem.GlassLevel
 import com.cahangir.launcher.designsystem.IconTile
@@ -66,6 +67,8 @@ class HubActions(
     val openWallpaper: () -> Unit,
     val openGames: () -> Unit,
     val openFocus: () -> Unit,
+    /** Turns the home layout lock on (true) or off. */
+    val toggleLock: (Boolean) -> Unit = {},
 )
 
 private fun ModuleType.icon(): ImageVector = when (this) {
@@ -158,6 +161,18 @@ fun ToolsSheet(config: LauncherConfig, actions: HubActions) {
                 QuickTile(CahangirIcons.Target, stringResource(R.string.tools_day_modes), Modifier.weight(1f)) { actions.openSection(EditorSection.MODES) }
                 QuickTile(CahangirIcons.Settings, stringResource(R.string.settings_title), Modifier.weight(1f), actions.openSettings)
             }
+            Spacer(Modifier.height(Spacing.s))
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                QuickTile(
+                    CahangirIcons.Lock,
+                    stringResource(if (config.lockLayout) R.string.tools_unlock_layout else R.string.tools_lock_layout),
+                    Modifier.weight(1f),
+                    highlighted = config.lockLayout,
+                ) { actions.toggleLock(!config.lockLayout) }
+                QuickTile(CahangirIcons.Pulse, stringResource(R.string.editor_gestures), Modifier.weight(1f)) { actions.openSection(EditorSection.GESTURES) }
+                Spacer(Modifier.weight(1f))
+                Spacer(Modifier.weight(1f))
+            }
         }
     }
 }
@@ -186,12 +201,13 @@ private fun ToolTile(icon: ImageVector, title: String, subtitle: String, highlig
 }
 
 @Composable
-private fun QuickTile(icon: ImageVector, label: String, modifier: Modifier, onClick: () -> Unit) {
+private fun QuickTile(icon: ImageVector, label: String, modifier: Modifier, highlighted: Boolean = false, onClick: () -> Unit) {
     val shape = RoundedCornerShape(Radii.small)
     Column(
         modifier
             .heightIn(min = 76.dp)
             .glass(shape, level = GlassLevel.Raised)
+            .then(if (highlighted) Modifier.border(1.5.dp, CahangirColors.Accent, shape) else Modifier)
             .clip(shape)
             .clickable(onClick = onClick)
             .semantics { role = Role.Button }

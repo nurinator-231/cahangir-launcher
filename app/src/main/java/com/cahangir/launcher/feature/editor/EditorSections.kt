@@ -449,6 +449,15 @@ fun LazyListScope.generalSection(
         }
     }
     item {
+        EditorGroup(stringResource(R.string.layout_lock_title)) {
+            SwitchRow(
+                stringResource(R.string.layout_lock_switch), config.lockLayout,
+                { v -> edit(null) { it.copy(lockLayout = v) } },
+                stringResource(R.string.layout_lock_hint),
+            )
+        }
+    }
+    item {
         EditorGroup(stringResource(R.string.settings_wallpaper)) {
             PillButton(stringResource(R.string.settings_change_wallpaper), onWallpaper, primary = false)
             SettingSlider(
@@ -599,6 +608,7 @@ fun LazyListScope.applicationsSection(a: AppsScreenConfig, apps: List<AppEntry>,
             }) { v -> e(null) { it.copy(sort = v) } }
             HintText(stringResource(R.string.apps_arrange_explainer))
             SwitchRow(stringResource(R.string.apps_categories), a.showCategories, { v -> e(null) { it.copy(showCategories = v) } }, stringResource(R.string.apps_categories_hint))
+            SwitchRow(stringResource(R.string.apps_drop_to_home), a.dropToHome, { v -> e(null) { it.copy(dropToHome = v) } }, stringResource(R.string.apps_drop_to_home_hint))
         }
     }
     item {

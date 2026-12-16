@@ -197,6 +197,7 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
             drop = vm::dropOnGridItem,
             update = vm::updateApplications,
             moveInFolder = vm::moveInFolder,
+            dropHome = vm::dropFromApps,
         )
     }
     val actions = remember(vm, expansion) {
@@ -252,6 +253,7 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
                     vm.navigate(Screen.Apps)
                 }
             },
+            layoutLocked = { vm.say(R.string.layout_locked_notice) },
         )
     }
     val hubContext = LocalContext.current
@@ -272,6 +274,7 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
                 vm.navigate(Screen.Apps)
             },
             openFocus = { vm.closeHub(); vm.navigate(Screen.Focus) },
+            toggleLock = { locked -> vm.setLayoutLocked(locked) },
         )
     }
     val hub by vm.hub.collectAsStateWithLifecycle()
@@ -352,9 +355,10 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
             callbacks = homeCallbacks,
             expansion = expansion,
             editing = editing,
-            itemActions = itemActions,
+            // The layout lock: no item menus (arrange / remove) and no icon dragging on home.
+            itemActions = itemActions.takeIf { !c.lockLayout },
             glance = homeGlance,
-            onDropIcon = vm::dropHomeIcon,
+            onDropIcon = if (c.lockLayout) null else vm::dropHomeIcon,
             dayMode = dayModeUi,
         )
         }
@@ -390,6 +394,7 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
                 callbacks = appsCallbacks,
                 startInGames = startInGames,
                 startWithSearch = startWithSearch,
+                homeDrop = c.applications.dropToHome && !c.lockLayout,
             )
         }
         AnimatedVisibility(visible = hub == Hub.Tools, modifier = Modifier.backPeek(backPeek, Hub.Tools), enter = enterSheet, exit = exitSheet) {

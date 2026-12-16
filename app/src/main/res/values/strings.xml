@@ -1249,4 +1249,22 @@
     <string name="gesture_service_label">Cahangir home actions</string>
     <string name="gesture_service_summary">Lock, recents and screenshot from home gestures</string>
     <string name="gesture_service_description">Lets Cahangir Launcher lock the screen, show recent apps or take a screenshot when you use a home gesture you set for it. It does not read what is on screen, does not see what you type, and does not block apps.</string>
+    <!-- All apps → home drop targets, and the home layout lock -->
+    <string name="apps_drop_panel">Home panel</string>
+    <string name="apps_drop_dock">Dock</string>
+    <string name="apps_drop_already">Already there</string>
+    <string name="apps_drop_to_home">Drag apps to home</string>
+    <string name="apps_drop_to_home_hint">While you drag an app, Home panel and Dock targets appear at the top. Drop it on one to add it there.</string>
+    <string name="message_added_to_panel">%1$s added to the Home panel</string>
+    <string name="message_added_to_dock">%1$s added to the dock</string>
+    <string name="message_already_in_panel">%1$s is already on the Home panel</string>
+    <string name="message_already_in_dock">%1$s is already in the dock</string>
+    <string name="layout_lock_title">Layout lock</string>
+    <string name="layout_lock_switch">Lock home layout</string>
+    <string name="layout_lock_hint">Icons and widgets on home can\'t be moved, added or removed by accident. Long-press stops opening the editor. Settings still work.</string>
+    <string name="layout_locked_notice">Home layout is locked. Unlock it in Tools or Settings → General.</string>
+    <string name="message_layout_locked">Home layout locked</string>
+    <string name="message_layout_unlocked">Home layout unlocked</string>
+    <string name="tools_lock_layout">Lock layout</string>
+    <string name="tools_unlock_layout">Unlock layout</string>
 </resources>

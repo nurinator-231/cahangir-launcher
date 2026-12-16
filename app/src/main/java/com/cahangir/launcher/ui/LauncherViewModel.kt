@@ -542,22 +542,27 @@ class LauncherViewModel(
     private val installedKeys get() = apps.value.mapTo(HashSet()) { it.key }
 
     /** Panel edits go to the panel that shows now: the day mode's own set, or the usual panel apps. */
-    fun addToPanel(entry: AppEntry) {
+    fun addToPanel(entry: AppEntry) = addPanel(entry, confirm = false)
+
+    private fun addPanel(entry: AppEntry, confirm: Boolean) {
         val c = savedConfig.value ?: return
+        if (lockedNow(c)) return
         val installed = installedKeys
         val mode = activeMode.value
         when (panelFor(c, mode).add(entry.key, installed)) {
             is ListEdit.Changed -> viewModelScope.launch {
+                if (confirm) _messages.tryEmit(UiMessage(R.string.message_added_to_panel, entry.label))
                 configRepository.update { cfg ->
                     (panelFor(cfg, mode).add(entry.key, installed) as? ListEdit.Changed)?.let { DayModes.withPanelApps(cfg, mode, it.value.apps) } ?: cfg
                 }
             }
             ListEdit.Full -> _messages.tryEmit(UiMessage(R.string.message_panel_full))
-            ListEdit.AlreadyPresent -> Unit
+            ListEdit.AlreadyPresent -> if (confirm) _messages.tryEmit(UiMessage(R.string.message_already_in_panel, entry.label))
         }
     }
 
     fun removeFromPanel(key: AppKey) {
+        if (lockedNow(savedConfig.value)) return
         val mode = activeMode.value
         viewModelScope.launch { configRepository.update { DayModes.withPanelApps(it, mode, DayModes.panelApps(it, mode) - key) } }
     }
@@ -665,21 +670,45 @@ class LauncherViewModel(
         updateApps { it.deleteFolder(id) }
     }
 
-    fun addToDock(entry: AppEntry) {
+    fun addToDock(entry: AppEntry) = addDock(entry, confirm = false)
+
+    private fun addDock(entry: AppEntry, confirm: Boolean) {
         val c = savedConfig.value ?: return
+        if (lockedNow(c)) return
         val installed = apps.value.mapTo(HashSet()) { it.key }
         when (val result = c.dock.add(entry.key, installed)) {
             is DockConfig.AddResult.Added -> viewModelScope.launch {
+                if (confirm) _messages.tryEmit(UiMessage(R.string.message_added_to_dock, entry.label))
                 configRepository.update { cfg ->
                     (cfg.dock.add(entry.key, installed) as? DockConfig.AddResult.Added)?.let { cfg.copy(dock = it.dock) } ?: cfg
                 }
             }
             DockConfig.AddResult.Full -> _messages.tryEmit(UiMessage(R.string.message_dock_full))
-            DockConfig.AddResult.AlreadyInDock -> Unit
+            DockConfig.AddResult.AlreadyInDock -> if (confirm) _messages.tryEmit(UiMessage(R.string.message_already_in_dock, entry.label))
         }
     }
 
+    /** All apps → an app dropped on the "Home panel" or "Dock" target at the top (says what happened). */
+    fun dropFromApps(entry: AppEntry, zone: IconZone) = when (zone) {
+        IconZone.PANEL -> addPanel(entry, confirm = true)
+        IconZone.DOCK -> addDock(entry, confirm = true)
+    }
+
+    /** The home layout lock: while on, nothing on home is added, moved or removed by accident (Settings still work). */
+    fun setLayoutLocked(locked: Boolean) {
+        viewModelScope.launch { configRepository.update { it.copy(lockLayout = locked) } }
+        say(if (locked) R.string.message_layout_locked else R.string.message_layout_unlocked)
+    }
+
+    /** True (and says so) when the home layout is locked. */
+    private fun lockedNow(c: LauncherConfig?): Boolean {
+        if (c?.lockLayout != true) return false
+        say(R.string.layout_locked_notice)
+        return true
+    }
+
     fun removeFromDock(key: AppKey) {
+        if (lockedNow(savedConfig.value)) return
         viewModelScope.launch { configRepository.update { it.copy(dock = it.dock.remove(key)) } }
     }
 
@@ -689,6 +718,7 @@ class LauncherViewModel(
      */
     fun dropHomeIcon(from: IconZone, key: AppKey, to: IconZone, target: AppKey?) {
         val c = savedConfig.value ?: return
+        if (lockedNow(c)) return
         val installed = installedKeys
         val mode = activeMode.value
         when (IconMoves.drop(panelFor(c, mode), c.dock, installed, from, key, to, target)) {

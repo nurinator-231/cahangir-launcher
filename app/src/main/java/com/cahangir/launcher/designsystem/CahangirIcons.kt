@@ -30,6 +30,18 @@ object CahangirIcons {
             circle(8f, 17f, 2.5f)
         }
     }
+    val Lock by lazy {
+        icon("lock") {
+            // Body
+            moveTo(7f, 11f); lineTo(17f, 11f); quadTo(19f, 11f, 19f, 13f); lineTo(19f, 19f); quadTo(19f, 21f, 17f, 21f)
+            lineTo(7f, 21f); quadTo(5f, 21f, 5f, 19f); lineTo(5f, 13f); quadTo(5f, 11f, 7f, 11f)
+            // Shackle
+            moveTo(8f, 11f); lineTo(8f, 8f)
+            arcTo(4f, 4f, 0f, false, true, 16f, 8f)
+            lineTo(16f, 11f)
+            moveTo(12f, 15f); lineTo(12f, 17f)
+        }
+    }
     val Apps by lazy {
         icon("apps") {
             roundSquare(4f, 4f); roundSquare(14f, 4f)
