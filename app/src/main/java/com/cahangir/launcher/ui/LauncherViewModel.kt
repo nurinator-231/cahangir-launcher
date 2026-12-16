@@ -17,6 +17,7 @@ import com.cahangir.launcher.core.config.AppSort
 import com.cahangir.launcher.core.config.ListEdit
 import com.cahangir.launcher.core.config.AppsScreenConfig
 import com.cahangir.launcher.core.model.AppGrid
+import com.cahangir.launcher.core.model.HomeFolders
 import com.cahangir.launcher.feature.apps.FolderPrompt
 import com.cahangir.launcher.core.model.AppKey
 import com.cahangir.launcher.core.config.IconMoves
@@ -125,9 +126,31 @@ class LauncherViewModel(
         combine(savedConfig, _editor) { saved, editor -> editor?.session?.draft ?: saved }
             .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
-    val dockApps: StateFlow<List<AppEntry>> =
+    /**
+     * Every installed app plus the All apps folders that can sit on home (as a stand-in entry named like the folder;
+     * see [HomeFolders]). Empty folders are left out, so they stop showing on the panel and dock.
+     */
+    private fun homeEntries(apps: List<AppEntry>, c: LauncherConfig): Map<AppKey, AppEntry> {
+        val byKey = apps.associateByTo(HashMap()) { it.key }
+        val folders = c.applications.folders
+        if (folders.isEmpty()) return byKey
+        val user = android.os.Process.myUserHandle()
+        folders.forEach { f ->
+            if (f.apps.any { it in byKey }) HomeFolders.key(f.id).let { k -> byKey[k] = AppEntry(k, f.name, user) }
+        }
+        return byKey
+    }
+
+    /** The installed apps of each All apps folder (id → apps, in folder order), for folders shown on home. */
+    val homeFolders: StateFlow<Map<String, List<AppEntry>>> =
         combine(apps, config.filterNotNull()) { apps, c ->
             val byKey = apps.associateBy { it.key }
+            c.applications.folders.mapNotNull { f -> f.apps.mapNotNull { byKey[it] }.takeIf { it.isNotEmpty() }?.let { f.id to it } }.toMap()
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
+
+    val dockApps: StateFlow<List<AppEntry>> =
+        combine(apps, config.filterNotNull()) { apps, c ->
+            val byKey = homeEntries(apps, c)
             c.dock.visibleApps(byKey.keys).mapNotNull { byKey[it] }
         }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
@@ -149,7 +172,7 @@ class LauncherViewModel(
 
     val panelApps: StateFlow<List<AppEntry>> =
         combine(apps, config.filterNotNull(), activeMode) { apps, c, mode ->
-            val byKey = apps.associateBy { it.key }
+            val byKey = homeEntries(apps, c)
             panelFor(c, mode).visibleApps(byKey.keys).mapNotNull { byKey[it] }
         }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
@@ -495,6 +518,7 @@ class LauncherViewModel(
 
     fun requestLaunch(entry: AppEntry) {
         if (_editor.value != null) return // never launch while editing
+        if (HomeFolders.isFolder(entry.key)) return // a folder on home opens in place, never as an app
         val now = System.currentTimeMillis()
         val c = savedConfig.value
         val pause = if (c != null) {
@@ -540,7 +564,9 @@ class LauncherViewModel(
 
     // --- Dock (quick actions from app menus; applied directly, not via the editor) ----------
 
-    private val installedKeys get() = apps.value.mapTo(HashSet()) { it.key }
+    /** Installed apps plus the folders that can show on home (see [homeEntries]). */
+    private val installedKeys: Set<AppKey>
+        get() = savedConfig.value?.let { homeEntries(apps.value, it).keys } ?: apps.value.mapTo(HashSet()) { it.key }
 
     /** Panel edits go to the panel that shows now: the day mode's own set, or the usual panel apps. */
     fun addToPanel(entry: AppEntry) = addPanel(entry, confirm = false)
@@ -669,6 +695,20 @@ class LauncherViewModel(
     fun deleteFolder(id: String) {
         _folderPrompt.value = null
         updateApps { it.deleteFolder(id) }
+        // A deleted folder also leaves the usual panel and the dock (day-mode sets just stop showing it).
+        val k = HomeFolders.key(id)
+        viewModelScope.launch { configRepository.update { it.copy(dock = it.dock.remove(k), appsPanel = it.appsPanel.copy(apps = it.appsPanel.apps - k)) } }
+    }
+
+    /** All apps › folder menu: puts the folder on the Apps panel or the dock, or takes it off again. */
+    fun toggleFolderHome(folderId: String, zone: IconZone) {
+        val c = savedConfig.value ?: return
+        val entry = homeEntries(apps.value, c)[HomeFolders.key(folderId)] ?: return
+        val m = membership.value
+        when (zone) {
+            IconZone.PANEL -> if (entry.key in m.panel) removeFromPanel(entry.key) else addPanel(entry, confirm = true)
+            IconZone.DOCK -> if (entry.key in m.dock) removeFromDock(entry.key) else addDock(entry, confirm = true)
+        }
     }
 
     fun addToDock(entry: AppEntry) = addDock(entry, confirm = false)
@@ -676,7 +716,7 @@ class LauncherViewModel(
     private fun addDock(entry: AppEntry, confirm: Boolean) {
         val c = savedConfig.value ?: return
         if (lockedNow(c)) return
-        val installed = apps.value.mapTo(HashSet()) { it.key }
+        val installed = installedKeys
         when (val result = c.dock.add(entry.key, installed)) {
             is DockConfig.AddResult.Added -> viewModelScope.launch {
                 if (confirm) _messages.tryEmit(UiMessage(R.string.message_added_to_dock, entry.label))

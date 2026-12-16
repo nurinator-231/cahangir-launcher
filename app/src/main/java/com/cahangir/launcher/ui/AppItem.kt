@@ -250,10 +250,16 @@ fun AppItem(
     drag: AppDrag? = null,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
+    // A folder placed on the panel or dock: same place, gestures and drag as an app; a tap opens it instead.
+    val folderId = com.cahangir.launcher.core.model.HomeFolders.idOf(entry.key)
+    val folderApps = if (folderId != null) LocalHomeFolders.current[folderId].orEmpty() else emptyList()
+    var folderOpen by remember { mutableStateOf(false) }
+    val tap: () -> Unit = if (folderId != null) ({ folderOpen = true }) else ({ actions.launch(entry) })
     val haptics = LocalHapticFeedback.current
     var coords by remember { mutableStateOf<LayoutCoordinates?>(null) }
     val openLabel = stringResource(R.string.action_open)
     val moreLabel = stringResource(R.string.action_more)
+    val folderLabel = if (folderId != null) stringResource(R.string.folder_description, entry.label, folderApps.size) else null
     val longPressClaim = LocalLongPressClaim.current
     val openMenu = {
         longPressClaim?.claim()
@@ -264,16 +270,16 @@ fun AppItem(
         Modifier
             .onGloballyPositioned { coords = it }
             .semantics {
-                onClick(openLabel) { actions.launch(entry); true }
+                onClick(openLabel) { tap(); true }
                 onLongClick(moreLabel) { openMenu(); true }
             }
-            .tapHoldDrag(entry.key, { actions.launch(entry) }, openMenu, { menuOpen = false }, drag) { coords }
+            .tapHoldDrag(entry.key, tap, openMenu, { menuOpen = false }, drag) { coords }
     } else {
         Modifier.combinedClickable(
             enabled = enabled,
             onClickLabel = openLabel,
             onLongClickLabel = moreLabel,
-            onClick = { actions.launch(entry) },
+            onClick = tap,
             onLongClick = openMenu,
         )
     }
@@ -282,11 +288,11 @@ fun AppItem(
             modifier = Modifier
                 .clip(RoundedCornerShape(Radii.small))
                 .then(gesture)
-                .then(if (showLabel) Modifier else Modifier.semantics { contentDescription = entry.label })
+                .then(if (showLabel && folderId == null) Modifier else Modifier.semantics { contentDescription = folderLabel ?: entry.label })
                 .padding(horizontal = Spacing.xs, vertical = Spacing.s),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            BadgedAppIcon(entry, iconSize)
+            if (folderId != null) HomeFolderFace(folderApps, iconSize) else BadgedAppIcon(entry, iconSize)
             if (showLabel) {
                 Spacer(Modifier.height(6.dp))
                 val style = MaterialTheme.typography.labelSmall
@@ -301,7 +307,12 @@ fun AppItem(
                 )
             }
         }
-        AppMenu(entry, membership, actions, menuOpen) { menuOpen = false }
+        if (folderId != null) {
+            HomeFolderMenu(entry, membership, actions, menuOpen, onOpenFolder = { folderOpen = true }) { menuOpen = false }
+            if (folderOpen) HomeFolderSheet(entry.label, folderApps, actions) { folderOpen = false }
+        } else {
+            AppMenu(entry, membership, actions, menuOpen) { menuOpen = false }
+        }
     }
 }
 

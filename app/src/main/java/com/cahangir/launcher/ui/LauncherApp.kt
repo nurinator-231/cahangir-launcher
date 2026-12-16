@@ -102,6 +102,7 @@ fun LauncherApp(vm: LauncherViewModel, cahangir: CahangirViewModel) {
             runCatching { com.cahangir.launcher.core.system.BatchDelivery.schedule(context) }
         }
     }
+    val homeFolders by vm.homeFolders.collectAsStateWithLifecycle()
     val badges = remember(notifApps, notifCfg) { notifCfg?.let { AppBadges(notifApps, it.dots, it.badgeStyle, it.preview) } ?: AppBadges() }
     CahangirTheme(tokens) {
         val iconColors = com.cahangir.launcher.core.icons.IconRenderer.Colors(
@@ -110,7 +111,9 @@ fun LauncherApp(vm: LauncherViewModel, cahangir: CahangirViewModel) {
         )
         val iconConfig = config?.icons ?: com.cahangir.launcher.core.config.IconsConfig()
         val iconStyle = remember(iconConfig, iconColors) { com.cahangir.launcher.data.apps.IconStyle(iconConfig, iconColors) }
-        androidx.compose.runtime.CompositionLocalProvider(LocalAppBadges provides badges, LocalIconStyle provides iconStyle) {
+        androidx.compose.runtime.CompositionLocalProvider(
+            LocalAppBadges provides badges, LocalIconStyle provides iconStyle, LocalHomeFolders provides homeFolders,
+        ) {
             LauncherContent(vm, cahangir, wallpaperPrimary)
         }
     }
@@ -221,6 +224,7 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
             update = vm::updateApplications,
             moveInFolder = vm::moveInFolder,
             dropHome = vm::dropFromApps,
+            folderHome = vm::toggleFolderHome,
             openPlan = vm::openPlan,
             say = vm::say,
         )

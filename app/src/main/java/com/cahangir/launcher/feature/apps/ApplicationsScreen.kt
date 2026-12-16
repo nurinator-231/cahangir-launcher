@@ -162,6 +162,8 @@ class AppsScreenCallbacks(
     val moveInFolder: (folderId: String, key: AppKey, target: AppKey) -> Unit = { _, _, _ -> },
     /** An app dropped on the "Home panel" or "Dock" target that shows at the top while it is dragged. */
     val dropHome: (AppEntry, IconZone) -> Unit = { _, _ -> },
+    /** Folder menu › Add to / Remove from the Apps panel or the dock. */
+    val folderHome: (folderId: String, IconZone) -> Unit = { _, _ -> },
     /** A plan result in search: opens the Cahangir plan. */
     val openPlan: () -> Unit = {},
     /** A short message (toast). */
@@ -352,6 +354,7 @@ fun ApplicationsScreen(
                     onDropHome = callbacks.dropHome.takeIf { homeDrop },
                     onRenameFolder = callbacks.renameFolder,
                     onDeleteFolder = callbacks.deleteFolder,
+                    onFolderHome = callbacks.folderHome,
                 )
             }
             // Search sits at the bottom, within thumb reach (as on One UI), and rides above the keyboard.
@@ -499,6 +502,7 @@ private fun PagedGrid(
     onDropMove: (draggedId: String, targetId: String) -> Unit = { _, _ -> },
     onRenameFolder: (folderId: String) -> Unit = {},
     onDeleteFolder: (folderId: String) -> Unit = {},
+    onFolderHome: (folderId: String, IconZone) -> Unit = { _, _ -> },
     /** Drop on the "Home panel" / "Dock" targets; null = no targets. */
     onDropHome: ((AppEntry, IconZone) -> Unit)? = null,
 ) {
@@ -623,6 +627,7 @@ private fun PagedGrid(
                                         isDragged = drag.dragged?.id == cell.id,
                                         onRenameFolder = onRenameFolder,
                                         onDeleteFolder = onDeleteFolder,
+                                        onFolderHome = onFolderHome,
                                     ) { onCellTap(cell) }
                                 }
                             } }
@@ -699,6 +704,7 @@ private fun Cell(
     isDragged: Boolean = false,
     onRenameFolder: (folderId: String) -> Unit = {},
     onDeleteFolder: (folderId: String) -> Unit = {},
+    onFolderHome: (folderId: String, IconZone) -> Unit = { _, _ -> },
     onTap: () -> Unit,
 ) {
     val shape = RoundedCornerShape(Radii.small)
@@ -730,6 +736,8 @@ private fun Cell(
             is GridCell.Folder -> FolderTile(
                 cell, iconSize, config.showLabels, enabled = !arranging, onOpen = onTap, drag = drag,
                 onRename = { onRenameFolder(cell.folder.id) }, onDelete = { onDeleteFolder(cell.folder.id) },
+                homeKey = com.cahangir.launcher.core.model.HomeFolders.key(cell.folder.id), membership = membership,
+                onHome = { zone -> onFolderHome(cell.folder.id, zone) },
             )
             is GridCell.Games -> GamesTile(cell, iconSize, config.showLabels, enabled = !arranging, onOpen = onTap, drag = drag)
         }
@@ -824,6 +832,9 @@ private fun FolderTile(
     drag: AppDrag? = null,
     onRename: () -> Unit = {},
     onDelete: () -> Unit = {},
+    homeKey: AppKey? = null,
+    membership: AppMembership = AppMembership(),
+    onHome: (IconZone) -> Unit = {},
 ) {
     val description = stringResource(R.string.folder_description, cell.folder.name, cell.apps.size)
     var menuOpen by remember { mutableStateOf(false) }
@@ -857,6 +868,18 @@ private fun FolderTile(
         containerColor = CahangirColors.SurfaceRaised,
     ) {
         DropdownMenuItem(text = { Text(stringResource(R.string.folder_open)) }, onClick = { menuOpen = false; onOpen() })
+        if (homeKey != null) {
+            val inPanel = homeKey in membership.panel
+            val inDock = homeKey in membership.dock
+            DropdownMenuItem(
+                text = { Text(stringResource(if (inPanel) R.string.action_remove_from_panel else R.string.action_add_to_panel)) },
+                onClick = { menuOpen = false; onHome(IconZone.PANEL) },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(if (inDock) R.string.action_remove_from_dock else R.string.action_add_to_dock)) },
+                onClick = { menuOpen = false; onHome(IconZone.DOCK) },
+            )
+        }
         DropdownMenuItem(text = { Text(stringResource(R.string.folder_rename)) }, onClick = { menuOpen = false; onRename() })
         DropdownMenuItem(text = { Text(stringResource(R.string.folder_delete)) }, onClick = { menuOpen = false; onDelete() })
         Text(
@@ -871,7 +894,7 @@ private fun FolderTile(
 
 /** Up to four apps in a raised glass square: the face of a folder or the Games tile (also while dragged). */
 @Composable
-private fun MiniGrid(apps: List<AppEntry>, iconSize: Dp, tint: Color? = null) {
+internal fun MiniGrid(apps: List<AppEntry>, iconSize: Dp, tint: Color? = null) {
     val shape = RoundedCornerShape(iconSize * 0.28f)
     Box(
         Modifier.size(iconSize).glass(shape, level = GlassLevel.Raised).clip(shape)

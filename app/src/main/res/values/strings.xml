@@ -1516,4 +1516,9 @@
     <string name="icons_pack_hint">A pack replaces only the icons it includes. Other apps keep their own icon in the shape above.</string>
     <string name="icons_pack_none_installed">No icon packs installed. Packs made for Nova or ADW launchers from the Play Store work here.</string>
     <string name="icons_pack_missing">The chosen pack is no longer installed, so the apps\' own icons are shown.</string>
+    <string name="home_folder_edit_hint">Add, remove or rename its apps in All apps.</string>
+    <plurals name="home_folder_count">
+        <item quantity="one">%d app</item>
+        <item quantity="other">%d apps</item>
+    </plurals>
 </resources>

@@ -60,16 +60,21 @@ val LocalAppBadges = staticCompositionLocalOf { AppBadges() }
 /** The icon with its notification dot (or count) on the top-right shoulder, raised like a small bead of light. */
 @Composable
 fun BadgedAppIcon(entry: com.cahangir.launcher.data.apps.AppEntry, size: Dp) {
+    BadgedContent(LocalAppBadges.current.count(entry.key.packageName), size) { AppIcon(entry, size) }
+}
+
+/** [content] (an icon of [size]) with the notification bead for [count] on its shoulder; nothing extra when 0. */
+@Composable
+internal fun BadgedContent(count: Int, size: Dp, content: @Composable () -> Unit) {
     val badges = LocalAppBadges.current
-    val count = badges.count(entry.key.packageName)
     val text = NotificationRules.badgeText(count, badges.style)
     if (text == null) {
-        AppIcon(entry, size)
+        content()
         return
     }
     val label = pluralStringResource(R.plurals.notif_badge_description, count, count)
     Box(Modifier.size(size).semantics { contentDescription = label }) {
-        AppIcon(entry, size)
+        content()
         val accent = CahangirColors.Accent
         val bead = Brush.radialGradient(listOf(Color.White.copy(alpha = 0.55f).compositeOver(accent), accent), radius = 18f)
         if (text.isEmpty()) {
