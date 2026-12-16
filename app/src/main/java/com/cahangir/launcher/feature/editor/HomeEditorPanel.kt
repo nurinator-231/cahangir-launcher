@@ -219,7 +219,10 @@ fun HomeEditorPanel(
                         EditorSection.CLOCK -> clockSection(draft.clock, actions.edit)
                         EditorSection.DOCK -> dockSection(draft.dock, apps, actions.edit)
                         EditorSection.APPS_PANEL -> appsPanelSection(draft.appsPanel, apps, actions.edit)
-                        EditorSection.APPLICATIONS -> applicationsSection(draft.applications, apps, actions.edit)
+                        EditorSection.APPLICATIONS -> {
+                            applicationsSection(draft.applications, apps, actions.edit)
+                            searchSection(draft.search, actions.edit)
+                        }
                         EditorSection.MODULES -> modulesSection(draft.home, actions.edit)
                         EditorSection.THEME -> themeSection(draft.theme, wallpaperPrimary, actions.edit)
                         EditorSection.GESTURES -> gesturesSection(

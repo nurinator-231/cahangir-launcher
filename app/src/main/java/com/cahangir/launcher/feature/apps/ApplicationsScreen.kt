@@ -162,6 +162,10 @@ class AppsScreenCallbacks(
     val moveInFolder: (folderId: String, key: AppKey, target: AppKey) -> Unit = { _, _, _ -> },
     /** An app dropped on the "Home panel" or "Dock" target that shows at the top while it is dragged. */
     val dropHome: (AppEntry, IconZone) -> Unit = { _, _ -> },
+    /** A plan result in search: opens the Cahangir plan. */
+    val openPlan: () -> Unit = {},
+    /** A short message (toast). */
+    val say: (Int) -> Unit = {},
 )
 
 /**
@@ -186,6 +190,9 @@ fun ApplicationsScreen(
     startWithSearch: Boolean = false,
     /** Dragging an app shows "Home panel" / "Dock" drop targets (off while the home layout is locked). */
     homeDrop: Boolean = config.dropToHome,
+    /** What search finds besides apps, and the plan items it looks through. */
+    search: com.cahangir.launcher.core.config.SearchConfig = com.cahangir.launcher.core.config.SearchConfig(),
+    planItems: List<com.cahangir.launcher.core.search.PlanItem> = emptyList(),
 ) {
     val searchFocus = remember { androidx.compose.ui.focus.FocusRequester() }
     var query by rememberSaveable { mutableStateOf("") }
@@ -291,8 +298,18 @@ fun ApplicationsScreen(
                 }
             }
 
+            // Search also finds sums, settings pages, contacts, plan items and the web (Settings → Applications → Search).
+            val extras = rememberSearchResults(if (arranging) "" else query, search, planItems)
+            if (query.isNotBlank() && !extras.isEmpty) {
+                SearchExtras(
+                    extras, query, search, onOpenPlan = callbacks.openPlan, say = callbacks.say,
+                    modifier = if (cells.isEmpty()) Modifier.weight(1f) else Modifier,
+                    maxHeight = if (cells.isEmpty()) Dp.Unspecified else 248.dp,
+                )
+            }
             when {
                 !loaded -> EmptyState(CahangirIcons.Apps, stringResource(R.string.apps_loading), null)
+                cells.isEmpty() && query.isNotBlank() && !extras.isEmpty -> Unit
                 cells.isEmpty() && query.isNotBlank() -> EmptyState(
                     CahangirIcons.Search, stringResource(R.string.no_matching_apps), stringResource(R.string.no_matching_apps_body, query),
                     action = stringResource(R.string.clear_search), onAction = { query = "" },
@@ -342,7 +359,13 @@ fun ApplicationsScreen(
                 SlimSearch(
                     query = query,
                     onQuery = { query = it },
-                    onGo = { (cells.firstOrNull() as? GridCell.App)?.let { actions.launch(it.item) } },
+                    onGo = {
+                        val first = cells.firstOrNull() as? GridCell.App
+                        when {
+                            first != null -> actions.launch(first.item)
+                            search.web && search.enterSearchesWeb -> webSearch(context, query, search)
+                        }
+                    },
                     modifier = Modifier.align(Alignment.CenterHorizontally).navigationBarsPadding().imePadding()
                         .padding(top = Spacing.xs, bottom = Spacing.m)
                         .focusRequester(searchFocus),

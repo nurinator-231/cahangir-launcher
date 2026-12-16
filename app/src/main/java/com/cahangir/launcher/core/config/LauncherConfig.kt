@@ -38,6 +38,8 @@ data class LauncherConfig(
     val gestures: GesturesConfig = GesturesConfig(),
     /** Home layout lock: icons and widgets on home can't be added, moved or removed by accident (Settings still can). */
     val lockLayout: Boolean = false,
+    /** What the All apps search finds besides apps (calculator, settings, contacts, plan, web). */
+    val search: SearchConfig = SearchConfig(),
 ) {
     /** Clamps every value into its valid range and repairs structural problems. Idempotent. */
     fun sanitized(): LauncherConfig = copy(

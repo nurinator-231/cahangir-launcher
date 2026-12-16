@@ -198,6 +198,8 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
             update = vm::updateApplications,
             moveInFolder = vm::moveInFolder,
             dropHome = vm::dropFromApps,
+            openPlan = vm::openPlan,
+            say = vm::say,
         )
     }
     val actions = remember(vm, expansion) {
@@ -300,6 +302,11 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
     val dayWidgets = c.home.modules.any { it.visible && (it.type == ModuleType.DAY_TIME.key || it.type == ModuleType.NEXT_UP.key) }
     val planAware = dayWidgets || c.modes.enabled || (c.pause.enabled && c.pause.duringBlocks)
     val workspace by cahangir.workspace.collectAsStateWithLifecycle()
+    // What universal search can find in the plan: this week's blocks and the upcoming items.
+    val planItems = remember(workspace) {
+        workspace.week.flatMap { day -> day.spans.map { com.cahangir.launcher.core.search.PlanItem(day.date, it.startMin, it.title, it.kind) } } +
+            workspace.upcoming.map { com.cahangir.launcher.core.search.PlanItem(it.date, null, it.title, it.kind) }
+    }
     val glanceScope = rememberCoroutineScope()
     if (planAware) LifecycleResumeEffect(Unit) {
         cahangir.onPageOpened()
@@ -398,6 +405,8 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
                 startInGames = startInGames,
                 startWithSearch = startWithSearch,
                 homeDrop = c.applications.dropToHome && !c.lockLayout,
+                search = c.search,
+                planItems = planItems,
             )
         }
         AnimatedVisibility(visible = hub == Hub.Tools, modifier = Modifier.backPeek(backPeek, Hub.Tools), enter = enterSheet, exit = exitSheet) {

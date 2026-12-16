@@ -18,6 +18,8 @@
            never requested automatically, reminders work (possibly a few minutes late) without it.
          Not requested: USE_EXACT_ALARM, QUERY_ALL_PACKAGES. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Contacts in search: asked only when the user turns that search on; read on the phone, never sent anywhere. -->
+    <uses-permission android:name="android.permission.READ_CONTACTS" />
     <!-- Normal permission (granted at install). JobScheduler requires it for the sync jobs' network constraint;
          without it, scheduling throws a SecurityException (seen on the Galaxy S25 right after pairing). -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />

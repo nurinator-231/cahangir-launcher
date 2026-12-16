@@ -179,3 +179,29 @@ data class GesturesConfig(
         }
     }
 }
+
+// ---------------------------------------------------------------------------------------------
+// Universal search: what the All apps search field finds besides apps
+// ---------------------------------------------------------------------------------------------
+
+/** Persisted by name: never rename constants. */
+@Serializable
+enum class WebEngine(val url: String) {
+    GOOGLE("https://www.google.com/search?q="),
+    DUCKDUCKGO("https://duckduckgo.com/?q="),
+    BING("https://www.bing.com/search?q="),
+}
+
+@Serializable
+data class SearchConfig(
+    val calculator: Boolean = true,
+    val settings: Boolean = true,
+    /** Off until the user turns it on and allows contacts access. */
+    val contacts: Boolean = false,
+    /** Blocks and items in the Cahangir plan. */
+    val plan: Boolean = true,
+    val web: Boolean = true,
+    val engine: WebEngine = WebEngine.GOOGLE,
+    /** Enter in the search field with no app match searches the web. */
+    val enterSearchesWeb: Boolean = true,
+)
