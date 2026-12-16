@@ -33,6 +33,28 @@ class ItemAlertPrefs private constructor(context: Context) {
     /** target ("events:<id>") → rule. */
     val overrides: StateFlow<Map<String, ItemAlerts.Rule>> = _overrides.asStateFlow()
 
+    private val _dayOnlyMinute = MutableStateFlow(readDayOnly())
+    /** When a day-only deadline rings that day (minute of the day), or null = it does not ring. */
+    val dayOnlyMinute: StateFlow<Int?> = _dayOnlyMinute.asStateFlow()
+    private val _remindAt = MutableStateFlow(decodeMap(prefs.getString(REMIND_AT, null)))
+    /** task id → its own "remind me at" moment (local to this phone, like the rest of these choices). */
+    val remindAt: StateFlow<Map<String, Long>> = _remindAt.asStateFlow()
+
+    private fun readDayOnly(): Int? = prefs.getInt(DAY_ONLY, ItemAlerts.DAY_ONLY_DEFAULT_MINUTE).takeIf { it >= 0 }
+
+    fun setDayOnlyMinute(minute: Int?) {
+        prefs.edit().putInt(DAY_ONLY, minute ?: -1).apply()
+        _dayOnlyMinute.value = minute
+    }
+
+    /** null clears it. Moments long past are dropped on the next change. */
+    fun setRemindAt(taskId: String, at: Long?) {
+        val now = System.currentTimeMillis()
+        val next = (_remindAt.value - taskId).filterValues { now - it < 2 * 86_400_000L } + (if (at != null) mapOf(taskId to at) else emptyMap())
+        prefs.edit().putString(REMIND_AT, encodeMap(next)).apply()
+        _remindAt.value = next
+    }
+
     private fun readDefaults() = ItemAlerts.Kind.entries.associateWith { k ->
         ItemAlerts.Rule.decode(prefs.getString(DEFAULT + k.key, null)) ?: ItemAlerts.DEFAULTS.getValue(k)
     }
@@ -103,6 +125,8 @@ class ItemAlertPrefs private constructor(context: Context) {
         private const val FIRED = "fired"
         private const val SNOOZED_AT = "snoozed_at"
         private const val SNOOZED_TEXT = "snoozed_text"
+        private const val DAY_ONLY = "day_only_minute"
+        private const val REMIND_AT = "remind_at"
         @Volatile private var instance: ItemAlertPrefs? = null
         fun get(context: Context): ItemAlertPrefs = instance ?: synchronized(this) { instance ?: ItemAlertPrefs(context).also { instance = it } }
     }
@@ -125,7 +149,8 @@ object ItemAlarms {
         val repo = (context.applicationContext as CahangirApplication).container.cahangir
         val prefs = ItemAlertPrefs.get(context)
         val (events, blocks, tasks) = repo.alertSources()
-        val occ = ItemAlerts.occurrences(events, blocks, tasks, now - ItemAlerts.LATE_LIMIT_MS - 2 * 3_600_000L, now + HORIZON_MS, ZoneId.systemDefault())
+        val occ = ItemAlerts.occurrences(events, blocks, tasks, now - ItemAlerts.LATE_LIMIT_MS - 2 * 3_600_000L, now + HORIZON_MS, ZoneId.systemDefault(),
+            dayOnlyMinute = prefs.dayOnlyMinute.value, remindAt = prefs.remindAt.value)
         return ItemAlerts.alerts(occ, prefs.overrides.value, prefs.defaults.value)
     }
 

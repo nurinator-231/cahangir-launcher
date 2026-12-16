@@ -92,6 +92,8 @@ fun PlanEditorHost(vm: CahangirViewModel, edit: PlanEdit?, tasks: List<TaskItem>
     if (edit == null) return
     val defaults by vm.itemAlertDefaults.collectAsStateWithLifecycle()
     val overrides by vm.itemAlertOverrides.collectAsStateWithLifecycle()
+    val remindAt by vm.taskRemindAt.collectAsStateWithLifecycle()
+    val dayOnly by vm.dayOnlyAlertMinute.collectAsStateWithLifecycle()
     val reminders by vm.reminders.collectAsStateWithLifecycle()
     val styles by vm.reminderStyles.collectAsStateWithLifecycle()
     val close = { onChange(null) }
@@ -126,18 +128,21 @@ fun PlanEditorHost(vm: CahangirViewModel, edit: PlanEdit?, tasks: List<TaskItem>
         is PlanEdit.NewTask -> {
             // onAlert runs just before onSave, so the new task's alert choice is known when it is created.
             val chosen = remember { mutableStateOf<ItemAlerts.Rule?>(null) }
+            val remind = remember { mutableStateOf<Long?>(null) }
             TaskEditDialog(
                 TaskItem("new", "", "medium", PlanCalendar.dayStart(edit.day) + 86_400_000L - 60_000L, done = false, pending = false, error = null),
-                onSave = { title, deadline, priority, minutes -> vm.addTask(title, deadline, priority, minutes, chosen.value); close() },
+                onSave = { title, deadline, priority, minutes -> vm.addTask(title, deadline, priority, minutes, chosen.value, remind.value); close() },
                 onDelete = close, onDismiss = close, isNew = true,
-                alert = null, alertDefault = def(ItemAlerts.Kind.DEADLINE), onAlert = { chosen.value = it })
+                alert = null, alertDefault = def(ItemAlerts.Kind.DEADLINE), onAlert = { chosen.value = it },
+                remindAt = null, onRemindAt = { remind.value = it }, dayOnlyMinute = dayOnly)
         }
         is PlanEdit.Task -> {
             val t = tasks.firstOrNull { it.id == edit.id } ?: return
             val target = "tasks:${t.id}"
             TaskEditDialog(t, onSave = { title, deadline, priority, minutes -> vm.updateTask(t.id, title, deadline, priority, minutes); close() },
-                onDelete = { vm.deleteTask(t.id); vm.setItemAlert(target, null); close() }, onDismiss = close,
-                alert = overrides[target], alertDefault = def(ItemAlerts.Kind.DEADLINE), onAlert = { vm.setItemAlert(target, it) })
+                onDelete = { vm.deleteTask(t.id); vm.setItemAlert(target, null); vm.setTaskRemindAt(t.id, null); close() }, onDismiss = close,
+                alert = overrides[target], alertDefault = def(ItemAlerts.Kind.DEADLINE), onAlert = { vm.setItemAlert(target, it) },
+                remindAt = remindAt[t.id], onRemindAt = { if (it != remindAt[t.id]) vm.setTaskRemindAt(t.id, it) }, dayOnlyMinute = dayOnly)
         }
         is PlanEdit.NewReminder -> {
             var style by remember { mutableStateOf(ReminderStyle.DEFAULT) }

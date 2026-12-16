@@ -21,7 +21,8 @@ import java.time.ZoneId
 object ItemAlerts {
     const val PREFIX = "alert:"
 
-    enum class Kind(val key: String) { EVENT("event"), SESSION("session"), DEADLINE("deadline") }
+    /** REMIND: a task's own "remind me at" moment (any task, with or without a deadline). */
+    enum class Kind(val key: String) { EVENT("event"), SESSION("session"), DEADLINE("deadline"), REMIND("remind") }
 
     /** [offsetMinutes] before the start (0 = at the start); null = no alert. [style] decides ring vs notification. */
     data class Rule(val offsetMinutes: Int?, val style: ReminderStyle = ReminderStyle.DEFAULT) {
@@ -45,7 +46,15 @@ object ItemAlerts {
     val OFFSETS = listOf(0, 5, 10, 15, 30, 60)
 
     /** Out of the box every kind alerts (asked for: "whatever's time comes, remind me so I don't forget"). */
-    val DEFAULTS: Map<Kind, Rule> = mapOf(Kind.EVENT to Rule(10), Kind.SESSION to Rule(0), Kind.DEADLINE to Rule(0))
+    val DEFAULTS: Map<Kind, Rule> = mapOf(Kind.EVENT to Rule(10), Kind.SESSION to Rule(0),
+        // Asked for: tasks wake me with an alarm, not a quiet notification.
+        Kind.DEADLINE to Rule(0, ReminderStyle.ALARM), Kind.REMIND to Rule(0, ReminderStyle.ALARM))
+
+    /** A deadline given only as a day ("by Friday") rings that morning at this minute of the day, unless changed. */
+    const val DAY_ONLY_DEFAULT_MINUTE = 9 * 60
+
+    /** The entity of a task's "remind me at" alert, so its override and key never mix with the deadline's. */
+    const val REMIND_ENTITY = "task_remind"
 
     /** An alert stays "due" this long after its item started; later it is skipped (the phone was off, say). */
     const val LATE_LIMIT_MS = 15 * 60_000L
@@ -67,9 +76,11 @@ object ItemAlerts {
 
     /**
      * Timed items starting in [from, to): events (weekly ones expanded, with their exceptions, like planner.js), open
-     * study sessions, open tasks with a timed deadline (a day-only deadline has no moment to ring at).
+     * study sessions, open tasks' deadlines and open tasks' own "remind me at" moments ([remindAt]: task id → ms).
+     * A day-only deadline (stored as 23:59) has no moment of its own: it rings that day at [dayOnlyMinute] (null = not at all).
      */
-    fun occurrences(events: List<JsonObject>, blocks: List<JsonObject>, tasks: List<JsonObject>, from: Long, to: Long, zone: ZoneId): List<Occurrence> {
+    fun occurrences(events: List<JsonObject>, blocks: List<JsonObject>, tasks: List<JsonObject>, from: Long, to: Long, zone: ZoneId,
+                    dayOnlyMinute: Int? = DAY_ONLY_DEFAULT_MINUTE, remindAt: Map<String, Long> = emptyMap()): List<Occurrence> {
         val out = mutableListOf<Occurrence>()
         val taskTitles = tasks.associate { (it.str("id") ?: "") to (it.str("title") ?: "") }
         for (e in events) {
@@ -87,11 +98,20 @@ object ItemAlerts {
         for (t in tasks) {
             if (t.flag("deleted") || t.str("status") == "done") continue
             val id = t.str("id") ?: continue
+            val title = t.str("title").orEmpty()
+            remindAt[id]?.let { at -> if (at in from until to) out += Occurrence(Kind.REMIND, REMIND_ENTITY, id, title, at) }
             val deadline = t.long("deadline") ?: continue
-            if (deadline in from until to && !PlanCalendar.isDayOnly(deadline, java.util.TimeZone.getTimeZone(zone))) out += Occurrence(Kind.DEADLINE, "tasks", id, t.str("title").orEmpty(), deadline)
+            val moment = if (!PlanCalendar.isDayOnly(deadline, java.util.TimeZone.getTimeZone(zone))) deadline
+                else dayOnlyMinute?.let { dayOnlyMoment(deadline, it, zone) } ?: continue
+            if (moment in from until to) out += Occurrence(Kind.DEADLINE, "tasks", id, title, moment)
         }
         return out.sortedBy { it.start }
     }
+
+    /** The day of a day-only deadline at [minute] (local), e.g. Friday 09:00. */
+    fun dayOnlyMoment(deadline: Long, minute: Int, zone: ZoneId): Long =
+        java.time.Instant.ofEpochMilli(deadline).atZone(zone).toLocalDate().atStartOfDay(zone)
+            .plusMinutes(minute.coerceIn(0, 24 * 60 - 1).toLong()).toInstant().toEpochMilli()
 
     /** Start times of [e] in [from, to): a single event, or every valid week of a repeating one (cancelled skipped, moved moved). */
     fun eventStarts(e: JsonObject, from: Long, to: Long, zone: ZoneId): List<Long> {

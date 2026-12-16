@@ -232,6 +232,10 @@ class CahangirViewModel(private val repo: CahangirRepository) : ViewModel() {
     private val itemAlertPrefs = repo.itemAlertPrefs
     val itemAlertDefaults = itemAlertPrefs.defaults
     val itemAlertOverrides = itemAlertPrefs.overrides
+    val dayOnlyAlertMinute = itemAlertPrefs.dayOnlyMinute
+    val taskRemindAt = itemAlertPrefs.remindAt
+    fun setDayOnlyAlertMinute(minute: Int?) { itemAlertPrefs.setDayOnlyMinute(minute); viewModelScope.launch { repo.rescheduleAlarms() } }
+    fun setTaskRemindAt(taskId: String, at: Long?) { itemAlertPrefs.setRemindAt(taskId, at); viewModelScope.launch { repo.rescheduleAlarms() } }
     fun setItemAlert(target: String, rule: com.cahangir.launcher.core.cahangir.ItemAlerts.Rule?) {
         itemAlertPrefs.setOverride(target, rule); viewModelScope.launch { repo.rescheduleAlarms() }
     }
@@ -250,8 +254,13 @@ class CahangirViewModel(private val repo: CahangirRepository) : ViewModel() {
     fun moveBlock(id: String, start: Long, end: Long) = edit { repo.moveBlock(id, start, end) }
     fun deleteBlock(id: String) = edit { repo.deleteBlock(id) }
     fun setTaskDeadline(id: String, deadline: Long?) = edit { repo.setTaskDeadline(id, deadline) }
-    fun addTask(title: String, deadline: Long?, priority: String, minutes: Int?, alert: com.cahangir.launcher.core.cahangir.ItemAlerts.Rule?) {
-        if (title.isNotBlank()) edit { val id = repo.createTask(title.trim(), deadline, priority, minutes); if (alert != null) { itemAlertPrefs.setOverride("tasks:$id", alert); repo.rescheduleAlarms() } }
+    fun addTask(title: String, deadline: Long?, priority: String, minutes: Int?, alert: com.cahangir.launcher.core.cahangir.ItemAlerts.Rule?, remindAt: Long? = null) {
+        if (title.isNotBlank()) edit {
+            val id = repo.createTask(title.trim(), deadline, priority, minutes)
+            if (alert != null) itemAlertPrefs.setOverride("tasks:$id", alert)
+            if (remindAt != null) itemAlertPrefs.setRemindAt(id, remindAt)
+            if (alert != null || remindAt != null) repo.rescheduleAlarms()
+        }
     }
     /** A reminder made here notifies on this phone; [style]: ring or notification (DEFAULT = the Alarms setting). */
     fun addReminder(text: String, due: Long, style: ReminderStyle) {

@@ -75,6 +75,7 @@ fun AlarmSettingsPage(vm: CahangirViewModel, onBack: () -> Unit) {
     val context = LocalContext.current
     val settings by vm.alarmSettings.collectAsStateWithLifecycle()
     val itemDefaults by vm.itemAlertDefaults.collectAsStateWithLifecycle()
+    val dayOnly by vm.dayOnlyAlertMinute.collectAsStateWithLifecycle()
     var ready by remember { mutableStateOf(alarmReadiness(context)) }
     LifecycleResumeEffect(Unit) { ready = alarmReadiness(context); onPauseOrDispose { } }
     val pkg = Uri.parse("package:" + context.packageName)
@@ -150,10 +151,20 @@ fun AlarmSettingsPage(vm: CahangirViewModel, onBack: () -> Unit) {
                 GlassCard(contentPadding = PaddingValues(Spacing.m)) {
                     Text(stringResource(R.string.alert_defaults_body), style = MaterialTheme.typography.bodySmall, color = CahangirColors.TextSecondary)
                     listOf(ItemAlerts.Kind.EVENT to R.string.alert_kind_event, ItemAlerts.Kind.SESSION to R.string.alert_kind_session,
-                        ItemAlerts.Kind.DEADLINE to R.string.alert_kind_deadline).forEach { (kind, label) ->
+                        ItemAlerts.Kind.DEADLINE to R.string.alert_kind_deadline, ItemAlerts.Kind.REMIND to R.string.alert_kind_remind).forEach { (kind, label) ->
                         Spacer(Modifier.height(Spacing.m))
                         AlertChooser(itemDefaults[kind] ?: ItemAlerts.DEFAULTS.getValue(kind), default = null,
                             onChange = { r -> vm.setItemAlertDefault(kind, r ?: ItemAlerts.Rule.OFF) }, title = stringResource(label))
+                    }
+                    // "By Friday" has no hour of its own: the morning it rings on that day.
+                    Spacer(Modifier.height(Spacing.m))
+                    Text(stringResource(R.string.alert_day_only_title), style = MaterialTheme.typography.labelMedium, color = CahangirColors.TextSecondary)
+                    Spacer(Modifier.height(Spacing.xs))
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.xs), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                        ChoiceChip(stringResource(R.string.alert_off), dayOnly == null, { vm.setDayOnlyAlertMinute(null) })
+                        listOf(7 * 60, 8 * 60, 9 * 60, 10 * 60, 12 * 60, 18 * 60).forEach { m ->
+                            ChoiceChip(com.cahangir.launcher.feature.cahangir.minuteText(context, m), dayOnly == m, { vm.setDayOnlyAlertMinute(m) })
+                        }
                     }
                 }
             }

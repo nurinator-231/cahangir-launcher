@@ -64,6 +64,10 @@ fun TasksPage(vm: CahangirViewModel, onBack: () -> Unit, onOpenPlan: () -> Unit 
     val sync by vm.sync.collectAsStateWithLifecycle()
     val alarmSettings by vm.alarmSettings.collectAsStateWithLifecycle()
     val styles by vm.reminderStyles.collectAsStateWithLifecycle()
+    val remindAt by vm.taskRemindAt.collectAsStateWithLifecycle()
+    val dayOnly by vm.dayOnlyAlertMinute.collectAsStateWithLifecycle()
+    val alertDefaults by vm.itemAlertDefaults.collectAsStateWithLifecycle()
+    val alertOverrides by vm.itemAlertOverrides.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val gate = rememberNotificationGate()
     var input by rememberSaveable { mutableStateOf("") }
@@ -150,7 +154,11 @@ fun TasksPage(vm: CahangirViewModel, onBack: () -> Unit, onOpenPlan: () -> Unit 
     }
     editTask?.let { id -> tasks.firstOrNull { it.id == id } }?.let { t ->
         TaskEditDialog(t, onSave = { title, deadline, priority, minutes -> vm.updateTask(t.id, title, deadline, priority, minutes); editTask = null },
-            onDelete = { vm.deleteTask(t.id); editTask = null }, onDismiss = { editTask = null })
+            onDelete = { vm.deleteTask(t.id); vm.setItemAlert("tasks:${t.id}", null); vm.setTaskRemindAt(t.id, null); editTask = null }, onDismiss = { editTask = null },
+            alert = alertOverrides["tasks:${t.id}"],
+            alertDefault = alertDefaults[com.cahangir.launcher.core.cahangir.ItemAlerts.Kind.DEADLINE] ?: com.cahangir.launcher.core.cahangir.ItemAlerts.DEFAULTS.getValue(com.cahangir.launcher.core.cahangir.ItemAlerts.Kind.DEADLINE),
+            onAlert = { vm.setItemAlert("tasks:${t.id}", it) },
+            remindAt = remindAt[t.id], onRemindAt = { if (it != remindAt[t.id]) vm.setTaskRemindAt(t.id, it) }, dayOnlyMinute = dayOnly)
     }
     editReminder?.let { id -> reminders.firstOrNull { it.id == id } }?.let { r ->
         ReminderEditDialog(r, onSave = { text, due -> vm.updateReminder(r.id, text, due); editReminder = null }, onDismiss = { editReminder = null })

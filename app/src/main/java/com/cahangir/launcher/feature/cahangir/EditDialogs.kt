@@ -52,6 +52,12 @@ internal fun pickDateTime(context: Context, initial: Long?, onPicked: (Long) -> 
     }, cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH)).show()
 }
 
+/** "09:00" (or "9:00 AM") for a minute of the day, in the phone's clock style. */
+internal fun minuteText(context: Context, minute: Int): String {
+    val c = java.util.Calendar.getInstance().apply { set(java.util.Calendar.HOUR_OF_DAY, minute / 60); set(java.util.Calendar.MINUTE, minute % 60) }
+    return DateFormat.getTimeFormat(context).format(c.time)
+}
+
 private fun whenText(context: Context, ms: Long): String =
     DateFormat.getMediumDateFormat(context).format(Date(ms)) + " " + DateFormat.getTimeFormat(context).format(Date(ms))
 
@@ -67,6 +73,8 @@ fun TaskEditDialog(
     isNew: Boolean = false,
     /** When set, the deadline's alert can be chosen here; [onAlert] gets it on Save (null = follow the default). */
     alert: ItemAlerts.Rule? = null, alertDefault: ItemAlerts.Rule? = null, onAlert: ((ItemAlerts.Rule?) -> Unit)? = null,
+    /** When set, a "Remind me at" moment of its own (rings like an alarm, with or without a deadline); given on Save. */
+    remindAt: Long? = null, onRemindAt: ((Long?) -> Unit)? = null, dayOnlyMinute: Int? = ItemAlerts.DAY_ONLY_DEFAULT_MINUTE,
 ) {
     val context = LocalContext.current
     var title by rememberSaveable(task.id) { mutableStateOf(task.title) }
@@ -74,6 +82,7 @@ fun TaskEditDialog(
     var priority by rememberSaveable(task.id) { mutableStateOf(task.priority) }
     var minutes by rememberSaveable(task.id) { mutableStateOf(task.estimatedMinutes) }
     var rule by remember(task.id) { mutableStateOf(alert) }
+    var remind by rememberSaveable(task.id) { mutableStateOf(remindAt) }
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = CahangirColors.SurfaceRaised,
@@ -96,14 +105,29 @@ fun TaskEditDialog(
                     ESTIMATES.forEach { m -> ChoiceChip(if (m >= 60) stringResource(R.string.plan_hours_minutes, m / 60, m % 60) else stringResource(R.string.plan_minutes, m), minutes == m, { minutes = m }) }
                 }
                 Text(stringResource(R.string.task_edit_estimate_note), style = MaterialTheme.typography.bodySmall, color = CahangirColors.TextMuted)
-                if (onAlert != null && alertDefault != null) {
-                    val timed = deadline?.let { !com.cahangir.launcher.core.cahangir.PlanCalendar.isDayOnly(it) } == true
-                    if (timed) AlertChooser(rule, alertDefault) { rule = it }
-                    else if (deadline != null) Text(stringResource(R.string.alert_needs_time), style = MaterialTheme.typography.bodySmall, color = CahangirColors.TextMuted)
+                if (onRemindAt != null) {
+                    Text(stringResource(R.string.task_remind_at), style = MaterialTheme.typography.labelMedium, color = CahangirColors.TextSecondary,
+                        modifier = Modifier.padding(top = Spacing.xs))
+                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                        OutlinePill(remind?.let { whenText(context, it) } ?: stringResource(R.string.task_remind_none),
+                            { pickDateTime(context, remind ?: (System.currentTimeMillis() + 3_600_000L)) { remind = it } })
+                        if (remind != null) OutlinePill(stringResource(R.string.task_edit_clear), { remind = null })
+                    }
+                    if (remind != null && remind!! <= System.currentTimeMillis()) Text(stringResource(R.string.reminder_edit_past), style = MaterialTheme.typography.bodySmall, color = CahangirColors.Danger)
+                    else Text(stringResource(R.string.task_remind_note), style = MaterialTheme.typography.bodySmall, color = CahangirColors.TextMuted)
+                }
+                if (onAlert != null && alertDefault != null && deadline != null) {
+                    val dayOnly = com.cahangir.launcher.core.cahangir.PlanCalendar.isDayOnly(deadline!!)
+                    if (!dayOnly || dayOnlyMinute != null) {
+                        AlertChooser(rule, alertDefault, title = stringResource(R.string.task_deadline_alert)) { rule = it }
+                        if (dayOnly) Text(stringResource(R.string.alert_day_only_at, minuteText(context, dayOnlyMinute!!)), style = MaterialTheme.typography.bodySmall, color = CahangirColors.TextMuted)
+                    } else Text(stringResource(R.string.alert_day_only_off), style = MaterialTheme.typography.bodySmall, color = CahangirColors.TextMuted)
                 }
             }
         },
-        confirmButton = { TextButton(onClick = { onAlert?.invoke(rule); onSave(title, deadline, priority, minutes) }, enabled = title.isNotBlank()) { Text(stringResource(R.string.save)) } },
+        confirmButton = { TextButton(onClick = {
+            onAlert?.invoke(rule); onRemindAt?.invoke(remind?.takeIf { it > System.currentTimeMillis() }); onSave(title, deadline, priority, minutes)
+        }, enabled = title.isNotBlank()) { Text(stringResource(R.string.save)) } },
         dismissButton = {
             Row {
                 if (!isNew) TextButton(onClick = onDelete) { Text(stringResource(R.string.delete), color = CahangirColors.Danger) }

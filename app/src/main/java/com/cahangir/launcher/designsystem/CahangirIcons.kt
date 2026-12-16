@@ -193,6 +193,33 @@ object CahangirIcons {
     val Pin by lazy { icon("pin") { roundSquare(4f, 4f); roundSquare(14f, 4f); roundSquare(4f, 14f); moveTo(17f, 14f); lineTo(17f, 20f); moveTo(14f, 17f); lineTo(20f, 17f) } }
 
     val Edit by lazy { icon("edit") { moveTo(4f, 20f); lineTo(8f, 19f); lineTo(19f, 8f); lineTo(16f, 5f); lineTo(5f, 16f); close(); moveTo(14f, 7f); lineTo(17f, 10f) } }
+    /** A fine-tipped pen (the drawing layer's line tool). */
+    val Pen by lazy {
+        icon("pen") {
+            moveTo(5f, 19f); lineTo(6f, 15f); lineTo(16.5f, 4.5f); quadTo(18f, 3f, 19.5f, 4.5f); quadTo(21f, 6f, 19.5f, 7.5f)
+            lineTo(9f, 18f); close(); moveTo(14.5f, 6.5f); lineTo(17.5f, 9.5f); moveTo(3f, 21f); lineTo(8f, 21f)
+        }
+    }
+    /** A chisel-tipped marker (wide, see-through strokes for spans of time). */
+    val Marker by lazy {
+        icon("marker") {
+            moveTo(9f, 15f); lineTo(5f, 19f); lineTo(9f, 19f); lineTo(11f, 17f)
+            moveTo(9f, 15f); lineTo(11f, 17f); lineTo(20f, 8f); lineTo(16f, 4f); lineTo(7f, 13f); close()
+            moveTo(3f, 21f); lineTo(21f, 21f)
+        }
+    }
+    /** A "T" in a note: write text on the timeline. */
+    val TextNote by lazy {
+        icon("text_note") {
+            moveTo(6f, 7f); lineTo(18f, 7f); moveTo(12f, 7f); lineTo(12f, 18f); moveTo(9.5f, 18f); lineTo(14.5f, 18f)
+        }
+    }
+    val Eraser by lazy {
+        icon("eraser") {
+            moveTo(8.5f, 19f); lineTo(4.5f, 15f); quadTo(3.5f, 14f, 4.5f, 13f); lineTo(13f, 4.5f); quadTo(14f, 3.5f, 15f, 4.5f)
+            lineTo(19.5f, 9f); quadTo(20.5f, 10f, 19.5f, 11f); lineTo(11.5f, 19f); close(); moveTo(9f, 8.5f); lineTo(15.5f, 15f); moveTo(11.5f, 19f); lineTo(20f, 19f)
+        }
+    }
     val Trash by lazy {
         icon("trash") {
             moveTo(4f, 7f); lineTo(20f, 7f); moveTo(9f, 7f); lineTo(9f, 4.5f); lineTo(15f, 4.5f); lineTo(15f, 7f)

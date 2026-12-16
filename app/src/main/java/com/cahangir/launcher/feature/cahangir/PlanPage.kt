@@ -61,6 +61,9 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.zIndex
+import androidx.activity.compose.BackHandler
+import com.cahangir.launcher.core.cahangir.PlanInk
+import com.cahangir.launcher.data.cahangir.PlanInkStore
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -205,6 +208,11 @@ fun PlanScreen(ui: PlanUi, tasks: List<TaskItem>, canUndo: Boolean, stale: Boole
     val firstDow = remember { java.util.Calendar.getInstance().firstDayOfWeek }
     val accent = CahangirColors.Accent
     val companion = remember(accent) { companionOf(accent) }
+    val context = LocalContext.current
+    val ink = remember { InkState(PlanInkStore.get(context)) }
+    LaunchedEffect(selected) { ink.open(selected) }
+    LaunchedEffect(dayView) { if (!dayView) ink.editing = false }
+    BackHandler(enabled = ink.editing) { ink.editing = false }
 
     Box(Modifier.fillMaxSize()) {
         OverlaySurface {
@@ -275,11 +283,18 @@ fun PlanScreen(ui: PlanUi, tasks: List<TaskItem>, canUndo: Boolean, stale: Boole
             if (dayView) DayTimeline(selected, ui.days[selected], now, accent, companion, header, itemUi, onTap = { item ->
                 if (item.str("type") == "block") openSession = if (openSession == item.str("id")) null else item.str("id")
                 else editFor(item)?.let(actions.edit)
-            }, open = openSession, onMove = actions.move)
+            }, open = openSession, onMove = actions.move, ink = ink)
             else AgendaList(selected, today, ui.days, header, itemUi)
         }
         // "+": add by typing or speaking (the command sheet), above the list like a raised glass key.
-        AddKey(accent, companion, actions.add, Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(Spacing.xl))
+        if (!(dayView && ink.editing)) AddKey(accent, companion, actions.add, Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(Spacing.xl))
+        // The pen's tools float over the bottom while drawing.
+        AnimatedVisibility(dayView && ink.editing, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = Spacing.l),
+            enter = fadeIn(tween(Motion.SHORT)) + androidx.compose.animation.slideInVertically(tween(Motion.MEDIUM)) { it / 2 },
+            exit = fadeOut(tween(Motion.SHORT)) + androidx.compose.animation.slideOutVertically(tween(Motion.SHORT)) { it / 2 }) {
+            InkToolbar(ink)
+        }
+        InkNoteDialog(ink)
     }
 }
 
@@ -498,19 +513,34 @@ private fun SessionActions(item: JsonObject, now: Long, onEditTask: (String) -> 
 @Composable
 private fun ColumnScope.DayTimeline(day: Long, agenda: JsonObject?, now: Long, accent: Color, companion: Color, header: LazyListScope.() -> Unit,
                                     itemUi: @Composable (JsonObject) -> Unit, onTap: (JsonObject) -> Unit, open: String?,
-                                    onMove: (JsonObject, Long) -> Unit = { _, _ -> }) {
+                                    onMove: (JsonObject, Long) -> Unit = { _, _ -> }, ink: InkState? = null) {
     val items = (agenda?.get("items") as? JsonArray)?.mapNotNull { it as? JsonObject }.orEmpty()
     val allDay = items.filter { it.flag("all_day") }
     val timed = items.filter { !it.flag("all_day") }
-    val hour = 64.dp
+    // Zoom: the user's hour height (pinch or the − / + keys), kept between visits.
+    val hour = (ink?.hourDp ?: PlanInk.DEFAULT_HOUR_DP).dp
     val lanes = remember(timed) { PlanCalendar.lanes(timed.map { (it.long("start") ?: 0) to (it.long("end") ?: 0) }) }
     val firstHour = remember(timed, day) {
         val fromItems = timed.minOfOrNull { (((it.long("start") ?: day) - day) / 3_600_000).toInt() }
         val fromNow = if (now in day until day + 86_400_000L) ((now - day) / 3_600_000).toInt() else null
-        (listOfNotNull(fromItems, fromNow).minOrNull() ?: 8).coerceIn(0, 23).let { maxOf(0, it - 1) }
+        val fromInk = ink?.takeIf { it.day == day }?.ink?.let { PlanInk.firstMinute(it) }?.let { (it / 60f).toInt() }
+        (listOfNotNull(fromItems, fromNow, fromInk).minOrNull() ?: 8).coerceIn(0, 23).let { maxOf(0, it - 1) }
     }
     val list = rememberLazyListState()
-    LazyColumn(Modifier.fillMaxWidth().weight(1f), state = list, contentPadding = PaddingValues(start = Spacing.l, end = Spacing.l, top = Spacing.m, bottom = 112.dp),
+    val density = LocalDensity.current
+    LazyColumn(
+        Modifier.fillMaxWidth().weight(1f).then(if (ink == null) Modifier else Modifier.timelinePinch(
+            onPinch = { zoom, centroidY, panY ->
+                // Keep the hour under the fingers where it is: scroll by how much the content above it grew.
+                val railTop = list.layoutInfo.visibleItemsInfo.firstOrNull { it.key == "rail" }?.offset
+                val (next, grow) = PlanInk.zoomAround(ink.hourDp, zoom, if (railTop != null) centroidY - railTop else 0f)
+                ink.setHour(next)
+                list.dispatchRawDelta(grow - panY)
+            },
+            onEnd = { ink.saveZoom() },
+        )),
+        state = list, userScrollEnabled = ink?.editing != true,
+        contentPadding = PaddingValues(start = Spacing.l, end = Spacing.l, top = Spacing.m, bottom = if (ink?.editing == true) 200.dp else 112.dp),
         verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
         header()
         item(key = "dayhead") {
@@ -522,14 +552,19 @@ private fun ColumnScope.DayTimeline(day: Long, agenda: JsonObject?, now: Long, a
         if (timed.isEmpty() && allDay.isEmpty()) item(key = "none") {
             Text(stringResource(R.string.plan_nothing), style = MaterialTheme.typography.bodyMedium, color = CahangirColors.TextMuted)
         }
+        if (ink != null) item(key = "railtools") { TimelineControls(ink) }
         item(key = "rail") {
             val hours = (firstHour until 24)
             val railTop = day + firstHour * 3_600_000L
             val lineColor = CahangirColors.Hairline
-            val hourPx = with(LocalDensity.current) { hour.toPx() }
+            val hourPx = with(density) { hour.toPx() }
             BoxWithConstraints(Modifier.fillMaxWidth().height(hour * hours.count())) {
                 val labelW = 68.dp
                 val laneArea = maxWidth - labelW
+                val labelPx = with(density) { labelW.toPx() }
+                val lanePx = with(density) { laneArea.toPx() }
+                val railMinute = firstHour * 60f
+                val toPx: (PlanInk.Point) -> Offset = { p -> Offset(labelPx + p.x * lanePx, (p.minute - railMinute) / 60f * hourPx) }
                 // Hour lines and labels.
                 hours.forEachIndexed { i, h ->
                     Row(Modifier.offset(y = hour * i).fillMaxWidth(), verticalAlignment = Alignment.Top) {
@@ -547,13 +582,28 @@ private fun ColumnScope.DayTimeline(day: Long, agenda: JsonObject?, now: Long, a
                     val w = laneArea / count
                     TimelineBlock(it, kindColor(PlanCalendar.kindOf(it), accent, companion), selected = open == it.str("id"),
                         modifier = Modifier.offset(x = labelW + w * lane, y = top).width(w - 2.dp).height(height - 2.dp), onTap = { onTap(it) },
-                        hourPx = hourPx, onMove = { newStart -> onMove(it, newStart.coerceIn(day, day + 86_400_000L - 5 * 60_000L)) })
+                        hourPx = hourPx, onMove = { newStart -> onMove(it, newStart.coerceIn(day, day + 86_400_000L - 5 * 60_000L)) },
+                        hourDp = hour.value, blockHeight = height)
                 }
                 // Now.
                 if (now in railTop until day + 86_400_000L) {
                     val y = hour * ((now - railTop) / 3_600_000f)
                     Box(Modifier.offset(x = labelW - 4.dp, y = y - 4.dp).size(8.dp).clip(CircleShape).background(accent))
                     Box(Modifier.offset(x = labelW, y = y - 1.dp).width(laneArea).height(2.dp).background(accent))
+                }
+                // The pen layer: lines over the blocks, notes over the lines, and (while drawing) a sheet that takes the finger.
+                if (ink != null && ink.day == day) {
+                    val noteScale = hour.value / PlanInk.DEFAULT_HOUR_DP
+                    InkCanvas(ink, Modifier.matchParentSize(), toPx)
+                    if (!ink.editing) InkNotes(ink, noteScale, toPx)
+                    else {
+                        val eraser = with(density) { 18.dp.toPx() }
+                        Box(Modifier.matchParentSize().inkInput(ink, lanePx, hourPx, eraser) { o ->
+                            PlanInk.clampPoint(PlanInk.Point((o.x - labelPx) / lanePx, railMinute + o.y / hourPx * 60f))
+                        })
+                        // Notes sit above the sheet, so text can change one and the eraser can rub one out with a tap.
+                        InkNotes(ink, noteScale, toPx)
+                    }
                 }
             }
         }
@@ -575,7 +625,7 @@ private fun snapMinutes(dy: Float, hourPx: Float): Int = if (hourPx <= 0f) 0 els
 
 @Composable
 private fun TimelineBlock(item: JsonObject, color: Color, selected: Boolean, modifier: Modifier, onTap: () -> Unit,
-                          hourPx: Float = 0f, onMove: (Long) -> Unit = {}) {
+                          hourPx: Float = 0f, onMove: (Long) -> Unit = {}, hourDp: Float = PlanInk.DEFAULT_HOUR_DP, blockHeight: androidx.compose.ui.unit.Dp = 0.dp) {
     val shape = RoundedCornerShape(10.dp)
     val haptic = LocalHapticFeedback.current
     var dragY by remember(item) { mutableFloatStateOf(0f) }
@@ -619,9 +669,28 @@ private fun TimelineBlock(item: JsonObject, color: Color, selected: Boolean, mod
             .drawBehind { drawRect(color, size = androidx.compose.ui.geometry.Size(3.dp.toPx(), size.height)) }
             .padding(start = 10.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
     ) {
-        Text(item.str("title") ?: "", style = MaterialTheme.typography.labelLarge, color = CahangirColors.TextPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        // Zoomed in, a block grows and says more: a bigger title, then its kind and length, then (sessions) why it is there.
+        val titleStyle = when {
+            hourDp >= 150f -> MaterialTheme.typography.titleMedium
+            hourDp >= 100f -> MaterialTheme.typography.titleSmall
+            hourDp < 52f -> MaterialTheme.typography.labelMedium
+            else -> MaterialTheme.typography.labelLarge
+        }
+        val lines = when { blockHeight >= 140.dp -> 4; blockHeight >= 72.dp -> 3; blockHeight >= 44.dp -> 2; else -> 1 }
+        Text(item.str("title") ?: "", style = titleStyle, color = CahangirColors.TextPrimary, maxLines = lines, overflow = TextOverflow.Ellipsis)
         if (dragging) Text(stringResource(R.string.move_to, timeRange(item, shift)), style = MaterialTheme.typography.labelSmall, color = color, maxLines = 1)
-        else Text(timeRange(item), style = MaterialTheme.typography.labelSmall, color = CahangirColors.TextSecondary, maxLines = 1)
+        else Text(timeRange(item), style = if (hourDp >= 100f) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelSmall,
+            color = CahangirColors.TextSecondary, maxLines = 1)
+        if (!dragging && blockHeight >= 88.dp) {
+            val mins = ((item.long("end") ?: start) - start) / 60_000L
+            val kind = when (item.str("type")) { "block" -> R.string.timeline_kind_session; "deadline" -> R.string.timeline_kind_deadline; "reminder" -> R.string.item_kind_reminder; else -> R.string.timeline_kind_event }
+            Text(stringResource(kind) + if (mins > 0) " · " + minutesText(mins) else "", style = MaterialTheme.typography.labelSmall,
+                color = color, maxLines = 1, modifier = Modifier.padding(top = 2.dp))
+        }
+        if (!dragging && blockHeight >= 150.dp && item.str("type") == "block") item.str("reason")?.takeIf { it.isNotBlank() }?.let {
+            Text(it, style = MaterialTheme.typography.bodySmall, color = CahangirColors.TextMuted, maxLines = 4, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = 2.dp))
+        }
     }
 }
 

@@ -35,11 +35,36 @@ class ItemAlertsTest {
         val done = jsonObjectOf("id" to "tsk_3", "title" to "Old", "deadline" to at(16, 17), "status" to "done")
         val block = jsonObjectOf("id" to "blk_1", "task_id" to "tsk_1", "start_at" to at(16, 15), "end_at" to at(16, 16), "status" to "planned")
         val occ = ItemAlerts.occurrences(listOf(lesson), listOf(block), listOf(task, dayOnly, done), at(16, 0), at(17, 0), zone)
-        assertEquals(listOf("Fizika" to at(16, 9), "Hesabat" to at(16, 15), "Hesabat" to at(16, 18)), occ.map { it.title to it.start })
+        // The day-only deadline (Bərbər, "by the 16th") rings that morning at 09:00.
+        assertEquals(listOf("Fizika" to at(16, 9), "Bərbər" to at(16, 9), "Hesabat" to at(16, 15), "Hesabat" to at(16, 18)), occ.map { it.title to it.start })
 
-        val alerts = ItemAlerts.alerts(occ, mapOf("plan_blocks:blk_1" to ItemAlerts.Rule.OFF, "tasks:tsk_1" to ItemAlerts.Rule(30, ReminderStyle.ALARM)), ItemAlerts.DEFAULTS)
-        assertEquals(listOf(at(16, 8, 50), at(16, 17, 30)), alerts.map { it.trigger })
+        val alerts = ItemAlerts.alerts(occ, mapOf("plan_blocks:blk_1" to ItemAlerts.Rule.OFF, "tasks:tsk_1" to ItemAlerts.Rule(30, ReminderStyle.NOTIFICATION)), ItemAlerts.DEFAULTS)
+        assertEquals(listOf(at(16, 8, 50), at(16, 9), at(16, 17, 30)), alerts.map { it.trigger })
+        // Deadlines ring as alarms by default; an override can still make one a notification.
         assertEquals(ReminderStyle.ALARM, alerts[1].rule.style)
+        assertEquals(ReminderStyle.NOTIFICATION, alerts[2].rule.style)
+        // Turned off on the Alarms page: day-only deadlines stay silent.
+        val noDayOnly = ItemAlerts.occurrences(emptyList(), emptyList(), listOf(dayOnly), at(16, 0), at(17, 0), zone, dayOnlyMinute = null)
+        assertTrue(noDayOnly.isEmpty())
+    }
+
+    @Test fun tasksRingAtTheirOwnRemindTime() {
+        val noDeadline = jsonObjectOf("id" to "tsk_4", "title" to "Kitab oxu", "status" to "todo")
+        val dayOnly = jsonObjectOf("id" to "tsk_2", "title" to "Bərbər", "deadline" to at(18, 23, 59), "status" to "todo")
+        val done = jsonObjectOf("id" to "tsk_3", "title" to "Old", "status" to "done")
+        val remind = mapOf("tsk_4" to at(16, 19, 30), "tsk_3" to at(16, 12), "tsk_2" to at(16, 8))
+        val occ = ItemAlerts.occurrences(emptyList(), emptyList(), listOf(noDeadline, dayOnly, done), at(16, 0), at(19, 0), zone,
+            dayOnlyMinute = 7 * 60 + 30, remindAt = remind)
+        assertEquals(listOf(
+            Triple(ItemAlerts.Kind.REMIND, "Bərbər", at(16, 8)),
+            Triple(ItemAlerts.Kind.REMIND, "Kitab oxu", at(16, 19, 30)),
+            Triple(ItemAlerts.Kind.DEADLINE, "Bərbər", at(18, 7, 30)),
+        ), occ.map { Triple(it.kind, it.title, it.start) })
+        val alerts = ItemAlerts.alerts(occ, emptyMap(), ItemAlerts.DEFAULTS)
+        assertTrue(alerts.all { it.rule.style == ReminderStyle.ALARM })
+        // The remind alert and the deadline alert of one task have their own keys and targets.
+        assertEquals("task_remind:tsk_2", occ[0].target)
+        assertTrue(alerts.map { it.key }.toSet().size == 3)
     }
 
     @Test fun dueAndNextRespectFiredAndLateness() {
