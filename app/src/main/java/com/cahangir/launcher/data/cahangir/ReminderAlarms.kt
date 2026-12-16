@@ -194,5 +194,7 @@ class ReminderSystemReceiver : BroadcastReceiver() {
         // Nothing can still be ringing after a reboot: alarms that were ringing become "missed" notifications.
         if (intent.action == Intent.ACTION_BOOT_COMPLETED) AlarmService.recoverAfterBoot(context)
         ReminderAlarms.processDue(context)
+        // Batched notifications: the next delivery after a reboot or a clock change.
+        runCatching { com.cahangir.launcher.core.system.BatchDelivery.schedule(context) }
     }
 }

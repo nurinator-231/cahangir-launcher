@@ -107,9 +107,13 @@ fun HomeEditorPanel(
     var collapsed by remember(section) { mutableStateOf(section == EditorSection.MODULES) }
     var isDefaultHome by remember { mutableStateOf(SystemActions.isDefaultHome(context)) }
     var gestureService by remember { mutableStateOf(com.cahangir.launcher.core.system.HomeActionsService.isEnabled(context)) }
+    var notifAccess by remember { mutableStateOf(com.cahangir.launcher.core.system.NotificationHub.isAllowed(context)) }
+    var notifWaiting by remember { mutableStateOf(0) }
     LifecycleResumeEffect(Unit) {
         isDefaultHome = SystemActions.isDefaultHome(context)
         gestureService = com.cahangir.launcher.core.system.HomeActionsService.isEnabled(context)
+        notifAccess = com.cahangir.launcher.core.system.NotificationHub.isAllowed(context)
+        notifWaiting = com.cahangir.launcher.core.system.NotificationPrefs.held(context).size
         onPauseOrDispose { }
     }
     val version = remember {
@@ -231,6 +235,20 @@ fun HomeEditorPanel(
                                 enabled = gestureService,
                                 openAccessibility = { SystemActions.openAccessibilitySettings(context) },
                                 openAppInfo = { SystemActions.openOwnAppInfo(context) },
+                            ),
+                            actions.edit,
+                        )
+                        EditorSection.NOTIFICATIONS -> notificationsSection(
+                            draft.notifications, apps,
+                            NotificationsUi(
+                                accessOn = notifAccess,
+                                waiting = notifWaiting,
+                                openAccess = { com.cahangir.launcher.core.system.SystemActions.openNotificationAccess(context) },
+                                openAppNotifications = { pkg -> com.cahangir.launcher.core.system.SystemActions.openAppNotificationSettings(context, pkg) },
+                                deliverNow = {
+                                    if (com.cahangir.launcher.core.system.BatchDelivery.deliver(context)) notifWaiting = 0
+                                    else actions.say(R.string.notif_deliver_blocked)
+                                },
                             ),
                             actions.edit,
                         )

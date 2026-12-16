@@ -216,7 +216,7 @@ private fun KeywordsField(mode: DayMode, keywords: List<String>, onChange: (List
 
 /** A short search over the apps, with the first matches to tap. [suggested] apps come first. */
 @Composable
-private fun AppPicker(
+internal fun AppPicker(
     apps: List<AppEntry>,
     full: Boolean,
     label: String,

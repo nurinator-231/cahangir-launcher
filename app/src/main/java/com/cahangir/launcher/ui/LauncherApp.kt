@@ -91,7 +91,20 @@ fun LauncherApp(vm: LauncherViewModel, cahangir: CahangirViewModel) {
     val wallpaperDarkText by vm.wallpaperDarkText.collectAsStateWithLifecycle()
     val themeConfig = config?.theme ?: ThemeConfig()
     val tokens = remember(themeConfig, wallpaperPrimary, wallpaperDarkText) { ThemeResolver.resolve(themeConfig, wallpaperPrimary, wallpaperDarkText) }
-    CahangirTheme(tokens) { LauncherContent(vm, cahangir, wallpaperPrimary) }
+    // Notification dots and previews: the listener fills the hub; settings go to where the listener reads them.
+    val context = LocalContext.current
+    val notifApps by com.cahangir.launcher.core.system.NotificationHub.apps.collectAsStateWithLifecycle()
+    val notifCfg = config?.notifications
+    LaunchedEffect(notifCfg) {
+        if (notifCfg != null) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            com.cahangir.launcher.core.system.NotificationPrefs.save(context, notifCfg)
+            runCatching { com.cahangir.launcher.core.system.BatchDelivery.schedule(context) }
+        }
+    }
+    val badges = remember(notifApps, notifCfg) { notifCfg?.let { AppBadges(notifApps, it.dots, it.badgeStyle, it.preview) } ?: AppBadges() }
+    CahangirTheme(tokens) {
+        androidx.compose.runtime.CompositionLocalProvider(LocalAppBadges provides badges) { LauncherContent(vm, cahangir, wallpaperPrimary) }
+    }
 }
 
 @Composable

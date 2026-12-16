@@ -239,3 +239,41 @@ data class EveningConfig(
         const val MAX_END = 12 * 60
     }
 }
+
+// ---------------------------------------------------------------------------------------------
+// Notifications: dots and previews on icons, and batched delivery (all through an opt-in listener)
+// ---------------------------------------------------------------------------------------------
+
+/** Persisted by name: never rename constants. */
+@Serializable
+enum class BadgeStyle { DOT, COUNT }
+
+/**
+ * Everything here needs Android's "Notification access" for Cahangir, which the user turns on themselves. Nothing
+ * read from notifications leaves the phone; batched ones are kept on the phone only until they are delivered.
+ */
+@Serializable
+data class NotificationsConfig(
+    /** A dot (or number) on app icons that have notifications. */
+    val dots: Boolean = true,
+    val badgeStyle: BadgeStyle = BadgeStyle.DOT,
+    /** The newest notifications of an app at the top of its long-press menu. */
+    val preview: Boolean = true,
+    /** Hold notifications of [batchedApps] out of the shade and deliver them together at [deliveryTimes]. */
+    val batching: Boolean = false,
+    /** Package names. */
+    val batchedApps: List<String> = emptyList(),
+    /** Minutes from midnight, in order. */
+    val deliveryTimes: List<Int> = listOf(12 * 60 + 30, 18 * 60, 21 * 60),
+) {
+    fun sanitized() = copy(
+        batchedApps = batchedApps.filter { it.isNotBlank() }.distinct().take(MAX_BATCHED),
+        deliveryTimes = deliveryTimes.map { (it.coerceIn(0, 24 * 60 - 1) / 15) * 15 }.distinct().sorted().take(MAX_TIMES)
+            .ifEmpty { listOf(18 * 60) },
+    )
+
+    companion object {
+        const val MAX_BATCHED = 60
+        const val MAX_TIMES = 6
+    }
+}

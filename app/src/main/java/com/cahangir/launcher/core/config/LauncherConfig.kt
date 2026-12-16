@@ -42,6 +42,8 @@ data class LauncherConfig(
     val search: SearchConfig = SearchConfig(),
     /** The evening wrap-up on home and the warm dim over the launcher. */
     val evening: EveningConfig = EveningConfig(),
+    /** Notification dots and previews on icons, and batched delivery (needs Notification access, off until allowed). */
+    val notifications: NotificationsConfig = NotificationsConfig(),
 ) {
     /** Clamps every value into its valid range and repairs structural problems. Idempotent. */
     fun sanitized(): LauncherConfig = copy(
@@ -55,6 +57,7 @@ data class LauncherConfig(
         modes = modes.sanitized(),
         pause = pause.sanitized(),
         evening = evening.sanitized(),
+        notifications = notifications.sanitized(),
     )
 
     /**

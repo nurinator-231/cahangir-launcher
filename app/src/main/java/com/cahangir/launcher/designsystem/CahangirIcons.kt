@@ -227,6 +227,14 @@ object CahangirIcons {
             quadTo(7.5f, 9f, 11f, 13f); quadTo(14.5f, 16.5f, 20f, 14.5f); close()
         }
     }
+    val Bell by lazy {
+        icon("bell") {
+            // A bell: dome and flared rim, then the clapper below.
+            moveTo(6f, 16.5f); lineTo(6f, 11f); quadTo(6f, 5f, 12f, 5f); quadTo(18f, 5f, 18f, 11f); lineTo(18f, 16.5f)
+            lineTo(19.5f, 18f); lineTo(4.5f, 18f); close()
+            moveTo(12f, 3f); lineTo(12f, 5f); moveTo(10f, 20.5f); quadTo(12f, 22f, 14f, 20.5f)
+        }
+    }
     val Trash by lazy {
         icon("trash") {
             moveTo(4f, 7f); lineTo(20f, 7f); moveTo(9f, 7f); lineTo(9f, 4.5f); lineTo(15f, 4.5f); lineTo(15f, 7f)

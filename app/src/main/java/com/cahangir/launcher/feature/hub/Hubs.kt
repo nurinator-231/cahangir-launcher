@@ -170,7 +170,7 @@ fun ToolsSheet(config: LauncherConfig, actions: HubActions) {
                     highlighted = config.lockLayout,
                 ) { actions.toggleLock(!config.lockLayout) }
                 QuickTile(CahangirIcons.Pulse, stringResource(R.string.editor_gestures), Modifier.weight(1f)) { actions.openSection(EditorSection.GESTURES) }
-                Spacer(Modifier.weight(1f))
+                QuickTile(CahangirIcons.Bell, stringResource(R.string.editor_notifications), Modifier.weight(1f)) { actions.openSection(EditorSection.NOTIFICATIONS) }
                 Spacer(Modifier.weight(1f))
             }
         }
@@ -235,6 +235,7 @@ private val settingsEntries = listOf(
     SettingsEntry(EditorSection.APPS_PANEL, CahangirIcons.Apps, R.string.settings_cat_panel, R.string.settings_cat_panel_sum),
     SettingsEntry(EditorSection.MODES, CahangirIcons.Target, R.string.settings_cat_modes, R.string.settings_cat_modes_sum),
     SettingsEntry(EditorSection.GESTURES, CahangirIcons.Pulse, R.string.settings_cat_gestures, R.string.settings_cat_gestures_sum),
+    SettingsEntry(EditorSection.NOTIFICATIONS, CahangirIcons.Bell, R.string.settings_cat_notifications, R.string.settings_cat_notifications_sum),
     SettingsEntry(EditorSection.DOCK, CahangirIcons.Pin, R.string.settings_cat_dock, R.string.settings_cat_dock_sum),
     SettingsEntry(EditorSection.APPLICATIONS, CahangirIcons.Gamepad, R.string.settings_cat_apps, R.string.settings_cat_apps_sum),
     SettingsEntry(EditorSection.THEME, CahangirIcons.Sparkle, R.string.settings_cat_theme, R.string.settings_cat_theme_sum),

@@ -59,4 +59,22 @@ object SystemActions {
     /** This app's own App info page (Android 13+: "Allow restricted settings" lives in its menu). */
     fun openOwnAppInfo(context: Context): Boolean =
         start(context, Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.fromParts("package", context.packageName, null)))
+
+    /** Android's Notification access page, where the user turns Cahangir's listener on or off. */
+    fun openNotificationAccess(context: Context): Boolean {
+        if (android.os.Build.VERSION.SDK_INT >= 30) {
+            val detail = Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS)
+                .putExtra(
+                    Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME,
+                    android.content.ComponentName(context, NotificationsService::class.java).flattenToString(),
+                )
+            if (start(context, detail)) return true
+        }
+        return start(context, Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) || start(context, Intent(Settings.ACTION_SETTINGS))
+    }
+
+    /** One app's notification settings (to set it to Silent while its notifications are batched). */
+    fun openAppNotificationSettings(context: Context, pkg: String): Boolean =
+        start(context, Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, pkg)) ||
+            start(context, Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.fromParts("package", pkg, null)))
 }

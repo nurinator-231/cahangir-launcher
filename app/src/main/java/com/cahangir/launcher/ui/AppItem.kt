@@ -278,7 +278,7 @@ fun AppItem(
                 .padding(horizontal = Spacing.xs, vertical = Spacing.s),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            AppIcon(entry, iconSize)
+            BadgedAppIcon(entry, iconSize)
             if (showLabel) {
                 Spacer(Modifier.height(6.dp))
                 val style = MaterialTheme.typography.labelSmall
@@ -338,6 +338,15 @@ private fun AppMenu(entry: AppEntry, m: AppMembership, actions: AppActions, open
                 maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).semantics { heading() },
             )
             IconAction(CahangirIcons.Info, stringResource(R.string.action_app_info), { onDismiss(); actions.openInfo(entry) }, size = 44.dp)
+        }
+        // Its newest notifications (only while Notification access is on and previews are turned on).
+        val notes = LocalAppBadges.current.latest(entry.key.packageName)
+        if (notes.isNotEmpty()) {
+            HorizontalDivider(color = CahangirColors.Hairline)
+            NotificationPreview(notes) { n ->
+                onDismiss()
+                if (!com.cahangir.launcher.core.system.NotificationHub.open(n.key)) actions.launch(entry)
+            }
         }
         // The app's own shortcuts (only available while Cahangir is the default home app).
         if (extras.shortcuts.isNotEmpty()) {

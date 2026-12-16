@@ -161,6 +161,18 @@
             android:turnScreenOn="true"
             android:theme="@style/Theme.Cahangir.Alarm" />
 
+        <!-- Optional: dots, previews and batched delivery. Runs only after the user allows Notification access. -->
+        <service
+            android:name=".core.system.NotificationsService"
+            android:exported="true"
+            android:label="@string/notif_service_label"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+        <receiver android:name=".core.system.BatchDeliveryReceiver" android:exported="false" />
+
         <receiver android:name=".data.cahangir.ReminderAlarmReceiver" android:exported="false" />
         <receiver android:name=".data.cahangir.ReminderActionReceiver" android:exported="false" />
         <receiver android:name=".data.cahangir.ItemAlertReceiver" android:exported="false" />
