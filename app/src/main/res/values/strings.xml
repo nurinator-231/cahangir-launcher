@@ -1548,7 +1548,7 @@
     <string name="privacy_local_voice">Sound patterns and a voiceprint, never a recording. You can remove them in Hey Cahangir setup.</string>
     <string name="privacy_local_contacts_title">Contacts</string>
     <string name="privacy_local_contacts">Cahangir asks Android for matching names while you type in search, and keeps nothing.</string>
-    <string name="privacy_group_server">Goes to your Cahangir server</string>
+    <string name="privacy_group_server">What leaves this phone</string>
     <string name="privacy_server_sync_title">Only after you pair this phone</string>
     <string name="privacy_server_sync">Your plan, tasks and reminders (so your devices stay in step), your Cahangir chat messages, and the texts, files or timetable photos you add as sources. Cahangir sends your data to no other server.</string>
     <string name="privacy_server_model_title">One download</string>
@@ -1561,4 +1561,6 @@
     <string name="privacy_group_never">Never</string>
     <string name="privacy_never_title">No ads, no tracking</string>
     <string name="privacy_never">Cahangir has no ads, no tracking and no analytics of its own. Reading text in photos and scanning QR codes use Google\'s on-device tools from Google Play services, which follow Google\'s own rules.</string>
+    <string name="privacy_web_title">Web search</string>
+    <string name="privacy_web">Only when you tap the web search line in All apps, what you typed opens in your browser with the search engine you chose.</string>
 </resources>

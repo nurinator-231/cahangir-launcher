@@ -86,6 +86,7 @@ fun LazyListScope.privacySection(status: PrivacyStatus, links: PrivacyLinks) {
         EditorGroup(stringResource(R.string.privacy_group_server)) {
             Fact(R.string.privacy_server_sync_title, R.string.privacy_server_sync)
             Fact(R.string.privacy_server_model_title, R.string.privacy_server_model)
+            Fact(R.string.privacy_web_title, R.string.privacy_web)
         }
     }
     item(key = "privacy-mic") {
