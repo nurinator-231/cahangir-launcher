@@ -99,8 +99,10 @@ fun HomeEditorPanel(
     // Layout editing happens on the home itself: the sheet starts folded so every module is reachable.
     var collapsed by remember(section) { mutableStateOf(section == EditorSection.MODULES) }
     var isDefaultHome by remember { mutableStateOf(SystemActions.isDefaultHome(context)) }
+    var gestureService by remember { mutableStateOf(com.cahangir.launcher.core.system.HomeActionsService.isEnabled(context)) }
     LifecycleResumeEffect(Unit) {
         isDefaultHome = SystemActions.isDefaultHome(context)
+        gestureService = com.cahangir.launcher.core.system.HomeActionsService.isEnabled(context)
         onPauseOrDispose { }
     }
     val version = remember {
@@ -176,6 +178,15 @@ fun HomeEditorPanel(
                         EditorSection.APPLICATIONS -> applicationsSection(draft.applications, apps, actions.edit)
                         EditorSection.MODULES -> modulesSection(draft.home, actions.edit)
                         EditorSection.THEME -> themeSection(draft.theme, wallpaperPrimary, actions.edit)
+                        EditorSection.GESTURES -> gesturesSection(
+                            draft.gestures, apps,
+                            GestureServiceUi(
+                                enabled = gestureService,
+                                openAccessibility = { SystemActions.openAccessibilitySettings(context) },
+                                openAppInfo = { SystemActions.openOwnAppInfo(context) },
+                            ),
+                            actions.edit,
+                        )
                         EditorSection.MODES -> {
                             modesSection(draft, apps, editingMode, { editingMode = it }, actions.edit)
                             pauseSection(draft.pause, actions.edit)

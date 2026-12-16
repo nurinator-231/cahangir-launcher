@@ -78,6 +78,9 @@ import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import com.cahangir.launcher.R
 import com.cahangir.launcher.core.config.GridRect
+import com.cahangir.launcher.core.config.GesturesConfig
+import com.cahangir.launcher.core.config.HomeGesture
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import com.cahangir.launcher.core.config.HomeGrid
 import com.cahangir.launcher.core.config.LauncherConfig
 import com.cahangir.launcher.core.config.ModuleInstance
@@ -141,6 +144,8 @@ class HomeCallbacks(
     val startBlock: (com.cahangir.launcher.core.cahangir.DayRibbon.Span) -> Unit = {},
     /** The mode chip: a mode by hand for today (null = Normal), or [auto] = follow the plan again. */
     val chooseMode: (mode: com.cahangir.launcher.core.config.DayMode?, auto: Boolean) -> Unit = { _, _ -> },
+    /** A gesture on empty home space (double tap, swipe down/left/right), run as the Gestures settings say. */
+    val gesture: (com.cahangir.launcher.core.config.HomeGesture) -> Unit = {},
 )
 
 @Composable
@@ -183,7 +188,7 @@ fun HomeScreen(
     val shadePx = with(LocalDensity.current) { SHADE_DISTANCE.toPx() }
     // Swipe down on home → the system notification shade (as on One UI).
     val swipe = remember(expansion, distancePx) {
-        SwipeToApps(expansion, distancePx, shadePx, scope, open = { openApps(false) }, openShade = { SystemActions.expandNotifications(context) })
+        SwipeToApps(expansion, distancePx, shadePx, scope, open = { openApps(false) }, openShade = { callbacks.gesture(HomeGesture.SWIPE_DOWN) })
     }
     // Also from a scrolling module, once it can't scroll further (nested scroll, so it never fights the module).
     val swipeUp = remember(swipe) {
@@ -208,15 +213,32 @@ fun HomeScreen(
         }
     }
     val dragState = rememberDraggableState { delta -> swipe.drag(delta) }
+    val doubleTap = config.gestures.doubleTap.active
+    val sideways = config.gestures.swipeLeft.active || config.gestures.swipeRight.active
+    val sidewaysPx = with(LocalDensity.current) { GesturesConfig.SWIPE_DP.dp.toPx() }
     val gestures = if (!interactive) Modifier else Modifier
         .nestedScroll(swipeUp)
         // Long-press empty space → edit the home layout (as on One UI). A press on a home item is the item's own.
-        .pointerInput(Unit) {
+        // Double tap (when set) runs its gesture; only then does a single tap wait to tell the two apart.
+        .pointerInput(doubleTap) {
             detectTapGestures(
                 onTap = { if (currentArranging != null) currentItemActions?.onArrange(null) },
+                onDoubleTap = if (doubleTap) { _ -> if (currentArranging == null && !claim.onItem) callbacks.gesture(HomeGesture.DOUBLE_TAP) } else null,
                 onLongPress = { if (!claim.onItem) callbacks.openEditor(EditorSection.MODULES) },
             )
         }
+        .then(
+            if (!sideways) Modifier else Modifier.pointerInput(sidewaysPx) {
+                // Sideways swipes on empty space: measured over the whole drag, fired once on release.
+                var dx = 0f
+                detectHorizontalDragGestures(
+                    onDragStart = { dx = 0f },
+                    onDragEnd = { GesturesConfig.horizontal(dx, 0f, sidewaysPx)?.let(callbacks.gesture) },
+                    onDragCancel = { dx = 0f },
+                    onHorizontalDrag = { change, amount -> change.consume(); dx += amount },
+                )
+            },
+        )
         .draggable(dragState, Orientation.Vertical, onDragStopped = { velocity -> swipe.release(velocity) })
 
     Box(Modifier.fillMaxSize().onGloballyPositioned { rootOrigin = it.positionInWindow() }.then(gestures)) {

@@ -119,6 +119,20 @@
             </intent-filter>
         </activity>
 
+        <!-- Optional, off until the user turns it on in Android's accessibility settings: lets home gestures lock
+             the screen, show recents or take a screenshot. Reads no window content and blocks nothing. -->
+        <service
+            android:name=".core.system.HomeActionsService"
+            android:exported="true"
+            android:label="@string/gesture_service_label"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/home_actions_service" />
+        </service>
         <service
             android:name=".data.cahangir.SyncJobService"
             android:exported="false"

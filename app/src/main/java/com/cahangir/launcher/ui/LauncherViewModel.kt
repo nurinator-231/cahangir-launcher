@@ -380,6 +380,23 @@ class LauncherViewModel(
 
     fun requestGames() { _appsInGames.value = true }
 
+    private val _appsSearch = MutableStateFlow(false)
+    /** All apps should open with its search field focused (a home gesture). Reset when All apps closes. */
+    val appsSearch: StateFlow<Boolean> = _appsSearch.asStateFlow()
+
+    fun requestSearch() { _appsSearch.value = true }
+
+    fun clearSearchRequest() { _appsSearch.value = false }
+
+    /** A short message (toast) from outside the view model, e.g. a home gesture that needs setup. */
+    fun say(@StringRes text: Int) { _messages.tryEmit(UiMessage(text)) }
+
+    /** Opens an app by its key (a home gesture), through the same pause rules as a tap. */
+    fun launchKey(key: AppKey) {
+        val entry = apps.value.firstOrNull { it.key == key }
+        if (entry == null) _messages.tryEmit(UiMessage(R.string.gesture_app_missing)) else requestLaunch(entry)
+    }
+
     /** Tools → "Add to home": shows [type] in the first free grid space (persisted directly). */
     fun addModuleToHome(type: ModuleType) {
         val c = savedConfig.value ?: return
@@ -453,7 +470,7 @@ class LauncherViewModel(
             BackStep.CLOSE_VOICE -> _voiceOpen.value = false
             BackStep.CLOSE_CHAT -> _assistantOpen.value = false
             BackStep.EXIT_ARRANGE -> _arranging.value = false
-            BackStep.POP_SCREEN -> { backStack.value = backStack.value.dropLast(1); _appsInGames.value = false }
+            BackStep.POP_SCREEN -> { backStack.value = backStack.value.dropLast(1); _appsInGames.value = false; _appsSearch.value = false }
             BackStep.CANCEL_EDITOR -> cancelEditor()
             BackStep.NOTHING -> Unit // Home is the root: never finish the launcher.
         }
@@ -463,6 +480,7 @@ class LauncherViewModel(
     fun goHome() {
         closeHub()
         _appsInGames.value = false
+        _appsSearch.value = false
         backStack.value = listOf(Screen.Home)
         _assistantOpen.value = false
         _voiceOpen.value = false

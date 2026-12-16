@@ -1208,4 +1208,45 @@
     <string name="pause_stay">Stay on track</string>
     <string name="pause_open">Open %1$s</string>
     <string name="pause_open_in">Open in %1$d</string>
+
+    <!-- Home gestures -->
+    <string name="editor_gestures">Gestures</string>
+    <string name="settings_cat_gestures">Gestures</string>
+    <string name="settings_cat_gestures_sum">Double tap to lock, swipes down, left and right</string>
+    <string name="gestures_group_home">On empty home space</string>
+    <string name="gestures_explainer">Swipe up always opens All apps. Choose what the other gestures do.</string>
+    <string name="gesture_double_tap">Double tap</string>
+    <string name="gesture_swipe_down">Swipe down</string>
+    <string name="gesture_swipe_left">Swipe left</string>
+    <string name="gesture_swipe_right">Swipe right</string>
+    <string name="gesture_action_none">Nothing</string>
+    <string name="gesture_action_lock">Lock screen</string>
+    <string name="gesture_action_notifications">Notifications</string>
+    <string name="gesture_action_quick_settings">Quick settings</string>
+    <string name="gesture_action_all_apps">All apps</string>
+    <string name="gesture_action_search">Search</string>
+    <string name="gesture_action_recents">Recent apps</string>
+    <string name="gesture_action_screenshot">Screenshot</string>
+    <string name="gesture_action_assistant">Assistant</string>
+    <string name="gesture_action_voice">Voice</string>
+    <string name="gesture_action_focus">Focus</string>
+    <string name="gesture_action_plan">Today\'s plan</string>
+    <string name="gesture_action_tools">Tools</string>
+    <string name="gesture_action_open_app">Open an app</string>
+    <string name="gestures_pick_app">No app chosen yet</string>
+    <string name="gestures_needs_service_hint">Needs Cahangir home actions (below).</string>
+    <string name="gestures_group_service">Lock, recents and screenshot</string>
+    <string name="gestures_service_on">Cahangir home actions is on</string>
+    <string name="gestures_service_off">Cahangir home actions is off</string>
+    <string name="gestures_service_explainer">Android lets a launcher lock the screen, show recent apps or take a screenshot only through an accessibility service. Cahangir home actions does just that after your gesture. It reads nothing on screen and blocks nothing.</string>
+    <string name="gestures_open_accessibility">Open accessibility settings</string>
+    <string name="gestures_restricted_hint">If Android says the setting is restricted: open App info, tap the menu (⋮), choose Allow restricted settings, then try again.</string>
+    <string name="gestures_open_app_info">Open App info</string>
+    <string name="gestures_reset">Reset gestures</string>
+    <string name="gesture_needs_service">Turn on Cahangir home actions in Settings → Gestures</string>
+    <string name="gesture_not_available">This phone doesn\'t allow that from a launcher</string>
+    <string name="gesture_app_missing">That app isn\'t installed</string>
+    <string name="gesture_service_label">Cahangir home actions</string>
+    <string name="gesture_service_summary">Lock, recents and screenshot from home gestures</string>
+    <string name="gesture_service_description">Lets Cahangir Launcher lock the screen, show recent apps or take a screenshot when you use a home gesture you set for it. It does not read what is on screen, does not see what you type, and does not block apps.</string>
 </resources>

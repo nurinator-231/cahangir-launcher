@@ -41,4 +41,22 @@ object SystemActions {
         android.util.Log.i("CahangirSystem", "Notification shade not available: ${t.javaClass.simpleName}")
         false
     }
+
+    /** The quick settings panel (reflective, like [expandNotifications]); false if Android refuses. */
+    fun expandQuickSettings(context: Context): Boolean = try {
+        val sbm = context.getSystemService("statusbar") ?: return false
+        sbm.javaClass.getMethod("expandSettingsPanel").invoke(sbm)
+        true
+    } catch (t: Throwable) {
+        android.util.Log.i("CahangirSystem", "Quick settings not available: ${t.javaClass.simpleName}")
+        false
+    }
+
+    /** Android's accessibility settings, where the user turns the home actions service on or off. */
+    fun openAccessibilitySettings(context: Context): Boolean =
+        start(context, Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) || start(context, Intent(Settings.ACTION_SETTINGS))
+
+    /** This app's own App info page (Android 13+: "Allow restricted settings" lives in its menu). */
+    fun openOwnAppInfo(context: Context): Boolean =
+        start(context, Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.fromParts("package", context.packageName, null)))
 }

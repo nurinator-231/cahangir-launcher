@@ -110,3 +110,72 @@ data class PauseConfig(
         const val MAX_SECONDS = 15
     }
 }
+
+// ---------------------------------------------------------------------------------------------
+// Home gestures
+// ---------------------------------------------------------------------------------------------
+
+/** A gesture on empty home space. Swipe up always opens All apps (the launcher's own spine). */
+@Serializable
+enum class HomeGesture { DOUBLE_TAP, SWIPE_DOWN, SWIPE_LEFT, SWIPE_RIGHT }
+
+/**
+ * What a home gesture does. Persisted by name: never rename constants (unknown names fall back to the default).
+ * LOCK_SCREEN, RECENTS and SCREENSHOT need the optional "Cahangir home actions" accessibility service, which the
+ * user turns on in Android's settings; without it the launcher says so instead of failing silently.
+ */
+@Serializable
+enum class GestureAction {
+    NONE, LOCK_SCREEN, NOTIFICATIONS, QUICK_SETTINGS, ALL_APPS, SEARCH, RECENTS, SCREENSHOT,
+    ASSISTANT, VOICE, FOCUS, PLAN, TOOLS, OPEN_APP;
+
+    /** Done through the home actions service (Android offers no other way to a normal app). */
+    val needsService: Boolean get() = this == LOCK_SCREEN || this == RECENTS || this == SCREENSHOT
+}
+
+@Serializable
+data class GestureSetup(
+    val action: GestureAction = GestureAction.NONE,
+    /** For [GestureAction.OPEN_APP]. */
+    val app: AppKey? = null,
+) {
+    /** Whether the gesture does anything at all (an "open app" with no app does nothing). */
+    val active: Boolean get() = action != GestureAction.NONE && (action != GestureAction.OPEN_APP || app != null)
+}
+
+@Serializable
+data class GesturesConfig(
+    val doubleTap: GestureSetup = GestureSetup(GestureAction.LOCK_SCREEN),
+    val swipeDown: GestureSetup = GestureSetup(GestureAction.NOTIFICATIONS),
+    val swipeLeft: GestureSetup = GestureSetup(),
+    val swipeRight: GestureSetup = GestureSetup(),
+) {
+    fun setup(gesture: HomeGesture): GestureSetup = when (gesture) {
+        HomeGesture.DOUBLE_TAP -> doubleTap
+        HomeGesture.SWIPE_DOWN -> swipeDown
+        HomeGesture.SWIPE_LEFT -> swipeLeft
+        HomeGesture.SWIPE_RIGHT -> swipeRight
+    }
+
+    fun with(gesture: HomeGesture, setup: GestureSetup): GesturesConfig = when (gesture) {
+        HomeGesture.DOUBLE_TAP -> copy(doubleTap = setup)
+        HomeGesture.SWIPE_DOWN -> copy(swipeDown = setup)
+        HomeGesture.SWIPE_LEFT -> copy(swipeLeft = setup)
+        HomeGesture.SWIPE_RIGHT -> copy(swipeRight = setup)
+    }
+
+    /** Any gesture that needs the home actions service. */
+    val needsService: Boolean get() = HomeGesture.entries.any { setup(it).let { s -> s.active && s.action.needsService } }
+
+    companion object {
+        /** A horizontal swipe counts past this distance (dp), and only when clearly sideways. */
+        const val SWIPE_DP = 72f
+
+        /** Which sideways gesture a finished drag of [dx] × [dy] px is, if any (pure, unit-tested). */
+        fun horizontal(dx: Float, dy: Float, thresholdPx: Float): HomeGesture? = when {
+            kotlin.math.abs(dx) < thresholdPx || kotlin.math.abs(dx) < kotlin.math.abs(dy) * 1.5f -> null
+            dx < 0 -> HomeGesture.SWIPE_LEFT
+            else -> HomeGesture.SWIPE_RIGHT
+        }
+    }
+}

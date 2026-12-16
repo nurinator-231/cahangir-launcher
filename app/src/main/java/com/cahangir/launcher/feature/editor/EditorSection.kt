@@ -16,4 +16,5 @@ enum class EditorSection(@StringRes val label: Int) {
     THEME(R.string.editor_theme),
     GENERAL(R.string.editor_general),
     MODES(R.string.editor_modes),
+    GESTURES(R.string.editor_gestures),
 }

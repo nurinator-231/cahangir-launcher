@@ -35,6 +35,7 @@ data class LauncherConfig(
     val modes: ModesConfig = ModesConfig(),
     /** A short breath before a distracting app opens from this launcher during Focus or a plan block. */
     val pause: PauseConfig = PauseConfig(),
+    val gestures: GesturesConfig = GesturesConfig(),
 ) {
     /** Clamps every value into its valid range and repairs structural problems. Idempotent. */
     fun sanitized(): LauncherConfig = copy(

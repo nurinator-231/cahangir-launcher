@@ -24,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.platform.LocalContext
@@ -176,7 +177,11 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
     val membership by vm.membership.collectAsStateWithLifecycle()
     val expansion = remember { AppsExpansion() }
     val appsOpen = screen == Screen.Apps
-    LaunchedEffect(appsOpen) { expansion.animateTo(appsOpen) }
+    LaunchedEffect(appsOpen) {
+        if (!appsOpen) vm.clearSearchRequest()
+        expansion.animateTo(appsOpen)
+    }
+    val startWithSearch by vm.appsSearch.collectAsStateWithLifecycle()
 
     val arranging by vm.arranging.collectAsStateWithLifecycle()
     val folderPrompt by vm.folderPrompt.collectAsStateWithLifecycle()
@@ -219,6 +224,9 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
             toggleGame = vm::toggleGame,
         )
     }
+    // Gestures read the newest settings at the moment they fire (the callbacks themselves are made once).
+    val gestureConfig by rememberUpdatedState(c.gestures)
+    val gestureContext = LocalContext.current
     val homeCallbacks = remember(vm, expansion) {
         HomeCallbacks(
             openApps = { fromPanel ->
@@ -238,6 +246,12 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
             openPlan = vm::openPlan,
             startBlock = vm::startBlock,
             chooseMode = vm::chooseMode,
+            gesture = { g ->
+                runHomeGesture(gestureConfig.setup(g), gestureContext, vm) {
+                    expansion.prepare(false)
+                    vm.navigate(Screen.Apps)
+                }
+            },
         )
     }
     val hubContext = LocalContext.current
@@ -375,6 +389,7 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
                 arranging = arranging,
                 callbacks = appsCallbacks,
                 startInGames = startInGames,
+                startWithSearch = startWithSearch,
             )
         }
         AnimatedVisibility(visible = hub == Hub.Tools, modifier = Modifier.backPeek(backPeek, Hub.Tools), enter = enterSheet, exit = exitSheet) {

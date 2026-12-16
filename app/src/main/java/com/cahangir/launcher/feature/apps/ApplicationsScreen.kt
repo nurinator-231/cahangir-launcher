@@ -98,6 +98,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -178,7 +179,10 @@ fun ApplicationsScreen(
     callbacks: AppsScreenCallbacks,
     /** Open directly on the Games view (Tools → Games). */
     startInGames: Boolean = false,
+    /** Open with the search field focused and the keyboard up (a home gesture). */
+    startWithSearch: Boolean = false,
 ) {
+    val searchFocus = remember { androidx.compose.ui.focus.FocusRequester() }
     var query by rememberSaveable { mutableStateOf("") }
     var filter by remember { mutableStateOf<AppFilter>(AppFilter.All) }
     var openFolder by rememberSaveable { mutableStateOf<String?>(null) }
@@ -191,6 +195,13 @@ fun ApplicationsScreen(
             query = ""
             filter = if (startInGames) AppFilter.Games else AppFilter.All
             openFolder = null
+        }
+    }
+    LaunchedEffect(open, startWithSearch) {
+        if (open && startWithSearch) {
+            // After the surface has grown in, so the keyboard doesn't fight the opening motion.
+            kotlinx.coroutines.delay(SEARCH_FOCUS_DELAY_MS)
+            runCatching { searchFocus.requestFocus() }
         }
     }
     LaunchedEffect(arranging) {
@@ -327,7 +338,8 @@ fun ApplicationsScreen(
                     onQuery = { query = it },
                     onGo = { (cells.firstOrNull() as? GridCell.App)?.let { actions.launch(it.item) } },
                     modifier = Modifier.align(Alignment.CenterHorizontally).navigationBarsPadding().imePadding()
-                        .padding(top = Spacing.xs, bottom = Spacing.m),
+                        .padding(top = Spacing.xs, bottom = Spacing.m)
+                        .focusRequester(searchFocus),
                 )
             } else {
                 Spacer(Modifier.navigationBarsPadding())
@@ -1077,3 +1089,5 @@ private fun BoxScope.AppsLayoutSheet(open: Boolean, config: AppsScreenConfig, up
         }
     }
 }
+
+private const val SEARCH_FOCUS_DELAY_MS = 260L

@@ -239,3 +239,9 @@ private fun List<AppKey>.moved(key: AppKey, delta: Int): List<AppKey> {
 }
 
 private fun clockText(min: Int) = "%02d:%02d".format(min / 60, min % 60)
+
+/** An app chooser row for other settings pages (one pick, then it folds away). */
+@Composable
+internal fun AppPickerRow(apps: List<AppEntry>, current: AppKey?, onPick: (AppKey) -> Unit) {
+    AppPicker(apps = apps, full = false, label = stringResource(R.string.modes_start_app_choose), action = stringResource(R.string.modes_pick)) { onPick(it.key) }
+}
