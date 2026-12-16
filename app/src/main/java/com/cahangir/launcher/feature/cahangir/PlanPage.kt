@@ -265,7 +265,10 @@ fun PlanScreen(ui: PlanUi, tasks: List<TaskItem>, canUndo: Boolean, stale: Boole
                         else editFor(item)?.let(actions.edit)
                     },
                     // Holding an item in the agenda opens its day as a timeline, where it can be dragged to a new time.
-                    onLongPress = if (dayView) null else ({ (item.long("start"))?.let { actions.select(PlanCalendar.dayStart(it)); dayView = true; openSession = null } }),
+                    onLongPress = if (dayView) null else openDay@{
+                        val at = item.long("start") ?: return@openDay
+                        actions.select(PlanCalendar.dayStart(at)); dayView = true; openSession = null
+                    },
                     onEditTask = actions.editTask, priority = item.str("task_id")?.let { priorities[it] }, actions = actions)
             }
             if (dayView) DayTimeline(selected, ui.days[selected], now, accent, companion, header, itemUi, onTap = { item ->

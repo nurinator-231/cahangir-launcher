@@ -1235,9 +1235,9 @@ class CahangirRepository(private val context: Context, private val scope: Corout
         private const val META_WAKING = "planning_waking"
         private const val META_TIMETABLE_HISTORY = "timetable_history"
         private val LOST_SCHWA = Regex("""(^|\s)[7?]\p{Ll}{2,}""")
+        private const val META_AZ_REPAIR = "az_text_repair_v1"
         private const val WEEK_MS = 7 * 86_400_000L
         private const val WEEKLY = "{\"type\":\"weekly\"}"
-        private val LOST_SCHWA = Regex("""(^|\\s)[7?]\\p{Ll}{2,}""")
         private const val TIMETABLE_HISTORY = 5
         private val PRIORITIES = setOf("low", "medium", "high", "urgent")
         const val IMPORT_SOURCE = "import"
