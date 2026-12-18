@@ -54,6 +54,7 @@ class MainActivity : ComponentActivity() {
         super.onStop()
         WakeBus.launcherVisible(false)
         container.widgets.stopListening()
+        com.cahangir.launcher.ui.LaunchTrace.stopped()
     }
 
     /** A widget's own setup screen (started through AppWidgetHost, which only offers the requestCode form). */
@@ -76,9 +77,15 @@ class MainActivity : ComponentActivity() {
         WakeService.startIfEnabled(this)
     }
 
+    /**
+     * Android resumes the app being opened only after this returns, so nothing here may wait (the microphone of
+     * "Hey Cahangir" is let go without waiting, see MicCapture.stop). The time it takes is logged (LaunchTrace).
+     */
     override fun onPause() {
+        val start = android.os.SystemClock.uptimeMillis()
         WakeBus.launcherResumed(false)
         super.onPause()
+        com.cahangir.launcher.ui.LaunchTrace.paused(android.os.SystemClock.uptimeMillis() - start)
     }
 
     override fun onDestroy() {

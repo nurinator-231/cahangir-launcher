@@ -64,20 +64,22 @@ jobs:
           echo "Keystore certificate SHA-256: $FP"
           echo "KEYSTORE_CERT_SHA256=$FP" >> "$GITHUB_ENV"
 
-      - name: Build debug APK and run unit tests
-        run: ./gradlew assembleDebug testDebugUnitTest --console=plain
+      # "fast" = the everyday phone build (release speed, same debug key, installs over the debug APK).
+      - name: Build debug and fast APKs and run unit tests
+        run: ./gradlew assembleDebug testDebugUnitTest assembleFast --console=plain
 
       # Proves which key signed the APK: it must be the restored keystore's certificate and, when the repository
       # pins one, the expected fingerprint in .github/signing/debug-cert-sha256.txt.
       - name: Check the APK signature
         run: |
-          APK=$(ls app/build/outputs/apk/debug/*.apk | head -1)
+          for APK in $(ls app/build/outputs/apk/debug/*.apk | head -1) $(ls app/build/outputs/apk/fast/*.apk | head -1); do
           SIGNER=$("$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$APK" | grep -m1 'certificate SHA-256 digest' | sed 's/.*digest: *//' | tr 'A-F' 'a-f')
+          echo "$APK"
           echo "APK certificate SHA-256:      $SIGNER"
           echo "Keystore certificate SHA-256: $KEYSTORE_CERT_SHA256"
-          { echo "### APK signature"; echo; echo "Certificate SHA-256: \`$SIGNER\`"; } >> "$GITHUB_STEP_SUMMARY"
+          { echo "### APK signature ($(basename "$APK"))"; echo; echo "Certificate SHA-256: \`$SIGNER\`"; } >> "$GITHUB_STEP_SUMMARY"
           if [ -z "$SIGNER" ] || [ "$SIGNER" != "$KEYSTORE_CERT_SHA256" ]; then
-            echo "::error::The APK is not signed with the fixed debug key."
+            echo "::error::The APK $APK is not signed with the fixed debug key."
             exit 1
           fi
           PIN=.github/signing/debug-cert-sha256.txt
@@ -89,12 +91,24 @@ jobs:
             fi
             echo "Matches the pinned fingerprint in $PIN"
           fi
+          done
+          # The fast APK must carry the baseline profile, or ART would not compile it ahead of time.
+          FAST=$(ls app/build/outputs/apk/fast/*.apk | head -1)
+          if unzip -l "$FAST" | grep -q 'assets/dexopt/baseline.prof'; then echo "Baseline profile: present in $FAST"; else echo "::error::No baseline profile in $FAST"; exit 1; fi
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
           name: cahangir-launcher-debug-${{ github.run_number }}
           path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload fast APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: cahangir-launcher-fast-${{ github.run_number }}
+          path: app/build/outputs/apk/fast/*.apk
           if-no-files-found: error
           retention-days: 14
 

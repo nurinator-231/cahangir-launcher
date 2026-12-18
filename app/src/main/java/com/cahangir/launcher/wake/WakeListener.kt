@@ -72,7 +72,7 @@ class WakeListener(context: Context, private val onWake: () -> Unit) {
     fun stop(state: WakeState = WakeState.PAUSED) {
         if (listening || isListening) Log.i(TAG, "stopped")
         listening = false
-        mic?.stop()
+        mic?.stop(wait = false) // never block the main thread (onPause): the capture thread releases the microphone
         mic = null
         WakeBus.state(state)
     }

@@ -154,7 +154,7 @@ fun WakeSetupPage(onBack: () -> Unit) {
         mode = m
         if (m == WakeMode.BACKGROUND && Build.VERSION.SDK_INT >= 33) askNotify.launch(Manifest.permission.POST_NOTIFICATIONS)
         // In front now, so Android lets the microphone service start; in home-screen mode this stops it.
-        if (enabled) WakeService.startIfEnabled(context) else WakeService.stop(context)
+        if (enabled) WakeService.startIfEnabled(context, reload = true) else WakeService.stop(context)
     }
 
     fun setEnabled(on: Boolean) {
@@ -163,7 +163,7 @@ fun WakeSetupPage(onBack: () -> Unit) {
         if (enabled) {
             // Only background listening (groundwork, not offered yet) shows notifications; the home screen needs none.
             if (mode == WakeMode.BACKGROUND && Build.VERSION.SDK_INT >= 33) askNotify.launch(Manifest.permission.POST_NOTIFICATIONS)
-            WakeService.startIfEnabled(context)
+            WakeService.startIfEnabled(context, reload = true)
         } else {
             WakeService.stop(context)
         }
@@ -339,7 +339,7 @@ fun WakeSetupPage(onBack: () -> Unit) {
                                 val updated = p.copy(sensitivity = s)
                                 store.save(updated)
                                 profile = updated
-                                if (enabled) WakeService.startIfEnabled(context)
+                                if (enabled) WakeService.startIfEnabled(context, reload = true)
                             })
                         }
                     }

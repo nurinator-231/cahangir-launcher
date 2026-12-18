@@ -542,6 +542,24 @@ adb shell top -n 1 | findstr cahangir                   # idle CPU
 ```
 Measure performance on `assembleRelease` (R8 enabled) builds only. Debug Compose is much slower.
 
+**Opening apps fast (2026-12-18, branch `claude/instant-app-launch` from `claude/launcher-customize`, CI only, NOT tested
+on the S25).** The user wants apps to open the moment an icon is tapped, as on One UI Home. Rules from that work:
+- **The phone runs the `fast` build type, not debug.** `fast` = release (R8, not debuggable) signed with the fixed debug
+  key, so it installs as an update over the debug APK and keeps data; `-dontobfuscate` (proguard-fast.pro) keeps crash
+  logs readable; `src/main/baseline-prof.txt` lists all launcher code so ART compiles it ahead of time. CI builds both
+  and uploads `cahangir-launcher-fast-<run>`. A non-debuggable app cannot be backed up with `run-as`: back up with the
+  debug build still installed, or use the launcher's own layout backup file. Reinstalling a debug APK over it works.
+- **Nothing on the launcher's main thread may wait in onPause:** Android resumes the opened app only after the
+  launcher paused. "Hey Cahangir" used to join the microphone thread there (MicCapture.stop, up to 1 s);
+  `WakeListener.stop` now uses `MicCapture.stop(wait = false)`, and a new capture waits ≤ 300 ms for the old one.
+- `WakeService.startIfEnabled` no longer restarts a running listener on every return to home; only the setup page
+  passes `reload = true` (a setting changed).
+- Taps launch with the icon's screen rect as source bounds and `ActivityOptions.makeClipRevealAnimation` (the public
+  open-from-icon animation Launcher3 uses without system permission; One UI's own remote animation needs
+  `CONTROL_REMOTE_APP_TRANSITION_ANIMATIONS`, signature-only). `AppItem.pressFeedback` sinks the icon on finger-down.
+- Measure: `adb logcat -s CahangirLaunch ActivityTaskManager` → `finger up → open request N ms`,
+  `onPause took N ms`, and the system's `Displayed <app>: +N ms` (compare with the same app from One UI Home).
+
 ## 9. Build and test
 
 Requirements: Android Studio's bundled JBR (JDK 25) or any JDK 17+. SDK Platform 37.0 and Build-Tools 36.0.0.

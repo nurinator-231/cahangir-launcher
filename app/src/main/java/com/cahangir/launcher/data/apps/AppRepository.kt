@@ -102,9 +102,13 @@ class AppRepository(
         null
     }
 
-    /** @return false when the app could not be started (removed, disabled, profile paused). */
-    fun launch(entry: AppEntry): Boolean = try {
-        launcherApps.startMainActivity(entry.component(), entry.user, null, null)
+    /**
+     * @param sourceBounds the pressed icon on screen, handed to the app (as Launcher3 does).
+     * @param options the opening animation from that icon ([android.app.ActivityOptions] bundle).
+     * @return false when the app could not be started (removed, disabled, profile paused).
+     */
+    fun launch(entry: AppEntry, sourceBounds: android.graphics.Rect? = null, options: android.os.Bundle? = null): Boolean = try {
+        launcherApps.startMainActivity(entry.component(), entry.user, sourceBounds, options)
         true
     } catch (e: ActivityNotFoundException) {
         Log.w(TAG, "Launch failed for ${entry.key}", e)

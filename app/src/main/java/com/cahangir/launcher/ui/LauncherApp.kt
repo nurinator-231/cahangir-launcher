@@ -231,7 +231,8 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
     }
     val actions = remember(vm, expansion) {
         AppActions(
-            launch = vm::requestLaunch,
+            launch = { vm.requestLaunch(it) },
+            launchFrom = { entry, from -> vm.requestLaunch(entry, from) },
             addToDock = vm::addToDock,
             removeFromDock = { vm.removeFromDock(it.key) },
             addToPanel = vm::addToPanel,

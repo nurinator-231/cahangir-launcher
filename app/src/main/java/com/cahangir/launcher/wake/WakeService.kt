@@ -55,6 +55,7 @@ class WakeService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        running = true
         screenOn = getSystemService(PowerManager::class.java).isInteractive
         registerReceiver(screen, IntentFilter().apply { addAction(Intent.ACTION_SCREEN_OFF); addAction(Intent.ACTION_SCREEN_ON) })
         scope.launch { WakeBus.holdMic.collect { held -> if (!held && pausedAfterWake) { main.removeCallbacks(resumeAfterWake); main.postDelayed(resumeAfterWake, 800) }; applyMic() } }
@@ -79,8 +80,10 @@ class WakeService : Service() {
             shutdown()
             return START_NOT_STICKY
         }
-        // Restart the listener so a new sensitivity or a voice taught again is used.
-        listener?.stop()
+        // Restart the listener only when a setting changed (a new sensitivity or a voice taught again). A plain return
+        // to the home screen (MainActivity.onResume) does not come here while the service runs, so opening and closing
+        // apps never restarts the microphone.
+        if (intent?.getBooleanExtra(EXTRA_RELOAD, false) == true) listener?.stop()
         if (listener == null) listener = WakeListener(this) { onWake() }
         applyMic()
         return START_NOT_STICKY
@@ -121,6 +124,7 @@ class WakeService : Service() {
     }
 
     override fun onDestroy() {
+        running = false
         main.removeCallbacks(resumeAfterWake)
         runCatching { unregisterReceiver(screen) }
         scope.cancel()
@@ -178,6 +182,10 @@ class WakeService : Service() {
 
     companion object {
         private const val TAG = "CahangirWake"
+        /** Set by the setup page: a setting changed, so the running listener restarts with it. */
+        private const val EXTRA_RELOAD = "com.cahangir.launcher.extra.WAKE_RELOAD"
+        /** True from onCreate to onDestroy (same process as the launcher). */
+        @Volatile private var running = false
         const val ACTION_WAKE = "com.cahangir.launcher.action.WAKE"
         private const val ACTION_TURN_OFF = "com.cahangir.launcher.action.WAKE_OFF"
         private const val CHANNEL_LISTEN = "wake_listening"
@@ -194,11 +202,13 @@ class WakeService : Service() {
          * service is not running (an earlier version always used it). Call while the launcher is in front: Android
          * 14+ only lets a microphone service start then.
          */
-        fun startIfEnabled(context: Context) {
+        fun startIfEnabled(context: Context, reload: Boolean = false) {
             val store = WakeStore(context)
-            if (store.mode != WakeMode.BACKGROUND) { stop(context); return }
+            if (store.mode != WakeMode.BACKGROUND) { if (running) stop(context); return }
             if (!store.enabled || !hasMicPermission(context)) return
-            runCatching { context.startForegroundService(Intent(context, WakeService::class.java)) }
+            // Already listening and nothing changed (the launcher just came back to front): leave it alone.
+            if (running && !reload) return
+            runCatching { context.startForegroundService(Intent(context, WakeService::class.java).putExtra(EXTRA_RELOAD, reload)) }
                 .onFailure { Log.w(TAG, "Could not start listening", it) }
         }
 

@@ -97,6 +97,18 @@ android {
                 "proguard-rules.pro",
             )
         }
+        // The everyday phone build: as fast as release (not debuggable, R8-optimised, ART compiles it ahead of time
+        // from the baseline profile in src/main/baseline-prof.txt), but signed with the same fixed debug key, so it
+        // installs as an UPDATE over the debug APK on the phone and keeps all launcher data. Names are not
+        // obfuscated (proguard-fast.pro), so crash logs stay readable. Debug builds stay for development only: a
+        // debuggable Compose app runs several times slower and makes every tap feel late.
+        create("fast") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
+            isDebuggable = false
+            matchingFallbacks += listOf("release")
+            proguardFiles("proguard-fast.pro")
+        }
     }
 
     compileOptions {

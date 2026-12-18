@@ -1,0 +1,5 @@
+# Baseline profile: ART compiles these ahead of time when the app is installed (release-type builds such as "fast").
+# The launcher is always running and every frame of it matters, so all of its own code is listed (wildcards).
+# Compose, Activity and the other AndroidX libraries ship their own profiles, which are merged in automatically.
+Lcom/cahangir/launcher/**
+HSPLcom/cahangir/launcher/**->**(**)**

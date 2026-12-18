@@ -60,6 +60,18 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.onLongClick
 import androidx.core.graphics.drawable.toBitmap
 import kotlin.coroutines.cancellation.CancellationException
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.platform.LocalView
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 import com.cahangir.launcher.designsystem.CahangirIcons
 import com.cahangir.launcher.designsystem.IconAction
 import kotlinx.coroutines.Dispatchers
@@ -87,6 +99,8 @@ val LocalIconStyle = staticCompositionLocalOf { com.cahangir.launcher.data.apps.
 @Stable
 class AppActions(
     val launch: (AppEntry) -> Unit,
+    /** Launch from a pressed icon: the app opens out of it ([LaunchFrom]). */
+    val launchFrom: (AppEntry, LaunchFrom?) -> Unit = { entry, _ -> launch(entry) },
     val addToDock: (AppEntry) -> Unit,
     val removeFromDock: (AppEntry) -> Unit,
     val addToPanel: (AppEntry) -> Unit,
@@ -185,6 +199,34 @@ internal fun Modifier.tapHoldDrag(
     }
 }
 
+/**
+ * One UI-style press feedback: the icon sinks the moment the finger lands (before the app is even asked to open), and
+ * the touch times go to [LaunchTrace]. It only watches the press (Initial pass, nothing consumed), so taps, long-presses,
+ * drags and the pager behave exactly as before. A finger that starts moving (a scroll) lifts the icon back at once.
+ */
+internal fun Modifier.pressFeedback(enabled: Boolean, scale: Animatable<Float, AnimationVector1D>, scope: CoroutineScope): Modifier =
+    if (!enabled) this else this
+        .pointerInput(Unit) {
+            awaitEachGesture {
+                val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                LaunchTrace.down(down.uptimeMillis)
+                scope.launch { scale.animateTo(PRESSED_SCALE, tween(PRESS_MS)) }
+                try {
+                    while (true) {
+                        val change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id } ?: break
+                        if (!change.pressed) { LaunchTrace.up(change.uptimeMillis); break }
+                        if ((change.position - down.position).getDistance() > viewConfiguration.touchSlop) break
+                    }
+                } finally {
+                    scope.launch { scale.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium)) }
+                }
+            }
+        }
+        .graphicsLayer { scaleX = scale.value; scaleY = scale.value }
+
+private const val PRESSED_SCALE = 0.9f
+private const val PRESS_MS = 80
+
 /** Where an app currently is, so its long-press menu offers the right actions. */
 @Immutable
 data class AppMembership(
@@ -254,7 +296,12 @@ fun AppItem(
     val folderId = com.cahangir.launcher.core.model.HomeFolders.idOf(entry.key)
     val folderApps = if (folderId != null) LocalHomeFolders.current[folderId].orEmpty() else emptyList()
     var folderOpen by remember { mutableStateOf(false) }
-    val tap: () -> Unit = if (folderId != null) ({ folderOpen = true }) else ({ actions.launch(entry) })
+    // The icon's place, kept outside Compose state (read only at the moment of a tap, so moving icons cost nothing).
+    val view = LocalView.current
+    val iconPlace = remember { arrayOfNulls<LayoutCoordinates>(1) }
+    val pressScale = remember { Animatable(1f) }
+    val pressScope = rememberCoroutineScope()
+    val tap: () -> Unit = if (folderId != null) ({ folderOpen = true }) else ({ actions.launchFrom(entry, launchFrom(view, iconPlace[0])) })
     val haptics = LocalHapticFeedback.current
     var coords by remember { mutableStateOf<LayoutCoordinates?>(null) }
     val openLabel = stringResource(R.string.action_open)
@@ -286,13 +333,16 @@ fun AppItem(
     Box(modifier, contentAlignment = Alignment.TopCenter) {
         Column(
             modifier = Modifier
+                .pressFeedback(enabled, pressScale, pressScope)
                 .clip(RoundedCornerShape(Radii.small))
                 .then(gesture)
                 .then(if (showLabel && folderId == null) Modifier else Modifier.semantics { contentDescription = folderLabel ?: entry.label })
                 .padding(horizontal = Spacing.xs, vertical = Spacing.s),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            if (folderId != null) HomeFolderFace(folderApps, iconSize) else BadgedAppIcon(entry, iconSize)
+            Box(Modifier.onPlaced { iconPlace[0] = it }) {
+                if (folderId != null) HomeFolderFace(folderApps, iconSize) else BadgedAppIcon(entry, iconSize)
+            }
             if (showLabel) {
                 Spacer(Modifier.height(6.dp))
                 val style = MaterialTheme.typography.labelSmall

@@ -516,7 +516,8 @@ class LauncherViewModel(
 
     // --- Apps ---------------------------------------------------------------
 
-    fun requestLaunch(entry: AppEntry) {
+    /** [from]: the pressed icon, so the app opens out of it (null: the system's default opening). */
+    fun requestLaunch(entry: AppEntry, from: LaunchFrom? = null) {
         if (_editor.value != null) return // never launch while editing
         if (HomeFolders.isFolder(entry.key)) return // a folder on home opens in place, never as an app
         val now = System.currentTimeMillis()
@@ -526,7 +527,7 @@ class LauncherViewModel(
         } else if (focus.value.shouldConfirmLaunch(entry.key.packageName, now)) {
             DayModes.Pause(DayModes.PauseReason.Focus(focus.value.remainingMinutes(now)), 0)
         } else null
-        if (pause != null) _pendingLaunch.value = PendingLaunch(entry, pause) else launchNow(entry)
+        if (pause != null) _pendingLaunch.value = PendingLaunch(entry, pause) else launchNow(entry, from)
     }
 
     fun confirmPendingLaunch() {
@@ -538,8 +539,9 @@ class LauncherViewModel(
         _pendingLaunch.value = null
     }
 
-    private fun launchNow(entry: AppEntry) {
-        if (!appRepository.launch(entry)) _messages.tryEmit(UiMessage(R.string.message_app_unavailable, entry.label))
+    private fun launchNow(entry: AppEntry, from: LaunchFrom? = null) {
+        LaunchTrace.requested(entry.key.packageName)
+        if (!appRepository.launch(entry, from?.bounds, from?.options)) _messages.tryEmit(UiMessage(R.string.message_app_unavailable, entry.label))
     }
 
     fun openAppInfo(entry: AppEntry) {
