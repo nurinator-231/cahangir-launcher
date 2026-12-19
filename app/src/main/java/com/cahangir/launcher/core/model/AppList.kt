@@ -104,9 +104,14 @@ object AppGrid {
         val hidden = config.hiddenApps.toHashSet()
         val byKey = items.associateBy(key)
         val inFolders = config.folders.flatMapTo(HashSet()) { it.apps }
-        val folderCells = config.folders.mapNotNull { f ->
+        // Only top-level folders are cells; a folder with folders inside shows while any of them holds an app.
+        val folderIds = config.folders.mapTo(HashSet()) { it.id }
+        fun appsUnder(id: String, depth: Int = 0): List<AppKey> = if (depth > AppsScreenConfig.MAX_FOLDER_DEPTH) emptyList() else
+            (config.folders.firstOrNull { it.id == id }?.apps.orEmpty()) + config.folders.filter { it.parent == id }.flatMap { appsUnder(it.id, depth + 1) }
+        val folderCells = config.folders.filter { it.parent == null || it.parent !in folderIds }.mapNotNull { f ->
             val apps = f.apps.filter { it !in hidden }.mapNotNull { byKey[it] }
-            if (apps.isEmpty()) null else GridCell.Folder(f, apps)
+            val shown = if (apps.isNotEmpty()) apps else appsUnder(f.id).filter { it !in hidden }.mapNotNull { byKey[it] }
+            if (shown.isEmpty()) null else GridCell.Folder(f, apps.ifEmpty { shown })
         }
         val loose = items.filter { key(it) !in hidden && key(it) !in inFolders }
         val games = if (config.separateGames) loose.filter(isGame) else emptyList()

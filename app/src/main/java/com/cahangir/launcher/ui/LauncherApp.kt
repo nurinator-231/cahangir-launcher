@@ -142,6 +142,7 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
     val modeOverride by vm.modeOverride.collectAsStateWithLifecycle()
     val now by rememberMinuteClock()
     val livePass by vm.guardPass.collectAsStateWithLifecycle()
+    val recentApps by vm.recentApps.collectAsStateWithLifecycle()
     // During an emergency exit the Focus clock stands still; home shows it as it was when the exit started.
     val shownFocus = com.cahangir.launcher.core.guard.GuardRules.shownFocus(focus, livePass, now)
     val context = LocalContext.current
@@ -242,6 +243,9 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
             drop = vm::dropOnGridItem,
             update = vm::updateApplications,
             moveInFolder = vm::moveInFolder,
+            createSubfolder = { parent -> vm.createSubfolder(parent, context.getString(R.string.folder_new_inside_name)) },
+            unnestFolder = vm::unnestFolder,
+            moveToFolder = vm::moveToFolder,
             dropHome = vm::dropFromApps,
             folderHome = vm::toggleFolderHome,
             openPlan = vm::openPlan,
@@ -445,6 +449,12 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
             onDropIcon = if (c.lockLayout) null else vm::dropHomeIcon,
             dayMode = dayModeUi,
             wrapUp = workspace.wrapUp.takeIf { planAware },
+            recent = com.cahangir.launcher.feature.home.RecentStrip(
+                apps = recentApps,
+                usageAccess = remember(recentApps) { vm.hasUsageAccess() },
+                onOpen = vm::refreshRecent,
+                onUsageAccess = vm::openUsageSettings,
+            ),
         )
         }
 

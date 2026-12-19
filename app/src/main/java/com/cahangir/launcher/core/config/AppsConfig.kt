@@ -98,9 +98,13 @@ internal fun List<AppKey>.movedAmongVisible(key: AppKey, delta: Int, visible: Li
 @Serializable
 enum class AppSort { ALPHABETICAL, RECENTLY_INSTALLED, CUSTOM }
 
-/** A named group of apps in All apps. Apps that are uninstalled stay listed (hidden) and return on reinstall. */
+/**
+ * A named group of apps in All apps. Apps that are uninstalled stay listed (hidden) and return on reinstall.
+ * A folder can sit inside another one ([parent], up to [AppsScreenConfig.MAX_FOLDER_DEPTH] levels); only top-level
+ * folders are cells of the grid.
+ */
 @Serializable
-data class AppFolder(val id: String, val name: String, val apps: List<AppKey> = emptyList())
+data class AppFolder(val id: String, val name: String, val apps: List<AppKey> = emptyList(), val parent: String? = null)
 
 @Serializable
 data class AppsScreenConfig(
@@ -156,9 +160,16 @@ data class AppsScreenConfig(
 
     fun sanitized(): AppsScreenConfig {
         val seen = HashSet<AppKey>()
-        val cleanFolders = folders.distinctBy { it.id }.take(MAX_FOLDERS).map { f ->
+        val distinct = folders.distinctBy { it.id }.take(MAX_FOLDERS)
+        val ids = distinct.mapTo(HashSet()) { it.id }
+        val cleanFolders = distinct.map { f ->
             // An app belongs to at most one folder (the first one that lists it).
-            f.copy(name = f.name.replace('\n', ' ').trim().take(MAX_FOLDER_NAME).ifEmpty { DEFAULT_FOLDER_NAME }, apps = f.apps.filter { seen.add(it) })
+            f.copy(name = f.name.replace('\n', ' ').trim().take(MAX_FOLDER_NAME).ifEmpty { DEFAULT_FOLDER_NAME }, apps = f.apps.filter { seen.add(it) },
+                parent = f.parent?.takeIf { it in ids && it != f.id })
+        }.let { list ->
+            // No loops and no deeper than MAX_FOLDER_DEPTH: such a folder goes back to the top level.
+            val byId = list.associateBy { it.id }
+            list.map { f -> if (f.parent != null && chainDepth(f.id, byId) == null) f.copy(parent = null) else f }
         }
         return copy(
             columns = if (columns == 0) 0 else columns.coerceIn(MIN_COLUMNS, MAX_COLUMNS),
@@ -175,6 +186,58 @@ data class AppsScreenConfig(
     fun toggleHidden(key: AppKey) = copy(hiddenApps = if (key in hiddenApps) hiddenApps - key else hiddenApps + key)
 
     fun folderOf(key: AppKey): AppFolder? = folders.firstOrNull { key in it.apps }
+
+    fun folder(id: String): AppFolder? = folders.firstOrNull { it.id == id }
+
+    /** The folders directly inside [id]. */
+    fun subfolders(id: String): List<AppFolder> = folders.filter { it.parent == id }
+
+    /** [id] and every folder above it, top-level last. */
+    fun pathOf(id: String): List<AppFolder> {
+        val out = ArrayList<AppFolder>()
+        var next: AppFolder? = folder(id)
+        while (next != null && out.size <= MAX_FOLDER_DEPTH) {
+            val f: AppFolder = next
+            if (out.any { it.id == f.id }) break
+            out += f
+            next = f.parent?.let { p -> folder(p) }
+        }
+        return out
+    }
+
+    /** How many levels of folders lie under [id] (0 = none). */
+    private fun height(id: String, guard: Int = 0): Int =
+        if (guard > MAX_FOLDER_DEPTH) 0 else subfolders(id).maxOfOrNull { 1 + height(it.id, guard + 1) } ?: 0
+
+    private fun isUnder(id: String, ancestor: String): Boolean = pathOf(id).drop(1).any { it.id == ancestor }
+
+    /** Whether folder [child] may go inside [into] (no loop, at most [MAX_FOLDER_DEPTH] levels in all). */
+    fun canNest(child: String, into: String): Boolean {
+        if (child == into || folder(child) == null || folder(into) == null || isUnder(into, child)) return false
+        return pathOf(into).size + 1 + height(child) <= MAX_FOLDER_DEPTH
+    }
+
+    /** Puts folder [child] (with everything in it) inside [into]; it leaves the grid. */
+    fun nestFolder(child: String, into: String): AppsScreenConfig {
+        if (!canNest(child, into)) return this
+        return copy(folders = folders.map { if (it.id == child) it.copy(parent = into) else it }, order = order - folderId(child))
+    }
+
+    /** Takes folder [id] out to the top level, right after the top-level folder it was in. */
+    fun unnestFolder(id: String): AppsScreenConfig {
+        val f = folder(id) ?: return this
+        if (f.parent == null) return this
+        val top = pathOf(id).last()
+        val at = order.indexOf(folderId(top.id))
+        val newOrder = (order - folderId(id)).toMutableList().apply { if (at >= 0) add((at + 1).coerceAtMost(size), folderId(id)) else add(folderId(id)) }
+        return copy(folders = folders.map { if (it.id == id) it.copy(parent = null) else it }, order = newOrder)
+    }
+
+    /** A new, empty folder inside [parent] (kept while empty, so it can be filled). */
+    fun createSubfolder(parent: String, id: String, name: String): AppsScreenConfig {
+        if (folder(parent) == null || folders.size >= MAX_FOLDERS || pathOf(parent).size >= MAX_FOLDER_DEPTH) return this
+        return copy(folders = folders + AppFolder(id, name.trim().take(MAX_FOLDER_NAME).ifEmpty { DEFAULT_FOLDER_NAME }, parent = parent))
+    }
 
     /**
      * Moves the item [id] to [toIndex] within [displayed] (the ids in the order currently shown)
@@ -208,13 +271,19 @@ data class AppsScreenConfig(
         )
     }
 
-    /** Takes [key] out of its folder and places it right after the folder. An emptied folder is deleted. */
+    /**
+     * Takes [key] out of its folder and places it right after the folder. An emptied folder is deleted. From a folder
+     * inside another one, the app goes up one level, into that one.
+     */
     fun removeFromFolder(key: AppKey): AppsScreenConfig {
         val folder = folderOf(key) ?: return this
+        folder.parent?.let { up -> if (folder(up) != null) return copy(folders = folders.map { f ->
+            when (f.id) { folder.id -> f.copy(apps = f.apps - key); up -> f.copy(apps = f.apps + key); else -> f }
+        }) }
         val rest = folder.apps - key
         val at = order.indexOf(folderId(folder.id))
         val newOrder = order.toMutableList().apply { if (at >= 0) add(at + 1, appId(key)) else add(appId(key)) }
-        return if (rest.isEmpty()) {
+        return if (rest.isEmpty() && subfolders(folder.id).isEmpty()) {
             copy(folders = folders - folder, order = newOrder - folderId(folder.id))
         } else {
             copy(folders = folders.map { if (it.id == folder.id) it.copy(apps = rest) else it }, order = newOrder)
@@ -230,9 +299,28 @@ data class AppsScreenConfig(
 
     fun renameFolder(id: String, name: String) = copy(folders = folders.map { if (it.id == id) it.copy(name = name) else it })
 
-    /** Deletes the folder; its apps return to the grid in its place. Nothing is uninstalled. */
+    /**
+     * Deletes the folder; its apps return to the grid in its place. Nothing is uninstalled. A folder inside another one
+     * gives its apps and folders to that one; the folders inside a top-level folder become top-level folders.
+     */
     fun deleteFolder(id: String): AppsScreenConfig {
         val folder = folders.firstOrNull { it.id == id } ?: return this
+        val up = folder.parent?.let(::folder)
+        if (up != null) return copy(folders = (folders - folder).map { f ->
+            when {
+                f.id == up.id -> f.copy(apps = f.apps + folder.apps)
+                f.parent == id -> f.copy(parent = up.id)
+                else -> f
+            }
+        })
+        val children = subfolders(id)
+        if (children.isNotEmpty()) {
+            val at = order.indexOf(folderId(id))
+            val newOrder = order.toMutableList().apply {
+                if (at >= 0) { removeAt(at); addAll(at, folder.apps.map(::appId) + children.map { folderId(it.id) }) }
+            }
+            return copy(folders = (folders - folder).map { if (it.parent == id) it.copy(parent = null) else it }, order = newOrder)
+        }
         val at = order.indexOf(folderId(id))
         val newOrder = order.toMutableList().apply {
             if (at >= 0) { removeAt(at); addAll(at, folder.apps.map(::appId)) }
@@ -241,7 +329,10 @@ data class AppsScreenConfig(
     }
 
     internal fun withoutInFolders(key: AppKey) = copy(
-        folders = folders.mapNotNull { f -> if (key !in f.apps) f else f.copy(apps = f.apps - key).takeIf { it.apps.isNotEmpty() } },
+        // A folder emptied of apps goes, unless folders sit inside it or it sits inside one (those are kept to be filled).
+        folders = folders.mapNotNull { f ->
+            if (key !in f.apps) f else f.copy(apps = f.apps - key).takeIf { it.apps.isNotEmpty() || it.parent != null || folders.any { c -> c.parent == f.id } }
+        },
     ).let { c -> c.copy(order = c.order.filter { !it.startsWith(FOLDER_PREFIX) || c.folders.any { f -> folderId(f.id) == it } }) }
 
     companion object {
@@ -250,6 +341,21 @@ data class AppsScreenConfig(
         const val MIN_ROWS = 3
         const val MAX_ROWS = 8
         const val MAX_FOLDER_NAME = 40
+        /** Folders inside folders: at most this many levels, the top-level folder included. */
+        const val MAX_FOLDER_DEPTH = 3
+
+        /** Levels from [id] up to its top-level folder (1 = top level), or null on a loop or past [MAX_FOLDER_DEPTH]. */
+        internal fun chainDepth(id: String, byId: Map<String, AppFolder>): Int? {
+            var depth = 1
+            var f = byId[id] ?: return null
+            val seen = HashSet<String>()
+            while (true) {
+                if (!seen.add(f.id) || depth > MAX_FOLDER_DEPTH) return null
+                val p = f.parent ?: return depth
+                f = byId[p] ?: return depth
+                depth++
+            }
+        }
         const val DEFAULT_FOLDER_NAME = "Folder"
         private const val MAX_HIDDEN = 300
         private const val MAX_FOLDERS = 100

@@ -162,6 +162,12 @@ class AppsScreenCallbacks(
     val update: ((AppsScreenConfig) -> AppsScreenConfig) -> Unit = {},
     /** Inside an open folder: app [key] takes [target]'s place (drag-and-drop). */
     val moveInFolder: (folderId: String, key: AppKey, target: AppKey) -> Unit = { _, _, _ -> },
+    /** A new, empty folder inside the open one; returns its id (to open it). */
+    val createSubfolder: (parentId: String) -> String? = { null },
+    /** Takes a folder out of the folder it is in, to the top level. */
+    val unnestFolder: (folderId: String) -> Unit = {},
+    /** An app dropped on one of the open folder's own folders goes into it. */
+    val moveToFolder: (AppEntry, folderId: String) -> Unit = { _, _ -> },
     /** An app dropped on the "Home panel" or "Dock" target that shows at the top while it is dragged. */
     val dropHome: (AppEntry, IconZone) -> Unit = { _, _ -> },
     /** Folder menu › Add to / Remove from the Apps panel or the dock. */
@@ -245,10 +251,17 @@ fun ApplicationsScreen(
     val visibleCount = remember(apps, hidden) { apps.count { it.key !in hidden } }
     val context = LocalContext.current
     val radiusPx = with(LocalDensity.current) { Radii.card.toPx() }
-    val folderCell = cells.firstOrNull { it is GridCell.Folder && it.folder.id == openFolder } as? GridCell.Folder
-    if (openFolder != null && folderCell == null && browsing) openFolder = null // deleted or emptied
+    // Any folder can be open, also one inside another (its own apps; the folders inside it show as tiles).
+    val folderCell = remember(openFolder, config.folders, apps, hidden) {
+        openFolder?.let { id -> config.folder(id) }?.let { f ->
+            val byKey = apps.associateBy { it.key }
+            GridCell.Folder(f, f.apps.filter { it !in hidden }.mapNotNull { byKey[it] })
+        }
+    }
+    if (openFolder != null && folderCell == null && browsing) openFolder = null // deleted
 
-    BackHandler(enabled = open && openFolder != null) { openFolder = null }
+    // Back from a folder inside another goes up one level.
+    BackHandler(enabled = open && openFolder != null) { openFolder = openFolder?.let { config.folder(it)?.parent?.takeIf { p -> config.folder(p) != null } } }
 
     // Swipe down OR up → Home (as on One UI), driven by the finger; same release rule and spring as opening.
     // Every grid here pages horizontally, so vertical drags are free; off while a folder is open or apps are arranged.
@@ -383,7 +396,8 @@ fun ApplicationsScreen(
             }
         }
 
-        FolderOverlay(folderCell.takeIf { !arranging }, config, membership, actions, callbacks, onDismiss = { openFolder = null })
+        FolderOverlay(folderCell.takeIf { !arranging }, config, membership, actions, callbacks, onDismiss = { openFolder = null },
+            apps = apps, hidden = hidden, onOpenFolder = { openFolder = it })
         AppsLayoutSheet(layoutOpen && open, config, callbacks.update, onDismiss = { layoutOpen = false })
       }
     }
@@ -398,6 +412,9 @@ private fun FolderOverlay(
     actions: AppActions,
     callbacks: AppsScreenCallbacks,
     onDismiss: () -> Unit,
+    apps: List<AppEntry> = emptyList(),
+    hidden: Set<AppKey> = emptySet(),
+    onOpenFolder: (String?) -> Unit = {},
 ) {
     // Keep the last folder while the exit animation runs.
     var shown by remember { mutableStateOf(folder) }
@@ -407,7 +424,7 @@ private fun FolderOverlay(
         enter = fadeIn(tween(Motion.SHORT)) + scaleIn(tween(Motion.MEDIUM, easing = Motion.Emphasized), initialScale = 0.9f),
         exit = fadeOut(tween(Motion.SHORT)) + scaleOut(tween(Motion.SHORT), targetScale = 0.94f),
     ) {
-        shown?.let { FolderSheet(it, config, membership, actions, callbacks, onDismiss) }
+        shown?.let { FolderSheet(it, config, membership, actions, callbacks, onDismiss, apps, hidden, onOpenFolder) }
     }
 }
 
@@ -484,7 +501,9 @@ private class GridDrag {
             rect.left + rect.width * 0.2f, rect.top + rect.height * 0.08f,
             rect.right - rect.width * 0.2f, rect.top + rect.height * 0.72f,
         )
-        return id to if (d is GridCell.App && inner.contains(pointer)) DropHint.MERGE else DropHint.MOVE
+        // An app over an app's centre makes a folder; a folder over a folder's centre goes inside it.
+        val merges = d is GridCell.App || (d is GridCell.Folder && AppsScreenConfig.isFolderId(id))
+        return id to if (merges && inner.contains(pointer)) DropHint.MERGE else DropHint.MOVE
     }
 }
 
@@ -976,6 +995,14 @@ private class FolderDrag {
     var pointer by mutableStateOf(Offset.Unspecified)
     var card by mutableStateOf(Rect.Zero)
     val bounds = mutableMapOf<AppKey, Rect>()
+    /** The tiles of the folders inside the open one. */
+    val folderBounds = mutableMapOf<String, Rect>()
+
+    /** The folder tile under the finger: dropping puts the app into that folder. */
+    fun targetFolder(): String? {
+        if (dragged == null || !pointer.isSpecified) return null
+        return folderBounds.entries.firstOrNull { it.value.contains(pointer) }?.key
+    }
 
     /** Out of the card: dropping takes the app out of the folder. */
     val outside: Boolean get() = dragged != null && pointer.isSpecified && card != Rect.Zero && !card.contains(pointer)
@@ -985,6 +1012,56 @@ private class FolderDrag {
         val d = dragged ?: return null
         if (!pointer.isSpecified || outside) return null
         return bounds.entries.firstOrNull { it.key != d.key && it.value.contains(pointer) }?.key
+    }
+}
+
+/** A folder inside the open one: a raised glass tile with a 2×2 preview of its apps, its name and what it holds. */
+@Composable
+private fun SubfolderTile(name: String, apps: List<AppEntry>, inside: Int, lit: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val shape = RoundedCornerShape(Radii.small)
+    val glow by animateFloatAsState(if (lit) 1f else 0f, tween(Motion.SHORT), label = "subfolder-lit")
+    Column(
+        modifier.width(92.dp).glass(shape, level = GlassLevel.Raised).clip(shape)
+            .border(1.dp, CahangirColors.Accent.copy(alpha = 0.7f * glow), shape)
+            .clickable(onClick = onClick)
+            .padding(Spacing.s),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(Modifier.size(52.dp), contentAlignment = Alignment.Center) {
+            if (apps.isEmpty()) Icon(CahangirIcons.Folder, null, tint = CahangirColors.Accent, modifier = Modifier.size(28.dp))
+            else Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                apps.take(4).chunked(2).forEach { row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) { row.forEach { AppIcon(it, 24.dp) } }
+                }
+            }
+        }
+        Spacer(Modifier.height(Spacing.xs))
+        Text(name, style = MaterialTheme.typography.labelMedium, color = CahangirColors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(
+            if (inside > 0) stringResource(R.string.folder_holds_with_folders, apps.size, inside) else stringResource(R.string.folder_holds, apps.size),
+            style = MaterialTheme.typography.labelSmall, color = CahangirColors.TextMuted, maxLines = 1,
+        )
+    }
+}
+
+/** A small carved key beside the folder tiles (new folder inside, move this folder out). */
+@Composable
+private fun SubfolderAction(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(Radii.small)
+    Column(
+        Modifier.width(92.dp).clip(shape)
+            .border(1.dp, CahangirColors.EdgeLight, shape)
+            .background(CahangirColors.SurfaceMuted.copy(alpha = 0.25f))
+            .clickable(onClick = onClick, role = androidx.compose.ui.semantics.Role.Button)
+            .padding(Spacing.s),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(Modifier.size(52.dp), contentAlignment = Alignment.Center) {
+            Icon(icon, null, tint = CahangirColors.Accent, modifier = Modifier.size(24.dp))
+        }
+        Spacer(Modifier.height(Spacing.xs))
+        Text(label, style = MaterialTheme.typography.labelMedium, color = CahangirColors.TextSecondary, maxLines = 2,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center)
     }
 }
 
@@ -1000,10 +1077,17 @@ private fun FolderSheet(
     actions: AppActions,
     callbacks: AppsScreenCallbacks,
     onDismiss: () -> Unit,
+    allApps: List<AppEntry> = emptyList(),
+    hidden: Set<AppKey> = emptySet(),
+    onOpenFolder: (String?) -> Unit = {},
 ) {
     val density = LocalDensity.current
     val haptics = LocalHapticFeedback.current
     val drag = remember(cell.folder.id) { FolderDrag() }
+    val subfolders = config.subfolders(cell.folder.id)
+    val path = config.pathOf(cell.folder.id).reversed()
+    val nested = cell.folder.parent != null && path.size > 1
+    val canAddInside = path.size < AppsScreenConfig.MAX_FOLDER_DEPTH
     var origin by remember { mutableStateOf(Offset.Zero) }
     val iconSize = config.iconSizeDp.dp
     val folderId = cell.folder.id
@@ -1013,7 +1097,9 @@ private fun FolderSheet(
         val d = drag.dragged
         if (drop && d != null) {
             val target = drag.target()
+            val intoFolder = drag.targetFolder()
             when {
+                intoFolder != null -> latestCallbacks.moveToFolder(d, intoFolder)
                 drag.outside -> latestActions.removeFromFolder(d)
                 target != null -> latestCallbacks.moveInFolder(folderId, d.key, target)
             }
@@ -1050,19 +1136,51 @@ private fun FolderSheet(
             style = com.cahangir.launcher.core.config.SurfaceStyle.SOLID,
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    cell.folder.name,
-                    style = MaterialTheme.typography.titleLarge,
-                    color = CahangirColors.TextPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f).padding(start = Spacing.xs).semantics { heading() },
-                )
+                if (nested) IconTile(CahangirIcons.Back, stringResource(R.string.folder_up), { onOpenFolder(cell.folder.parent) }, size = 40.dp)
+                Column(Modifier.weight(1f).padding(start = Spacing.xs)) {
+                    // Where this folder sits, when it is inside another one.
+                    if (nested) Text(path.dropLast(1).joinToString("  ›  ") { it.name }, style = MaterialTheme.typography.labelSmall,
+                        color = CahangirColors.Accent, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        cell.folder.name,
+                        style = MaterialTheme.typography.titleLarge,
+                        color = CahangirColors.TextPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.semantics { heading() },
+                    )
+                }
                 IconTile(CahangirIcons.Edit, stringResource(R.string.folder_rename), { callbacks.renameFolder(folderId) }, size = 40.dp)
                 IconTile(CahangirIcons.Trash, stringResource(R.string.folder_delete), { callbacks.deleteFolder(folderId) }, size = 40.dp)
                 IconTile(CahangirIcons.Close, stringResource(R.string.close), onDismiss, size = 40.dp)
             }
             Spacer(Modifier.height(Spacing.m))
+            // The folders inside this one: raised glass tiles (open on tap; drop an app on one to put it there).
+            if (subfolders.isNotEmpty() || canAddInside || nested) {
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                    subfolders.forEach { sub -> key(sub.id) {
+                        DisposableEffect(sub.id) { onDispose { drag.folderBounds.remove(sub.id) } }
+                        val byKey = remember(allApps) { allApps.associateBy { it.key } }
+                        SubfolderTile(
+                            name = sub.name,
+                            apps = sub.apps.filter { it !in hidden }.mapNotNull { byKey[it] },
+                            inside = config.subfolders(sub.id).size,
+                            lit = drag.targetFolder() == sub.id,
+                            onClick = { onOpenFolder(sub.id) },
+                            modifier = Modifier.onGloballyPositioned { drag.folderBounds[sub.id] = it.boundsInWindow() },
+                        )
+                    } }
+                    if (canAddInside) SubfolderAction(CahangirIcons.Plus, stringResource(R.string.folder_new_inside)) {
+                        callbacks.createSubfolder(folderId)?.let { onOpenFolder(it) }
+                    }
+                    if (nested) SubfolderAction(CahangirIcons.ArrowUpRight, stringResource(R.string.folder_move_out)) {
+                        callbacks.unnestFolder(folderId)
+                    }
+                }
+                Spacer(Modifier.height(Spacing.m))
+            }
+            if (cell.apps.isEmpty()) Text(stringResource(R.string.folder_empty_inside), style = MaterialTheme.typography.bodyMedium,
+                color = CahangirColors.TextMuted, modifier = Modifier.padding(vertical = Spacing.s))
             val shape = RoundedCornerShape(Radii.small)
             cell.apps.chunked(4).forEach { row ->
                 Row(Modifier.fillMaxWidth()) {

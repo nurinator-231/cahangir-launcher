@@ -64,6 +64,11 @@ class GuardStore(private val context: Context, private val preferences: Launcher
 
     fun hasUsageAccess(): Boolean = UsageClock.hasAccess(context)
 
+    /** Apps that came to the front today (for the dock's recent strip); empty without Usage access. */
+    fun openedToday(): List<Pair<String, Long>> = UsageClock.openedToday(context)
+
+    fun openUsageSettings() = UsageClock.openSettings(context)
+
     fun updateSettings(transform: (GuardRules.Settings) -> GuardRules.Settings) {
         val next = transform(_settings.value).sanitized()
         _settings.value = next

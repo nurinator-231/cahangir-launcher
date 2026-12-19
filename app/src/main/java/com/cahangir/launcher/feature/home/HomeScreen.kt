@@ -177,6 +177,8 @@ fun HomeScreen(
     dayMode: DayModeUi? = null,
     /** Today's wrap-up, shown as a pill (and its card) in the evening when the Evening settings allow it. */
     wrapUp: com.cahangir.launcher.core.cahangir.Evening.WrapUp? = null,
+    /** The dock's "›" strip of today's recent apps (null = none). */
+    recent: RecentStrip? = null,
 ) {
     val interactive = editing == null
     val claim = remember { LongPressClaim() }
@@ -308,7 +310,7 @@ fun HomeScreen(
                             SectionHeader(stringResource(R.string.dock_title), onWallpaper = true)
                             Spacer(Modifier.height(Spacing.xs))
                         }
-                        Dock(config.dock, dockApps, membership, actions, enabled = interactive, onOpenAll = { callbacks.openApps(false) }, suggestion = dockSuggestion)
+                        Dock(config.dock, dockApps, membership, actions, enabled = interactive, onOpenAll = { callbacks.openApps(false) }, suggestion = dockSuggestion, recent = recent)
                     }
                 }
             }

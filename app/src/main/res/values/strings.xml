@@ -21,6 +21,22 @@
     <!-- Drawer -->
     <string name="search_apps">Search apps</string>
     <string name="search_top_hit">Best match</string>
+    <string name="folder_new_inside">New folder inside</string>
+    <string name="folder_new_inside_name">New folder</string>
+    <string name="folder_move_out">Move this folder out</string>
+    <string name="folder_up">Back to the folder above</string>
+    <string name="folder_empty_inside">No apps here yet. Drag an app onto this folder\'s tile, or use Add to folder in an app\'s menu.</string>
+    <string name="folder_holds">%1$d apps</string>
+    <string name="folder_holds_with_folders">%1$d apps · %2$d folders</string>
+    <string name="message_folder_nested">\"%1$s\" is now inside the folder</string>
+    <string name="message_folder_too_deep">Folders go at most three levels deep</string>
+    <string name="recent_open">Show recent apps</string>
+    <string name="recent_close">Hide recent apps</string>
+    <string name="recent_title">Opened today</string>
+    <string name="recent_empty">Apps you open today show up here, the latest first.</string>
+    <string name="recent_usage_hint">Allow usage access to include apps opened from anywhere ›</string>
+    <string name="dock_recent_strip">Recent apps key</string>
+    <string name="dock_recent_strip_hint">A › at the dock\'s end slides out the apps you opened today. Long-press one to add it to the dock.</string>
     <string name="search_open">Open</string>
     <string name="clear_search">Clear search</string>
     <string name="apps_loading">Loading apps…</string>

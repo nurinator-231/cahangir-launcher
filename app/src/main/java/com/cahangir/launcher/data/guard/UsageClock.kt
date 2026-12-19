@@ -45,6 +45,22 @@ object UsageClock {
         return pkgs.associateWith { GuardRules.foregroundMillis(events, it, dayStart, now) }
     }
 
+    /** Apps that came to the front today: (package, time), oldest first. Empty without Usage access. */
+    fun openedToday(context: Context, now: Long = System.currentTimeMillis()): List<Pair<String, Long>> {
+        if (!hasAccess(context)) return emptyList()
+        val usm = context.getSystemService(UsageStatsManager::class.java) ?: return emptyList()
+        val out = ArrayList<Pair<String, Long>>()
+        runCatching {
+            val q = usm.queryEvents(GuardRules.startOfDay(now, ZoneId.systemDefault()), now)
+            val e = UsageEvents.Event()
+            while (q.hasNextEvent()) {
+                q.getNextEvent(e)
+                if (e.eventType == UsageEvents.Event.ACTIVITY_RESUMED) e.packageName?.let { out += it to e.timeStamp }
+            }
+        }
+        return out
+    }
+
     fun usedToday(context: Context, pkg: String, now: Long = System.currentTimeMillis()): Long = usedToday(context, setOf(pkg), now)[pkg] ?: 0L
 
     /** Android's Usage access page (for this app where the phone has one). */

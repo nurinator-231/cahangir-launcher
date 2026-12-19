@@ -685,6 +685,7 @@ class LauncherViewModel(
             _messages.tryEmit(UiMessage(R.string.message_app_unavailable, entry.label))
             return
         }
+        noteOpened(entry.key.packageName)
         if (usageReady) {
             val slot = usageSlot(System.currentTimeMillis())
             viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) { runCatching { usageStore().record(entry.key, slot) } }
@@ -781,8 +782,19 @@ class LauncherViewModel(
      */
     fun dropOnGridItem(draggedId: String, targetId: String, folderName: String) {
         if (draggedId == targetId) return
+        // A folder dropped on a folder goes inside it (folders in folders, up to three levels).
+        if (AppsScreenConfig.isFolderId(draggedId) && AppsScreenConfig.isFolderId(targetId)) {
+            val child = AppsScreenConfig.folderIdOf(draggedId)
+            val into = AppsScreenConfig.folderIdOf(targetId)
+            val a = savedConfig.value?.applications ?: return
+            if (a.canNest(child, into)) {
+                updateApps { it.nestFolder(child, into) }
+                _messages.tryEmit(UiMessage(R.string.message_folder_nested, a.folder(child)?.name.orEmpty()))
+            } else _messages.tryEmit(UiMessage(R.string.message_folder_too_deep))
+            return
+        }
         val byId = apps.value.associateBy { AppsScreenConfig.appId(it.key) }
-        val dragged = byId[draggedId] ?: return // folders and the Games tile can be moved, not merged
+        val dragged = byId[draggedId] ?: return // the Games tile can be moved, not merged
         val target = byId[targetId]
         updateApps { a ->
             when {
@@ -834,6 +846,19 @@ class LauncherViewModel(
     }
 
     fun removeFromFolder(entry: AppEntry) = updateApps { it.removeFromFolder(entry.key) }
+
+    /** A new, empty folder inside [parentId] (named [name]); returns its id. */
+    fun createSubfolder(parentId: String, name: String): String {
+        val id = "f" + System.currentTimeMillis().toString(36)
+        updateApps { it.createSubfolder(parentId, id, name) }
+        return id
+    }
+
+    /** Takes folder [id] out of the folder it is in, to the top level of All apps. */
+    fun unnestFolder(id: String) = updateApps { it.unnestFolder(id) }
+
+    /** Moves [entry] into folder [folderId] (from an open folder onto one of its folders). */
+    fun moveToFolder(entry: AppEntry, folderId: String) = updateApps { it.addToFolder(folderId, entry.key) }
 
     fun moveInFolder(folderId: String, key: AppKey, target: AppKey) = updateApps { it.moveInFolder(folderId, key, target) }
 
@@ -1145,6 +1170,37 @@ class LauncherViewModel(
         }
         return (fromShortcuts + recentChats.value).distinctBy { it.pkg + "|" + com.cahangir.launcher.core.guard.GuardRules.normalize(it.title) }
     }
+
+    // --- The dock's recent strip -------------------------------------------------------------------------------
+
+    /** This launcher's own launches today (memory only), for when Usage access isn't given. */
+    private val ownOpened = java.util.ArrayDeque<Pair<String, Long>>()
+    private fun noteOpened(pkg: String) {
+        synchronized(ownOpened) {
+            ownOpened.addLast(pkg to System.currentTimeMillis())
+            while (ownOpened.size > 64) ownOpened.removeFirst()
+        }
+    }
+
+    private val _recentApps = MutableStateFlow<List<AppEntry>>(emptyList())
+    /** Apps opened today, the latest first (the dock's "›" strip). Refreshed each time the strip opens. */
+    val recentApps: StateFlow<List<AppEntry>> = _recentApps.asStateFlow()
+
+    fun refreshRecent() {
+        val g = guard
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            val now = System.currentTimeMillis()
+            val dayStart = com.cahangir.launcher.core.guard.GuardRules.startOfDay(now, java.time.ZoneId.systemDefault())
+            val own = synchronized(ownOpened) { ownOpened.filter { it.second >= dayStart } }
+            val usage = runCatching { g?.openedToday() }.getOrNull().orEmpty()
+            val pkgs = com.cahangir.launcher.core.model.RecentApps.order(
+                com.cahangir.launcher.core.model.RecentApps.merge(usage, own), exclude = setOfNotNull(g?.ownPackage))
+            val byPkg = apps.value.groupBy { it.key.packageName }
+            _recentApps.value = pkgs.mapNotNull { p -> byPkg[p]?.minByOrNull { it.key.userSerial } }
+        }
+    }
+
+    fun openUsageSettings() { guard?.openUsageSettings() }
 
     fun toggleDistracting(packageName: String) {
         viewModelScope.launch { preferences.toggleDistracting(packageName) }

@@ -30,6 +30,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -210,7 +213,10 @@ fun Dock(
     onOpenAll: () -> Unit,
     modifier: Modifier = Modifier,
     suggestion: AppEntry? = null,
+    /** Today's recently opened apps behind the "›" key (null = no key). */
+    recent: RecentStrip? = null,
 ) {
+    var recentOpen by remember { mutableStateOf(false) }
     val labelWidth = if (dock.showLabels) 64f else 0f
     val cellDp = maxOf(dock.iconSizeDp + 8f, labelWidth) + dock.itemSpacingDp
     val iconDrag = LocalHomeIconDrag.current?.takeIf { enabled }
@@ -226,7 +232,8 @@ fun Dock(
             opacity = dock.backgroundOpacity,
             elevation = dock.elevationDp.dp,
         ) {
-            BoxWithConstraints(Modifier.fillMaxWidth()) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+            BoxWithConstraints(Modifier.weight(1f)) {
                 val smart = suggestion?.takeIf { s -> enabled && apps.none { it.key == s.key } }
                 val itemCount = apps.size + (if (smart != null) 1 else 0) + if (dock.showAllAppsButton) 1 else 0
                 // Automatic and One row: always one row, icons shrink to fit (One UI). Two rows keeps the old split.
@@ -279,6 +286,13 @@ fun Dock(
                     }
                 }
             }
+            if (recent != null && enabled && dock.recentStrip) {
+                RecentKey(open = recentOpen, onClick = { if (!recentOpen) recent.onOpen(); recentOpen = !recentOpen })
+            }
+            }
+        }
+        if (recent != null && recentOpen && enabled) {
+            RecentStripPopup(recent, dock, membership, actions, onClose = { recentOpen = false })
         }
     }
 }

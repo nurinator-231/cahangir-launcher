@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -141,36 +142,49 @@ fun TimetablePage(vm: CahangirViewModel, onBack: () -> Unit) {
     }
     if (confirmCleanup) {
         val ids = ui.cleanup.map { it.id }
-        AlertDialog(
-            onDismissRequest = { confirmCleanup = false },
-            containerColor = CahangirColors.SurfaceRaised,
-            title = { Text(stringResource(R.string.timetable_clash_confirm, ids.size)) },
-            text = { Text(stringResource(R.string.timetable_clash_confirm_body)) },
-            confirmButton = { TextButton(onClick = { vm.removeLessons(ids); confirmCleanup = false }) { Text(stringResource(R.string.timetable_clash_remove, ids.size)) } },
-            dismissButton = { TextButton(onClick = { confirmCleanup = false }) { Text(stringResource(R.string.cancel)) } },
-        )
+        val title = stringResource(R.string.timetable_clash_confirm, ids.size)
+        GlassDialog(title, { confirmCleanup = false }, tag = "timetable-cleanup") { accent, companion ->
+            GlassDialogHeading(title, stringResource(R.string.timetable_clash_confirm_body))
+            ui.cleanup.take(8).forEach { saved ->
+                com.cahangir.launcher.feature.focus.RaisedPanel(Modifier.padding(vertical = Spacing.xs)) {
+                    Column(Modifier.fillMaxWidth()) {
+                        Text(saved.lesson.title, style = MaterialTheme.typography.bodyLarge, color = CahangirColors.TextPrimary, maxLines = 1)
+                        Text("${dayName(saved.lesson.day)} ${clock(saved.lesson.start)}–${clock(saved.lesson.end)}",
+                            style = MaterialTheme.typography.bodySmall, color = CahangirColors.Accent)
+                    }
+                }
+            }
+            if (ids.size > 8) Text("+${ids.size - 8}", style = MaterialTheme.typography.bodySmall, color = CahangirColors.TextMuted)
+            androidx.compose.foundation.layout.Spacer(Modifier.height(Spacing.l))
+            LitKey(stringResource(R.string.cancel), { confirmCleanup = false }, accent, companion, icon = null)
+            androidx.compose.foundation.layout.Spacer(Modifier.height(Spacing.s))
+            com.cahangir.launcher.designsystem.Keycap(stringResource(R.string.timetable_clash_remove, ids.size), { vm.removeLessons(ids); confirmCleanup = false },
+                Modifier.fillMaxWidth(), icon = CahangirIcons.Trash, fill = true)
+        }
     }
     removing?.let { (l, id) ->
-        AlertDialog(
-            onDismissRequest = { removing = null },
-            containerColor = CahangirColors.SurfaceRaised,
-            title = { Text(stringResource(R.string.timetable_remove_one, l.title)) },
-            text = { Text("${dayName(l.day)} ${clock(l.start)}–${clock(l.end)}") },
-            confirmButton = { TextButton(onClick = { vm.removeLessons(listOf(id)); removing = null }) { Text(stringResource(R.string.timetable_remove)) } },
-            dismissButton = { TextButton(onClick = { removing = null }) { Text(stringResource(R.string.cancel)) } },
-        )
+        val title = stringResource(R.string.timetable_remove_one, l.title)
+        GlassDialog(title, { removing = null }, tag = "timetable-remove") { accent, companion ->
+            GlassDialogHeading(title, "${dayName(l.day)} ${clock(l.start)}–${clock(l.end)}")
+            androidx.compose.foundation.layout.Spacer(Modifier.height(Spacing.l))
+            LitKey(stringResource(R.string.cancel), { removing = null }, accent, companion, icon = null)
+            androidx.compose.foundation.layout.Spacer(Modifier.height(Spacing.s))
+            com.cahangir.launcher.designsystem.Keycap(stringResource(R.string.timetable_remove), { vm.removeLessons(listOf(id)); removing = null },
+                Modifier.fillMaxWidth(), icon = CahangirIcons.Trash, fill = true)
+        }
     }
     editing?.let { cell ->
         val current = ui.titles[TimetableUi.key(cell)] ?: cell.options.getOrNull(ui.choice[TimetableUi.key(cell)] ?: 0)?.title.orEmpty()
         var text by remember(cell) { mutableStateOf(current) }
-        AlertDialog(
-            onDismissRequest = { editing = null },
-            containerColor = CahangirColors.SurfaceRaised,
-            title = { Text(stringResource(R.string.timetable_edit_name)) },
-            text = { CahangirField(text, { text = it }, stringResource(R.string.timetable_edit_name)) },
-            confirmButton = { TextButton(onClick = { vm.editTimetableTitle(cell, text); editing = null }, enabled = text.isNotBlank()) { Text(stringResource(R.string.save)) } },
-            dismissButton = { TextButton(onClick = { editing = null }) { Text(stringResource(R.string.cancel)) } },
-        )
+        val title = stringResource(R.string.timetable_edit_name)
+        GlassDialog(title, { editing = null }, tag = "timetable-name") { accent, companion ->
+            GlassDialogHeading(title, null)
+            CahangirField(text, { text = it }, title)
+            androidx.compose.foundation.layout.Spacer(Modifier.height(Spacing.l))
+            if (text.isNotBlank()) LitKey(stringResource(R.string.save), { vm.editTimetableTitle(cell, text); editing = null }, accent, companion, icon = CahangirIcons.Check)
+            androidx.compose.foundation.layout.Spacer(Modifier.height(Spacing.s))
+            com.cahangir.launcher.designsystem.Keycap(stringResource(R.string.cancel), { editing = null }, Modifier.fillMaxWidth(), fill = true)
+        }
     }
 }
 

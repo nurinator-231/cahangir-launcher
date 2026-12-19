@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -408,27 +409,30 @@ private fun pickTime(context: Context, initial: Long, onPicked: (Long) -> Unit) 
 private fun ClashDialog(p: CahangirViewModel.ClashPrompt, onReplace: () -> Unit, onChangeTime: () -> Unit, onCancel: () -> Unit) {
     val context = LocalContext.current
     val fmt = android.text.format.DateFormat.getTimeFormat(context)
-    androidx.compose.material3.AlertDialog(
-        onDismissRequest = onChangeTime,
-        containerColor = CahangirColors.SurfaceRaised,
-        title = { Text(stringResource(R.string.clash_title)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-                p.clashes.take(6).forEach { c ->
-                    val day = java.time.Instant.ofEpochMilli(c.start).atZone(java.time.ZoneId.systemDefault()).toLocalDate()
-                        .format(java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM))
-                    Text("• ${c.title.ifBlank { "…" }} · $day ${fmt.format(java.util.Date(c.start))}–${fmt.format(java.util.Date(c.end))}",
-                        style = MaterialTheme.typography.bodyMedium, color = CahangirColors.TextPrimary)
+    GlassDialog(stringResource(R.string.clash_title), onChangeTime, tag = "clash") { accent, companion ->
+        Text(stringResource(R.string.clash_title), style = MaterialTheme.typography.headlineSmall, color = CahangirColors.TextPrimary,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        androidx.compose.foundation.layout.Spacer(Modifier.height(Spacing.m))
+        p.clashes.take(6).forEach { c ->
+            val day = java.time.Instant.ofEpochMilli(c.start).atZone(java.time.ZoneId.systemDefault()).toLocalDate()
+                .format(java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM))
+            com.cahangir.launcher.feature.focus.RaisedPanel(Modifier.padding(vertical = Spacing.xs)) {
+                Column(Modifier.fillMaxWidth()) {
+                    Text(c.title.ifBlank { "…" }, style = MaterialTheme.typography.bodyLarge, color = CahangirColors.TextPrimary, maxLines = 1)
+                    Text("$day ${fmt.format(java.util.Date(c.start))}–${fmt.format(java.util.Date(c.end))}",
+                        style = MaterialTheme.typography.bodySmall, color = CahangirColors.Accent)
                 }
-                Text(stringResource(if (p.newWeekly) R.string.clash_body_weekly else R.string.clash_body), style = MaterialTheme.typography.bodySmall, color = CahangirColors.TextSecondary)
             }
-        },
-        confirmButton = { androidx.compose.material3.TextButton(onClick = onReplace) { Text(stringResource(R.string.clash_replace)) } },
-        dismissButton = {
-            Row {
-                androidx.compose.material3.TextButton(onClick = onChangeTime) { Text(stringResource(R.string.clash_change_time)) }
-                androidx.compose.material3.TextButton(onClick = onCancel) { Text(stringResource(R.string.cancel)) }
-            }
-        },
-    )
+        }
+        androidx.compose.foundation.layout.Spacer(Modifier.height(Spacing.s))
+        Text(stringResource(if (p.newWeekly) R.string.clash_body_weekly else R.string.clash_body), style = MaterialTheme.typography.bodyMedium,
+            color = CahangirColors.TextSecondary, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        androidx.compose.foundation.layout.Spacer(Modifier.height(Spacing.l))
+        LitKey(stringResource(R.string.clash_replace), onReplace, accent, companion, icon = CahangirIcons.Checklist)
+        androidx.compose.foundation.layout.Spacer(Modifier.height(Spacing.s))
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+            com.cahangir.launcher.designsystem.Keycap(stringResource(R.string.clash_change_time), onChangeTime, Modifier.weight(1f), fill = true)
+            com.cahangir.launcher.designsystem.Keycap(stringResource(R.string.cancel), onCancel, Modifier.weight(1f), fill = true)
+        }
+    }
 }

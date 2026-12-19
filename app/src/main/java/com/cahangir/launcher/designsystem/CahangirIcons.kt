@@ -295,6 +295,47 @@ object CahangirIcons {
             moveTo(4f, 12f); lineTo(20f, 12f)
         }
     }
+    val Folder by lazy {
+        icon("folder") {
+            moveTo(4f, 7f); quadTo(4f, 5f, 6f, 5f); lineTo(9.5f, 5f); lineTo(11.5f, 7.5f); lineTo(18f, 7.5f)
+            quadTo(20f, 7.5f, 20f, 9.5f); lineTo(20f, 17f); quadTo(20f, 19f, 18f, 19f); lineTo(6f, 19f); quadTo(4f, 19f, 4f, 17f); close()
+            moveTo(4f, 10.5f); lineTo(20f, 10.5f)
+        }
+    }
+    val File by lazy {
+        icon("file") {
+            moveTo(7f, 3.5f); lineTo(13.5f, 3.5f); lineTo(18.5f, 8.5f); lineTo(18.5f, 19f); quadTo(18.5f, 20.5f, 17f, 20.5f)
+            lineTo(7f, 20.5f); quadTo(5.5f, 20.5f, 5.5f, 19f); lineTo(5.5f, 5f); quadTo(5.5f, 3.5f, 7f, 3.5f); close()
+            moveTo(13.5f, 3.5f); lineTo(13.5f, 8.5f); lineTo(18.5f, 8.5f)
+            moveTo(8.5f, 13f); lineTo(15.5f, 13f); moveTo(8.5f, 16.5f); lineTo(13f, 16.5f)
+        }
+    }
+    val Check by lazy {
+        icon("check") { moveTo(5f, 12.5f); lineTo(10f, 17.5f); lineTo(19f, 7f) }
+    }
+    /** A clock face with a back arrow: recently opened. */
+    val History by lazy {
+        icon("history") {
+            moveTo(4.5f, 12f)
+            arcTo(7.5f, 7.5f, 0f, true, true, 7f, 17.5f)
+            moveTo(4.5f, 12f); lineTo(3f, 10f); moveTo(4.5f, 12f); lineTo(6.5f, 10.5f)
+            moveTo(12f, 8f); lineTo(12f, 12f); lineTo(15f, 14f)
+        }
+    }
+    /** A screen with icons laid out on it (the home desktop). */
+    val Desktop by lazy {
+        icon("desktop") {
+            roundSquare(3.5f, 4.5f, size = 17f, r = 2.5f)
+            moveTo(7f, 8.5f); lineTo(9f, 8.5f); moveTo(7f, 12f); lineTo(9f, 12f); moveTo(13f, 8.5f); lineTo(17f, 8.5f)
+        }
+    }
+    val Select by lazy {
+        icon("select") {
+            moveTo(4f, 7f); lineTo(4f, 4f); lineTo(7f, 4f); moveTo(11f, 4f); lineTo(13f, 4f); moveTo(17f, 4f); lineTo(20f, 4f); lineTo(20f, 7f)
+            moveTo(20f, 11f); lineTo(20f, 13f); moveTo(4f, 11f); lineTo(4f, 13f); moveTo(4f, 17f); lineTo(4f, 20f); lineTo(7f, 20f)
+            moveTo(11f, 20f); lineTo(13f, 20f); moveTo(14f, 14f); lineTo(20f, 16.5f); lineTo(17.5f, 17.5f); lineTo(16.5f, 20f); close()
+        }
+    }
     /** Three dots in a column: a screen's own options (⋮). */
     val More by lazy {
         icon("more") {

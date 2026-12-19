@@ -249,6 +249,8 @@ data class DockConfig(
     val showAllAppsButton: Boolean = false,
     /** One extra dock spot for the app usually opened at this time of the week (learned on the phone). */
     val smartSlot: Boolean = true,
+    /** A "›" key at the dock's end that slides out today's recently opened apps over the dock. */
+    val recentStrip: Boolean = true,
 ) {
     fun sanitized() = copy(
         apps = apps.distinct().take(MAX_STORED_APPS),

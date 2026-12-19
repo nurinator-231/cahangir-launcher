@@ -134,6 +134,36 @@ fun ScanPromptPopup(
  * The shared glass popup: scrim, two plates under the card (the deck), the card with its light, and the one-shot
  * rise. Back closes it first: its BackHandler registers when it appears, after the page's own.
  */
+/** The title (and an optional line under it) at the top of a glass popup's card. */
+@Composable
+internal fun ColumnScope.GlassDialogHeading(title: String, body: String?) {
+    Text(title, style = MaterialTheme.typography.headlineSmall, color = CahangirColors.TextPrimary, textAlign = TextAlign.Center)
+    if (body != null) {
+        Spacer(Modifier.height(Spacing.xs))
+        Text(body, style = MaterialTheme.typography.bodyMedium, color = CahangirColors.TextSecondary, textAlign = TextAlign.Center)
+    }
+    Spacer(Modifier.height(Spacing.m))
+}
+
+/**
+ * A [GlassPopup] in a window of its own, for pages that are themselves sheets or dialogs (an editor, the timetable):
+ * the same glass card, deck plates and lit keys, drawn over everything.
+ */
+@Composable
+internal fun GlassDialog(
+    title: String,
+    onDismiss: () -> Unit,
+    tag: String = "glass-dialog",
+    content: @Composable ColumnScope.(accent: Color, companion: Color) -> Unit,
+) {
+    androidx.compose.ui.window.Dialog(
+        onDismissRequest = onDismiss,
+        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+    ) {
+        GlassPopup(visible = true, title = title, onDismiss = onDismiss, tag = tag, scrimTag = "$tag-scrim", content = content)
+    }
+}
+
 @Composable
 internal fun GlassPopup(
     visible: Boolean,
