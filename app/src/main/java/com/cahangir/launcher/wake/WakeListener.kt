@@ -25,26 +25,38 @@ class WakeListener(context: Context, private val onWake: () -> Unit) {
     @Volatile private var engineHasVoiceCheck = false
     @Volatile private var matcher: WakeMatcher? = null
     @Volatile private var listening = false
-    private var mic: MicCapture? = null
-    private var closed = false
+    /** Set on the worker thread once the microphone is open; read on the main thread by [stop] and [isListening]. */
+    @Volatile private var mic: MicCapture? = null
+    @Volatile private var closed = false
 
-    val isListening: Boolean get() = mic?.isRunning == true
+    /** True from [start] (even while the engine and microphone are still being opened) until [stop]. */
+    val isListening: Boolean get() = listening || mic?.isRunning == true
 
     /**
-     * Opens the microphone and listens, with the voice profile as it is saved now (so a new sensitivity or a voice
-     * taught again is used from the next start). Returns false if voice wake is off, not set up or not allowed.
+     * Starts listening with the voice profile as it is saved now (so a new sensitivity or a voice taught again is used
+     * from the next start). Returns false if voice wake is off or not allowed.
+     *
+     * Only cheap checks run here, on the caller's (main) thread. Reading the voice profile, loading the engine and
+     * opening the microphone (AudioRecord) all happen on the worker thread: they used to run on the launcher's main
+     * thread right when you came back to the home screen, which made the next tap on an icon wait.
      */
     fun start(): Boolean {
         if (closed) return false
         if (isListening) return true
-        val profile = store.profile()
-        if (!store.enabled || profile == null || !WakeService.hasMicPermission(app)) {
+        if (!store.enabled || !WakeService.hasMicPermission(app)) {
             WakeBus.state(WakeState.OFF)
             return false
         }
         listening = true
         val withVoiceCheck = store.speakerModelReady()
         workerHandler.post {
+            if (!listening || closed) return@post
+            val profile = store.profile()
+            if (profile == null) {
+                listening = false
+                WakeBus.state(WakeState.OFF)
+                return@post
+            }
             if (engine == null || engineHasVoiceCheck != withVoiceCheck) {
                 engine?.close()
                 engine = runCatching { WakeEngine(app, store.speakerModel.takeIf { withVoiceCheck }) }
@@ -55,17 +67,21 @@ class WakeListener(context: Context, private val onWake: () -> Unit) {
             }
             matcher = WakeMatcher(profile)
             Log.i(TAG, "listening (voice check ${if (withVoiceCheck && profile.voiceprint != null) "on" else "off"})")
-            main.post { openMic() }
+            openMic()
         }
         return true
     }
 
+    /** On the worker thread. */
     private fun openMic() {
-        if (!listening || closed || isListening) return
+        if (!listening || closed || mic?.isRunning == true) return
         if (engine == null) { WakeBus.state(WakeState.NO_MICROPHONE); return }
         val m = MicCapture { chunk -> workerHandler.post { onChunk(chunk) } }
+        if (!m.start()) { WakeBus.state(WakeState.NO_MICROPHONE); return }
         mic = m
-        WakeBus.state(if (m.start()) WakeState.LISTENING else WakeState.NO_MICROPHONE)
+        // stop() may have run on the main thread while the microphone was opening: it could not see this capture yet.
+        if (!listening || closed) { m.stop(wait = false); mic = null; return }
+        WakeBus.state(WakeState.LISTENING)
     }
 
     /** Closes the microphone. The engine stays loaded, so the next [start] is quick. */

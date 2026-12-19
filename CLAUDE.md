@@ -557,6 +557,11 @@ on the S25).** The user wants apps to open the moment an icon is tapped, as on O
 - Taps launch with the icon's screen rect as source bounds and `ActivityOptions.makeClipRevealAnimation` (the public
   open-from-icon animation Launcher3 uses without system permission; One UI's own remote animation needs
   `CONTROL_REMOTE_APP_TRANSITION_ANIMATIONS`, signature-only). `AppItem.pressFeedback` sinks the icon on finger-down.
+- **Back from an app (2026-12-19, user on APK #81: "first app opens fast, the next one needs ~1 s"):** a Home intent
+  that arrives without window focus closes All apps at once (`goHome(instant)`, `AppsExpansion.closeNow`) instead of
+  its 300 ms animation, as Launcher3 does; `WakeListener.start` reads the profile, loads the engine and opens the
+  AudioRecord on its worker thread (it used to do the profile JSON and AudioRecord on the main thread 0.7 s after
+  returning home). `LaunchTrace.resumed` logs resume/first-frame times and main-thread stalls > 48 ms for 2 s.
 - Measure: `adb logcat -s CahangirLaunch ActivityTaskManager` → `finger up → open request N ms`,
   `onPause took N ms`, and the system's `Displayed <app>: +N ms` (compare with the same app from One UI Home).
 

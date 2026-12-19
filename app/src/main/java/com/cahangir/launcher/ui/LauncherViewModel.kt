@@ -500,8 +500,22 @@ class LauncherViewModel(
         }
     }
 
-    /** System Home action: close overlays. An open editor is kept so unsaved work is never lost silently. */
-    fun goHome() {
+    /**
+     * Set by [goHome] when the launcher comes back from an app: All apps was left open behind that app, so it closes
+     * at once instead of playing its 300 ms closing animation while you already want to tap the next icon (Launcher3
+     * and One UI animate the Home key only when home is already in front). Read once by [takeInstantClose].
+     */
+    @Volatile private var instantClose = false
+
+    /** True once after [goHome] with instant = true closed All apps. */
+    fun takeInstantClose(): Boolean = instantClose.also { instantClose = false }
+
+    /**
+     * System Home action: close overlays. An open editor is kept so unsaved work is never lost silently.
+     * [instant]: the launcher was not in front (coming back from an app), so nothing animates.
+     */
+    fun goHome(instant: Boolean = false) {
+        instantClose = instant && backStack.value.lastOrNull() == Screen.Apps
         closeHub()
         _appsInGames.value = false
         _appsSearch.value = false

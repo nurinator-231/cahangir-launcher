@@ -205,7 +205,7 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
     val appsOpen = screen == Screen.Apps
     LaunchedEffect(appsOpen) {
         if (!appsOpen) vm.clearSearchRequest()
-        expansion.animateTo(appsOpen)
+        if (!appsOpen && vm.takeInstantClose()) expansion.closeNow() else expansion.animateTo(appsOpen)
     }
     val startWithSearch by vm.appsSearch.collectAsStateWithLifecycle()
 

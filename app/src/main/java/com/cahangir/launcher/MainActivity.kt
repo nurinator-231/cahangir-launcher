@@ -69,6 +69,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        com.cahangir.launcher.ui.LaunchTrace.resumed(window.decorView)
         // Off the main thread: sync if the last successful sync is older than 15 minutes (no polling).
         container.cahangir.onForeground()
         WakeBus.launcherResumed(true)
@@ -98,7 +99,10 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         // Pressing Home while the launcher is already in front returns to a clean home screen.
         if (intent.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_HOME)) {
-            viewModel.goHome()
+            // Coming back from an app (no window focus yet): show the home screen at once, with no closing animation.
+            val instant = !hasWindowFocus()
+            com.cahangir.launcher.ui.LaunchTrace.homeIntent(instant)
+            viewModel.goHome(instant)
         }
         handleWake(intent)
     }

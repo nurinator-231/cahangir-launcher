@@ -84,6 +84,13 @@ class AppsExpansion {
     /** Whether a released gesture opens. Velocity in px/s (negative = upwards). */
     fun shouldOpen(velocityY: Float): Boolean = SwipeRelease.opens(progress.value, velocityY)
 
+    /** Closes with no animation (back from an app: All apps was never on screen, so nothing should move). */
+    suspend fun closeNow() {
+        tracking = false
+        exitUp = false
+        progress.snapTo(0f)
+    }
+
     suspend fun animateTo(open: Boolean) {
         val target = if (open) 1f else 0f
         if (tracking) {

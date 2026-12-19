@@ -47,8 +47,19 @@ object LaunchTrace {
     @Volatile private var upAt = 0L
     @Volatile private var requestedAt = 0L
 
+    @Volatile private var homeIntentAt = 0L
+    @Volatile private var resumedAt = 0L
+
     /** Event times ([android.os.SystemClock.uptimeMillis] base), straight from the touch events. */
-    fun down(uptimeMillis: Long) { downAt = uptimeMillis; upAt = 0L }
+    fun down(uptimeMillis: Long) {
+        downAt = uptimeMillis; upAt = 0L
+        val back = resumedAt
+        if (back > 0L) {
+            resumedAt = 0L
+            val since = uptimeMillis - back
+            if (since in 0L..5_000L) Log.i(TAG, "back home: first touch $since ms after the launcher resumed")
+        }
+    }
     fun up(uptimeMillis: Long) { upAt = uptimeMillis }
 
     fun requested(label: String) {
@@ -67,6 +78,40 @@ object LaunchTrace {
         val now = SystemClock.uptimeMillis()
         if (req > 0L && now - req < 3_000L) Log.i(TAG, "launcher paused ${now - req} ms after the open request (onPause took $tookMillis ms)")
     }
+
+    /** The Home key / home gesture reached the launcher; [instant] = it came back from an app (nothing animates). */
+    fun homeIntent(instant: Boolean) {
+        homeIntentAt = SystemClock.uptimeMillis()
+        Log.i(TAG, "home intent (${if (instant) "back from an app, All apps closes at once" else "already home"})")
+    }
+
+    /**
+     * The launcher is in front again. Logs how long after the Home intent that was, when its first frame was drawn,
+     * and every frame in the next 2 s that took longer than [STALL_MS] (the main thread was busy: a touch then waits).
+     */
+    fun resumed(view: View) {
+        val now = SystemClock.uptimeMillis()
+        resumedAt = now
+        val intent = homeIntentAt
+        homeIntentAt = 0L
+        if (intent > 0L && now - intent < 5_000L) Log.i(TAG, "back home: resumed ${now - intent} ms after the home intent")
+        val choreographer = android.view.Choreographer.getInstance()
+        var last = 0L
+        var first = true
+        val watch = object : android.view.Choreographer.FrameCallback {
+            override fun doFrame(frameTimeNanos: Long) {
+                val t = SystemClock.uptimeMillis()
+                if (first) { first = false; Log.i(TAG, "back home: first frame ${t - now} ms after resume") }
+                else if (t - last > STALL_MS) Log.i(TAG, "back home: main thread busy ${t - last} ms at ${t - now} ms after resume")
+                last = t
+                if (t - now < WATCH_MS && view.isAttachedToWindow) choreographer.postFrameCallback(this)
+            }
+        }
+        choreographer.postFrameCallback(watch)
+    }
+
+    private const val STALL_MS = 48L
+    private const val WATCH_MS = 2_000L
 
     fun stopped() {
         val req = requestedAt
