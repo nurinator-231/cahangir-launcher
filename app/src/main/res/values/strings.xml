@@ -1143,7 +1143,7 @@
     <string name="import_clash_keeps">Keeps %1$s (this line is skipped)</string>
     <string name="import_clash_inner">Same time as line %1$d of this list, so it starts skipped.</string>
     <string name="timetable_clash_title">%1$d lessons overlap another lesson</string>
-    <string name="timetable_clash_body">Two classes can't be at the same time. For each overlap the newest lesson stays; these older ones would go (from every week):</string>
+    <string name="timetable_clash_body">Two classes can\'t be at the same time. For each overlap the newest lesson stays; these older ones would go (from every week):</string>
     <string name="timetable_clash_remove">Remove %1$d</string>
     <string name="timetable_clash_confirm">Remove %1$d older lessons?</string>
     <string name="timetable_clash_confirm_body">They are removed from the timetable and the calendar on every device. The newer lesson at each time stays.</string>
