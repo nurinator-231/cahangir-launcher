@@ -582,6 +582,12 @@ on the S25).** The user wants apps to open the moment an icon is tapped, as on O
   `ActivityOptions.makeCustomAnimation` with a generated 5×10 grid of scale-up window animations
   (res/anim/launch_from_c*_r*.xml, `LaunchAnims.nearest`), clip reveal only as fallback. Not yet seen on the phone.
   A second trace file showed window focus ~60–75 ms after a return (was ~810 ms) after the user changed phone settings.
+- #86 on the phone: still no growth from the icon (user, 2026-12-19), so One UI 8 also ignores
+  `makeCustomAnimation` for these launches. The launcher now draws it itself (`LaunchCard.kt`): a rounded card with the
+  app's icon grows from the icon to full screen in 240 ms in the launcher window (above everything), the app is asked
+  to open at 35 % (its first window takes ~60–150 ms) with only a fade-in, and the card is removed on onStop. It plays
+  only when the tap opens at once (`LauncherViewModel.launchesAtOnce`: no mindful pause / Focus question), and only
+  for AppItems in the main window. Folder sheets and search still use the system animation.
 - Measure: `adb logcat -s CahangirLaunch ActivityTaskManager` → `finger up → open request N ms`,
   `onPause took N ms`, and the system's `Displayed <app>: +N ms` (compare with the same app from One UI Home).
 

@@ -1,0 +1,145 @@
+package com.cahangir.launcher.ui
+
+import android.view.View
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.util.lerp
+import androidx.lifecycle.compose.LifecycleStartEffect
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
+
+/**
+ * The app grows out of its icon, drawn by the launcher itself.
+ *
+ * One UI Home plays this with a system-only animation (a "remote" app transition, which needs a permission Android
+ * gives only to the phone's own launcher). One UI 8 also ignored the public ActivityOptions animations (clip reveal and
+ * custom window animations, S25, 2026-12-19): apps opened from the middle of the screen. So the launcher draws it in
+ * its own window: a rounded card in the colour of a starting app (dark in dark mode) with the app's icon grows from
+ * the icon to the full screen, and the app is asked to open while the card grows ([LAUNCH_AT]), so its window
+ * appears over a card that already fills the screen. The card is removed the moment the launcher is hidden, so a
+ * return home never shows it.
+ */
+@Stable
+class LaunchCard {
+    internal var hostView: View? = null
+    internal var scope: CoroutineScope? = null
+    internal var opening by mutableStateOf<Opening?>(null)
+    internal val progress = Animatable(0f)
+    private var job: Job? = null
+
+    internal class Opening(val from: Rect, val icon: ImageBitmap?)
+
+    /** Grows the card from [from] (the icon, in the launcher window's coordinates); calls [launch] on the way. */
+    fun open(from: Rect, icon: ImageBitmap?, launch: () -> Unit) {
+        val s = scope ?: run { launch(); return }
+        job?.cancel()
+        job = s.launch {
+            opening = Opening(from, icon)
+            progress.snapTo(0f)
+            var launched = false
+            progress.animateTo(1f, tween(DURATION_MS, easing = FastOutSlowInEasing)) {
+                if (!launched && value >= LAUNCH_AT) { launched = true; launch() }
+            }
+            if (!launched) launch() // animations off (scale 0): the animation ended at once
+            // Normally the launcher is hidden long before this (the app is on screen) and [reset] removed the card.
+            // If the app could not open, take the card away again.
+            delay(SAFETY_MS)
+            progress.animateTo(0f, tween(DURATION_MS))
+            opening = null
+        }
+    }
+
+    /** At once, without animation: the launcher went to the background. */
+    fun reset() {
+        job?.cancel()
+        job = null
+        opening = null
+        scope?.launch { progress.snapTo(0f) }
+    }
+
+    companion object {
+        /** About One UI's speed: the card fills the screen in a quarter of a second. */
+        const val DURATION_MS = 240
+        /** Open the app here: its first window takes ~60–150 ms to appear, so it lands as the card is full. */
+        const val LAUNCH_AT = 0.35f
+        private const val SAFETY_MS = 1_500L
+    }
+}
+
+val LocalLaunchCard = staticCompositionLocalOf<LaunchCard?> { null }
+
+@Composable
+fun rememberLaunchCard(): LaunchCard {
+    val card = remember { LaunchCard() }
+    card.scope = rememberCoroutineScope()
+    card.hostView = LocalView.current
+    LifecycleStartEffect(card) { onStopOrDispose { card.reset() } }
+    return card
+}
+
+/** Draws the growing card; takes no touches. Put it above everything else in the launcher window. */
+@Composable
+fun LaunchCardOverlay(card: LaunchCard) {
+    val opening = card.opening ?: return
+    val dark = isSystemInDarkTheme()
+    val fill = if (dark) Color(0xFF111316) else Color(0xFFF7F7F9)
+    val iconCorner = with(androidx.compose.ui.platform.LocalDensity.current) { 18.dp.toPx() }
+    val screenCorner = with(androidx.compose.ui.platform.LocalDensity.current) { 30.dp.toPx() }
+    Box(
+        Modifier.fillMaxSize().drawBehind {
+            val t = card.progress.value
+            if (t <= 0f) return@drawBehind
+            drawCard(opening, t, fill, lerp(iconCorner, screenCorner, t))
+        },
+    )
+}
+
+private fun DrawScope.drawCard(o: LaunchCard.Opening, t: Float, fill: Color, corner: Float) {
+    val from = o.from
+    val left = lerp(from.left, 0f, t)
+    val top = lerp(from.top, 0f, t)
+    val right = lerp(from.right, size.width, t)
+    val bottom = lerp(from.bottom, size.height, t)
+    // The card itself: the icon's own colours fade into the starting app's background as it grows.
+    drawRoundRect(fill, Offset(left, top), Size(right - left, bottom - top), CornerRadius(corner, corner), alpha = (t * 3f).coerceAtMost(1f))
+    val icon = o.icon ?: return
+    // The icon rides in the middle of the card, slightly larger at the end, as on a starting app's splash screen.
+    val iconSize = lerp(from.width, from.width * 1.35f, t)
+    val cx = (left + right) / 2f
+    val cy = (top + bottom) / 2f
+    drawImage(
+        icon,
+        srcOffset = IntOffset.Zero,
+        srcSize = IntSize(icon.width, icon.height),
+        dstOffset = IntOffset((cx - iconSize / 2f).roundToInt(), (cy - iconSize / 2f).roundToInt()),
+        dstSize = IntSize(iconSize.roundToInt(), iconSize.roundToInt()),
+    )
+}

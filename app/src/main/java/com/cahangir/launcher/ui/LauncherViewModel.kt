@@ -530,6 +530,19 @@ class LauncherViewModel(
 
     // --- Apps ---------------------------------------------------------------
 
+    /** True when a tap on [entry] opens it right away (no editor, no folder, no mindful pause or Focus question). */
+    fun launchesAtOnce(entry: AppEntry): Boolean {
+        if (_editor.value != null || HomeFolders.isFolder(entry.key)) return false
+        val now = System.currentTimeMillis()
+        val c = savedConfig.value
+        val pause = if (c != null) {
+            DayModes.pauseFor(c.pause, c.modes, focus.value, entry.key.packageName, now, minuteOfDay(now), _day.value.glance?.current)
+        } else if (focus.value.shouldConfirmLaunch(entry.key.packageName, now)) {
+            DayModes.Pause(DayModes.PauseReason.Focus(focus.value.remainingMinutes(now)), 0)
+        } else null
+        return pause == null
+    }
+
     /** [from]: the pressed icon, so the app opens out of it (null: the system's default opening). */
     fun requestLaunch(entry: AppEntry, from: LaunchFrom? = null) {
         if (_editor.value != null) return // never launch while editing

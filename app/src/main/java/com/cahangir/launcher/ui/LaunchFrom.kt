@@ -20,6 +20,18 @@ import kotlin.math.roundToInt
  */
 class LaunchFrom(val bounds: Rect, val options: Bundle?)
 
+/**
+ * Same as [launchFrom], for a launch over the launcher's own card ([LaunchCard]): the app only fades in, because the
+ * card already grew out of the icon.
+ */
+internal fun launchOverCard(view: View, coords: LayoutCoordinates?): LaunchFrom? {
+    val base = launchFrom(view, coords) ?: return null
+    val fade = runCatching {
+        ActivityOptions.makeCustomAnimation(view.context, com.cahangir.launcher.R.anim.launch_fade_in, LaunchAnims.HOLD).toBundle()
+    }.getOrNull()
+    return LaunchFrom(base.bounds, fade ?: base.options)
+}
+
 /** The icon at [coords] inside [view] (the Compose root it is drawn in), or null when it is not on screen. */
 internal fun launchFrom(view: View, coords: LayoutCoordinates?): LaunchFrom? {
     val c = coords?.takeIf { it.isAttached } ?: return null
@@ -97,6 +109,9 @@ object LaunchTrace {
     }
 
     fun up(uptimeMillis: Long) { upAt = uptimeMillis }
+
+    /** Which opening plays: the launcher's own card from the icon, or the system's animation. */
+    fun opening(card: Boolean) = log(if (card) "opening: launcher card from the icon" else "opening: system animation")
 
     fun requested(label: String) {
         val now = SystemClock.uptimeMillis()

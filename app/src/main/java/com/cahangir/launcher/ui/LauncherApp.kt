@@ -111,10 +111,16 @@ fun LauncherApp(vm: LauncherViewModel, cahangir: CahangirViewModel) {
         )
         val iconConfig = config?.icons ?: com.cahangir.launcher.core.config.IconsConfig()
         val iconStyle = remember(iconConfig, iconColors) { com.cahangir.launcher.data.apps.IconStyle(iconConfig, iconColors) }
+        val launchCard = rememberLaunchCard()
         androidx.compose.runtime.CompositionLocalProvider(
             LocalAppBadges provides badges, LocalIconStyle provides iconStyle, LocalHomeFolders provides homeFolders,
+            LocalLaunchCard provides launchCard,
         ) {
-            LauncherContent(vm, cahangir, wallpaperPrimary)
+            Box(Modifier.fillMaxSize()) {
+                LauncherContent(vm, cahangir, wallpaperPrimary)
+                // Above everything: the app growing out of its icon (LaunchCard.kt).
+                LaunchCardOverlay(launchCard)
+            }
         }
     }
 }
@@ -241,6 +247,7 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
         AppActions(
             launch = { vm.requestLaunch(it) },
             launchFrom = { entry, from -> vm.requestLaunch(entry, from) },
+            launchesAtOnce = vm::launchesAtOnce,
             addToDock = vm::addToDock,
             removeFromDock = { vm.removeFromDock(it.key) },
             addToPanel = vm::addToPanel,

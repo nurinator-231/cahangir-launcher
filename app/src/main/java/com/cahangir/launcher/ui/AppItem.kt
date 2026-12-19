@@ -69,6 +69,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.platform.LocalView
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -101,6 +102,8 @@ class AppActions(
     val launch: (AppEntry) -> Unit,
     /** Launch from a pressed icon: the app opens out of it ([LaunchFrom]). */
     val launchFrom: (AppEntry, LaunchFrom?) -> Unit = { entry, _ -> launch(entry) },
+    /** True when a tap opens the app right away (no pause question), so the opening card may play. */
+    val launchesAtOnce: (AppEntry) -> Boolean = { false },
     val addToDock: (AppEntry) -> Unit,
     val removeFromDock: (AppEntry) -> Unit,
     val addToPanel: (AppEntry) -> Unit,
@@ -301,7 +304,21 @@ fun AppItem(
     val iconPlace = remember { arrayOfNulls<LayoutCoordinates>(1) }
     val pressScale = remember { Animatable(1f) }
     val pressScope = rememberCoroutineScope()
-    val tap: () -> Unit = if (folderId != null) ({ folderOpen = true }) else ({ actions.launchFrom(entry, launchFrom(view, iconPlace[0])) })
+    val launchCard = LocalLaunchCard.current
+    val iconCache = LocalIconCache.current
+    val iconStyle = LocalIconStyle.current
+    val tap: () -> Unit = if (folderId != null) ({ folderOpen = true }) else ({
+        val place = iconPlace[0]?.takeIf { it.isAttached }
+        if (launchCard != null && place != null && launchCard.hostView === view && actions.launchesAtOnce(entry)) {
+            // The launcher's own card grows out of the icon; the app opens over it.
+            LaunchTrace.opening(card = true)
+            val from = launchOverCard(view, place)
+            launchCard.open(place.boundsInRoot(), iconCache.cached(entry.key, iconStyle)) { actions.launchFrom(entry, from) }
+        } else {
+            LaunchTrace.opening(card = false)
+            actions.launchFrom(entry, launchFrom(view, place))
+        }
+    })
     val haptics = LocalHapticFeedback.current
     var coords by remember { mutableStateOf<LayoutCoordinates?>(null) }
     val openLabel = stringResource(R.string.action_open)
