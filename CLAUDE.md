@@ -577,6 +577,11 @@ on the S25).** The user wants apps to open the moment an icon is tapped, as on O
   animations, 3-button navigation), none verified here.
 - Keyboard over home after a quick swipe out of an app (user report 2026-12-19): the launcher now clears Compose focus
   on stop (`LifecycleStartEffect` in LauncherApp) and the manifest has `stateAlwaysHidden`.
+- 2026-12-19 comparison video (One UI Home vs Cahangir, same phone): One UI grows each app out of its icon; Cahangir's
+  apps opened from the middle, so One UI 8 ignores `makeClipRevealAnimation` for a third-party home. Launches now use
+  `ActivityOptions.makeCustomAnimation` with a generated 5×10 grid of scale-up window animations
+  (res/anim/launch_from_c*_r*.xml, `LaunchAnims.nearest`), clip reveal only as fallback. Not yet seen on the phone.
+  A second trace file showed window focus ~60–75 ms after a return (was ~810 ms) after the user changed phone settings.
 - Measure: `adb logcat -s CahangirLaunch ActivityTaskManager` → `finger up → open request N ms`,
   `onPause took N ms`, and the system's `Displayed <app>: +N ms` (compare with the same app from One UI Home).
 

@@ -14,8 +14,9 @@ import kotlin.math.roundToInt
  * Where a launch started: the pressed icon's rectangle on the screen ([bounds], handed to the app as its source bounds)
  * and the opening animation that grows the app out of that icon ([options]), as Launcher3 / One UI Home do.
  *
- * The animation is the public clip-reveal transition (`ActivityOptions.makeClipRevealAnimation`), the same one Launcher3
- * uses when it has no system permission for its own remote animation. The Bundle holds only numbers, never the View.
+ * The animation is a custom window animation that scales the app up from the icon's place ([LaunchAnims]); the
+ * clip-reveal transition Launcher3 uses without system permission is only a fallback (One UI 8 ignores it).
+ * The Bundle holds only numbers and resource ids, never the View.
  */
 class LaunchFrom(val bounds: Rect, val options: Bundle?)
 
@@ -30,7 +31,14 @@ internal fun launchFrom(view: View, coords: LayoutCoordinates?): LaunchFrom? {
     val height = r.height.roundToInt()
     val onScreen = IntArray(2).also(view::getLocationOnScreen)
     val bounds = Rect(onScreen[0] + left, onScreen[1] + top, onScreen[0] + left + width, onScreen[1] + top + height)
-    val options = runCatching { ActivityOptions.makeClipRevealAnimation(view, left, top, width, height).toBundle() }.getOrNull()
+    val screen = view.resources.displayMetrics
+    val fx = bounds.exactCenterX() / screen.widthPixels.coerceAtLeast(1)
+    val fy = bounds.exactCenterY() / screen.heightPixels.coerceAtLeast(1)
+    // The app grows out of the icon (custom window animation picked for the icon's place); the clip reveal is only a
+    // fallback, since One UI 8 ignores it.
+    val options = runCatching {
+        ActivityOptions.makeCustomAnimation(view.context, LaunchAnims.nearest(fx, fy), LaunchAnims.HOLD).toBundle()
+    }.recoverCatching { ActivityOptions.makeClipRevealAnimation(view, left, top, width, height).toBundle() }.getOrNull()
     return LaunchFrom(bounds, options)
 }
 
