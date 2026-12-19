@@ -21,6 +21,21 @@
     <!-- Drawer -->
     <string name="search_apps">Search apps</string>
     <string name="search_top_hit">Best match</string>
+    <string name="home_section_1">Today</string>
+    <string name="home_section_2">Focus and work</string>
+    <string name="home_section_3">Tools</string>
+    <string name="home_section_fold">Fold %1$s</string>
+    <string name="home_section_unfold">Open %1$s</string>
+    <string name="home_section_folded">Folded</string>
+    <string name="home_section_go">Go to %1$s</string>
+    <string name="sections_title">Sections</string>
+    <string name="sections_panels">Glass panel per section</string>
+    <string name="sections_panels_hint">Each home screen sits on its own glass panel, a little deeper the further down it is.</string>
+    <string name="sections_snap">Settle on a section</string>
+    <string name="sections_snap_hint">The home stops at the start of a section instead of halfway.</string>
+    <string name="sections_roll">Roll effect (try it)</string>
+    <string name="sections_roll_hint">Sections bend around a drum as they scroll past: the ones above and below tip back and fade.</string>
+    <string name="sections_unfold_all">Open all folded sections</string>
     <string name="folder_new_inside">New folder inside</string>
     <string name="folder_new_inside_name">New folder</string>
     <string name="folder_move_out">Move this folder out</string>

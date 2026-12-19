@@ -345,6 +345,28 @@ fun LazyListScope.modulesSection(home: HomeLayout, edit: ConfigEdit) {
             PillButton(stringResource(R.string.layout_tidy), { e(null) { HomeGrid.reflow(it) } }, primary = false)
         }
     }
+    if (home.pages > 1) item {
+        // Each home screen is a named section in normal use (feature/home/SectionedHome.kt).
+        EditorGroup(stringResource(R.string.sections_title)) {
+            for (i in 0 until home.pages) {
+                val fallback = com.cahangir.launcher.feature.home.sectionName(home.copy(sectionNames = emptyList()), i)
+                com.cahangir.launcher.designsystem.CahangirTextField(
+                    value = home.sectionNames.getOrNull(i).orEmpty(),
+                    onValueChange = { v -> e("home.section$i") { l ->
+                        val names = List(maxOf(l.pages, l.sectionNames.size)) { l.sectionNames.getOrNull(it).orEmpty() }.toMutableList()
+                        names[i] = v.take(com.cahangir.launcher.core.config.HomeSections.MAX_NAME)
+                        l.copy(sectionNames = names)
+                    } },
+                    placeholder = fallback,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            SwitchRow(stringResource(R.string.sections_panels), home.sectionPanels, { v -> e(null) { it.copy(sectionPanels = v) } }, stringResource(R.string.sections_panels_hint))
+            SwitchRow(stringResource(R.string.sections_snap), home.sectionSnap, { v -> e(null) { it.copy(sectionSnap = v) } }, stringResource(R.string.sections_snap_hint))
+            SwitchRow(stringResource(R.string.sections_roll), home.rollEffect, { v -> e(null) { it.copy(rollEffect = v) } }, stringResource(R.string.sections_roll_hint))
+            if (home.collapsedSections.isNotEmpty()) PillButton(stringResource(R.string.sections_unfold_all), { e(null) { it.copy(collapsedSections = emptyList()) } }, primary = false)
+        }
+    }
     val addable = home.addableTypes()
     if (addable.isNotEmpty()) {
         item {

@@ -152,6 +152,8 @@ class HomeCallbacks(
     val planTomorrow: () -> Unit = {},
     /** The evening wrap-up: propose moving what is still open to tomorrow (a preview in the plan, saved on Confirm). */
     val moveOpenToTomorrow: () -> Unit = {},
+    /** Home sections: fold or unfold section [i]. */
+    val toggleSection: (Int) -> Unit = {},
 )
 
 @Composable
@@ -293,6 +295,7 @@ fun HomeScreen(
                     itemActions = if (interactive) itemActions else null,
                     claim = claim,
                     modifier = Modifier.weight(1f).fillMaxWidth(),
+                    onToggleSection = callbacks.toggleSection,
                 ) { module, size, live ->
                     ModuleContent(module, size, config, focus, panelApps, membership, nowMillis, actions, callbacks, expansion, live, glance, dayMode)
                 }
@@ -372,6 +375,7 @@ private fun HomeCanvas(
     itemActions: HomeItemActions?,
     claim: LongPressClaim,
     modifier: Modifier,
+    onToggleSection: (Int) -> Unit = {},
     content: @Composable (ModuleInstance, DpSize, Boolean) -> Unit,
 ) {
     val arranging = itemActions?.arranging
@@ -406,12 +410,10 @@ private fun HomeCanvas(
             if (editing != null && layout.pages > lastPages) { withFrameNanos { }; scroll.animateScrollTo(scroll.maxValue, Motion.surfaceSpring()) }
             lastPages = layout.pages
         }
-        Box(Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxWidth().then(if (editing != null) Modifier.nestedScroll(extend.connection) else Modifier)
-            .verticalScroll(scroll, enabled = scrolls)) {
-            Box(Modifier.fillMaxWidth().height(cellH * rows)) {
-                if (editing != null || arranging != null) GridGuides(cols, rows, cellW, cellH)
-                layout.modules.filter { it.visible && it.moduleType != null && it.isPlaced }.forEach { m ->
+        // Items whose top row lies in [rowFrom, rowTo), drawn [shift] rows higher (a section draws its own rows from 0).
+        @Composable
+        fun drawItems(rowFrom: Int, rowTo: Int, shift: Int) {
+                layout.modules.filter { it.visible && it.moduleType != null && it.isPlaced && it.row in rowFrom until rowTo }.forEach { m ->
                     key(m.id) {
                         val section = if (m.moduleType == ModuleType.CLOCK) EditorSection.CLOCK
                             else if (m.moduleType == ModuleType.APPS_PANEL) EditorSection.APPS_PANEL else EditorSection.MODULES
@@ -419,21 +421,37 @@ private fun HomeCanvas(
                         PlacedItem(m.id, m.rect, HomeGrid.spec(m.moduleType, cols, layout.gridRows), section, config, cellW, cellH, itemEditing,
                             menu = itemActions?.takeIf { arranging == null }?.let { a ->
                                 HomeItemMenuSpec(isWidget = false, onArrange = { a.onArrange(m.id) }, onSettings = { a.onSettings(section) }, onRemove = { a.onRemove(m.id) })
-                            }, claim = claim) { size -> content(m, size, itemEditing == null) }
+                            }, claim = claim, shift = shift) { size -> content(m, size, itemEditing == null) }
                     }
                 }
                 // Native widgets on the same grid: placed, moved and resized like modules, within their app's own sizes.
-                layout.widgets.filter { it.isPlaced }.forEach { w ->
+                layout.widgets.filter { it.isPlaced && it.row in rowFrom until rowTo }.forEach { w ->
                     key(w.gridId) {
                         val itemEditing = editingFor(w.gridId, EditorSection.MODULES)
                         PlacedItem(w.gridId, w.rect, w.spec(cols, layout.gridRows), EditorSection.MODULES, config, cellW, cellH, itemEditing,
                             menu = itemActions?.takeIf { arranging == null }?.let { a ->
                                 HomeItemMenuSpec(isWidget = true, onArrange = { a.onArrange(w.gridId) }, onSettings = null, onRemove = { a.onRemove(w.gridId) })
-                            }, claim = claim) { size ->
+                            }, claim = claim, shift = shift) { size ->
                             HomeWidgetView(w, size, interactive = itemEditing == null)
                         }
                     }
                 }
+        }
+        // 2–3 screens in normal use: sections (named, folding, settling, with dots and the optional roll).
+        val sectioned = editing == null && arranging == null && scrolls && layout.pages > 1
+        Box(Modifier.fillMaxSize()) {
+        if (sectioned) {
+            SectionedHome(layout, pageHeight = cellH * layout.gridRows, viewportHeight = maxHeight, scroll = scroll, onToggleCollapsed = onToggleSection) { p ->
+                Box(Modifier.fillMaxWidth().height(cellH * layout.gridRows)) {
+                    drawItems(p * layout.gridRows, (p + 1) * layout.gridRows, p * layout.gridRows)
+                }
+            }
+        } else
+        Column(Modifier.fillMaxWidth().then(if (editing != null) Modifier.nestedScroll(extend.connection) else Modifier)
+            .verticalScroll(scroll, enabled = scrolls)) {
+            Box(Modifier.fillMaxWidth().height(cellH * rows)) {
+                if (editing != null || arranging != null) GridGuides(cols, rows, cellW, cellH)
+                drawItems(0, Int.MAX_VALUE, 0)
             }
         }
         if (editing != null) PullToExtendIndicator(extend.progress, extend.pull, extend.settle.value,
@@ -482,6 +500,8 @@ private fun PlacedItem(
     /** Normal mode: what a long-press on this item offers (null = no menu). */
     menu: HomeItemMenuSpec? = null,
     claim: LongPressClaim? = null,
+    /** Rows to draw the item higher by (inside a home section, which starts at its own row 0). */
+    shift: Int = 0,
     content: @Composable (DpSize) -> Unit,
 ) {
     val m = GridItem(id, rect)
@@ -531,7 +551,7 @@ private fun PlacedItem(
     val selected = editing?.selected == section
     Box(
         Modifier
-            .offset { IntOffset((cellWpx * shown.col + if (moving) moveBy.x else 0f).roundToInt(), (cellHpx * shown.row + if (moving) moveBy.y else 0f).roundToInt()) }
+            .offset { IntOffset((cellWpx * shown.col + if (moving) moveBy.x else 0f).roundToInt(), (cellHpx * (shown.row - shift) + if (moving) moveBy.y else 0f).roundToInt()) }
             .size(size)
             .graphicsLayer { if (moving) { scaleX = 1.03f; scaleY = 1.03f; alpha = 0.92f } }
             .then(

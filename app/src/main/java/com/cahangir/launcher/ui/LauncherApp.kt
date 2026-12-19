@@ -324,6 +324,7 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
                 cahangir.proposeReplan(com.cahangir.launcher.core.cahangir.jsonObjectOf("type" to "move_unfinished", "to" to "tomorrow"))
                 vm.openPlan()
             },
+            toggleSection = vm::toggleHomeSection,
         )
     }
     val hubContext = LocalContext.current

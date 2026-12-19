@@ -752,6 +752,16 @@ class LauncherViewModel(
     }
 
     /** All apps › ⋮ › Layout: the Applications grid's own settings, saved at once. */
+    /** Home sections: folds section [i] to a one-line bar, or opens it again (kept in the layout). */
+    fun toggleHomeSection(i: Int) {
+        viewModelScope.launch {
+            configRepository.update { c ->
+                val folded = c.home.collapsedSections
+                c.copy(home = c.home.copy(collapsedSections = if (i in folded) folded - i else (folded + i).distinct()))
+            }
+        }
+    }
+
     fun updateApplications(change: (com.cahangir.launcher.core.config.AppsScreenConfig) -> com.cahangir.launcher.core.config.AppsScreenConfig) {
         viewModelScope.launch { configRepository.update { it.copy(applications = change(it.applications)) } }
     }

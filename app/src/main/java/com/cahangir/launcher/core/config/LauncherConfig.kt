@@ -424,6 +424,16 @@ data class HomeLayout(
     val pages: Int = 1,
     /** Native widgets, on the home grid like modules (Tools → Widgets adds them; edit mode moves and resizes them). */
     val widgets: List<HomeWidget> = emptyList(),
+    /** With 2–3 home screens: each is a named section (empty = the default names), see [HomeSections]. */
+    val sectionNames: List<String> = emptyList(),
+    /** Each section sits on its own glass panel. */
+    val sectionPanels: Boolean = true,
+    /** The scroll settles at the start of a section, like pages. */
+    val sectionSnap: Boolean = true,
+    /** Sections folded to a one-line bar (indexes). */
+    val collapsedSections: List<Int> = emptyList(),
+    /** The roll: sections bend around a drum as they scroll (off by default, to try out). */
+    val rollEffect: Boolean = false,
 ) {
     /** Rows of the whole scrollable grid: [gridRows] per screen. */
     val totalRows: Int get() = gridRows * pages
@@ -439,6 +449,8 @@ data class HomeLayout(
             gridRows = gridRows.coerceIn(HomeGrid.MIN_ROWS, HomeGrid.MAX_ROWS),
             pages = pages.coerceIn(1, HomeGrid.MAX_PAGES),
             widgets = widgets.distinctBy { it.id }.take(MAX_WIDGETS).map { it.sanitized() },
+            sectionNames = sectionNames.take(HomeGrid.MAX_PAGES).map { it.replace('\n', ' ').take(HomeSections.MAX_NAME) },
+            collapsedSections = collapsedSections.distinct().filter { it in 0 until HomeGrid.MAX_PAGES },
         )
         return HomeGrid.place(base)
     }
