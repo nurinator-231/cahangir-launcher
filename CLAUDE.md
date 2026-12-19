@@ -550,10 +550,15 @@ https://claude.ai/artifact/EGtJeCT6jCVX7yE1Pvhk9Y. Code: `designsystem/LiquidGla
 - **Every glass surface goes through `Modifier.glass(shape, opacity, level)`.** Never draw your own panel background, blur or
   rim; never call `liquidGlass` directly. New screens pick a `GlassLevel` and get the liquid look, the fallbacks and the
   user's settings for free.
-- **Real light bending.** Glass reads the launcher's own wallpaper (Android gives no app the system wallpaper's pixels), drawn
-  by `LiquidWallpaper` and recorded once into a GraphicsLayer. Each surface draws that layer at its screen position into a
-  private layer with RenderEffect = blur (frost) → AGSL `LIQUID_AGSL` (edge refraction, colour split, 3D dome shading, one
-  light from the top left). Text and icons are drawn after it, never through the effect.
+- **Real light bending.** Glass reads the launcher's own wallpaper (Android gives no app the system wallpaper's pixels),
+  drawn by `LiquidWallpaper`. Each surface is ONE draw call: a rectangle painted with the shared AGSL `LIQUID_AGSL` (edge
+  refraction, colour split, 3D dome shading, one light from the top left) whose input is the wallpaper bitmap mapped to the
+  surface's screen position. Android 10-12 paint the pre-blurred bitmap plus tint (frosted, no bending). Text and icons are
+  drawn after it.
+- **Performance rules (learned from APK #108, which stuttered with 63 live blurs):** never give a glass surface its own
+  RenderEffect, offscreen GraphicsLayer or live blur; never write Compose state inside a draw block (it redraws every frame).
+  Blur is done once per picture/frost value off the main thread on small copies (`buildBlurs`) and shared. One RuntimeShader
+  for the app (`LiquidShader`), uniforms set just before each draw. A surface redraws only when it moves or its look changes.
 - **Defaults are the user's own values** (theme lab, 2026-12-19): refraction 1.00, edge 23 dp, frost 1 dp, colour split
   0.04, height 1.00, mode Regular. "Reset glass to my defaults" returns to them. Don't change these defaults without asking.
 - **Depth ladder (user's rule): what lies underneath is darker, what is on top is lighter.** Page darkest → `Card` (panels,
@@ -563,10 +568,10 @@ https://claude.ai/artifact/EGtJeCT6jCVX7yE1Pvhk9Y. Code: `designsystem/LiquidGla
   at the top-left corner and fades out (no white ring all the way round), neutral black shadows, B612 type. No AI slop (see
   above): no decorative gradients, glows or lit edges that mean nothing.
 - **Modes:** Regular (controls clear, cards tinted for reading), Clear (most see-through), Solid (no bending, no blur: the
-  original 3D slab). **Fallbacks:** Android 13+ full liquid; Android 12 frosted (blur, no bending); Android 10-11, Solid mode,
-  live wallpapers or no launcher wallpaper picked: the 3D slab.
-- Performance: the effect only re-runs when a surface moves or changes; keep the number of glass surfaces on one screen
-  modest (around 40) and never animate glass continuously.
+  original 3D slab). **Fallbacks:** Android 13+ full liquid; Android 10-12 frosted (pre-blurred picture, no bending); Solid
+  mode, live wallpapers or no launcher wallpaper picked: the 3D slab.
+- Keep the number of glass surfaces on one screen modest and never animate glass continuously. On memory pressure the icon
+  cache shrinks (`CahangirApplication.onTrimMemory`).
 
 ## 7. Android limitations (be honest)
 

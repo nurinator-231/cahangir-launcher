@@ -24,6 +24,19 @@ class CahangirApplication : Application() {
         super.onCreate()
         container = AppContainer(this)
     }
+
+    /** Give memory back when Android asks: icons are cheap to redraw, so the cache shrinks first. */
+    @Suppress("DEPRECATION")
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (!::container.isInitialized) return
+        when {
+            level >= android.content.ComponentCallbacks2.TRIM_MEMORY_COMPLETE -> container.iconCache.trim(0f)
+            level >= android.content.ComponentCallbacks2.TRIM_MEMORY_BACKGROUND -> container.iconCache.trim(0.25f)
+            level >= android.content.ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN -> container.iconCache.trim(0.5f)
+            level >= android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW -> container.iconCache.trim(0.5f)
+        }
+    }
 }
 
 /** Manual dependency wiring. Small enough that a DI framework is not justified yet. */

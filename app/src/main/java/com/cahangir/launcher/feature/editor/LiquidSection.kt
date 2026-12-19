@@ -53,7 +53,7 @@ fun LiquidGlassGroup(liquid: LiquidConfig, edit: (String?, (LiquidConfig) -> Liq
             GlassMode.SOLID -> R.string.liquid_mode_solid_hint
         }))
         if (!liquid.ownWallpaper) HintText(stringResource(R.string.liquid_needs_wallpaper))
-        if (Build.VERSION.SDK_INT < 33) HintText(stringResource(if (Build.VERSION.SDK_INT >= 31) R.string.liquid_android12 else R.string.liquid_android10))
+        if (Build.VERSION.SDK_INT < 33) HintText(stringResource(R.string.liquid_android12))
         if (failed) HintText(stringResource(R.string.liquid_wallpaper_failed))
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
             PillButton(

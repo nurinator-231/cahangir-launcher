@@ -29,6 +29,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.zIndex
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -100,6 +101,17 @@ fun LauncherApp(vm: LauncherViewModel, cahangir: CahangirViewModel) {
         value = if (liquidCfg.ownWallpaper) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
             com.cahangir.launcher.data.wallpaper.OwnWallpaper.load(appContext)
         } else null
+    }
+    // Blurred copies are made once per picture / frost value, off the main thread, and shared by every glass surface.
+    LaunchedEffect(ownWallpaper, liquidCfg.frost) {
+        val bmp = ownWallpaper
+        liquidBackdrop.sharp = bmp
+        if (bmp == null) { liquidBackdrop.blurs = emptyList(); return@LaunchedEffect }
+        val dm = appContext.resources.displayMetrics
+        val radiiPx = com.cahangir.launcher.designsystem.liquidBlurRadiiDp(liquidCfg).map { it * dm.density }
+        liquidBackdrop.blurs = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            com.cahangir.launcher.designsystem.buildBlurs(bmp.asAndroidBitmap(), maxOf(dm.widthPixels, dm.heightPixels), radiiPx)
+        }
     }
     val liquidEnv = remember(liquidCfg, ownWallpaper) {
         com.cahangir.launcher.designsystem.LiquidEnv(liquidCfg, liquidBackdrop, ownWallpaper != null)

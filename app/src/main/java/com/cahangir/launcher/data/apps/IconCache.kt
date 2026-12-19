@@ -53,6 +53,11 @@ class IconCache(context: Context, private val repository: () -> AppRepository) {
             ?.also { cache.put(entry.key to style.cacheKey, it) }
     }
 
+    /** Shrinks the cache to [fraction] of its budget (0 = empty). Icons that are needed again are redrawn off-thread. */
+    fun trim(fraction: Float) {
+        cache.trimToSize((MAX_BYTES * fraction.coerceIn(0f, 1f)).toInt())
+    }
+
     fun evictPackage(packageName: String) {
         cache.snapshot().keys.filter { it.first.packageName == packageName }.forEach { cache.remove(it) }
         // An icon pack that was updated or removed: read its list again next time.
