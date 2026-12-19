@@ -4,6 +4,10 @@ import android.appwidget.AppWidgetProviderInfo
 import android.graphics.drawable.Drawable
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -59,10 +63,17 @@ import com.cahangir.launcher.designsystem.glass
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
+/** One widget the phone offers, with what the list shows and searches (read off the main thread). */
+private class Offer(val info: AppWidgetProviderInfo, val app: String, val label: String, val cols: Int, val rows: Int) {
+    val key = "${info.provider.flattenToString()}#${info.profile.hashCode()}"
+}
+
 /**
- * Tools → Widgets: add a native widget from the system's list (the system asks for permission the first time); it
- * lands on the home grid at the size its app prefers. Moving and resizing happen on home (Edit layout), within the
- * sizes the widget's app allows; this page lists them and removes them.
+ * Tools → Widgets: add a native widget (the system asks for permission the first time); it lands on the home grid at the
+ * size its app prefers. Moving and resizing happen on home (Edit layout), within the sizes the widget's app allows; this
+ * page lists them and removes them. The picker is grouped by app, each app on one glass card with its widgets as tiles:
+ * the app's own preview kept in its shape in a carved well, the widget's name and its size in cells. A search finds a
+ * widget by its own name or its app's.
  */
 @Composable
 fun WidgetsPage(
@@ -71,16 +82,31 @@ fun WidgetsPage(
     onAdd: (AppWidgetProviderInfo) -> Unit,
     onRemove: (Int) -> Unit,
     onBack: () -> Unit,
+    gridColumns: Int = com.cahangir.launcher.core.config.HomeGrid.DEFAULT_COLUMNS,
+    gridRows: Int = com.cahangir.launcher.core.config.HomeGrid.DEFAULT_ROWS,
 ) {
+    val context = LocalContext.current
     var picking by rememberSaveable { mutableStateOf(placed.isEmpty()) }
-    val providers by produceState<List<AppWidgetProviderInfo>?>(null, picking) {
-        if (picking) value = withContext(Dispatchers.IO) { host.providers() }
+    var query by rememberSaveable { mutableStateOf("") }
+    val offers by produceState<List<Offer>?>(null, picking) {
+        if (picking) value = withContext(Dispatchers.IO) {
+            val pm = context.packageManager
+            host.providers().map { info ->
+                val sp = runCatching { host.spans(info, gridColumns, gridRows) }.getOrNull()
+                Offer(info, host.appLabel(info), info.loadLabel(pm).toString(), sp?.defCols ?: 1, sp?.defRows ?: 1)
+            }
+        }
+    }
+    val groups = remember(offers, query) {
+        val q = query.trim()
+        offers?.filter { q.isEmpty() || it.label.contains(q, ignoreCase = true) || it.app.contains(q, ignoreCase = true) }
+            ?.groupBy { it.app }?.toList()
     }
     val full = placed.size >= HomeLayout.MAX_WIDGETS
     OverlaySurface {
         PanelHeader(stringResource(R.string.widgets_title), onBack, stringResource(R.string.back))
         LazyColumn(
-            Modifier.fillMaxSize().navigationBarsPadding(),
+            Modifier.fillMaxSize().navigationBarsPadding().imePadding(),
             contentPadding = PaddingValues(horizontal = Spacing.l, vertical = Spacing.s),
             verticalArrangement = Arrangement.spacedBy(Spacing.s),
         ) {
@@ -100,18 +126,118 @@ fun WidgetsPage(
                 if (full) Quiet(stringResource(R.string.widgets_full, HomeLayout.MAX_WIDGETS))
             }
             if (picking) {
-                val list = providers
+                item(key = "widget-search") { WidgetSearch(query, { query = it }) }
+                val list = groups
                 when {
                     list == null -> item { Quiet(stringResource(R.string.workspace_loading)) }
-                    list.isEmpty() -> item { Quiet(stringResource(R.string.widgets_none_installed)) }
-                    else -> items(list, key = { "${it.provider.flattenToString()}#${it.profile.hashCode()}" }) { info ->
-                        ProviderRow(host, info, enabled = !full) { onAdd(info) }
+                    offers.isNullOrEmpty() -> item { Quiet(stringResource(R.string.widgets_none_installed)) }
+                    list.isEmpty() -> item { Quiet(stringResource(R.string.widgets_no_match, query.trim())) }
+                    else -> items(list, key = { it.first }) { (app, appOffers) ->
+                        AppWidgetsCard(host, app, appOffers, enabled = !full, onAdd = onAdd)
                     }
                 }
             }
         }
     }
 }
+
+/** The picker's search: a slim carved pill (as in All apps), the clear key when there is text. */
+@Composable
+private fun WidgetSearch(query: String, onQuery: (String) -> Unit) {
+    val shape = RoundedCornerShape(50)
+    androidx.compose.foundation.text.BasicTextField(
+        value = query, onValueChange = onQuery, singleLine = true,
+        textStyle = MaterialTheme.typography.bodyMedium.copy(color = CahangirColors.TextPrimary),
+        cursorBrush = androidx.compose.ui.graphics.SolidColor(CahangirColors.Accent),
+        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Search, autoCorrectEnabled = false),
+        modifier = Modifier.fillMaxWidth(),
+        decorationBox = { inner ->
+            Row(
+                Modifier.height(44.dp).clip(shape)
+                    .background(CahangirColors.SurfaceMuted.copy(alpha = 0.38f))
+                    .border(1.dp, if (query.isNotEmpty()) CahangirColors.Accent.copy(alpha = 0.7f) else CahangirColors.Hairline, shape)
+                    .padding(start = Spacing.m, end = Spacing.xs),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                androidx.compose.material3.Icon(CahangirIcons.Search, null, tint = CahangirColors.TextMuted, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(Spacing.s))
+                Box(Modifier.weight(1f)) {
+                    if (query.isEmpty()) Text(stringResource(R.string.widgets_search), style = MaterialTheme.typography.bodyMedium, color = CahangirColors.TextMuted, maxLines = 1)
+                    inner()
+                }
+                if (query.isNotEmpty()) com.cahangir.launcher.designsystem.IconAction(CahangirIcons.Close, stringResource(R.string.clear_search), { onQuery("") }, size = 36.dp)
+                else Spacer(Modifier.width(Spacing.s))
+            }
+        },
+    )
+}
+
+/** One app's widgets: the app's name over a row of tiles that scrolls sideways when there are many. */
+@Composable
+private fun AppWidgetsCard(host: WidgetHost, app: String, offers: List<Offer>, enabled: Boolean, onAdd: (AppWidgetProviderInfo) -> Unit) {
+    val shape = RoundedCornerShape(Radii.card)
+    Column(Modifier.fillMaxWidth().glass(shape).clip(shape).padding(vertical = Spacing.m)) {
+        Row(Modifier.padding(horizontal = Spacing.l), verticalAlignment = Alignment.CenterVertically) {
+            Text(app, style = MaterialTheme.typography.titleSmall, color = CahangirColors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            Text(androidx.compose.ui.res.pluralStringResource(R.plurals.widgets_count, offers.size, offers.size),
+                style = MaterialTheme.typography.labelSmall, color = CahangirColors.TextMuted)
+        }
+        Spacer(Modifier.height(Spacing.s))
+        androidx.compose.foundation.lazy.LazyRow(
+            contentPadding = PaddingValues(horizontal = Spacing.l),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.s),
+        ) {
+            items(offers, key = { it.key }) { o -> WidgetTile(o, enabled) { onAdd(o.info) } }
+        }
+    }
+}
+
+/** A widget to add: its preview in a carved well (kept in its own shape, never stretched), its name and size in cells. */
+@Composable
+private fun WidgetTile(o: Offer, enabled: Boolean, onClick: () -> Unit) {
+    val context = LocalContext.current
+    val density = LocalDensity.current
+    val wellW = 148.dp; val wellH = 104.dp
+    val maxW = with(density) { (wellW - 16.dp).roundToPx() }
+    val maxH = with(density) { (wellH - 16.dp).roundToPx() }
+    val preview by produceState<ImageBitmap?>(null, o.key) {
+        value = withContext(Dispatchers.IO) {
+            runCatching {
+                val dpi = context.resources.displayMetrics.densityDpi
+                val d: Drawable = info(o).loadPreviewImage(context, dpi) ?: info(o).loadIcon(context, dpi) ?: return@runCatching null
+                val iw = d.intrinsicWidth.takeIf { it > 0 } ?: maxW
+                val ih = d.intrinsicHeight.takeIf { it > 0 } ?: maxH
+                val k = minOf(maxW.toFloat() / iw, maxH.toFloat() / ih)
+                d.toBitmap((iw * k).toInt().coerceAtLeast(1), (ih * k).toInt().coerceAtLeast(1)).asImageBitmap()
+            }.getOrNull()
+        }
+    }
+    val tileShape = RoundedCornerShape(Radii.small + 6.dp)
+    val well = RoundedCornerShape(Radii.small + 2.dp)
+    Column(
+        Modifier.width(wellW).clip(tileShape)
+            .clickable(enabled = enabled, onClick = onClick, onClickLabel = stringResource(R.string.widgets_add_one, o.label))
+            .semantics { role = Role.Button }
+            .padding(bottom = Spacing.xs),
+    ) {
+        Box(
+            Modifier.size(wellW, wellH).clip(well).background(CahangirColors.OverlayBottom.copy(alpha = 0.45f))
+                .border(1.dp, CahangirColors.Hairline, well),
+            contentAlignment = Alignment.Center,
+        ) {
+            val p = preview
+            if (p != null) Image(p, null)
+            else androidx.compose.material3.Icon(CahangirIcons.Apps, null, tint = CahangirColors.TextMuted, modifier = Modifier.size(28.dp))
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(o.label, style = MaterialTheme.typography.labelLarge, color = CahangirColors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = 2.dp))
+        Text(stringResource(R.string.widgets_size_short, o.cols, o.rows), style = MaterialTheme.typography.labelSmall, color = CahangirColors.TextMuted,
+            modifier = Modifier.padding(horizontal = 2.dp))
+    }
+}
+
+private fun info(o: Offer) = o.info
 
 @Composable
 private fun PlacedRow(host: WidgetHost, w: HomeWidget, info: AppWidgetProviderInfo?, onRemove: (Int) -> Unit) {
@@ -129,35 +255,6 @@ private fun PlacedRow(host: WidgetHost, w: HomeWidget, info: AppWidgetProviderIn
                 color = CahangirColors.TextSecondary, maxLines = 1)
         }
         Keycap(stringResource(R.string.widgets_remove), { onRemove(w.id) }, icon = CahangirIcons.Trash)
-    }
-}
-
-@Composable
-private fun ProviderRow(host: WidgetHost, info: AppWidgetProviderInfo, enabled: Boolean, onClick: () -> Unit) {
-    val context = LocalContext.current
-    val density = LocalDensity.current
-    val sizePx = with(density) { 56.dp.roundToPx() }
-    val preview by produceState<ImageBitmap?>(null, info) {
-        value = withContext(Dispatchers.IO) {
-            runCatching {
-                val d: Drawable? = info.loadPreviewImage(context, density.density.toInt() * 160) ?: info.loadIcon(context, density.density.toInt() * 160)
-                d?.toBitmap(sizePx, sizePx)?.asImageBitmap()
-            }.getOrNull()
-        }
-    }
-    val shape = RoundedCornerShape(Radii.small)
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = 72.dp).glass(shape).clip(shape)
-            .clickable(enabled = enabled, onClick = onClick).semantics { role = Role.Button }
-            .padding(horizontal = Spacing.m, vertical = Spacing.s),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(Modifier.size(56.dp), contentAlignment = Alignment.Center) { preview?.let { Image(it, null) } }
-        Spacer(Modifier.width(Spacing.m))
-        Column(Modifier.weight(1f)) {
-            Text(info.loadLabel(context.packageManager), style = MaterialTheme.typography.titleSmall, color = CahangirColors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(host.appLabel(info), style = MaterialTheme.typography.bodyMedium, color = CahangirColors.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
     }
 }
 

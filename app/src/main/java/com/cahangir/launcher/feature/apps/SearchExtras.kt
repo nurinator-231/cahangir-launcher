@@ -8,6 +8,9 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.border
+import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -92,7 +95,11 @@ fun rememberSearchResults(query: String, search: SearchConfig, planItems: List<P
     return SearchResults(calc, settings, contacts, plan, web = search.web && q.isNotEmpty() && calc == null)
 }
 
-/** The search results besides apps, as raised glass rows (calculator first, web last). */
+/**
+ * The search results besides apps, calm and grouped: the calculator's answer on one line, then each kind of result
+ * (plan, contacts, settings) on one glass card with its rows split by hairlines, and the web search as a slim key last.
+ * No icon wells inside wells, no chevrons: a row is the icon, the name and one quiet line, and the whole row is the key.
+ */
 @Composable
 fun SearchExtras(
     results: SearchResults,
@@ -111,44 +118,32 @@ fun SearchExtras(
             .then(if (maxHeight != Dp.Unspecified) Modifier.heightIn(max = maxHeight) else Modifier)
             .verticalScroll(rememberScrollState())
             .padding(horizontal = Spacing.m, vertical = Spacing.xs),
-        verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+        verticalArrangement = Arrangement.spacedBy(Spacing.s),
     ) {
         results.calc?.let { value ->
             val text = Calculator.format(value)
-            ResultRow(
-                icon = CahangirIcons.Plus,
-                title = "= $text",
-                subtitle = stringResource(R.string.search_calc_copy),
-                big = true,
-            ) {
+            CalcRow(text) {
                 val clip = context.getSystemService(ClipboardManager::class.java)
                 clip?.setPrimaryClip(ClipData.newPlainText("result", text))
                 say(R.string.search_copied)
             }
         }
-        if (results.plan.isNotEmpty()) SectionTitle(stringResource(R.string.search_section_plan))
-        results.plan.forEach { item ->
-            ResultRow(CahangirIcons.Calendar, item.title, planWhen(item), onClick = onOpenPlan)
+        if (results.plan.isNotEmpty()) ResultGroup(stringResource(R.string.search_section_plan)) {
+            results.plan.forEachIndexed { i, item -> ResultRow(CahangirIcons.Calendar, item.title, planWhen(item), divider = i > 0, onClick = onOpenPlan) }
         }
-        if (results.contacts.isNotEmpty()) SectionTitle(stringResource(R.string.search_section_contacts))
-        results.contacts.forEach { c ->
-            ResultRow(CahangirIcons.Chat, c.name, stringResource(R.string.search_contact_open)) {
-                open(context, Intent(Intent.ACTION_VIEW, c.uri))
+        if (results.contacts.isNotEmpty()) ResultGroup(stringResource(R.string.search_section_contacts)) {
+            results.contacts.forEachIndexed { i, c ->
+                ResultRow(CahangirIcons.Chat, c.name, stringResource(R.string.search_contact_open), divider = i > 0) { open(context, Intent(Intent.ACTION_VIEW, c.uri)) }
             }
         }
-        if (results.settings.isNotEmpty()) SectionTitle(stringResource(R.string.search_section_settings))
-        results.settings.forEach { s ->
-            ResultRow(CahangirIcons.Settings, stringResource(s.label()), stringResource(R.string.search_settings_open)) {
-                if (!open(context, Intent(s.action()))) open(context, Intent(Settings.ACTION_SETTINGS))
+        if (results.settings.isNotEmpty()) ResultGroup(stringResource(R.string.search_section_settings)) {
+            results.settings.forEachIndexed { i, st ->
+                ResultRow(CahangirIcons.Settings, stringResource(st.label()), stringResource(R.string.search_settings_open), divider = i > 0) {
+                    if (!open(context, Intent(st.action()))) open(context, Intent(Settings.ACTION_SETTINGS))
+                }
             }
         }
-        if (results.web) {
-            ResultRow(
-                CahangirIcons.Search,
-                stringResource(R.string.search_web, query.trim()),
-                stringResource(engineLabel(search.engine)),
-            ) { webSearch(context, query, search) }
-        }
+        if (results.web) WebKey(stringResource(R.string.search_web, query.trim()), stringResource(engineLabel(search.engine))) { webSearch(context, query, search) }
     }
 }
 
@@ -186,48 +181,72 @@ private fun planWhen(item: PlanItem): String {
     return if (time != null) "$day · $time" else day
 }
 
+/** One kind of result: a quiet label, then its rows on one glass card. */
 @Composable
-private fun SectionTitle(text: String) {
-    Text(
-        text.uppercase(),
-        style = CahangirType.eyebrow,
-        color = CahangirColors.TextMuted,
-        modifier = Modifier.padding(start = Spacing.s, top = Spacing.xs),
-    )
+private fun ResultGroup(title: String, rows: @Composable () -> Unit) {
+    Column {
+        Text(title.uppercase(), style = CahangirType.eyebrow, color = CahangirColors.TextMuted, modifier = Modifier.padding(start = Spacing.s, bottom = 4.dp))
+        val shape = RoundedCornerShape(Radii.small + 6.dp)
+        Column(Modifier.fillMaxWidth().glass(shape, opacity = 0.9f, level = GlassLevel.Card, shadow = false).clip(shape)) { rows() }
+    }
 }
 
+/** A result: the icon in the accent, the name, one quiet line under it; a hairline above all but the first. */
 @Composable
-private fun ResultRow(icon: ImageVector, title: String, subtitle: String?, big: Boolean = false, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(Radii.small)
-    val interaction = remember { MutableInteractionSource() }
+private fun ResultRow(icon: ImageVector, title: String, subtitle: String?, divider: Boolean, onClick: () -> Unit) {
+    if (divider) Box(Modifier.fillMaxWidth().padding(start = 52.dp).height(0.5.dp).background(CahangirColors.Hairline))
     Row(
         Modifier
             .fillMaxWidth()
-            .pressDepth(interaction)
-            .glass(shape, level = GlassLevel.Raised)
-            .clip(shape)
-            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
+            .heightIn(min = 52.dp)
+            .clickable(onClick = onClick)
             .semantics { role = Role.Button }
-            .padding(horizontal = Spacing.m, vertical = if (big) Spacing.m else Spacing.s),
+            .padding(horizontal = Spacing.m, vertical = Spacing.s),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            Modifier.size(34.dp).clip(CircleShape).glass(CircleShape, level = GlassLevel.Card, shadow = false),
-            contentAlignment = Alignment.Center,
-        ) { Icon(icon, null, tint = CahangirColors.Accent, modifier = Modifier.size(18.dp)) }
+        Icon(icon, null, tint = CahangirColors.Accent, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(Spacing.m))
         Column(Modifier.weight(1f)) {
-            Text(
-                title,
-                style = if (big) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.bodyLarge,
-                fontWeight = if (big) FontWeight.SemiBold else null,
-                color = CahangirColors.TextPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            Text(title, style = MaterialTheme.typography.bodyLarge, color = CahangirColors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.labelSmall, color = CahangirColors.TextMuted, maxLines = 1)
         }
-        Icon(CahangirIcons.ChevronRight, null, tint = CahangirColors.TextMuted, modifier = Modifier.size(16.dp))
+    }
+}
+
+/** The calculator's answer: the number large on a raised card, "tap to copy" at its end. */
+@Composable
+private fun CalcRow(text: String, onCopy: () -> Unit) {
+    val shape = RoundedCornerShape(Radii.small + 6.dp)
+    val interaction = remember { MutableInteractionSource() }
+    Row(
+        Modifier.fillMaxWidth().pressDepth(interaction).glass(shape, level = GlassLevel.Raised).clip(shape)
+            .clickable(interactionSource = interaction, indication = null, onClick = onCopy).semantics { role = Role.Button }
+            .padding(horizontal = Spacing.l, vertical = Spacing.m),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text("= $text", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold, color = CahangirColors.TextPrimary,
+            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        Text(stringResource(R.string.search_calc_copy), style = MaterialTheme.typography.labelSmall, color = CahangirColors.Accent)
+    }
+}
+
+/** The web search: a slim key with the search icon, the words, and the engine's name at its end. */
+@Composable
+private fun WebKey(title: String, engine: String, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(50)
+    val interaction = remember { MutableInteractionSource() }
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 48.dp).pressDepth(interaction)
+            .clip(shape).background(CahangirColors.SurfaceMuted.copy(alpha = 0.38f)).border(1.dp, CahangirColors.Hairline, shape)
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick).semantics { role = Role.Button }
+            .padding(horizontal = Spacing.l, vertical = Spacing.s),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(CahangirIcons.Search, null, tint = CahangirColors.Accent, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(Spacing.m))
+        Text(title, style = MaterialTheme.typography.bodyMedium, color = CahangirColors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        Spacer(Modifier.width(Spacing.s))
+        Text(engine, style = MaterialTheme.typography.labelSmall, color = CahangirColors.TextMuted)
     }
 }
 

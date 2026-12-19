@@ -760,6 +760,7 @@ class LauncherViewModel(
         combine(apps, config.filterNotNull()) { apps, c -> homeEntries(apps, c) }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
 
     private fun cells(c: LauncherConfig) = com.cahangir.launcher.core.config.Desktop.Cells(c.home.gridColumns, c.home.gridRows)
+    private fun blocked(c: LauncherConfig) = com.cahangir.launcher.core.config.Desktop.blocked(c.home)
 
     private fun updateDesktop(transform: (LauncherConfig, List<com.cahangir.launcher.core.config.DesktopIcon>) -> List<com.cahangir.launcher.core.config.DesktopIcon>?) {
         viewModelScope.launch {
@@ -779,7 +780,7 @@ class LauncherViewModel(
         updateDesktop { c, icons ->
             if (icons.any { it.app == entry.key }) icons
             else com.cahangir.launcher.core.config.Desktop.added(icons,
-                com.cahangir.launcher.core.config.DesktopIcon(newDesktopId(), kind, entry.key, name = entry.label), 0, c.home.pages, cells(c))
+                com.cahangir.launcher.core.config.DesktopIcon(newDesktopId(), kind, entry.key, name = entry.label), 0, c.home.pages, cells(c), blocked(c))
         }
     }
 
@@ -794,11 +795,11 @@ class LauncherViewModel(
     }
 
     fun moveDesktopIcons(ids: Set<String>, dx: Float, dy: Float) =
-        updateDesktop { c, icons -> com.cahangir.launcher.core.config.Desktop.moved(icons, ids, dx, dy, c.home.desktopSnap, cells(c)) }
+        updateDesktop { c, icons -> com.cahangir.launcher.core.config.Desktop.moved(icons, ids, dx, dy, true, cells(c), blocked(c)) }
 
     fun addDesktopFile(uri: String, name: String, mime: String?) = updateDesktop { c, icons ->
         com.cahangir.launcher.core.config.Desktop.added(icons,
-            com.cahangir.launcher.core.config.DesktopIcon(newDesktopId(), com.cahangir.launcher.core.config.Desktop.FILE, uri = uri, name = name, mime = mime), 0, c.home.pages, cells(c))
+            com.cahangir.launcher.core.config.DesktopIcon(newDesktopId(), com.cahangir.launcher.core.config.Desktop.FILE, uri = uri, name = name, mime = mime), 0, c.home.pages, cells(c), blocked(c))
     }
 
     /** A new, empty folder on the desktop (an All apps folder; drop apps on it to fill it). */
@@ -809,11 +810,34 @@ class LauncherViewModel(
             configRepository.update { c ->
                 val folders = c.applications.folders + com.cahangir.launcher.core.config.AppFolder(id, name)
                 val icon = com.cahangir.launcher.core.config.DesktopIcon(newDesktopId(), com.cahangir.launcher.core.config.Desktop.FOLDER, HomeFolders.key(id), name = name)
-                val icons = com.cahangir.launcher.core.config.Desktop.added(c.home.desktop, icon, 0, c.home.pages, cells(c))
+                val icons = com.cahangir.launcher.core.config.Desktop.added(c.home.desktop, icon, 0, c.home.pages, cells(c), blocked(c))
                 if (icons == null) { full = true; c }
                 else c.copy(applications = c.applications.copy(folders = folders), home = c.home.copy(desktop = icons))
             }
             if (full) _messages.tryEmit(UiMessage(R.string.desktop_full))
+        }
+    }
+
+    /**
+     * From a folder opened on home: the app leaves the folder. A folder on the desktop puts the app next to itself on the
+     * desktop (and, emptied, gives the app its own cell); elsewhere the app goes back to All apps.
+     */
+    fun takeOutOfHomeFolder(folderId: String, entry: AppEntry) {
+        viewModelScope.launch {
+            configRepository.update { c ->
+                val apps = c.applications.removeFromFolder(entry.key)
+                val folderIcon = c.home.desktop.firstOrNull { it.app == HomeFolders.key(folderId) }
+                val gone = apps.folder(folderId) == null
+                val desktop = when {
+                    folderIcon == null -> c.home.desktop
+                    c.home.desktop.any { it.app == entry.key } -> if (gone) c.home.desktop - folderIcon else c.home.desktop
+                    gone -> c.home.desktop.map { if (it.id == folderIcon.id) it.copy(id = newDesktopId(), kind = com.cahangir.launcher.core.config.Desktop.APP, app = entry.key, name = entry.label) else it }
+                    else -> com.cahangir.launcher.core.config.Desktop.added(c.home.desktop,
+                        com.cahangir.launcher.core.config.DesktopIcon(newDesktopId(), com.cahangir.launcher.core.config.Desktop.APP, entry.key, name = entry.label),
+                        folderIcon.page, c.home.pages, cells(c), blocked(c), com.cahangir.launcher.core.config.Desktop.cell(folderIcon, cells(c))) ?: c.home.desktop
+                }
+                c.copy(applications = apps, home = c.home.copy(desktop = desktop))
+            }
         }
     }
 
@@ -831,7 +855,7 @@ class LauncherViewModel(
 
     fun tidyDesktop() {
         val labels = desktopEntries.value
-        updateDesktop { c, icons -> com.cahangir.launcher.core.config.Desktop.arranged(icons, cells(c)) { i -> i.app?.let { labels[it]?.label } ?: i.name } }
+        updateDesktop { c, icons -> com.cahangir.launcher.core.config.Desktop.arranged(icons, cells(c), { i -> i.app?.let { labels[it]?.label } ?: i.name }, blocked(c)) }
     }
 
     fun setDesktopSnap(on: Boolean) {
@@ -841,12 +865,15 @@ class LauncherViewModel(
         } }
     }
 
-    fun openDesktopFile(icon: com.cahangir.launcher.core.config.DesktopIcon) {
+    /** A desktop file in another app (an own file may be edited there); says so when no app on the phone opens it. */
+    fun openDesktopFile(icon: com.cahangir.launcher.core.config.DesktopIcon, open: (String, String?) -> Boolean) {
         val uri = icon.uri ?: return
-        val view = android.content.Intent(android.content.Intent.ACTION_VIEW)
-            .setDataAndType(android.net.Uri.parse(uri), icon.mime ?: "*/*")
-            .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-        if (!appRepository.startIntent(view)) _messages.tryEmit(UiMessage(R.string.desktop_file_cant_open, icon.name))
+        if (!open(uri, icon.mime)) _messages.tryEmit(UiMessage(R.string.desktop_file_cant_open, icon.name))
+    }
+
+    /** A desktop file got a new name (and, for an own file renamed on disk, a new address). */
+    fun updateDesktopFile(id: String, uri: String, name: String) = updateDesktop { _, icons ->
+        icons.map { if (it.id == id) it.copy(uri = uri, name = name.take(80)) else it }
     }
 
     fun openWallpaperPicker() {

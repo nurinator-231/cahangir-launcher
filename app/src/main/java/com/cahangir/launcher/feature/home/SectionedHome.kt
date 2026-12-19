@@ -23,6 +23,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -66,13 +68,38 @@ internal fun sectionName(layout: HomeLayout, i: Int): String = HomeSections.name
 ))
 
 /**
+ * The roll's frame, for items drawn inside a section: where the section starts in the scrolling column and how far the
+ * column has scrolled. An item reads it in its draw phase ([rollLayer]), so the roll costs no recomposition.
+ */
+@Stable
+class RollFrame(val scroll: ScrollState, val sectionTopPx: Float, val viewportPx: Float)
+
+/** The roll's frame of the section being drawn, or null when the roll is off (or outside sections). */
+val LocalRollFrame = androidx.compose.runtime.staticCompositionLocalOf<RollFrame?> { null }
+
+/** Bends this item on the roll, given its top within its section and its height (px); nothing when the roll is off. */
+internal fun Modifier.rollLayer(frame: RollFrame?, topInSection: () -> Float, heightPx: () -> Float): Modifier =
+    if (frame == null) this else graphicsLayer {
+        val top = frame.sectionTopPx + topInSection() - frame.scroll.value
+        val pose = HomeSections.rollPose(top, heightPx(), frame.viewportPx)
+        rotationX = pose.rotationX
+        scaleX = pose.scale; scaleY = pose.scale
+        alpha = pose.alpha
+        transformOrigin = TransformOrigin(0.5f, pose.pivotY)
+        cameraDistance = 12f * density
+    }
+
+/**
  * A home of 2–3 screens shown as sections (normal mode only; the editor keeps the plain grid):
- * - each section on its own glass panel, a little deeper the further down it is;
- * - a thin glass strip at the top names the section on screen; a tap on it folds that section to a one-line bar;
+ * - while you scroll, each section shows its glass panel (a little deeper the further down) and the strip at the top
+ *   names the section on screen, with one dot per section; both fade once the home is still, so at rest only your
+ *   items show;
+ * - a tap on the strip folds that section to a one-line bar; a tap on a dot goes to that section;
  * - the scroll settles at a section's start ([HomeLayout.sectionSnap]);
- * - dots on the right show the sections and where you are; a tap goes there;
- * - with the roll on, sections bend around a drum as they pass ([HomeLayout.rollEffect]).
- * [page] draws section i's items (already shifted to the section's own rows).
+ * - with the roll on, the home is a sheet between two rollers: items wind onto the top roller and unwind off the bottom
+ *   one as they pass the screen's edges ([HomeLayout.rollEffect], [rollLayer]).
+ * [page] draws section i's items (already shifted to the section's own rows). Items never run over a section's edge
+ * ([com.cahangir.launcher.core.config.HomeGrid.onOnePage]), so a section never cuts a widget in two.
  */
 @Composable
 internal fun SectionedHome(
@@ -109,85 +136,93 @@ internal fun SectionedHome(
         }
     }
     val current by remember(heights, viewPx) { derivedStateOf { HomeSections.current(scroll.value.toFloat(), starts, heights, viewPx) } }
+    // The frames (panels, strip, dots) show only while the home moves, and leave a moment after it rests.
+    val moving = scroll.isScrollInProgress
+    var showFrames by remember { androidx.compose.runtime.mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(moving) {
+        if (moving) { showFrames = true } else { kotlinx.coroutines.delay(FRAME_HOLD_MS); showFrames = false }
+    }
+    val frames by animateFloatAsState(if (showFrames) 1f else 0f, tween(if (showFrames) Motion.SHORT else Motion.EXPAND), label = "section-frames")
 
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxWidth().nestedScroll(settle).verticalScroll(scroll)) {
             for (i in 0 until layout.pages) {
                 val collapsed = i in layout.collapsedSections
                 val name = sectionName(layout, i)
-                Box(
-                    Modifier.fillMaxWidth()
-                        .height(if (collapsed) BAR_HEIGHT else pageHeight)
-                        .graphicsLayer {
-                            if (layout.rollEffect) {
-                                val d = HomeSections.rollOffset(i, scroll.value.toFloat(), starts, heights, viewPx)
-                                // The drum: a section above the middle tips back at its top, one below at its bottom.
-                                rotationX = (-d * ROLL_DEGREES).coerceIn(-70f, 70f)
-                                val s = 1f - 0.10f * abs(d).coerceAtMost(1f)
-                                scaleX = s; scaleY = s
-                                alpha = 1f - 0.45f * abs(d).coerceAtMost(1f)
-                                transformOrigin = TransformOrigin(0.5f, if (d < 0f) 1f else 0f)
-                                cameraDistance = 14f * dens.density
-                            }
-                        },
-                ) {
+                Box(Modifier.fillMaxWidth().height(if (collapsed) BAR_HEIGHT else pageHeight)) {
                     if (collapsed) {
                         CollapsedBar(name, onClick = { onToggleCollapsed(i) })
                     } else {
                         if (layout.sectionPanels) {
-                            // Panels a little deeper the further down: the stack reads as layers.
+                            // Panels a little deeper the further down: the stack reads as layers (only while moving).
                             val shape = RoundedCornerShape(30.dp)
-                            Box(Modifier.fillMaxSize().padding(vertical = 5.dp)
+                            Box(Modifier.fillMaxSize().padding(vertical = 5.dp).graphicsLayer { alpha = frames }
                                 .glass(shape, opacity = 0.22f + 0.10f * i, level = if (i == 0) GlassLevel.Card else GlassLevel.Raised, shadow = i > 0))
                         }
-                        page(i)
+                        val frame = if (layout.rollEffect) remember(scroll, starts[i], viewPx) { RollFrame(scroll, starts[i], viewPx) } else null
+                        androidx.compose.runtime.CompositionLocalProvider(LocalRollFrame provides frame) { page(i) }
                     }
                 }
             }
         }
-        // The strip: shows once the home has scrolled, names the section on screen; a tap folds it.
-        val scrolled = scroll.value > 0
-        val stripAlpha by animateFloatAsState(if (scrolled) 1f else 0f, tween(Motion.MEDIUM), label = "section-strip")
-        if (stripAlpha > 0.01f) {
+        if (frames > 0.01f) {
             SectionStrip(
                 name = sectionName(layout, current),
                 index = current,
                 count = layout.pages,
-                modifier = Modifier.align(Alignment.TopCenter).padding(top = Spacing.xs).graphicsLayer { alpha = stripAlpha },
+                collapsed = layout.collapsedSections,
+                names = List(layout.pages) { sectionName(layout, it) },
+                modifier = Modifier.align(Alignment.TopCenter).padding(top = Spacing.xs).graphicsLayer { alpha = frames },
                 onFold = { if (current !in layout.collapsedSections) onToggleCollapsed(current) },
+                onGo = { i ->
+                    if (i in layout.collapsedSections) onToggleCollapsed(i)
+                    scope.launch { scroll.animateScrollTo(starts.getOrElse(i) { 0f }.toInt().coerceAtMost(scroll.maxValue), Motion.surfaceSpring()) }
+                },
             )
         }
-        SectionDots(
-            count = layout.pages,
-            current = current,
-            collapsed = layout.collapsedSections,
-            names = List(layout.pages) { sectionName(layout, it) },
-            modifier = Modifier.align(Alignment.CenterEnd),
-            onGo = { i ->
-                if (i in layout.collapsedSections) onToggleCollapsed(i)
-                scope.launch { scroll.animateScrollTo(starts.getOrElse(i) { 0f }.toInt().coerceAtMost(scroll.maxValue), Motion.surfaceSpring()) }
-            },
-        )
     }
 }
 
-/** The thin glass strip with the section's name; a tap on its fold key folds the section. */
+/** The thin glass strip: the section's name, a fold key, and one dot per section (a tap on a dot goes there). */
 @Composable
-private fun SectionStrip(name: String, index: Int, count: Int, modifier: Modifier, onFold: () -> Unit) {
+private fun SectionStrip(
+    name: String, index: Int, count: Int, collapsed: List<Int>, names: List<String>,
+    modifier: Modifier, onFold: () -> Unit, onGo: (Int) -> Unit,
+) {
     val shape = RoundedCornerShape(50)
     val fold = stringResource(R.string.home_section_fold, name)
     Row(
         modifier.glass(shape, opacity = 1.1f, level = GlassLevel.Raised).clip(shape)
-            .clickable(onClick = onFold, role = Role.Button)
-            .semantics { contentDescription = fold }
-            .padding(start = Spacing.m, end = Spacing.s, top = 6.dp, bottom = 6.dp),
+            .padding(start = Spacing.xs, end = Spacing.xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text("${index + 1}/$count", style = CahangirType.eyebrow, color = CahangirColors.Accent)
-        Spacer(Modifier.width(Spacing.s))
-        Text(name, style = MaterialTheme.typography.labelLarge, color = CahangirColors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Spacer(Modifier.width(Spacing.s))
-        Icon(CahangirIcons.ChevronUp, null, tint = CahangirColors.TextMuted, modifier = Modifier.size(14.dp))
+        Row(
+            Modifier.clip(shape).clickable(onClick = onFold, role = Role.Button).semantics { contentDescription = fold }
+                .padding(start = Spacing.s, end = Spacing.s, top = 8.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(name, style = MaterialTheme.typography.labelLarge, color = CahangirColors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Spacer(Modifier.width(6.dp))
+            Icon(CahangirIcons.ChevronUp, null, tint = CahangirColors.TextMuted, modifier = Modifier.size(14.dp))
+        }
+        for (i in 0 until count) {
+            val on = i == index
+            val w by animateFloatAsState(if (on) 16f else 6f, tween(Motion.MEDIUM, easing = Motion.Emphasized), label = "dot$i")
+            val go = stringResource(R.string.home_section_go, names.getOrElse(i) { "" })
+            Box(
+                Modifier.size(width = (w + 12f).dp, height = 32.dp).clip(CircleShape)
+                    .clickable(onClick = { onGo(i) }, role = Role.Button)
+                    .semantics { contentDescription = go },
+                contentAlignment = Alignment.Center,
+            ) {
+                val dot = Modifier.size(width = w.dp, height = 6.dp).clip(CircleShape)
+                Box(dot.background(when {
+                    on -> CahangirColors.Accent
+                    i in collapsed -> CahangirColors.TextMuted.copy(alpha = 0.35f)
+                    else -> CahangirColors.TextMuted
+                }))
+            }
+        }
     }
 }
 
@@ -212,29 +247,5 @@ private fun CollapsedBar(name: String, onClick: () -> Unit) {
     }
 }
 
-/** Dots on the right: one per section (hollow when folded), the current one long and lit. A tap goes there. */
-@Composable
-private fun SectionDots(count: Int, current: Int, collapsed: List<Int>, names: List<String>, modifier: Modifier, onGo: (Int) -> Unit) {
-    Column(modifier.padding(end = 2.dp), verticalArrangement = Arrangement.spacedBy(2.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        for (i in 0 until count) {
-            val on = i == current
-            val h by animateFloatAsState(if (on) 18f else 6f, tween(Motion.MEDIUM, easing = Motion.Emphasized), label = "dot$i")
-            val go = stringResource(R.string.home_section_go, names.getOrElse(i) { "" })
-            Box(
-                Modifier.size(width = 24.dp, height = (h + 14f).dp).clip(CircleShape)
-                    .clickable(onClick = { onGo(i) }, role = Role.Button)
-                    .semantics { contentDescription = go },
-                contentAlignment = Alignment.Center,
-            ) {
-                val dot = Modifier.size(width = 6.dp, height = h.dp).clip(CircleShape)
-                Box(
-                    if (i in collapsed) dot.background(CahangirColors.WallpaperText.copy(alpha = 0.25f))
-                    else dot.background(if (on) CahangirColors.Accent else CahangirColors.WallpaperText.copy(alpha = 0.55f)),
-                )
-            }
-        }
-    }
-}
-
 private val BAR_HEIGHT = 56.dp
-private const val ROLL_DEGREES = 38f
+private const val FRAME_HOLD_MS = 900L

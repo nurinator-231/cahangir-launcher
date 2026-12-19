@@ -27,6 +27,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.foundation.layout.imePadding
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -137,8 +141,12 @@ fun FocusScreen(focus: FocusState, nowMillis: Long, apps: List<AppEntry>, guard:
     Box(Modifier.fillMaxSize()) {
         OverlaySurface {
             PanelHeader(stringResource(R.string.focus_title), actions.onBack, stringResource(R.string.back))
+            val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+            val scope = androidx.compose.runtime.rememberCoroutineScope()
+            val searchIndex = 1
             LazyColumn(
-                modifier = Modifier.navigationBarsPadding(),
+                state = listState,
+                modifier = Modifier.navigationBarsPadding().imePadding(),
                 contentPadding = PaddingValues(horizontal = Spacing.l, vertical = Spacing.s),
             ) {
                 item {
@@ -283,7 +291,11 @@ fun FocusScreen(focus: FocusState, nowMillis: Long, apps: List<AppEntry>, guard:
                         style = MaterialTheme.typography.bodySmall, color = CahangirColors.TextMuted,
                         modifier = Modifier.padding(horizontal = Spacing.xs, vertical = Spacing.xs))
                     Spacer(Modifier.height(Spacing.s))
-                    FocusAppSearch(appQuery, { appQuery = it }, matches = if (appQuery.isBlank()) -1 else shown.size)
+                }
+                // The search has an item of its own: when it gets the keyboard the list brings it to the top, above the keys.
+                item(key = "app-search") {
+                    FocusAppSearch(appQuery, { appQuery = it }, matches = if (appQuery.isBlank()) -1 else shown.size,
+                        onFocused = { scope.launch { listState.animateScrollToItem(searchIndex) } })
                     Spacer(Modifier.height(Spacing.s))
                     // The best match, raised above the list: mark it or give it a limit right here.
                     val best = shown.firstOrNull()?.takeIf { appQuery.isNotBlank() }
@@ -395,11 +407,14 @@ private fun clockText(context: android.content.Context, at: Long): String = andr
  * it is in use; it shows how many apps match and clears in one tap.
  */
 @Composable
-private fun FocusAppSearch(query: String, onQuery: (String) -> Unit, matches: Int) {
+private fun FocusAppSearch(query: String, onQuery: (String) -> Unit, matches: Int, onFocused: () -> Unit = {}) {
     val shape = RoundedCornerShape(50)
     val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     val inUse = focused || query.isNotEmpty()
+    val latestFocused by rememberUpdatedState(onFocused)
+    // The keyboard takes a moment to rise; scroll once it is up, so the field ends above it.
+    LaunchedEffect(focused) { if (focused) { kotlinx.coroutines.delay(250); latestFocused() } }
     androidx.compose.foundation.text.BasicTextField(
         value = query,
         onValueChange = onQuery,

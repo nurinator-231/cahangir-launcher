@@ -40,6 +40,9 @@ object HomeGrid {
         layout.modules.filter { it.id != exceptId && it.visible && it.moduleType != null && it.isPlaced }.map { it.rect } +
             layout.widgets.filter { it.gridId != exceptId && it.isPlaced }.map { it.rect }
 
+    /** The cells the visible, placed modules and widgets cover (desktop icons keep out of them). */
+    fun occupiedRects(layout: HomeLayout): List<GridRect> = occupied(layout, null)
+
     /** The allowed spans of the item [id] (module or widget), or null when there is no such item. */
     fun specOf(layout: HomeLayout, id: String): SpanSpec? {
         layout.widgets.firstOrNull { it.gridId == id }?.let { return it.spec(layout.gridColumns, layout.gridRows) }
@@ -54,8 +57,11 @@ object HomeGrid {
         if (layout.widgets.any { it.gridId == id }) layout.updateWidget(id) { it.copy(col = r.col, row = r.row, colSpan = r.colSpan, rowSpan = r.rowSpan) }
         else layout.update(id) { it.copy(col = r.col, row = r.row, colSpan = r.colSpan, rowSpan = r.rowSpan) }
 
+    /** True when [r] lies on one home screen: an item never runs over a screen's edge (it would be cut in two). */
+    fun onOnePage(r: GridRect, rows: Int): Boolean = rows <= 0 || r.row / rows == (r.bottom - 1) / rows
+
     fun canPlace(layout: HomeLayout, id: String?, rect: GridRect): Boolean =
-        rect.fitsIn(layout.gridColumns, layout.totalRows) && occupied(layout, id).none { it.overlaps(rect) }
+        rect.fitsIn(layout.gridColumns, layout.totalRows) && onOnePage(rect, layout.gridRows) && occupied(layout, id).none { it.overlaps(rect) }
 
     /** First free space of [colSpan]×[rowSpan], scanning rows top to bottom, then columns. */
     fun findFree(layout: HomeLayout, id: String?, colSpan: Int, rowSpan: Int): GridRect? {
@@ -84,7 +90,7 @@ object HomeGrid {
         val kept = ArrayList<GridRect>()
         current = current.copy(modules = current.modules.map { m ->
             if (!m.visible || m.moduleType == null || !m.isPlaced) m
-            else if (m.rect.fitsIn(cols, bottom) && kept.none { it.overlaps(m.rect) }) { kept += m.rect; m }
+            else if (m.rect.fitsIn(cols, bottom) && onOnePage(m.rect, rows) && kept.none { it.overlaps(m.rect) }) { kept += m.rect; m }
             else m.copy(col = -1, row = -1)
         })
         // Pass 2: place everything visible that has no valid place.
@@ -108,7 +114,7 @@ object HomeGrid {
         })
         val taken = ArrayList(current.modules.filter { it.visible && it.moduleType != null && it.isPlaced }.map { it.rect })
         current = current.copy(widgets = current.widgets.map { w ->
-            if (w.isPlaced && w.rect.fitsIn(cols, bottom) && taken.none { it.overlaps(w.rect) }) { taken += w.rect; w }
+            if (w.isPlaced && w.rect.fitsIn(cols, bottom) && onOnePage(w.rect, rows) && taken.none { it.overlaps(w.rect) }) { taken += w.rect; w }
             else w.copy(col = -1, row = -1)
         })
         for (w in current.widgets) {

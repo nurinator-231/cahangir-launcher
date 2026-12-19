@@ -89,6 +89,19 @@
         <intent>
             <action android:name="android.speech.action.RECOGNIZE_SPEECH" />
         </intent>
+        <!-- Desktop files (New › Text / Word document, files from the phone): which apps can open or edit them. -->
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:mimeType="*/*" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.EDIT" />
+            <data android:mimeType="text/plain" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.EDIT" />
+            <data android:mimeType="application/vnd.openxmlformats-officedocument.wordprocessingml.document" />
+        </intent>
         <!-- Widget providers (receivers with this action), so Tools → Widgets lists apps without a launcher icon too. -->
         <intent>
             <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
@@ -239,5 +252,15 @@
                 <data android:scheme="package" android:ssp="com.cahangir.assistant" />
             </intent-filter>
         </receiver>
+        <!-- Desktop files made by New › Text / Word document: shared one at a time, with a grant, never exported. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/desktop_files" />
+        </provider>
     </application>
 </manifest>

@@ -54,6 +54,41 @@ object HomeSections {
         return ((middle - viewportPx / 2f) / viewportPx).coerceIn(-1.5f, 1.5f)
     }
 
+    /** How one item lies on the roll: tilt (degrees), size, opacity, and which edge it turns about (0 top, 1 bottom). */
+    data class RollPose(val rotationX: Float, val scale: Float, val alpha: Float, val pivotY: Float) {
+        companion object { val FLAT = RollPose(0f, 1f, 1f, 0.5f) }
+    }
+
+    /**
+     * The roll ("rulon"), item by item: the home is a sheet wound between two rollers, one above the screen and one
+     * below. An item in the middle lies flat; as it nears the top edge it winds onto the top roller (tips back about its
+     * lower edge, shrinks a little, fades into the roll), and an item coming in from below unwinds off the bottom one the
+     * same way. [top] and [height] are the item's place on the screen (px); [viewportPx] the screen's height. Only the
+     * outer [ZONE] of the screen bends, so what you read stays flat.
+     */
+    fun rollPose(top: Float, height: Float, viewportPx: Float): RollPose {
+        if (viewportPx <= 0f || height <= 0f) return RollPose.FLAT
+        val zone = viewportPx * ZONE
+        val center = top + height / 2f
+        // Upper roller: 0 while the item's middle is below the zone, 1 when it reaches the screen's edge (and beyond).
+        val up = ((zone - center) / zone).coerceIn(0f, 1f)
+        val down = ((center - (viewportPx - zone)) / zone).coerceIn(0f, 1f)
+        val t = maxOf(up, down)
+        if (t == 0f) return RollPose.FLAT
+        val e = t * t * (3f - 2f * t) // smoothstep: the bend starts gently
+        val angle = MAX_ROLL_DEGREES * e
+        return RollPose(
+            rotationX = if (up > down) angle else -angle,
+            scale = 1f - 0.08f * e,
+            alpha = 1f - 0.7f * e,
+            pivotY = if (up > down) 1f else 0f,
+        )
+    }
+
+    /** The outer part of the screen (top and bottom) where the roll bends items. */
+    const val ZONE = 0.26f
+    const val MAX_ROLL_DEGREES = 72f
+
     /** The name shown for section [i]: the user's own, or [fallback]. */
     fun name(layout: HomeLayout, i: Int, fallback: String): String =
         layout.sectionNames.getOrNull(i)?.trim()?.takeIf { it.isNotEmpty() } ?: fallback

@@ -6,7 +6,8 @@ import kotlinx.serialization.Serializable
 /**
  * An icon on the home "desktop" (Windows style): an app, a folder or a file, lying freely on a home screen.
  * [x] and [y] are the icon's top-left corner as a part (0..1) of the screen's width and height, so a layout survives a
- * change of grid or screen size. Desktop icons lie over the module grid; they never push modules away.
+ * change of grid or screen size. Each icon owns one cell of the home grid: never one a module or widget covers, never
+ * one another icon holds ([Desktop.settled] moves an icon aside when a module or widget takes its cell).
  */
 @Serializable
 data class DesktopIcon(
@@ -22,6 +23,9 @@ data class DesktopIcon(
     val x: Float = 0f,
     val y: Float = 0f,
 )
+
+/** A cell of one home screen: (page, (col, row)), rows counted on that screen. */
+typealias DesktopSpot = Pair<Int, Pair<Int, Int>>
 
 /** Desktop icon placement, moves, selection and tidying (pure, unit-tested). Positions are parts of a screen (0..1). */
 object Desktop {
@@ -49,30 +53,82 @@ object Desktop {
 
     private fun cellOf(i: DesktopIcon, cells: Cells) = Math.round(i.x / cells.w) to Math.round(i.y / cells.h)
 
-    /** The first free cell on [page], top-left first, row by row; null when the screen is full. */
-    fun freeCell(icons: List<DesktopIcon>, page: Int, cells: Cells): Pair<Float, Float>? {
-        val taken = icons.filter { it.page == page }.mapTo(HashSet()) { cellOf(it, cells) }
-        for (r in 0 until cells.rows) for (c in 0 until cells.cols) if ((c to r) !in taken) return c * cells.w to r * cells.h
-        return null
+    /** The cells that the home's modules and widgets cover, per screen: desktop icons never go there. */
+    fun blocked(layout: HomeLayout): Set<DesktopSpot> {
+        val out = HashSet<DesktopSpot>()
+        val rows = layout.gridRows.coerceAtLeast(1)
+        HomeGrid.occupiedRects(layout).forEach { r ->
+            for (row in r.row until r.bottom) for (col in r.col until r.right) out += (row / rows) to (col to row % rows)
+        }
+        return out
     }
 
-    /** [icon] added on the first screen with room (from [page] on), or null when the desktop is full. */
-    fun added(icons: List<DesktopIcon>, icon: DesktopIcon, page: Int, pages: Int, cells: Cells): List<DesktopIcon>? {
+    /**
+     * The free cell on [page] nearest to [near] (a cell; top-left when null), reading order on ties; null when the
+     * screen is full.
+     */
+    fun freeCell(icons: List<DesktopIcon>, page: Int, cells: Cells, blocked: Set<DesktopSpot> = emptySet(), near: Pair<Int, Int>? = null): Pair<Float, Float>? {
+        val taken = icons.filter { it.page == page }.mapTo(HashSet()) { cellOf(it, cells) }
+        val free = (0 until cells.rows).flatMap { r -> (0 until cells.cols).map { c -> c to r } }
+            .filter { it !in taken && (page to it) !in blocked }
+        val pick = if (near == null) free.firstOrNull()
+        else free.minByOrNull { (c, r) -> (c - near.first) * (c - near.first) + (r - near.second) * (r - near.second) }
+        return pick?.let { (c, r) -> c * cells.w to r * cells.h }
+    }
+
+    /**
+     * [icon] added on the first screen with room (from [page] on, then the screens before it), next to [near] when
+     * given, never on a module, widget or another icon; null when the desktop is full.
+     */
+    fun added(
+        icons: List<DesktopIcon>, icon: DesktopIcon, page: Int, pages: Int, cells: Cells,
+        blocked: Set<DesktopSpot> = emptySet(), near: Pair<Int, Int>? = null,
+    ): List<DesktopIcon>? {
         if (icons.size >= MAX_ICONS) return null
-        for (p in page until pages.coerceAtLeast(page + 1)) {
-            val at = freeCell(icons, p, cells) ?: continue
+        val order = (page until pages.coerceAtLeast(page + 1)) + (0 until page)
+        for (p in order) {
+            val at = freeCell(icons, p, cells, blocked, if (p == page) near else null) ?: continue
             return icons + icon.copy(page = p, x = at.first, y = at.second)
         }
         return null
+    }
+
+    /** The cell an icon sits in. */
+    fun cell(i: DesktopIcon, cells: Cells): Pair<Int, Int> = cellOf(i, cells)
+
+    /**
+     * Every icon on a cell of its own: an icon on a module's or widget's cell, or sharing one with an earlier icon, moves
+     * to the nearest free cell of its screen (then of another screen). Icons already fine never move (idempotent).
+     */
+    fun settled(layout: HomeLayout): List<DesktopIcon> {
+        val cells = Cells(layout.gridColumns, layout.gridRows)
+        val blocked = blocked(layout)
+        val pages = layout.pages.coerceAtLeast(1)
+        val kept = ArrayList<DesktopIcon>()
+        val moving = ArrayList<DesktopIcon>()
+        val held = HashSet<DesktopSpot>()
+        for (i in layout.desktop) {
+            val snappedIcon = snapped(i.x, i.y, cells).let { (x, y) -> i.copy(x = x, y = y) }
+            val spot = i.page to cellOf(snappedIcon, cells)
+            if (spot !in blocked && spot !in held) { held += spot; kept += snappedIcon } else moving += snappedIcon
+        }
+        var out: List<DesktopIcon> = kept
+        for (i in moving) {
+            val placed = added(out, i, i.page.coerceIn(0, pages - 1), pages, cells, blocked, cellOf(i, cells))
+            // A home with no free cell left: the icon keeps its place until room opens (it is drawn under nothing new).
+            out = placed ?: (out + i)
+        }
+        val order = layout.desktop.map { it.id }
+        return out.sortedBy { order.indexOf(it.id) }
     }
 
     /**
      * The icons [ids] moved by ([dx], [dy]) (parts of a screen), each kept on its screen; snapped to cells when [snap].
      * With snapping, an icon never lands on a cell another (unmoved) icon holds: it takes the nearest free one.
      */
-    fun moved(icons: List<DesktopIcon>, ids: Set<String>, dx: Float, dy: Float, snap: Boolean, cells: Cells): List<DesktopIcon> {
+    fun moved(icons: List<DesktopIcon>, ids: Set<String>, dx: Float, dy: Float, snap: Boolean, cells: Cells, blocked: Set<DesktopSpot> = emptySet()): List<DesktopIcon> {
         val still = icons.filter { it.id !in ids }
-        val taken = HashSet<Pair<Int, Pair<Int, Int>>>().apply { still.forEach { add(it.page to cellOf(it, cells)) } }
+        val taken = HashSet<Pair<Int, Pair<Int, Int>>>().apply { addAll(blocked); still.forEach { add(it.page to cellOf(it, cells)) } }
         return icons.map { i ->
             if (i.id !in ids) return@map i
             val (cx, cy) = clamped(i.x + dx, i.y + dy, cells)
@@ -96,11 +152,13 @@ object Desktop {
     }
 
     /** Tidied by name: each screen's icons laid out in reading order, cell by cell. */
-    fun arranged(icons: List<DesktopIcon>, cells: Cells, label: (DesktopIcon) -> String): List<DesktopIcon> {
+    fun arranged(icons: List<DesktopIcon>, cells: Cells, label: (DesktopIcon) -> String, blocked: Set<DesktopSpot> = emptySet()): List<DesktopIcon> {
         val out = ArrayList<DesktopIcon>()
-        icons.groupBy { it.page }.forEach { (_, list) ->
+        icons.groupBy { it.page }.forEach { (page, list) ->
+            // Reading order over the cells that modules and widgets leave free.
+            val free = (0 until cells.rows).flatMap { r -> (0 until cells.cols).map { c -> c to r } }.filter { (page to it) !in blocked }
             list.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER, label)).forEachIndexed { n, i ->
-                val c = n % cells.cols; val r = (n / cells.cols).coerceAtMost(cells.rows - 1)
+                val (c, r) = free.getOrNull(n) ?: cellOf(i, cells)
                 out += i.copy(x = c * cells.w, y = r * cells.h)
             }
         }

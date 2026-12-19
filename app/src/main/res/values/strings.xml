@@ -31,13 +31,28 @@
     <string name="desktop_file">File</string>
     <string name="desktop_open">Open</string>
     <string name="desktop_menu_title">Desktop</string>
-    <string name="desktop_menu_body">Icons, folders and files lie anywhere on your home screens.</string>
+    <string name="desktop_menu_body">Apps, folders and files, each in a cell of its own on your home screens.</string>
     <string name="desktop_select">Select icons</string>
     <string name="desktop_new_folder">New folder</string>
     <string name="desktop_add_file">Add a file from the phone</string>
     <string name="desktop_tidy">Tidy icons by name</string>
-    <string name="desktop_snap_on">Snap to grid: on</string>
-    <string name="desktop_snap_off">Snap to grid: off</string>
+    <string name="desktop_new">New</string>
+    <string name="desktop_new_close">New (close)</string>
+    <string name="desktop_new_txt">Text document</string>
+    <string name="desktop_new_docx">Word document</string>
+    <string name="desktop_new_txt_name">New text document</string>
+    <string name="desktop_new_docx_name">New document</string>
+    <string name="desktop_open_with">Open with…</string>
+    <string name="desktop_rename">Rename</string>
+    <string name="desktop_rename_body">The file stays a .%1$s file.</string>
+    <string name="desktop_rename_save">Save name</string>
+    <string name="desktop_delete_file">Delete file</string>
+    <string name="desktop_delete_title">Delete %1$s?</string>
+    <string name="desktop_delete_body">It was made on this desktop and lives nowhere else, so it goes for good.</string>
+    <string name="desktop_note_hint">Write here…</string>
+    <string name="desktop_note_save">Save and close</string>
+    <string name="desktop_note_saved">Saved on this phone</string>
+    <string name="desktop_note_unsaved">Not saved yet</string>
     <string name="desktop_wallpaper">Wallpaper</string>
     <string name="desktop_edit_home">Edit home</string>
     <string name="desktop_full">The desktop is full. Make room or add a home screen.</string>
@@ -55,7 +70,7 @@
     <string name="sections_snap">Settle on a section</string>
     <string name="sections_snap_hint">The home stops at the start of a section instead of halfway.</string>
     <string name="sections_roll">Roll effect (try it)</string>
-    <string name="sections_roll_hint">Sections bend around a drum as they scroll past: the ones above and below tip back and fade.</string>
+    <string name="sections_roll_hint">The home turns like a scroll: items wind onto a roller at the top edge and unwind from one at the bottom. The middle stays flat.</string>
     <string name="sections_unfold_all">Open all folded sections</string>
     <string name="folder_new_inside">New folder inside</string>
     <string name="folder_new_inside_name">New folder</string>
@@ -1635,7 +1650,10 @@
     <string name="icons_pack_hint">A pack replaces only the icons it includes. Other apps keep their own icon in the shape above.</string>
     <string name="icons_pack_none_installed">No icon packs installed. Packs made for Nova or ADW launchers from the Play Store work here.</string>
     <string name="icons_pack_missing">The chosen pack is no longer installed, so the apps\' own icons are shown.</string>
-    <string name="home_folder_edit_hint">Add, remove or rename its apps in All apps.</string>
+    <string name="home_folder_edit_hint">Tap − to take an app out. Drop apps on the folder to add them.</string>
+    <string name="folder_edit">Edit</string>
+    <string name="folder_edit_done">Done</string>
+    <string name="folder_take_out">Take %1$s out of the folder</string>
     <plurals name="home_folder_count">
         <item quantity="one">%d app</item>
         <item quantity="other">%d apps</item>
@@ -1748,4 +1766,12 @@
     <string name="guard_limit_rule">A lower limit starts now. A higher one, or no limit, starts tomorrow, so today\'s limit can\'t be lifted once it is reached.</string>
     <string name="guard_limit_tomorrow">From tomorrow: %1$s</string>
     <string name="guard_limit_tomorrow_off">From tomorrow: no limit</string>
+    <string name="widgets_search">Search widgets</string>
+    <string name="widgets_no_match">No widget matches “%1$s”</string>
+    <string name="widgets_size_short">%1$d × %2$d</string>
+    <string name="widgets_add_one">Add %1$s</string>
+    <plurals name="widgets_count">
+        <item quantity="one">%d widget</item>
+        <item quantity="other">%d widgets</item>
+    </plurals>
 </resources>

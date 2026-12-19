@@ -457,7 +457,8 @@ data class HomeLayout(
             collapsedSections = collapsedSections.distinct().filter { it in 0 until HomeGrid.MAX_PAGES },
             desktop = Desktop.sanitized(desktop, pages.coerceIn(1, HomeGrid.MAX_PAGES)),
         )
-        return HomeGrid.place(base)
+        // Icons after modules and widgets: an icon never lies on one (it moves aside, to the nearest free cell).
+        return HomeGrid.place(base).let { placed -> placed.copy(desktop = Desktop.settled(placed)) }
     }
 
     fun update(id: String, transform: (ModuleInstance) -> ModuleInstance) =

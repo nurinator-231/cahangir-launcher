@@ -589,10 +589,12 @@ private fun PlacedItem(
 
     val shape = RoundedCornerShape(Radii.card)
     val selected = editing?.selected == section
+    val roll = LocalRollFrame.current
     Box(
         Modifier
             .offset { IntOffset((cellWpx * shown.col + if (moving) moveBy.x else 0f).roundToInt(), (cellHpx * (shown.row - shift) + if (moving) moveBy.y else 0f).roundToInt()) }
             .size(size)
+            .rollLayer(roll, { cellHpx * (shown.row - shift) }, { cellHpx * shown.rowSpan })
             .graphicsLayer { if (moving) { scaleX = 1.03f; scaleY = 1.03f; alpha = 0.92f } }
             .then(
                 if (editing == null && menu != null && claim != null) Modifier.homeItemLongPress(claim) {

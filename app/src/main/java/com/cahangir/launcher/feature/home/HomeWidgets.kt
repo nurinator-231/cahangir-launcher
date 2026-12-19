@@ -61,15 +61,42 @@ fun HomeWidgetView(w: HomeWidget, size: DpSize, interactive: Boolean) {
     }
     Box(Modifier.fillMaxSize().padding(4.dp).clip(shape)) {
         AndroidView(
-            factory = { ctx -> host.createView(ctx, w.id, info) },
+            // No extra padding of the host's own: the widget gets exactly the size it is told (an older widget would
+            // otherwise be laid out for the cell and drawn inset in it, so its edges were cut off).
+            factory = { ctx -> host.createView(ctx, w.id, info).apply { setPadding(0, 0, 0, 0) } },
             modifier = Modifier.matchParentSize(),
             update = { v: AppWidgetHostView ->
                 val wDp = (size.width.value - 8f).toInt().coerceAtLeast(1); val hDp = (size.height.value - 8f).toInt().coerceAtLeast(1)
-                @Suppress("DEPRECATION") // the Bundle/SizeF overload needs API 31; minSdk is 29, and this one works on all
-                v.updateAppWidgetSize(null, wDp, hDp, wDp, hDp)
+                // Told once per size: every tell makes the widget's app rebuild it, and telling it on each redraw kept
+                // some widgets (a search bar) rebuilding and half drawn.
+                val told = wDp to hDp
+                if (v.tag != told) {
+                    v.tag = told
+                    if (v.paddingLeft != 0 || v.paddingTop != 0) v.setPadding(0, 0, 0, 0)
+                    tellSize(v, wDp, hDp)
+                }
             },
         )
         // Editing: the topmost sibling takes the touches (the widget below gets none); the parent's drag still works.
         if (!interactive) Box(Modifier.matchParentSize().pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent(PointerEventPass.Initial) } })
+    }
+}
+
+/**
+ * Tells the widget its exact size. From Android 12 the app gets the size list too, so a widget made of several layouts
+ * (responsive, like a search bar or a photo frame) picks the one for this size instead of a phone-wide guess.
+ */
+private fun tellSize(v: AppWidgetHostView, wDp: Int, hDp: Int) {
+    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+        val options = android.os.Bundle().apply {
+            putInt(android.appwidget.AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, wDp)
+            putInt(android.appwidget.AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, wDp)
+            putInt(android.appwidget.AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, hDp)
+            putInt(android.appwidget.AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, hDp)
+        }
+        v.updateAppWidgetSize(options, listOf(android.util.SizeF(wDp.toFloat(), hDp.toFloat())))
+    } else {
+        @Suppress("DEPRECATION")
+        v.updateAppWidgetSize(null, wDp, hDp, wDp, hDp)
     }
 }

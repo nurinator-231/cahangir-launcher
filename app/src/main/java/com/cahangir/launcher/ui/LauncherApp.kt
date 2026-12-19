@@ -268,6 +268,8 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
             createFolder = vm::requestCreateFolder,
             chooseFolder = vm::requestChooseFolder,
             removeFromFolder = vm::removeFromFolder,
+            renameFolder = vm::renameFolder,
+            takeOutOfFolder = vm::takeOutOfHomeFolder,
             arrange = {
                 if (!expansion.isVisible) expansion.prepare(false)
                 vm.setArranging(true)
@@ -457,8 +459,25 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
                 entryOf = { k -> desktopEntries[k] },
                 folderName = { id -> c.applications.folders.firstOrNull { it.id == id }?.name },
                 move = vm::moveDesktopIcons,
-                remove = vm::removeDesktopIcons,
-                openFile = vm::openDesktopFile,
+                remove = { ids ->
+                    // Files this desktop made go with their icon (they live nowhere else); picked files stay where they are.
+                    c.home.desktop.filter { it.id in ids && it.uri != null && com.cahangir.launcher.data.apps.DesktopFiles.isOwn(context, it.uri) }
+                        .forEach { com.cahangir.launcher.data.apps.DesktopFiles.delete(context, it.uri!!) }
+                    vm.removeDesktopIcons(ids)
+                },
+                openFile = { icon -> vm.openDesktopFile(icon) { uri, mime -> com.cahangir.launcher.data.apps.DesktopFiles.openElsewhere(context, uri, mime) } },
+                isOwnFile = { uri -> com.cahangir.launcher.data.apps.DesktopFiles.isOwn(context, uri) },
+                newFile = { kind ->
+                    val base = context.getString(if (kind == com.cahangir.launcher.core.model.NewFiles.DOCX) R.string.desktop_new_docx_name else R.string.desktop_new_txt_name)
+                    val made = com.cahangir.launcher.data.apps.DesktopFiles.create(context, kind, base)
+                    if (made != null) vm.addDesktopFile(made.first, made.second, com.cahangir.launcher.core.model.NewFiles.mime(kind))
+                },
+                rename = { icon, typed ->
+                    val uri = icon.uri
+                    if (uri != null && com.cahangir.launcher.data.apps.DesktopFiles.isOwn(context, uri)) {
+                        com.cahangir.launcher.data.apps.DesktopFiles.rename(context, uri, typed)?.let { (u, n) -> vm.updateDesktopFile(icon.id, u, n) }
+                    } else if (uri != null && typed.isNotBlank()) vm.updateDesktopFile(icon.id, uri, typed.trim())
+                },
                 dropOnFolder = vm::dropDesktopOnFolder,
                 addFile = vm::addDesktopFile,
                 newFolder = { vm.newDesktopFolder(context.getString(R.string.folder_new_inside_name)) },
@@ -524,6 +543,8 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
                 onAdd = vm::addWidget,
                 onRemove = vm::removeWidget,
                 onBack = vm::back,
+                gridColumns = c.home.gridColumns,
+                gridRows = c.home.gridRows,
             )
         }
         // Calendar (the Workspace page), opened from the menu's Calendar card or by a command reply.

@@ -117,6 +117,9 @@ class AppActions(
     /** Lets the user pick an existing folder (or a new one) for this app. */
     val chooseFolder: (AppEntry) -> Unit,
     val removeFromFolder: (AppEntry) -> Unit,
+    /** From a folder opened on home: rename it, and take one app out of it. */
+    val renameFolder: (folderId: String, name: String) -> Unit = { _, _ -> },
+    val takeOutOfFolder: (folderId: String, AppEntry) -> Unit = { _, app -> removeFromFolder(app) },
     /** Opens All apps in arrange mode. */
     val arrange: () -> Unit,
     val toggleDistracting: (AppEntry) -> Unit,
@@ -352,6 +355,7 @@ fun AppItem(
     val folderId = com.cahangir.launcher.core.model.HomeFolders.idOf(entry.key)
     val folderApps = if (folderId != null) LocalHomeFolders.current[folderId].orEmpty() else emptyList()
     var folderOpen by remember { mutableStateOf(false) }
+    var folderRenaming by remember { mutableStateOf(false) }
     var swipeChooserOpen by remember { mutableStateOf(false) }
     // The icon's place, kept outside Compose state (read only at the moment of a tap, so moving icons cost nothing).
     val view = LocalView.current
@@ -432,8 +436,9 @@ fun AppItem(
             }
         }
         if (folderId != null) {
-            HomeFolderMenu(entry, membership, actions, menuOpen, onOpenFolder = { folderOpen = true }) { menuOpen = false }
-            if (folderOpen) HomeFolderSheet(entry.label, folderApps, actions) { folderOpen = false }
+            HomeFolderMenu(entry, membership, actions, menuOpen, onOpenFolder = { folderRenaming = false; folderOpen = true },
+                onRename = { folderRenaming = true; folderOpen = true }) { menuOpen = false }
+            if (folderOpen) HomeFolderSheet(folderId, entry.label, folderApps, actions, startEditing = folderRenaming) { folderOpen = false; folderRenaming = false }
         } else {
             AppMenu(entry, membership, actions, menuOpen, onSwipeChooser = { swipeChooserOpen = true }) { menuOpen = false }
             if (swipeChooserOpen) SwipeChooser(entry, actions) { swipeChooserOpen = false }

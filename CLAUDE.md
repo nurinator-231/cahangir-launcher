@@ -191,6 +191,19 @@ UI redesign/customization → widgets → Daily Briefing → Knowledge Base → 
   snap), lesson dialogs as glass popups (`GlassDialog`), the glass app search moved to Focus (All apps keeps a small
   flat pill). Focus guard (same base): the clock stands still during an emergency exit, the app list is fixed once a
   session starts, a guard on/off switch.
+  **2026-12-19, after the user's #103 test (same branch, NOT tested on a device):** every desktop icon owns one grid cell
+  (`Desktop.blocked/settled`, run in `HomeLayout.sanitized`: never on a module, widget or another icon; snapping is
+  always on); no grid item runs over a screen's edge (`HomeGrid.onOnePage`), so sections never cut a widget; section
+  panels, strip and dots show only while scrolling (dots moved into the strip); the roll is per item
+  (`HomeSections.rollPose`, `rollLayer` + `LocalRollFrame`: items wind onto a roller at the top/bottom edge); folders
+  opened on home rename in place and take apps out (Edit / long press; from a desktop folder the app lands next to it);
+  desktop New › folder / text / Word document (`NewFiles`, `DesktopFiles`: Cahangir's own files folder + FileProvider
+  `${applicationId}.files`; txt opens in the built-in glass note editor, Open with… for other apps); widgets are told
+  their size once per size, with the Android 12 size list, and the host view's own padding removed (it cut widgets);
+  widget picker grouped by app with a search and undistorted previews; All apps tile drawn and touched like an app icon;
+  recent strip closes without overshoot and opens with a right swipe on the dock; search result cards regrouped.
+  Rule learned: Compose `AppWidgetHostView` update blocks run on every recomposition, so never call
+  `updateAppWidgetSize` there without checking the size changed.
   **2026-12-01 (Flight Mode, branch `claude/cahangir-flight-desktop-qeae2y`, never merged; restored on 2026-12-13 in `claude/premium-calendar-hub`, not yet tested on a device):**
   - Cahangir menu › **Flight Mode** is real: radar-first vertical panels (radar, scanner connection, telemetry,
     measurements, SIMULATED flight, events, diagnostics), navigation drawer (≡ or left-edge swipe past the

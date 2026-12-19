@@ -36,6 +36,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.isSpecified
+import androidx.compose.ui.focus.focusRequester
+import kotlinx.coroutines.launch
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInWindow
@@ -73,7 +75,13 @@ class DesktopActions(
     val folderName: (String) -> String?,
     val move: (ids: Set<String>, dx: Float, dy: Float) -> Unit,
     val remove: (ids: Set<String>) -> Unit,
+    /** Opens a file in another app (for an own text file: "Open with…"). */
     val openFile: (DesktopIcon) -> Unit,
+    /** True for a file this desktop made (New › …): it can be renamed on disk, edited here, and is deleted with its icon. */
+    val isOwnFile: (String) -> Boolean = { false },
+    /** New › Text document ("txt") / Word document ("docx"). */
+    val newFile: (kind: String) -> Unit = {},
+    val rename: (DesktopIcon, String) -> Unit = { _, _ -> },
     /** An app icon dropped on a folder icon: the app goes into that folder (and leaves the desktop). */
     val dropOnFolder: (iconId: String, folderId: String) -> Unit,
     val addFile: (uri: String, name: String, mime: String?) -> Unit,
@@ -112,6 +120,7 @@ internal fun DesktopLayer(
     val icons = layout.desktop.filter { it.page == page }
     if (icons.isEmpty() && !selection.active) return
     val cells = Desktop.Cells(layout.gridColumns, layout.gridRows)
+    val roll = LocalRollFrame.current
     val latestDesktop by rememberUpdatedState(desktop)
     val latestLayout by rememberUpdatedState(layout)
     BoxWithConstraints(Modifier.fillMaxSize().graphicsLayer { alpha = if (interactive) 1f else 0.45f }) {
@@ -183,6 +192,7 @@ internal fun DesktopLayer(
                         if (moving) base + IntOffset(dragBy.x.roundToInt(), dragBy.y.roundToInt()) else base
                     }
                     .size(cellW, cellH)
+                    .rollLayer(roll, { icon.y * hPx }, { hPx * cells.h })
                     .graphicsLayer { if (moving) { scaleX = 1.08f; scaleY = 1.08f; shadowElevation = 16f } }
                     .then(if (icon.app?.let(HomeFolders::isFolder) == true) Modifier.onGloballyPositioned { folderBounds[icon.id] = it.boundsInWindow() } else Modifier)
                     .then(if (claim != null && interactive) Modifier.claimsPress(claim) else Modifier),
@@ -233,18 +243,28 @@ internal fun DesktopLayer(
     }
 }
 
-/** A file on the desktop: a raised glass sheet with the file glyph and its type, the name under it. */
+/**
+ * A file on the desktop: a raised glass sheet with the file glyph and its type, the name under it. A tap opens it (a
+ * text document made here opens in Cahangir's own note editor); a long press gives Open, Open with…, Rename and Delete
+ * (or Remove, for a file that stays where it is on the phone).
+ */
 @Composable
 private fun FileIcon(icon: DesktopIcon, size: androidx.compose.ui.unit.Dp, enabled: Boolean, desktop: DesktopActions, onDrag: AppDrag) {
     var menu by remember { mutableStateOf(false) }
+    var renaming by remember { mutableStateOf(false) }
+    var deleting by remember { mutableStateOf(false) }
+    var editing by remember { mutableStateOf(false) }
     var start by remember { mutableStateOf(Offset.Zero) }
     val shape = RoundedCornerShape(size * 0.28f)
     val ext = icon.name.substringAfterLast('.', "").take(4).uppercase()
     val label = icon.name.ifBlank { stringResource(R.string.desktop_file) }
+    val own = icon.uri?.let(desktop.isOwnFile) == true
+    val note = own && icon.mime == com.cahangir.launcher.core.model.NewFiles.TXT_MIME
+    val open: () -> Unit = { if (note) { editing = true } else { desktop.openFile(icon) } }
     Column(
         Modifier.padding(top = 6.dp).semantics { contentDescription = label }
             .then(if (!enabled) Modifier else Modifier
-                .pointerInput(icon.id) { detectTapGestures(onTap = { desktop.openFile(icon) }, onLongPress = {}) }
+                .pointerInput(icon.id, note) { detectTapGestures(onTap = { open() }, onLongPress = {}) }
                 .pointerInput(icon.id, "hold") {
                     var moved = false
                     detectDragGesturesAfterLongPress(
@@ -257,25 +277,124 @@ private fun FileIcon(icon: DesktopIcon, size: androidx.compose.ui.unit.Dp, enabl
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(Modifier.size(size).glass(shape, level = GlassLevel.Raised).clip(shape), contentAlignment = Alignment.Center) {
-            Icon(CahangirIcons.File, null, tint = CahangirColors.Accent, modifier = Modifier.size(size * 0.5f))
+            Icon(if (note) CahangirIcons.TextNote else CahangirIcons.File, null, tint = CahangirColors.Accent, modifier = Modifier.size(size * 0.46f))
             if (ext.isNotEmpty()) Text(ext, style = MaterialTheme.typography.labelSmall, color = CahangirColors.TextPrimary,
                 modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 3.dp))
         }
         Spacer(Modifier.height(4.dp))
         Text(label, style = MaterialTheme.typography.labelSmall, color = CahangirColors.WallpaperText, maxLines = 2,
             overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
-        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, containerColor = CahangirColors.SurfaceRaised) {
-            DropdownMenuItem(text = { Text(stringResource(R.string.desktop_open), color = CahangirColors.TextPrimary) },
-                onClick = { menu = false; desktop.openFile(icon) })
-            DropdownMenuItem(text = { Text(stringResource(R.string.desktop_remove), color = CahangirColors.TextPrimary) },
-                onClick = { menu = false; desktop.remove(setOf(icon.id)) })
+        DropdownMenu(
+            expanded = menu, onDismissRequest = { menu = false },
+            shape = RoundedCornerShape(com.cahangir.launcher.designsystem.Radii.card),
+            containerColor = CahangirColors.SurfaceRaised,
+            border = androidx.compose.foundation.BorderStroke(0.5.dp, CahangirColors.Hairline),
+        ) {
+            @Composable
+            fun item(text: Int, onClick: () -> Unit) = DropdownMenuItem(
+                text = { Text(stringResource(text), color = CahangirColors.TextPrimary) }, onClick = { menu = false; onClick() })
+            item(R.string.desktop_open) { open() }
+            if (note) item(R.string.desktop_open_with) { desktop.openFile(icon) }
+            item(R.string.desktop_rename) { renaming = true }
+            if (own) item(R.string.desktop_delete_file) { deleting = true } else item(R.string.desktop_remove) { desktop.remove(setOf(icon.id)) }
         }
+    }
+    if (renaming) RenameFileDialog(icon, onDismiss = { renaming = false }) { typed -> renaming = false; desktop.rename(icon, typed) }
+    if (deleting) {
+        val title = stringResource(R.string.desktop_delete_title, label)
+        com.cahangir.launcher.feature.cahangir.GlassDialog(title, { deleting = false }, tag = "desktop-delete") { accent, companion ->
+            GlassDialogHeading(title, stringResource(R.string.desktop_delete_body))
+            com.cahangir.launcher.feature.cahangir.LitKey(stringResource(R.string.desktop_delete_file), { deleting = false; desktop.remove(setOf(icon.id)) },
+                accent, companion, icon = CahangirIcons.Trash)
+            Spacer(Modifier.height(6.dp))
+            com.cahangir.launcher.designsystem.Keycap(stringResource(R.string.cancel), { deleting = false }, Modifier.fillMaxWidth(), fill = true)
+        }
+    }
+    if (editing && icon.uri != null) NoteEditor(icon.uri, label) { editing = false }
+}
+
+/** A carved one-line field for a name, with the keyboard's Done. */
+@Composable
+private fun NameField(value: String, onValue: (String) -> Unit, onDone: () -> Unit) {
+    val focus = remember { androidx.compose.ui.focus.FocusRequester() }
+    androidx.compose.runtime.LaunchedEffect(Unit) { focus.requestFocus() }
+    val shape = RoundedCornerShape(16.dp)
+    androidx.compose.foundation.text.BasicTextField(
+        value = value, onValueChange = onValue, singleLine = true,
+        textStyle = MaterialTheme.typography.bodyLarge.copy(color = CahangirColors.TextPrimary),
+        cursorBrush = androidx.compose.ui.graphics.SolidColor(CahangirColors.Accent),
+        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Done),
+        keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { onDone() }),
+        modifier = Modifier.fillMaxWidth().focusRequester(focus).clip(shape)
+            .background(CahangirColors.OverlayBottom.copy(alpha = 0.6f))
+            .border(1.dp, CahangirColors.Accent.copy(alpha = 0.8f), shape)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+    )
+}
+
+@Composable
+private fun RenameFileDialog(icon: DesktopIcon, onDismiss: () -> Unit, onRename: (String) -> Unit) {
+    val ext = icon.name.substringAfterLast('.', "")
+    var text by remember { mutableStateOf(if (ext.isEmpty()) icon.name else icon.name.removeSuffix(".$ext")) }
+    val title = stringResource(R.string.desktop_rename)
+    com.cahangir.launcher.feature.cahangir.GlassDialog(title, onDismiss, tag = "desktop-rename") { accent, companion ->
+        GlassDialogHeading(title, if (ext.isEmpty()) icon.name else stringResource(R.string.desktop_rename_body, ext))
+        NameField(text, { text = it.take(70) }) { if (text.isNotBlank()) onRename(text) }
+        Spacer(Modifier.height(12.dp))
+        com.cahangir.launcher.feature.cahangir.LitKey(stringResource(R.string.desktop_rename_save), { if (text.isNotBlank()) onRename(text) }, accent, companion, icon = CahangirIcons.Check)
     }
 }
 
 /**
- * The desktop menu (a long press on empty home space), in the launcher's glass popup: select icons, a new folder, a
- * file from the phone, tidy the icons, snap to the grid, the wallpaper, and the home editor.
+ * Cahangir's own note editor for a text document made on the desktop: the text in a carved sheet of the glass popup,
+ * saved when closed (Back, a tap outside or Save). The phone's other text apps stay one tap away (Open with…).
+ */
+@Composable
+private fun NoteEditor(uri: String, name: String, onDismiss: () -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var text by remember { mutableStateOf<String?>(null) }
+    var dirty by remember { mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(uri) {
+        text = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { com.cahangir.launcher.data.apps.DesktopFiles.readText(context, uri) } ?: ""
+    }
+    fun close() {
+        val t = text
+        if (dirty && t != null) scope.launch(kotlinx.coroutines.Dispatchers.IO) { com.cahangir.launcher.data.apps.DesktopFiles.writeText(context, uri, t) }
+        onDismiss()
+    }
+    com.cahangir.launcher.feature.cahangir.GlassDialog(name, ::close, tag = "desktop-note") { accent, companion ->
+        GlassDialogHeading(name, stringResource(if (dirty) R.string.desktop_note_unsaved else R.string.desktop_note_saved))
+        val shape = RoundedCornerShape(18.dp)
+        val value = text
+        if (value == null) {
+            Box(Modifier.fillMaxWidth().height(260.dp))
+        } else {
+            androidx.compose.foundation.text.BasicTextField(
+                value = value, onValueChange = { text = it; dirty = true },
+                textStyle = MaterialTheme.typography.bodyLarge.copy(color = CahangirColors.TextPrimary),
+                cursorBrush = androidx.compose.ui.graphics.SolidColor(CahangirColors.Accent),
+                modifier = Modifier.fillMaxWidth().height(260.dp).clip(shape)
+                    .background(CahangirColors.OverlayBottom.copy(alpha = 0.6f))
+                    .border(1.dp, CahangirColors.Hairline, shape)
+                    .padding(14.dp),
+                decorationBox = { inner ->
+                    Box {
+                        if (value.isEmpty()) Text(stringResource(R.string.desktop_note_hint), style = MaterialTheme.typography.bodyLarge, color = CahangirColors.TextMuted)
+                        inner()
+                    }
+                },
+            )
+        }
+        Spacer(Modifier.height(12.dp))
+        com.cahangir.launcher.feature.cahangir.LitKey(stringResource(R.string.desktop_note_save), ::close, accent, companion, icon = CahangirIcons.Check)
+    }
+}
+
+/**
+ * The desktop menu (a long press on empty home space), in the launcher's glass popup: select icons; New › folder, text
+ * document or Word document (as on a computer); a file from the phone; tidy the icons; the wallpaper; the home editor.
+ * Every icon takes a free cell of its own, so nothing lands on a widget or another icon.
  */
 @Composable
 internal fun DesktopMenu(
@@ -306,11 +425,21 @@ internal fun DesktopMenu(
         fun row(icon: androidx.compose.ui.graphics.vector.ImageVector, text: Int, onClick: () -> Unit) {
             com.cahangir.launcher.designsystem.Keycap(stringResource(text), onClick, Modifier.padding(vertical = 3.dp).fillMaxWidth(), icon = icon, fill = true)
         }
+        var newOpen by remember { mutableStateOf(false) }
+        row(CahangirIcons.Plus, if (newOpen) R.string.desktop_new_close else R.string.desktop_new) { newOpen = !newOpen }
+        androidx.compose.animation.AnimatedVisibility(newOpen) {
+            // The kinds of new item, set in a carved well under New (one level down, like a computer's New menu).
+            val well = RoundedCornerShape(22.dp)
+            Column(Modifier.fillMaxWidth().padding(vertical = 3.dp).clip(well)
+                .background(CahangirColors.OverlayBottom.copy(alpha = 0.45f)).border(1.dp, CahangirColors.Hairline, well).padding(6.dp)) {
+                row(CahangirIcons.Folder, R.string.desktop_new_folder) { onDismiss(); latest.newFolder() }
+                row(CahangirIcons.TextNote, R.string.desktop_new_txt) { onDismiss(); latest.newFile(com.cahangir.launcher.core.model.NewFiles.TXT) }
+                row(CahangirIcons.File, R.string.desktop_new_docx) { onDismiss(); latest.newFile(com.cahangir.launcher.core.model.NewFiles.DOCX) }
+            }
+        }
         row(CahangirIcons.Select, R.string.desktop_select, onSelect)
-        row(CahangirIcons.Folder, R.string.desktop_new_folder) { onDismiss(); latest.newFolder() }
-        row(CahangirIcons.File, R.string.desktop_add_file) { onDismiss(); pickFile.launch(arrayOf("*/*")) }
+        row(CahangirIcons.Scan, R.string.desktop_add_file) { onDismiss(); pickFile.launch(arrayOf("*/*")) }
         row(CahangirIcons.Sort, R.string.desktop_tidy) { onDismiss(); latest.tidy() }
-        row(CahangirIcons.Apps, if (snap) R.string.desktop_snap_on else R.string.desktop_snap_off) { latest.setSnap(!snap) }
         row(CahangirIcons.Desktop, R.string.desktop_wallpaper) { onDismiss(); latest.wallpaper() }
         Spacer(Modifier.height(8.dp))
         com.cahangir.launcher.feature.cahangir.LitKey(stringResource(R.string.desktop_edit_home), onEditHome, accent, companion, icon = CahangirIcons.Edit)

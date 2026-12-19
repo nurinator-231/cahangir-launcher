@@ -74,8 +74,36 @@ class RecentStrip(
 @Stable
 class RecentStripState {
     var open by mutableStateOf(false)
-    /** How far the strip is out, in px (the dock's own icons fade as it covers them). */
-    val reveal = Animatable(0f)
+    /** How far the strip is out, in px (the dock's own icons fade as it covers them). Never below 0. */
+    val reveal = Animatable(0f).apply { updateBounds(lowerBound = 0f) }
+    // Measures of the strip as last laid out (px), so a drag that starts on the dock itself can pull it out too.
+    internal var keyPx = 0f
+    internal var cellPx = 1f
+    internal var maxPx = 0f
+    internal var onOpened: () -> Unit = {}
+
+    /** A drag to the right (on the dock or the strip) feeds the strip out; to the left rolls it back. */
+    fun dragBy(dx: Float, scope: kotlinx.coroutines.CoroutineScope) {
+        val next = (reveal.value + dx).coerceIn(0f, maxOf(maxPx, keyPx))
+        scope.launch { reveal.snapTo(next) }
+        if (!open && next > keyPx) { open = true; onOpened() }
+    }
+
+    /** At the drag's end: short of one app it rolls back; otherwise it settles so no icon is cut at the front edge. */
+    suspend fun settle() {
+        val v = reveal.value
+        if (v < keyPx + cellPx * 0.6f) { open = false; reveal.animateTo(0f, ROLL_BACK) }
+        else {
+            val cells = ((v - keyPx) / cellPx).roundToInt().coerceAtLeast(1)
+            reveal.animateTo((keyPx + cells * cellPx).coerceAtMost(maxOf(maxPx, keyPx)), UNROLL)
+        }
+    }
+
+    internal companion object {
+        /** Out: a liquid spring with a little give. Back: no bounce, so the edge never overshoots past the dock's start. */
+        val UNROLL = spring<Float>(dampingRatio = 0.78f, stiffness = Spring.StiffnessMediumLow)
+        val ROLL_BACK = spring<Float>(dampingRatio = 1f, stiffness = Spring.StiffnessMedium)
+    }
 }
 
 /** The key at the dock's left end: "›" pulls the strip out to the right; while it is out it reads "‹". */
@@ -122,30 +150,21 @@ internal fun BoxScope.RecentStripLayer(
         val fullPx = keyPx + count.coerceAtLeast(3) * cellPx
         // The strip's first stop: the dock's width, or less when there are only a few apps.
         val firstStop = minOf(widthPx, fullPx)
-        val liquid = spring<Float>(dampingRatio = 0.78f, stiffness = Spring.StiffnessMediumLow)
+        state.keyPx = keyPx; state.cellPx = cellPx; state.maxPx = maxOf(fullPx, firstStop); state.onOpened = recent.onOpen
         LaunchedEffect(state.open) {
-            if (state.open && reveal.value < keyPx) reveal.animateTo(firstStop, liquid)
-            if (!state.open && reveal.value > 0f) reveal.animateTo(0f, liquid)
+            if (state.open && reveal.value < keyPx) reveal.animateTo(firstStop, RecentStripState.UNROLL)
+            if (!state.open && reveal.value > 0f) reveal.animateTo(0f, RecentStripState.ROLL_BACK)
         }
-        val drag = rememberDraggableState { dx ->
-            scope.launch { reveal.snapTo((reveal.value + dx).coerceIn(0f, maxOf(fullPx, firstStop))) }
-            if (!state.open && reveal.value + dx > keyPx) { state.open = true; recent.onOpen() }
-        }
+        val drag = rememberDraggableState { dx -> state.dragBy(dx, scope) }
         val r = reveal.value
         if (r > 0.5f) {
         val shape = RoundedCornerShape(Radii.scaled(dock.cornerRadiusDp.dp, 1f))
-        val surfaceDp = with(dens) { r.coerceAtMost(widthPx).toDp() }
+        val surfaceDp = with(dens) { r.coerceAtMost(widthPx).coerceAtLeast(keyPx).toDp() }
+        // Below the key's own width the strip is going home: it fades into the dock instead of squeezing to a sliver.
+        val closing = (r / keyPx).coerceIn(0f, 1f)
         Box(
-            Modifier.width(surfaceDp).fillMaxHeight()
-                .draggable(drag, Orientation.Horizontal, onDragStopped = { _ ->
-                    val v = reveal.value
-                    if (v < keyPx + cellPx * 0.6f) state.open = false
-                    else {
-                        // Settles so no icon is cut at the front edge.
-                        val cells = ((v - keyPx) / cellPx).roundToInt().coerceAtLeast(1)
-                        reveal.animateTo((keyPx + cells * cellPx).coerceAtMost(maxOf(fullPx, firstStop)), liquid)
-                    }
-                }),
+            Modifier.width(surfaceDp).fillMaxHeight().graphicsLayer { alpha = closing }
+                .draggable(drag, Orientation.Horizontal, onDragStopped = { _ -> state.settle() }),
         ) {
             // The dock's own surface (same style, opacity and corners), so the strip reads as the dock rolled over itself.
             GlassCard(Modifier.fillMaxSize(), shape = shape, contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),

@@ -11,6 +11,7 @@ import com.cahangir.launcher.designsystem.glass
 import com.cahangir.launcher.designsystem.pressDepth
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -161,36 +162,35 @@ fun AppsPanel(
 }
 
 /**
- * The All apps tile: a raised, accent-tinted cell that expands into the full Applications screen.
- * It fills its grid cell's height so it lines up with the app icons and their labels.
+ * The All apps tile: drawn and touched like an app icon (a raised glass key the size of the icons, its name under it),
+ * so it is as big as its neighbours and no bigger; it expands into the full Applications screen.
  */
 @Composable
 fun AllAppsTile(onClick: () -> Unit, enabled: Boolean, iconSize: Dp, showLabel: Boolean, labelSizeSp: Float) {
-    val shape = RoundedCornerShape(Radii.small + 4.dp)
+    val shape = RoundedCornerShape(iconSize * 0.3f)
     val label = stringResource(R.string.open_app_drawer)
     val interaction = remember { MutableInteractionSource() }
     Column(
         Modifier
-            .padding(horizontal = Spacing.xs, vertical = Spacing.xs)
-            .fillMaxWidth()
-            .fillMaxHeight()
-            .heightIn(min = iconSize + Spacing.s)
-            .pressDepth(interaction)
-            .glass(shape, level = GlassLevel.Raised)
-            .clip(shape)
-            .clickable(interactionSource = interaction, indication = ripple(), enabled = enabled, onClick = onClick, role = Role.Button)
-            .semantics { contentDescription = label },
+            .clip(RoundedCornerShape(Radii.small))
+            .clickable(interactionSource = interaction, indication = null, enabled = enabled, onClick = onClick, role = Role.Button)
+            .semantics { contentDescription = label }
+            .padding(horizontal = Spacing.xs, vertical = Spacing.s),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
     ) {
-        Icon(CahangirIcons.Expand, null, tint = CahangirColors.Accent, modifier = Modifier.size(22.dp))
+        Box(
+            Modifier.size(iconSize).pressDepth(interaction).glass(shape, level = GlassLevel.Raised).clip(shape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(CahangirIcons.Expand, null, tint = CahangirColors.Accent, modifier = Modifier.size(iconSize * 0.42f))
+        }
         if (showLabel) {
-            Spacer(Modifier.height(Spacing.xs))
+            Spacer(Modifier.height(6.dp))
             Text(
                 label,
                 style = MaterialTheme.typography.labelSmall,
                 fontSize = labelSizeSp.sp,
-                color = CahangirColors.TextPrimary,
+                color = CahangirColors.TextSecondary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center,
@@ -223,7 +223,13 @@ fun Dock(
     val iconDrag = LocalHomeIconDrag.current?.takeIf { enabled }
     val dropTarget = iconDrag?.target()
     Box(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-      Box(Modifier.fillMaxWidth(dock.widthFraction)) {
+      // A swipe to the right on the dock pulls the recent apps out too (as from its key); taps on the dock's icons stay theirs.
+      val stripScope = androidx.compose.runtime.rememberCoroutineScope()
+      val dockPull = androidx.compose.foundation.gestures.rememberDraggableState { dx -> strip?.dragBy(dx, stripScope) }
+      Box(Modifier.fillMaxWidth(dock.widthFraction).then(
+          if (strip != null && recent != null && enabled) Modifier.draggable(dockPull, androidx.compose.foundation.gestures.Orientation.Horizontal,
+              onDragStopped = { strip.settle() }) else Modifier,
+      )) {
         GlassCard(
             modifier = Modifier.fillMaxWidth()
                 .then(if (iconDrag != null) Modifier.onGloballyPositioned { iconDrag.zones[IconZone.DOCK] = it.boundsInWindow() } else Modifier)
