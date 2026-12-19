@@ -56,6 +56,8 @@ class LaunchCard {
     internal var opening by mutableStateOf<Opening?>(null)
     internal val progress = Animatable(0f)
     private var job: Job? = null
+    /** True from the moment the app was asked to open until the card is gone (or the launcher was hidden). */
+    private var launched = false
 
     internal class Opening(val from: Rect, val icon: ImageBitmap?)
 
@@ -111,21 +113,41 @@ class LaunchCard {
         job = s.launch {
             opening = Opening(from, icon)
             progress.snapTo(0f)
-            var launched = false
+            launched = false
             progress.animateTo(1f, tween(DURATION_MS, easing = FastOutSlowInEasing)) {
                 if (!launched && value >= LAUNCH_AT) { launched = true; launch() }
             }
-            if (!launched) launch() // animations off (scale 0): the animation ended at once
+            if (!launched) { launched = true; launch() } // animations off (scale 0): the animation ended at once
             // Normally the launcher is hidden long before this (the app is on screen) and [reset] removed the card.
             // If the app could not open, take the card away again.
             delay(SAFETY_MS)
             progress.animateTo(0f, tween(DURATION_MS))
+            opening = null
+            launched = false
+        }
+    }
+
+    /**
+     * The launcher is in front again while the card was still opening: the user went home before the app showed its
+     * first frame (a quick swipe right after the tap). The launcher was only paused, never hidden, so [reset] did not
+     * run, and the card used to keep growing and sit over home for [SAFETY_MS] (bug, S25, 2026-12-19: "the logo stays
+     * in the middle, then the app closes by itself"). Shrink it back into the icon from where it is now.
+     */
+    fun resumedWhileOpening() {
+        if (!launched || opening == null) return
+        val s = scope ?: return
+        launched = false
+        last = null
+        job?.cancel()
+        job = s.launch {
+            progress.animateTo(0f, tween(RETURN_MS, easing = FastOutSlowInEasing))
             opening = null
         }
     }
 
     /** At once, without animation: the launcher went to the background. */
     fun reset() {
+        launched = false
         job?.cancel()
         job = null
         opening = null
@@ -153,6 +175,10 @@ fun rememberLaunchCard(): LaunchCard {
     LifecycleStartEffect(card) {
         card.returned()
         onStopOrDispose { card.reset() }
+    }
+    androidx.lifecycle.compose.LifecycleResumeEffect(card) {
+        card.resumedWhileOpening()
+        onPauseOrDispose { }
     }
     return card
 }
