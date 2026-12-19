@@ -22,7 +22,8 @@ object ItemAlerts {
     const val PREFIX = "alert:"
 
     /** REMIND: a task's own "remind me at" moment (any task, with or without a deadline). */
-    enum class Kind(val key: String) { EVENT("event"), SESSION("session"), DEADLINE("deadline"), REMIND("remind") }
+    /** LESSON: a timetable lesson (source "timetable"); left on Default it is a short spoken reminder, never an alarm. */
+    enum class Kind(val key: String) { EVENT("event"), SESSION("session"), DEADLINE("deadline"), REMIND("remind"), LESSON("lesson") }
 
     /** [offsetMinutes] before the start (0 = at the start); null = no alert. [style] decides ring vs notification. */
     data class Rule(val offsetMinutes: Int?, val style: ReminderStyle = ReminderStyle.DEFAULT) {
@@ -48,7 +49,9 @@ object ItemAlerts {
     /** Out of the box every kind alerts (asked for: "whatever's time comes, remind me so I don't forget"). */
     val DEFAULTS: Map<Kind, Rule> = mapOf(Kind.EVENT to Rule(10), Kind.SESSION to Rule(0),
         // Asked for: tasks wake me with an alarm, not a quiet notification.
-        Kind.DEADLINE to Rule(0, ReminderStyle.ALARM), Kind.REMIND to Rule(0, ReminderStyle.ALARM))
+        Kind.DEADLINE to Rule(0, ReminderStyle.ALARM), Kind.REMIND to Rule(0, ReminderStyle.ALARM),
+        // Asked for: when a lesson starts, a short spoken reminder, not an alarm (alarms are for tasks only).
+        Kind.LESSON to Rule(0))
 
     /** A deadline given only as a day ("by Friday") rings that morning at this minute of the day, unless changed. */
     const val DAY_ONLY_DEFAULT_MINUTE = 9 * 60
@@ -62,7 +65,7 @@ object ItemAlerts {
     /** Older than this when it fires → shown as a missed notification, never rung. */
     const val MISSED_AFTER_MS = 10 * 60_000L
 
-    data class Occurrence(val kind: Kind, val entity: String, val id: String, val title: String, val start: Long) {
+    data class Occurrence(val kind: Kind, val entity: String, val id: String, val title: String, val start: Long, val place: String = "") {
         val target: String get() = target(entity, id)
     }
 
@@ -87,7 +90,9 @@ object ItemAlerts {
             if (e.flag("deleted") || e.flag("all_day")) continue
             val id = e.str("id") ?: continue
             val title = e.str("title").orEmpty()
-            eventStarts(e, from, to, zone).forEach { out += Occurrence(Kind.EVENT, "events", id, title, it) }
+            val kind = if (e.str("source") == Timetable.SOURCE) Kind.LESSON else Kind.EVENT
+            val place = e.str("location").orEmpty()
+            eventStarts(e, from, to, zone).forEach { out += Occurrence(kind, "events", id, title, it, place) }
         }
         for (b in blocks) {
             if (b.flag("deleted") || b.str("status") == "done" || b.str("status") == "skipped") continue
@@ -188,6 +193,9 @@ object ItemAlerts {
         val offset = rule.offsetMinutes ?: return@mapNotNull null
         Alert(key(o), o, o.start - offset * 60_000L, rule)
     }
+
+    /** A lesson left on Default is spoken (a short voice reminder), not rung or shown as a loud notification. */
+    fun isSpoken(a: Alert): Boolean = a.occurrence.kind == Kind.LESSON && a.rule.style == ReminderStyle.DEFAULT
 
     /** Alerts to fire now: their time has come, they have not fired yet, and their item has not long started. */
     fun due(alerts: List<Alert>, fired: Set<String>, now: Long): List<Alert> =

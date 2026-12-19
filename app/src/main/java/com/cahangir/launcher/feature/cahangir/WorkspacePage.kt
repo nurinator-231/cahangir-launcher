@@ -444,12 +444,23 @@ private fun ImportFromClaude(vm: CahangirViewModel, links: WorkspaceLinks) {
             ui.saved?.let { n ->
                 Spacer(Modifier.height(Spacing.s))
                 Text(pluralStringResource(R.plurals.import_saved, n, n), style = MaterialTheme.typography.bodyLarge, color = CahangirColors.TextPrimary)
+                if (ui.replaced > 0) Text(pluralStringResource(R.plurals.import_replaced, ui.replaced, ui.replaced), style = MaterialTheme.typography.bodyMedium, color = CahangirColors.TextSecondary)
                 TextButton(links.plan) { Text(stringResource(R.string.import_open_plan)) }
             }
             return@GlassCard
         }
         val good = parsed.lines.filter { it.entry != null }
         var keep by remember(parsed) { mutableStateOf(good.map { it.number }.toSet()) }
+        // A line that clashes with an earlier line of the same list starts skipped: two classes can't be at one time.
+        LaunchedEffect(ui.innerClashes) { if (ui.innerClashes.isNotEmpty()) keep = keep - ui.innerClashes.keys }
+        if (ui.clashes.isNotEmpty()) {
+            Text(stringResource(R.string.import_clash_intro), style = MaterialTheme.typography.bodyMedium, color = CahangirColors.TextSecondary)
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                OutlinePill(stringResource(R.string.import_clash_replace_all), { keep = keep + ui.clashes.keys })
+                OutlinePill(stringResource(R.string.import_clash_skip_all), { keep = keep - ui.clashes.keys })
+            }
+            Spacer(Modifier.height(Spacing.s))
+        }
         parsed.lines.forEach { line ->
             val e = line.entry
             Row(Modifier.fillMaxWidth().padding(vertical = Spacing.xs), verticalAlignment = Alignment.CenterVertically) {
@@ -458,8 +469,21 @@ private fun ImportFromClaude(vm: CahangirViewModel, links: WorkspaceLinks) {
                         color = if (e != null) CahangirColors.TextPrimary else CahangirColors.TextSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     Text(if (e != null) importMeta(e) else importProblem(line), style = MaterialTheme.typography.bodySmall,
                         color = if (e != null) CahangirColors.TextSecondary else CahangirColors.Danger)
+                    ui.clashes[line.number]?.let { olds ->
+                        Text(stringResource(if (line.number in keep) R.string.import_clash_replaces else R.string.import_clash_keeps,
+                            olds.joinToString { "${it.title} %02d:%02d".format(it.start / 60, it.start % 60) }),
+                            style = MaterialTheme.typography.bodySmall, color = CahangirColors.Danger)
+                    }
+                    ui.innerClashes[line.number]?.let { other ->
+                        Text(stringResource(R.string.import_clash_inner, other), style = MaterialTheme.typography.bodySmall, color = CahangirColors.Danger)
+                    }
                 }
-                if (e != null) Keycap(stringResource(if (line.number in keep) R.string.sources_keep else R.string.sources_skip),
+                val clashing = line.number in ui.clashes
+                if (e != null) Keycap(stringResource(when {
+                        line.number !in keep -> R.string.sources_skip
+                        clashing -> R.string.import_clash_replace
+                        else -> R.string.sources_keep
+                    }),
                     { keep = if (line.number in keep) keep - line.number else keep + line.number }, selected = line.number in keep)
             }
         }
@@ -483,6 +507,7 @@ private fun importMeta(e: ImportFormat.Entry): String {
         ImportFormat.Kind.LESSON -> R.string.import_kind_lesson; ImportFormat.Kind.GOAL -> R.string.import_kind_goal
     }))
     e.weekday?.let { parts += java.time.DayOfWeek.of(it).getDisplayName(TextStyle.FULL, Locale.getDefault()) }
+    e.week?.let { parts += stringResource(if (it == ImportFormat.UPPER) R.string.import_week_upper else R.string.import_week_lower) }
     e.date?.let { parts += it.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)) }
     e.start?.let { s -> parts += e.endMinute?.takeIf { e.kind != ImportFormat.Kind.TASK && e.kind != ImportFormat.Kind.REMINDER }?.let { "${hm(s)}–${hm(it)}" } ?: hm(s) }
     if (e.kind == ImportFormat.Kind.TASK) e.minutes?.let { parts += stringResource(R.string.duration_m, it) }

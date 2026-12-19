@@ -151,7 +151,7 @@ fun AlarmSettingsPage(vm: CahangirViewModel, onBack: () -> Unit) {
                 GlassCard(contentPadding = PaddingValues(Spacing.m)) {
                     Text(stringResource(R.string.alert_defaults_body), style = MaterialTheme.typography.bodySmall, color = CahangirColors.TextSecondary)
                     listOf(ItemAlerts.Kind.EVENT to R.string.alert_kind_event, ItemAlerts.Kind.SESSION to R.string.alert_kind_session,
-                        ItemAlerts.Kind.DEADLINE to R.string.alert_kind_deadline, ItemAlerts.Kind.REMIND to R.string.alert_kind_remind).forEach { (kind, label) ->
+                        ItemAlerts.Kind.DEADLINE to R.string.alert_kind_deadline, ItemAlerts.Kind.REMIND to R.string.alert_kind_remind, ItemAlerts.Kind.LESSON to R.string.alert_kind_lesson).forEach { (kind, label) ->
                         Spacer(Modifier.height(Spacing.m))
                         AlertChooser(itemDefaults[kind] ?: ItemAlerts.DEFAULTS.getValue(kind), default = null,
                             onChange = { r -> vm.setItemAlertDefault(kind, r ?: ItemAlerts.Rule.OFF) }, title = stringResource(label))

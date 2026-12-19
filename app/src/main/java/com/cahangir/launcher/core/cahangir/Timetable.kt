@@ -21,6 +21,8 @@ object Timetable {
     data class Lesson(
         val day: Int, val start: Int, val end: Int, val title: String,
         val kind: String? = null, val room: String? = null, val teacher: String? = null,
+        /** [WEEK_UPPER] or [WEEK_LOWER]: only in that week of the university's two-week cycle; null = every week. */
+        val week: String? = null,
     )
 
     enum class Flag { MULTIPLE_OPTIONS, UNCLEAR_LETTERS, NO_ROOM }
@@ -164,15 +166,58 @@ object Timetable {
 
     const val SOURCE = "timetable"
 
-    /** The event for [lesson]: first occurrence on its weekday on/after [weekStartMonday] (local midnight), repeating weekly. */
-    fun toEvent(lesson: Lesson, weekStartMonday: java.time.LocalDate, zone: java.time.ZoneId): kotlinx.serialization.json.JsonObject {
-        val date = weekStartMonday.plusDays((lesson.day - 1).toLong())
+    const val WEEK_UPPER = "upper"
+    const val WEEK_LOWER = "lower"
+    private const val TWO_WEEKS_MS = 14 * 86_400_000L
+
+    /** Whether the week starting [monday] is an upper ("üst") week, counted in two-week steps from [upperMonday]. */
+    fun isUpperWeek(monday: java.time.LocalDate, upperMonday: java.time.LocalDate): Boolean =
+        Math.floorMod(java.time.temporal.ChronoUnit.WEEKS.between(upperMonday.with(java.time.DayOfWeek.MONDAY), monday.with(java.time.DayOfWeek.MONDAY)), 2L) == 0L
+
+    /**
+     * The event for [lesson]: first occurrence on its weekday on/after [weekStartMonday] (local midnight), repeating weekly;
+     * an upper- or lower-week lesson starts in its own kind of week ([upperMonday] = a Monday of an upper week) and repeats
+     * every two weeks (an "interval" repeat, which planner.js and the server already understand).
+     */
+    fun toEvent(lesson: Lesson, weekStartMonday: java.time.LocalDate, zone: java.time.ZoneId, upperMonday: java.time.LocalDate? = null): kotlinx.serialization.json.JsonObject {
+        var monday = weekStartMonday
+        if (lesson.week != null && upperMonday != null && isUpperWeek(monday, upperMonday) != (lesson.week == WEEK_UPPER)) monday = monday.plusDays(7)
+        val date = monday.plusDays((lesson.day - 1).toLong())
         val start = date.atStartOfDay(zone).plusMinutes(lesson.start.toLong()).toInstant().toEpochMilli()
         val end = date.atStartOfDay(zone).plusMinutes(lesson.end.toLong()).toInstant().toEpochMilli()
-        val notes = listOfNotNull(lesson.kind?.let { "kind:$it" }, lesson.teacher?.let { "teacher:$it" }).joinToString("\n")
+        val notes = listOfNotNull(lesson.kind?.let { "kind:$it" }, lesson.teacher?.let { "teacher:$it" }, lesson.week?.let { "week:$it" }).joinToString("\n")
+        val repeat = if (lesson.week != null && upperMonday != null) "{\"type\":\"interval\",\"ms\":$TWO_WEEKS_MS}" else "{\"type\":\"weekly\"}"
         return jsonObjectOf("title" to lesson.title, "start_at" to start, "end_at" to end, "all_day" to 0, "location" to (lesson.room ?: ""),
-            "recurrence" to "{\"type\":\"weekly\"}", "notes" to notes, "source" to SOURCE, "confirmed" to 1)
+            "recurrence" to repeat, "notes" to notes, "source" to SOURCE, "confirmed" to 1)
     }
+
+    /** Two lessons that would be in class at the same time: same weekday, overlapping times, and weeks that meet. */
+    fun clashes(a: Lesson, b: Lesson): Boolean =
+        a.day == b.day && a.start < b.end && b.start < a.end && (a.week == null || b.week == null || a.week == b.week)
+
+    /** A lesson as saved: its event id and when that row was first made (to tell older from newer). */
+    data class Saved(val id: String, val lesson: Lesson, val createdAt: Long)
+
+    /**
+     * What a clean-up removes so no two lessons are in class at the same time: going from the newest to the oldest, a
+     * lesson that clashes with one already kept is removed (so an upper and a lower lesson in the same slot both stay).
+     */
+    fun clashCleanup(saved: List<Saved>): List<Saved> {
+        val kept = ArrayList<Lesson>()
+        val removed = ArrayList<Saved>()
+        for (s in saved.sortedByDescending { it.createdAt }) {
+            if (kept.any { clashes(it, s.lesson) }) removed += s else kept += s.lesson
+        }
+        return removed.sortedWith(compareBy({ it.lesson.day }, { it.lesson.start }))
+    }
+
+    /** For each new lesson (by index), the saved lessons it clashes with (that are not the very same lesson). */
+    fun clashesWithSaved(new: List<Lesson>, saved: List<Lesson>): Map<Int, List<Lesson>> = new.withIndex().mapNotNull { (i, n) ->
+        saved.filter { clashes(it, n) && !sameLesson(it, n) }.takeIf { it.isNotEmpty() }?.let { i to it }
+    }.toMap()
+
+    /** The same class: day, start, title (any case) and kind of week. */
+    fun sameLesson(a: Lesson, b: Lesson): Boolean = a.day == b.day && a.start == b.start && a.title.equals(b.title, ignoreCase = true) && a.week == b.week
 
     fun fromEvent(e: kotlinx.serialization.json.JsonObject, zone: java.time.ZoneId): Lesson? {
         if (e.str("source") != SOURCE || e.flag("deleted")) return null
@@ -181,6 +226,7 @@ object Timetable {
         val notes = e.str("notes").orEmpty().lines()
         return Lesson(start.dayOfWeek.value, start.hour * 60 + start.minute, end.hour * 60 + end.minute, e.str("title").orEmpty(),
             notes.firstOrNull { it.startsWith("kind:") }?.removePrefix("kind:"), e.str("location")?.takeIf { it.isNotBlank() },
-            notes.firstOrNull { it.startsWith("teacher:") }?.removePrefix("teacher:"))
+            notes.firstOrNull { it.startsWith("teacher:") }?.removePrefix("teacher:"),
+            notes.firstOrNull { it.startsWith("week:") }?.removePrefix("week:")?.takeIf { it == WEEK_UPPER || it == WEEK_LOWER })
     }
 }

@@ -235,6 +235,18 @@ class CahangirRepository(private val context: Context, private val scope: Corout
         liveRows("events").mapNotNull { Timetable.fromEvent(it, zone) }.sortedWith(compareBy({ it.day }, { it.start }))
     }
 
+    /** The saved lessons with their event ids and creation times (for clash checks and the clean-up). */
+    suspend fun timetableSaved(): List<Timetable.Saved> = withContext(io) {
+        val zone = java.time.ZoneId.systemDefault()
+        liveRows("events").mapNotNull { row ->
+            val l = Timetable.fromEvent(row, zone) ?: return@mapNotNull null
+            Timetable.Saved(row.str("id") ?: return@mapNotNull null, l, row.long("created_at") ?: 0L)
+        }
+    }
+
+    /** Deletes these timetable lessons (all weeks), e.g. the older half of clashing pairs; syncs like any delete. */
+    suspend fun deleteLessons(ids: Collection<String>) = mutate { store.daoTransaction { ids.forEach { store.deleteLocal("events", it) } } }
+
     /** Reads a timetable photo on the device (nothing is saved). */
     suspend fun readTimetablePhoto(uri: android.net.Uri): Timetable.Draft = withContext(io) { Timetable.parse(TimetableOcr.read(context, uri)) }
 
@@ -342,6 +354,44 @@ class CahangirRepository(private val context: Context, private val scope: Corout
     }
 
     /** Deletes the event, or for a weekly one with [onlyThis] skips only the week shown at [shownStart]. */
+    /** A fixed event (a lesson, a meeting) already at the time of a new or moved one. */
+    data class Clash(val id: String, val title: String, val start: Long, val end: Long, val recurring: Boolean)
+
+    /**
+     * Fixed events that overlap [start, end) (and, for a weekly one, the same time in the next three weeks), other than
+     * [excludeId]. Asked for: two things can never be at the same time, so the editor asks before saving over one.
+     */
+    suspend fun eventClashes(start: Long, end: Long, weekly: Boolean, excludeId: String?): List<Clash> = withContext(io) {
+        val zone = java.time.ZoneId.systemDefault()
+        val week = 7 * 86_400_000L
+        val windows = if (weekly) (0..3).map { start + it * week to end + it * week } else listOf(start to end)
+        liveRows("events").filter { it.str("id") != excludeId && !it.flag("all_day") && !it.flag("deleted") }.flatMap { e ->
+            val id = e.str("id") ?: return@flatMap emptyList()
+            val len = ((e.long("end_at") ?: 0L) - (e.long("start_at") ?: 0L)).coerceAtLeast(60_000L)
+            val recurring = ItemAlerts.recurrence(e) != null
+            windows.flatMap { (s, t) ->
+                ItemAlerts.eventStarts(e, s - len, t, zone).filter { it < t && it + len > s }
+                    .map { Clash(id, e.str("title").orEmpty(), it, it + len, recurring) }
+            }
+        }.distinctBy { it.id to it.start }.sortedBy { it.start }
+    }
+
+    /**
+     * "Replace": the clashing events make room. A one-off event is deleted. A repeating one loses only that day when the
+     * new event is a one-off, or goes altogether when the new one repeats weekly too.
+     */
+    suspend fun replaceClashes(clashes: List<Clash>, newWeekly: Boolean) = mutate {
+        store.daoTransaction {
+            for ((id, list) in clashes.groupBy { it.id }) {
+                val e = store.get("events", id)?.data ?: continue
+                if (!list.first().recurring || newWeekly) { store.deleteLocal("events", id); continue }
+                var exc = ItemAlerts.exceptions(e)
+                list.forEach { c -> exc = ItemAlerts.withCancelled(exc, ItemAlerts.scheduledStart(exc, c.start)) }
+                store.saveLocal("events", id, jsonObjectOf("exceptions" to exc.toJson()))
+            }
+        }
+    }
+
     suspend fun deleteEvent(id: String, shownStart: Long, onlyThis: Boolean) = mutate {
         val e = store.get("events", id)?.data ?: return@mutate
         if (onlyThis && ItemAlerts.recurrence(e) != null) {
@@ -1072,7 +1122,9 @@ class CahangirRepository(private val context: Context, private val scope: Corout
      * sync, so it works with any server and offline). Lessons are added to the current timetable (an identical lesson
      * is not added twice). Marks the plan stale, so the Plan page offers a new preview.
      */
-    suspend fun importEntries(entries: List<ImportFormat.Entry>, notifyHere: Boolean) = mutate {
+    suspend fun importEntries(entries: List<ImportFormat.Entry>, notifyHere: Boolean): Int {
+      var replaced = 0
+      mutate {
         val zone = java.time.ZoneId.systemDefault()
         val me = vault.read().deviceId
         fun at(d: java.time.LocalDate, minute: Int) = d.atStartOfDay(zone).plusMinutes(minute.toLong()).toInstant().toEpochMilli()
@@ -1104,19 +1156,33 @@ class CahangirRepository(private val context: Context, private val scope: Corout
                     val day = e.weekday ?: continue
                     val start = e.start ?: continue
                     val end = e.endMinute ?: continue
-                    lessons += Timetable.Lesson(day, start, end, e.title, room = e.place)
+                    lessons += Timetable.Lesson(day, start, end, e.title, room = e.place, week = e.week)
+                    // A dated upper/lower-week lesson says which kind of week that date is in.
+                    if (e.week != null) e.date?.let { d -> TimetableWeeks.learnFrom(context, d, e.week == Timetable.WEEK_UPPER) }
                 }
                 ImportFormat.Kind.GOAL -> store.saveLocal("goals", newId("goals"), jsonObjectOf("title" to e.title.take(300),
                     "category" to (e.category?.takeIf { it in GOAL_CATEGORIES } ?: "study"), "weekly_minutes" to (e.weeklyMinutes ?: 0),
                     "deadline" to e.date?.let { at(it, 23 * 60 + 59) }, "priority" to (e.priority?.takeIf { it in PRIORITIES } ?: "medium"), "active" to true))
             }
             if (lessons.isNotEmpty()) {
-                val have = liveRows("events").mapNotNull { Timetable.fromEvent(it, zone) }.map { Triple(it.day, it.start, it.title.lowercase()) }.toSet()
+                fun same(l: Timetable.Lesson) = listOf(l.day, l.start, l.title.lowercase(), l.week)
                 val monday = java.time.LocalDate.now(zone).with(java.time.DayOfWeek.MONDAY)
-                lessons.filter { Triple(it.day, it.start, it.title.lowercase()) !in have }.distinctBy { Triple(it.day, it.start, it.title.lowercase()) }
-                    .forEach { store.saveLocal("events", newId("events"), Timetable.toEvent(it, monday, zone)) }
+                val upper = TimetableWeeks.upperMonday(context)
+                // A lesson already in the timetable at an overlapping time on the same day (and the same kind of week)
+                // is replaced: a timetable never has two classes at once (asked for after an import doubled lessons).
+                val existing = liveRows("events").mapNotNull { row -> Timetable.fromEvent(row, zone)?.let { l -> row.str("id")?.let { it to l } } }
+                for ((id, old) in existing) {
+                    if (lessons.any { n -> Timetable.clashes(old, n) && same(old) != same(n) }) {
+                        store.deleteLocal("events", id); replaced++
+                    }
+                }
+                val kept = existing.map { it.second }.filter { old -> lessons.none { n -> Timetable.clashes(old, n) && same(old) != same(n) } }.map(::same).toSet()
+                lessons.filter { same(it) !in kept }.distinctBy(::same)
+                    .forEach { store.saveLocal("events", newId("events"), Timetable.toEvent(it, monday, zone, upper)) }
             }
         }
+      }
+      return replaced
     }
 
     /** Saves a goal on this phone (pending sync). A server older than CahangirAI 4.4.0 ignores goals: they stay here. */

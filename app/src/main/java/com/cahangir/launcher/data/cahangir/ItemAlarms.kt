@@ -165,7 +165,7 @@ object ItemAlarms {
         val next = ItemAlerts.nextTrigger(alerts, prefs.fired(now).keys, prefs.snoozed().values.map { it.first }, now)
         if (next == null) { am.cancel(firePending(context)); return }
         val nextAlert = alerts.filter { it.trigger <= next + 1000 }.minByOrNull { it.trigger }
-        val rings = nextAlert == null || AlarmPolicy.ringsAsAlarm(nextAlert.rule.style, AlarmPrefs.get(context).settings.value, minuteOfDay(next), missed = false)
+        val rings = nextAlert == null || !ItemAlerts.isSpoken(nextAlert) && AlarmPolicy.ringsAsAlarm(nextAlert.rule.style, AlarmPrefs.get(context).settings.value, minuteOfDay(next), missed = false)
         try {
             when {
                 AlarmPolicy.useAlarmClock(rings, ReminderAlarms.canExact(context)) ->
@@ -187,6 +187,9 @@ object ItemAlarms {
         val settings = AlarmPrefs.get(context).settings.value
         val due = ItemAlerts.due(current(context, now), prefs.fired(now).keys, now)
         for (a in due) {
+            if (ItemAlerts.isSpoken(a)) {
+                if (!ItemAlerts.missed(a, now)) { LessonVoice.announce(context, a.key, a.occurrence.title, a.occurrence.place); continue }
+            }
             val text = text(context, a)
             val ring = AlarmPolicy.ringsAsAlarm(a.rule.style, settings, minuteOfDay(now), ItemAlerts.missed(a, now))
             if (!ring || !AlarmService.ring(context, a.key, text)) ReminderAlarms.postNotification(context, a.key, text, ItemAlerts.missed(a, now))

@@ -14,6 +14,7 @@ import java.time.format.DateTimeParseException
  * görüş | Nigarla görüş | 2026-12-15 10:00-11:00 | yer: Gənclik
  * xatırlat | Kitabı qaytarmaq | 2026-12-16 09:00
  * dərs | Fizika (mühazirə) | bazar ertəsi 09:00-10:30 | otaq 3-205
+ * dərs | Riyazi analiz S | 2026-12-21 | 09:00-10:20 | üst həftə | yer: 2-504
  * hədəf | Kiber təhlükəsizlik | həftədə 300 dəq | kiber
  * ```
  *
@@ -38,7 +39,7 @@ object ImportFormat {
         BAD_DATE,
         /** A meeting or reminder needs a day and a start time. */
         NEEDS_DAY_AND_TIME,
-        /** A lesson needs a weekday, a start and an end (or a length). */
+        /** A lesson needs a weekday (or a date), a start and an end (or a length). */
         NEEDS_WEEKDAY_AND_TIME,
         /** A goal needs its weekly minutes ("həftədə 300 dəq"). */
         NEEDS_WEEKLY,
@@ -62,6 +63,8 @@ object ImportFormat {
         val optional: Boolean = false,
         /** 1 = Monday … 7 = Sunday (lessons). */
         val weekday: Int? = null,
+        /** Lessons: [UPPER] or [LOWER] week only ("üst həftə" / "alt həftə"); null = every week. */
+        val week: String? = null,
         val weeklyMinutes: Int? = null,
         val category: String? = null,
         val place: String? = null,
@@ -112,12 +115,21 @@ object ImportFormat {
             e = field(e, part, today) ?: return Line(number, body, null, Problem.UNKNOWN_FIELD, part)
             if (e.date == BAD) return Line(number, body, null, Problem.BAD_DATE, part)
         }
+        // A lesson given a date ("2026-12-21") takes that date's weekday.
+        if (kind == Kind.LESSON && e.weekday == null) e.date?.let { e = e.copy(weekday = it.dayOfWeek.value) }
         return check(e, today, nowMinute)?.let { Line(number, body, null, it) } ?: Line(number, body, e, null)
     }
 
     /** Reads one field into [e]; null when the part has no known shape. */
-    private fun field(e: Entry, part: String, today: LocalDate): Entry? {
+    private fun field(e: Entry, raw: String, today: LocalDate): Entry? {
+        // "B.e." / "Ç.a." are read before folding: folded, Ç.a. (Tuesday) and C.a. (Thursday) look the same.
+        val part = expandWeekday(raw)
         val f = fold(part)
+        when (f) {
+            in UPPER_WEEK -> return e.copy(week = UPPER)
+            in LOWER_WEEK -> return e.copy(week = LOWER)
+            in EVERY_WEEK -> return e.copy(week = null)
+        }
         labelled(part, f, "yer", "place", "location")?.let { return e.copy(place = it) }
         labelled(part, f, "qeyd", "note")?.let { return e.copy(note = it) }
         labelled(part, f, "kateqoriya", "category")?.let { v -> return CATEGORIES[fold(v)]?.let { e.copy(category = it) } }
@@ -128,6 +140,15 @@ object ImportFormat {
         WEEKLY.matchEntire(f)?.let { m -> return length(m.groupValues[1])?.let { e.copy(weeklyMinutes = it) } }
         length(f)?.let { return e.copy(minutes = it) }
         return dayAndTime(e, f, today)
+    }
+
+    /** A leading Azerbaijani weekday abbreviation ("B.e.", "Ç.a.", "Ç.", "C.a.", "C.", "Ş.", "B.") written out in full. */
+    internal fun expandWeekday(part: String): String {
+        val t = part.trim()
+        val m = ABBREV.find(t.lowercase()) ?: return part
+        val key = m.groupValues[1].replace(" ", "").replace(".", "")
+        val name = ABBREVIATIONS[key] ?: return part
+        return name + t.substring(m.range.last + 1)
     }
 
     private fun labelled(part: String, f: String, vararg labels: String): String? {
@@ -230,6 +251,16 @@ object ImportFormat {
     private val MIN_ONLY = Regex("""(\d{1,4})\s*(?:deq|deqiqe|dk|min|mins|minute|minutes)\.?""")
     private val HOURS = Regex("""(\d{1,2}(?:[.,]\d)?)\s*(?:saat|st|h|hr|hrs|hour|hours)\.?(?:\s*(\d{1,2})\s*(?:deq|deqiqe|dk|min|mins|minutes)\.?)?""")
     private val WEEKLY = Regex("""(?:heftede|hefte|weekly|per week|a week)\s+(.+)""")
+    private val ABBREV = Regex("""^((?:b\.\s?e|ç\.\s?a|c\.\s?a|ç|c|ş|b)\.?)(?=\s|$)""")
+    private val ABBREVIATIONS = mapOf(
+        "be" to "bazar ertəsi", "ça" to "çərşənbə axşamı", "ç" to "çərşənbə", "ca" to "cümə axşamı", "c" to "cümə", "ş" to "şənbə", "b" to "bazar",
+    )
+
+    const val UPPER = "upper"
+    const val LOWER = "lower"
+    private val UPPER_WEEK = setOf("ust hefte", "ust heftede", "ust", "upper", "upper week", "ustun hefte")
+    private val LOWER_WEEK = setOf("alt hefte", "alt heftede", "alt", "lower", "lower week")
+    private val EVERY_WEEK = setOf("her hefte", "every week", "hemise")
 
     private val KINDS = mapOf(
         "tapsiriq" to Kind.TASK, "task" to Kind.TASK, "todo" to Kind.TASK,

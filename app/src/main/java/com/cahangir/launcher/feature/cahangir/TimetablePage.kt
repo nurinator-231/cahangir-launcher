@@ -58,6 +58,8 @@ fun TimetablePage(vm: CahangirViewModel, onBack: () -> Unit) {
     LaunchedEffect(Unit) { vm.onPageOpened(); vm.refreshTimetable() }
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> if (uri != null) vm.readTimetablePhoto(uri) }
     var editing by remember { mutableStateOf<Timetable.Cell?>(null) }
+    var confirmCleanup by remember { mutableStateOf(false) }
+    var removing by remember { mutableStateOf<Pair<Timetable.Lesson, String>?>(null) }
 
     OverlaySurface {
         PanelHeader(stringResource(R.string.timetable_title), onBack, stringResource(R.string.back))
@@ -72,13 +74,29 @@ fun TimetablePage(vm: CahangirViewModel, onBack: () -> Unit) {
                     }
                 }
                 if (ui.failed) item { Text(stringResource(R.string.timetable_read_failed), style = MaterialTheme.typography.bodySmall, color = CahangirColors.Danger) }
+                val cleanup = ui.cleanup
+                if (cleanup.isNotEmpty()) item {
+                    GlassCard(contentPadding = PaddingValues(Spacing.l)) {
+                        Text(stringResource(R.string.timetable_clash_title, cleanup.size), style = MaterialTheme.typography.titleMedium, color = CahangirColors.TextPrimary)
+                        Text(stringResource(R.string.timetable_clash_body), style = MaterialTheme.typography.bodySmall, color = CahangirColors.TextSecondary)
+                        cleanup.forEach { s ->
+                            val l = s.lesson
+                            Text("− ${l.title} · ${dayShort(l.day)} ${clock(l.start)}–${clock(l.end)}${l.room?.let { " · $it" }.orEmpty()}",
+                                style = MaterialTheme.typography.bodySmall, color = CahangirColors.TextPrimary)
+                        }
+                        Row(Modifier.padding(top = Spacing.m)) { PillButton(stringResource(R.string.timetable_clash_remove, cleanup.size), { confirmCleanup = true }) }
+                    }
+                }
                 if (ui.lessons.isEmpty()) {
                     item { EmptyState(CahangirIcons.Timer, stringResource(R.string.timetable_empty), stringResource(R.string.timetable_empty_body)) }
                 } else {
                     nextLesson(ui.lessons)?.let { (lesson, today) -> item { NextClass(lesson, today) } }
                     ui.lessons.groupBy { it.day }.forEach { (day, lessons) ->
                         item(key = "d$day") { SectionLabel(dayName(day), Modifier.padding(top = Spacing.m)) }
-                        items(lessons, key = { "l${it.day}-${it.start}-${it.title}" }) { LessonRow(it) }
+                        items(lessons, key = { "l${it.day}-${it.start}-${it.title}-${it.week}" }) { l ->
+                            val id = ui.saved.firstOrNull { it.lesson == l }?.id
+                            LessonRow(l, onRemove = id?.let { { removing = l to it } })
+                        }
                     }
                 }
             } else if (draft.cells.isEmpty()) {
@@ -121,6 +139,27 @@ fun TimetablePage(vm: CahangirViewModel, onBack: () -> Unit) {
             }
         }
     }
+    if (confirmCleanup) {
+        val ids = ui.cleanup.map { it.id }
+        AlertDialog(
+            onDismissRequest = { confirmCleanup = false },
+            containerColor = CahangirColors.SurfaceRaised,
+            title = { Text(stringResource(R.string.timetable_clash_confirm, ids.size)) },
+            text = { Text(stringResource(R.string.timetable_clash_confirm_body)) },
+            confirmButton = { TextButton(onClick = { vm.removeLessons(ids); confirmCleanup = false }) { Text(stringResource(R.string.timetable_clash_remove, ids.size)) } },
+            dismissButton = { TextButton(onClick = { confirmCleanup = false }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
+    removing?.let { (l, id) ->
+        AlertDialog(
+            onDismissRequest = { removing = null },
+            containerColor = CahangirColors.SurfaceRaised,
+            title = { Text(stringResource(R.string.timetable_remove_one, l.title)) },
+            text = { Text("${dayName(l.day)} ${clock(l.start)}–${clock(l.end)}") },
+            confirmButton = { TextButton(onClick = { vm.removeLessons(listOf(id)); removing = null }) { Text(stringResource(R.string.timetable_remove)) } },
+            dismissButton = { TextButton(onClick = { removing = null }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
     editing?.let { cell ->
         val current = ui.titles[TimetableUi.key(cell)] ?: cell.options.getOrNull(ui.choice[TimetableUi.key(cell)] ?: 0)?.title.orEmpty()
         var text by remember(cell) { mutableStateOf(current) }
@@ -159,15 +198,21 @@ private fun DraftCell(cell: Timetable.Cell, choice: Int?, editedTitle: String?, 
 }
 
 @Composable
-private fun LessonRow(l: Timetable.Lesson) {
+private fun LessonRow(l: Timetable.Lesson, onRemove: (() -> Unit)? = null) {
     GlassCard(contentPadding = PaddingValues(Spacing.m)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("${clock(l.start)}\n${clock(l.end)}", style = MaterialTheme.typography.labelMedium, color = CahangirColors.Accent, modifier = Modifier.width(56.dp))
             Column(Modifier.weight(1f)) {
                 Text(l.title, style = MaterialTheme.typography.bodyLarge, color = CahangirColors.TextPrimary)
-                val meta = listOfNotNull(l.kind, l.room, l.teacher).joinToString(" · ")
+                val week = when (l.week) {
+                    Timetable.WEEK_UPPER -> stringResource(R.string.import_week_upper)
+                    Timetable.WEEK_LOWER -> stringResource(R.string.import_week_lower)
+                    else -> null
+                }
+                val meta = listOfNotNull(l.kind, l.room, l.teacher, week).joinToString(" · ")
                 if (meta.isNotEmpty()) Text(meta, style = MaterialTheme.typography.bodySmall, color = CahangirColors.TextSecondary)
             }
+            if (onRemove != null) com.cahangir.launcher.designsystem.IconAction(CahangirIcons.Trash, stringResource(R.string.timetable_remove), onRemove)
         }
     }
 }

@@ -11,9 +11,9 @@ class ItemAlertsTest {
     private val zone = ZoneId.of("Asia/Baku")
     private fun at(d: Int, h: Int, m: Int = 0) = ZonedDateTime.of(2026, 12, d, h, m, 0, 0, zone).toInstant().toEpochMilli()
 
-    // Weekly lesson first saved on Monday Nov 30, Wednesday 09:00–10:20 (same shape as Timetable.toEvent).
+    // A weekly event (a lesson typed by hand) first saved on Monday Nov 30, Wednesday 09:00–10:20 (same shape as Timetable.toEvent).
     private val lesson = jsonObjectOf("id" to "evt_1", "title" to "Fizika", "start_at" to at(2, 9), "end_at" to at(2, 10, 20),
-        "all_day" to 0, "recurrence" to "{\"type\":\"weekly\"}", "source" to "timetable")
+        "all_day" to 0, "recurrence" to "{\"type\":\"weekly\"}", "source" to "launcher")
 
     @Test fun weeklyEventsExpandWithMovedAndCancelledWeeks() {
         assertEquals(listOf(at(9, 9), at(16, 9), at(23, 9)), ItemAlerts.eventStarts(lesson, at(8, 0), at(24, 0), zone))

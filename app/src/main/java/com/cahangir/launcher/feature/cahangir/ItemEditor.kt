@@ -98,6 +98,8 @@ fun PlanEditorHost(vm: CahangirViewModel, edit: PlanEdit?, tasks: List<TaskItem>
     val styles by vm.reminderStyles.collectAsStateWithLifecycle()
     val close = { onChange(null) }
     fun def(kind: ItemAlerts.Kind) = defaults[kind] ?: ItemAlerts.DEFAULTS.getValue(kind)
+    val clash by vm.clashPrompt.collectAsStateWithLifecycle()
+    clash?.let { p -> ClashDialog(p, onReplace = vm::replaceAndSave, onChangeTime = { vm.dismissClash(false) }, onCancel = { vm.dismissClash(true) }) }
     when (edit) {
         is PlanEdit.Choose -> AddChooserDialog(
             onEvent = { onChange(PlanEdit.NewEvent(edit.day)) }, onTask = { onChange(PlanEdit.NewTask(edit.day)) },
@@ -105,17 +107,20 @@ fun PlanEditorHost(vm: CahangirViewModel, edit: PlanEdit?, tasks: List<TaskItem>
         is PlanEdit.NewEvent -> {
             val start = defaultStart(edit.day)
             EventEditorDialog(null, start, start + 3_600_000L, alert = null, alertDefault = def(ItemAlerts.Kind.EVENT),
-                onSave = { s -> vm.createEvent(s.title, s.start, s.end, s.place, s.notes, s.weekly, s.alert); close() },
+                onSave = { s -> vm.saveIfFree(s.start, s.end, s.weekly, null, save = { vm.createEvent(s.title, s.start, s.end, s.place, s.notes, s.weekly, s.alert) }, onDone = close) },
                 onDelete = { _ -> close() }, onDismiss = close)
         }
         is PlanEdit.Event -> {
             val event by produceState<JsonObject?>(null, edit.id) { value = vm.event(edit.id) }
             val e = event ?: return
             val target = "events:${edit.id}"
-            EventEditorDialog(e, edit.shownStart, edit.shownEnd, alert = overrides[target], alertDefault = def(ItemAlerts.Kind.EVENT),
+            val kind = if (e.str("source") == com.cahangir.launcher.core.cahangir.Timetable.SOURCE) ItemAlerts.Kind.LESSON else ItemAlerts.Kind.EVENT
+            EventEditorDialog(e, edit.shownStart, edit.shownEnd, alert = overrides[target], alertDefault = def(kind),
                 onSave = { s ->
                     vm.setItemAlert(target, s.alert)
-                    vm.editEvent(edit.id, edit.shownStart, s.title, s.place, s.notes, s.weekly, s.start, s.end, s.onlyThis); close()
+                    val moved = s.start != edit.shownStart || s.end != edit.shownEnd
+                    val save: () -> Unit = { vm.editEvent(edit.id, edit.shownStart, s.title, s.place, s.notes, s.weekly, s.start, s.end, s.onlyThis) }
+                    if (moved) vm.saveIfFree(s.start, s.end, s.weekly && !s.onlyThis, edit.id, save = save, onDone = close) else { save(); close() }
                 },
                 onDelete = { onlyThis -> vm.deleteEvent(edit.id, edit.shownStart, onlyThis); vm.setItemAlert(target, null); close() }, onDismiss = close)
         }
@@ -396,4 +401,34 @@ private fun pickTime(context: Context, initial: Long, onPicked: (Long) -> Unit) 
         cal.set(Calendar.HOUR_OF_DAY, h); cal.set(Calendar.MINUTE, min); cal.set(Calendar.SECOND, 0); cal.set(Calendar.MILLISECOND, 0)
         onPicked(cal.timeInMillis)
     }, cal.get(Calendar.HOUR_OF_DAY), cal.get(Calendar.MINUTE), DateFormat.is24HourFormat(context)).show()
+}
+
+/** The new or moved event's time already has something: replace it, pick another time, or don't save. */
+@Composable
+private fun ClashDialog(p: CahangirViewModel.ClashPrompt, onReplace: () -> Unit, onChangeTime: () -> Unit, onCancel: () -> Unit) {
+    val context = LocalContext.current
+    val fmt = android.text.format.DateFormat.getTimeFormat(context)
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onChangeTime,
+        containerColor = CahangirColors.SurfaceRaised,
+        title = { Text(stringResource(R.string.clash_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                p.clashes.take(6).forEach { c ->
+                    val day = java.time.Instant.ofEpochMilli(c.start).atZone(java.time.ZoneId.systemDefault()).toLocalDate()
+                        .format(java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM))
+                    Text("• ${c.title.ifBlank { "…" }} · $day ${fmt.format(java.util.Date(c.start))}–${fmt.format(java.util.Date(c.end))}",
+                        style = MaterialTheme.typography.bodyMedium, color = CahangirColors.TextPrimary)
+                }
+                Text(stringResource(if (p.newWeekly) R.string.clash_body_weekly else R.string.clash_body), style = MaterialTheme.typography.bodySmall, color = CahangirColors.TextSecondary)
+            }
+        },
+        confirmButton = { androidx.compose.material3.TextButton(onClick = onReplace) { Text(stringResource(R.string.clash_replace)) } },
+        dismissButton = {
+            Row {
+                androidx.compose.material3.TextButton(onClick = onChangeTime) { Text(stringResource(R.string.clash_change_time)) }
+                androidx.compose.material3.TextButton(onClick = onCancel) { Text(stringResource(R.string.cancel)) }
+            }
+        },
+    )
 }
