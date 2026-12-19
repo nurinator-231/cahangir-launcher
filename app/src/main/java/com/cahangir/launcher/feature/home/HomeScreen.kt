@@ -439,9 +439,10 @@ private fun HomeCanvas(
         }
         // 2–3 screens in normal use: sections (named, folding, settling, with dots and the optional roll).
         val sectioned = editing == null && arranging == null && scrolls && layout.pages > 1
+        val viewportH = maxHeight
         Box(Modifier.fillMaxSize()) {
         if (sectioned) {
-            SectionedHome(layout, pageHeight = cellH * layout.gridRows, viewportHeight = maxHeight, scroll = scroll, onToggleCollapsed = onToggleSection) { p ->
+            SectionedHome(layout, pageHeight = cellH * layout.gridRows, viewportHeight = viewportH, scroll = scroll, onToggleCollapsed = onToggleSection) { p ->
                 Box(Modifier.fillMaxWidth().height(cellH * layout.gridRows)) {
                     drawItems(p * layout.gridRows, (p + 1) * layout.gridRows, p * layout.gridRows)
                 }
