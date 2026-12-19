@@ -35,6 +35,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import com.cahangir.launcher.designsystem.GlassLevel
+import com.cahangir.launcher.designsystem.glass
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -126,6 +130,8 @@ fun FocusScreen(focus: FocusState, nowMillis: Long, apps: List<AppEntry>, guard:
     val packages = remember(apps) { apps.distinctBy { it.key.packageName } }
     var limitFor by remember { mutableStateOf<AppEntry?>(null) }
     var pickingChat by remember { mutableStateOf(false) }
+    var appQuery by rememberSaveable { mutableStateOf("") }
+    val shown = remember(packages, appQuery) { com.cahangir.launcher.core.model.AppSearch.filter(packages, appQuery) { it.label } }
     val today = GuardRules.epochDay(nowMillis, java.time.ZoneId.systemDefault())
 
     Box(Modifier.fillMaxSize()) {
@@ -276,8 +282,38 @@ fun FocusScreen(focus: FocusState, nowMillis: Long, apps: List<AppEntry>, guard:
                     Text(stringResource(if (active || paused) R.string.guard_apps_fixed else R.string.guard_apps_hint),
                         style = MaterialTheme.typography.bodySmall, color = CahangirColors.TextMuted,
                         modifier = Modifier.padding(horizontal = Spacing.xs, vertical = Spacing.xs))
+                    Spacer(Modifier.height(Spacing.s))
+                    FocusAppSearch(appQuery, { appQuery = it }, matches = if (appQuery.isBlank()) -1 else shown.size)
+                    Spacer(Modifier.height(Spacing.s))
+                    // The best match, raised above the list: mark it or give it a limit right here.
+                    val best = shown.firstOrNull()?.takeIf { appQuery.isNotBlank() }
+                    if (best != null) {
+                        val pkg = best.key.packageName
+                        val marked = pkg in focus.distractingPackages
+                        val bestLimit = guard.settings.limits[pkg]?.minutesOn(today) ?: 0
+                        RaisedPanel(Modifier.padding(bottom = Spacing.s)) { Column {
+                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                                AppIcon(best, 44.dp)
+                                Spacer(Modifier.width(Spacing.m))
+                                Column(Modifier.weight(1f)) {
+                                    Text(stringResource(R.string.search_top_hit).uppercase(), style = CahangirType.eyebrow, color = CahangirColors.Accent)
+                                    Text(best.label, style = MaterialTheme.typography.titleMedium, color = CahangirColors.TextPrimary, maxLines = 1)
+                                }
+                            }
+                            Spacer(Modifier.height(Spacing.s))
+                            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                                Keycap(stringResource(if (marked) R.string.guard_search_marked else R.string.guard_search_mark),
+                                    { actions.onToggleDistracting(pkg) }, Modifier.weight(1f), selected = marked, icon = CahangirIcons.Lock,
+                                    enabled = !(active || paused), fill = true)
+                                Keycap(if (bestLimit > 0) durationText(bestLimit) else stringResource(R.string.guard_limit_button), { limitFor = best },
+                                    Modifier.weight(1f), selected = bestLimit > 0, icon = CahangirIcons.Timer, fill = true)
+                            }
+                        } }
+                    }
+                    if (appQuery.isNotBlank() && shown.isEmpty()) Text(stringResource(R.string.no_matching_apps), style = MaterialTheme.typography.bodyMedium,
+                        color = CahangirColors.TextMuted, modifier = Modifier.padding(Spacing.s))
                 }
-                items(packages, key = { it.key.packageName }) { entry ->
+                items(shown.drop(if (appQuery.isNotBlank()) 1 else 0), key = { it.key.packageName }) { entry ->
                     val pkg = entry.key.packageName
                     val checked = pkg in focus.distractingPackages
                     val limit = guard.settings.limits[pkg]
@@ -353,3 +389,47 @@ fun FocusScreen(focus: FocusState, nowMillis: Long, apps: List<AppEntry>, guard:
 private fun appName(apps: List<AppEntry>, pkg: String): String = apps.firstOrNull { it.key.packageName == pkg }?.label ?: pkg
 
 private fun clockText(context: android.content.Context, at: Long): String = android.text.format.DateFormat.getTimeFormat(context).format(java.util.Date(at))
+
+/**
+ * Search for the Focus app list: a raised glass capsule (the popups' material). Its rim takes the accent colour while
+ * it is in use; it shows how many apps match and clears in one tap.
+ */
+@Composable
+private fun FocusAppSearch(query: String, onQuery: (String) -> Unit, matches: Int) {
+    val shape = RoundedCornerShape(50)
+    val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val focused by interaction.collectIsFocusedAsState()
+    val inUse = focused || query.isNotEmpty()
+    androidx.compose.foundation.text.BasicTextField(
+        value = query,
+        onValueChange = onQuery,
+        singleLine = true,
+        interactionSource = interaction,
+        textStyle = MaterialTheme.typography.bodyLarge.copy(color = CahangirColors.TextPrimary),
+        cursorBrush = androidx.compose.ui.graphics.SolidColor(CahangirColors.Accent),
+        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Search, autoCorrectEnabled = false),
+        modifier = Modifier.fillMaxWidth(),
+        decorationBox = { inner ->
+            Row(
+                Modifier.height(50.dp)
+                    .glass(shape, opacity = 1.1f, level = GlassLevel.Raised)
+                    .clip(shape)
+                    .border(1.dp, if (inUse) CahangirColors.Accent.copy(alpha = 0.8f) else CahangirColors.Hairline, shape)
+                    .padding(start = Spacing.l, end = Spacing.xs),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(CahangirIcons.Search, null, tint = if (inUse) CahangirColors.Accent else CahangirColors.TextMuted, modifier = Modifier.width(18.dp))
+                Spacer(Modifier.width(Spacing.s))
+                Box(Modifier.weight(1f)) {
+                    if (query.isEmpty()) Text(stringResource(R.string.guard_search_hint), style = MaterialTheme.typography.bodyLarge, color = CahangirColors.TextMuted, maxLines = 1)
+                    inner()
+                }
+                if (query.isNotEmpty()) {
+                    if (matches >= 0) Text(matches.toString(), style = MaterialTheme.typography.labelMedium,
+                        color = if (matches == 0) CahangirColors.TextMuted else CahangirColors.Accent, modifier = Modifier.padding(horizontal = Spacing.xs))
+                    IconAction(CahangirIcons.Close, stringResource(R.string.clear_search), { onQuery("") }, size = 40.dp)
+                } else Spacer(Modifier.width(Spacing.s))
+            }
+        },
+    )
+}

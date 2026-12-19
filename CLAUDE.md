@@ -183,6 +183,14 @@ UI redesign/customization → widgets → Daily Briefing → Knowledge Base → 
     shared-axis page transitions, predictive Back peek (`BackPeek`: the page shrinks and follows the edge, cancel restores).
   - **Voice:** answers to a voice question are spoken with the platform TextToSpeech (az-AZ when installed); no new dependency.
   - Tests: `SheetReleaseTest`, `SmartPlannerTest` (smart.json on Rhino), updated `CahangirMenuTest`.
+  **2026-12-19 (branch `claude/home-desktop`, on top of `claude/focus-lock`; NOT tested on a device):** dock recent strip
+  (‹/› key at the dock's left, the strip unrolls right in the dock's own surface, pulling on feeds older apps out
+  like paper; `RecentApps`, Usage access), folders inside folders (`AppFolder.parent`, ≤ 3 levels), home sections for
+  2–3 screens (`HomeSections`, `SectionedHome`: names, glass panels, settle, fold, dots, optional roll), the home desktop
+  (`Desktop`, `DesktopLayer`: apps, folders and files lying freely, desktop menu on a long press, lasso selection, tidy,
+  snap), lesson dialogs as glass popups (`GlassDialog`), the glass app search moved to Focus (All apps keeps a small
+  flat pill). Focus guard (same base): the clock stands still during an emergency exit, the app list is fixed once a
+  session starts, a guard on/off switch.
   **2026-12-01 (Flight Mode, branch `claude/cahangir-flight-desktop-qeae2y`, never merged; restored on 2026-12-13 in `claude/premium-calendar-hub`, not yet tested on a device):**
   - Cahangir menu › **Flight Mode** is real: radar-first vertical panels (radar, scanner connection, telemetry,
     measurements, SIMULATED flight, events, diagnostics), navigation drawer (≡ or left-edge swipe past the
@@ -514,7 +522,10 @@ Components: `GlassCard`, `IconTile`, `SectionHeader`, `ChoiceChip`, `OutlinePill
 **The user's own system wallpaper is the background. Never ship or use the mockup's background photo.**
 Overlays (drawer, settings, focus) are 84–93 % navy so the wallpaper still shows faintly.
 Text on the wallpaper gets a soft shadow (`onWallpaper`). Avoid neon, cyan glow, heavy blur,
-many accents, continuous animations. Panel transitions are short one-shot fades and slides (≤ 220 ms); the one
+many accents, continuous animations.
+**No "AI slop" (the user's rule, 2026-12-19):** no decorative gradients (colour sweeps, accent→green rims, radial glows),
+no halos or glows around arcs, keys or fields, no lit edges that mean nothing. Colour carries state (in use, selected,
+drop target) as one solid accent; depth comes from the glass material and plain shadows. Check every new screen for this. Panel transitions are short one-shot fades and slides (≤ 220 ms); the one
 longer transition is the 300 ms Applications expansion (`Motion.EXPAND`).
 
 ## 7. Android limitations (be honest)

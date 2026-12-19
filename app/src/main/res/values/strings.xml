@@ -21,6 +21,9 @@
     <!-- Drawer -->
     <string name="search_apps">Search apps</string>
     <string name="search_top_hit">Best match</string>
+    <string name="guard_search_hint">Find an app</string>
+    <string name="guard_search_mark">Close in Focus</string>
+    <string name="guard_search_marked">Closes in Focus</string>
     <string name="action_add_to_desktop">Put on the desktop</string>
     <string name="action_remove_from_desktop">Take off the desktop</string>
     <string name="desktop_selected">%1$d selected</string>
@@ -66,6 +69,7 @@
     <string name="recent_open">Show recent apps</string>
     <string name="recent_close">Hide recent apps</string>
     <string name="recent_title">Opened today</string>
+    <string name="recent_usage_short">Allow usage access for all apps</string>
     <string name="recent_empty">Apps you open today show up here, the latest first.</string>
     <string name="recent_usage_hint">Allow usage access to include apps opened from anywhere ›</string>
     <string name="dock_recent_strip">Recent apps key</string>

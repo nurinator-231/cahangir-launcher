@@ -215,15 +215,17 @@ fun Dock(
     suggestion: AppEntry? = null,
     /** Today's recently opened apps behind the "›" key (null = no key). */
     recent: RecentStrip? = null,
+    recentState: RecentStripState? = null,
 ) {
-    var recentOpen by remember { mutableStateOf(false) }
+    val strip = recentState?.takeIf { recent != null && enabled && dock.recentStrip }
     val labelWidth = if (dock.showLabels) 64f else 0f
     val cellDp = maxOf(dock.iconSizeDp + 8f, labelWidth) + dock.itemSpacingDp
     val iconDrag = LocalHomeIconDrag.current?.takeIf { enabled }
     val dropTarget = iconDrag?.target()
     Box(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+      Box(Modifier.fillMaxWidth(dock.widthFraction)) {
         GlassCard(
-            modifier = Modifier.fillMaxWidth(dock.widthFraction)
+            modifier = Modifier.fillMaxWidth()
                 .then(if (iconDrag != null) Modifier.onGloballyPositioned { iconDrag.zones[IconZone.DOCK] = it.boundsInWindow() } else Modifier)
                 .then(if (dropTarget?.first == IconZone.DOCK && iconDrag?.dragged?.first == IconZone.PANEL) Modifier.border(1.5.dp, CahangirColors.Accent.copy(alpha = 0.7f), RoundedCornerShape(Radii.scaled(dock.cornerRadiusDp.dp, 1f))) else Modifier),
             shape = RoundedCornerShape(Radii.scaled(dock.cornerRadiusDp.dp, 1f)),
@@ -232,7 +234,11 @@ fun Dock(
             opacity = dock.backgroundOpacity,
             elevation = dock.elevationDp.dp,
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.graphicsLayer {
+                // The strip rolls over the dock: the dock's own icons fade as it covers them.
+                alpha = if (strip == null) 1f else (1f - strip.reveal.value / (size.width * 0.6f).coerceAtLeast(1f)).coerceIn(0f, 1f)
+            }) {
+            if (strip != null) RecentKey(open = strip.open, onClick = { if (!strip.open) recent?.onOpen(); strip.open = !strip.open })
             BoxWithConstraints(Modifier.weight(1f)) {
                 val smart = suggestion?.takeIf { s -> enabled && apps.none { it.key == s.key } }
                 val itemCount = apps.size + (if (smart != null) 1 else 0) + if (dock.showAllAppsButton) 1 else 0
@@ -286,14 +292,10 @@ fun Dock(
                     }
                 }
             }
-            if (recent != null && enabled && dock.recentStrip) {
-                RecentKey(open = recentOpen, onClick = { if (!recentOpen) recent.onOpen(); recentOpen = !recentOpen })
-            }
             }
         }
-        if (recent != null && recentOpen && enabled) {
-            RecentStripPopup(recent, dock, membership, actions, onClose = { recentOpen = false })
-        }
+        if (strip != null && recent != null) RecentStripLayer(strip, recent, dock, membership, actions)
+      }
     }
 }
 

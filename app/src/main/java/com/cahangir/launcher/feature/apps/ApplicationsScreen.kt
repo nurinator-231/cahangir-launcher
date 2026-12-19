@@ -324,8 +324,6 @@ fun ApplicationsScreen(
                     maxHeight = if (cells.isEmpty()) Dp.Unspecified else 248.dp,
                 )
             }
-            val topHit = (cells.firstOrNull() as? GridCell.App)?.item?.takeIf { query.isNotBlank() && !arranging }
-            if (topHit != null) TopHit(topHit, { actions.launch(topHit) }, Modifier.padding(horizontal = Spacing.l, vertical = Spacing.xs))
             when {
                 !loaded -> EmptyState(CahangirIcons.Apps, stringResource(R.string.apps_loading), null)
                 cells.isEmpty() && query.isNotBlank() && !extras.isEmpty -> Unit
@@ -379,7 +377,6 @@ fun ApplicationsScreen(
                 SlimSearch(
                     query = query,
                     onQuery = { query = it },
-                    matches = if (query.isBlank()) -1 else cells.count { it is GridCell.App },
                     onGo = {
                         val first = cells.firstOrNull() as? GridCell.App
                         when {
@@ -1282,91 +1279,40 @@ private fun AppsOptionsMenu(
     }
 }
 
-/**
- * The search bar: a raised glass capsule (the popups' material) within thumb reach. Focused, its rim lights in the
- * accent and the companion green, like the popups' lit keys. It shows how many apps match and clears in one tap; Enter
- * (Go) opens the top hit.
- */
+/** Search: a small flat pill within thumb reach (no glow, no gradient), centred under the grid. */
 @Composable
-private fun SlimSearch(query: String, onQuery: (String) -> Unit, onGo: () -> Unit, modifier: Modifier, matches: Int = -1) {
+private fun SlimSearch(query: String, onQuery: (String) -> Unit, onGo: () -> Unit, modifier: Modifier) {
     val shape = RoundedCornerShape(50)
-    val interaction = remember { MutableInteractionSource() }
-    val focused by interaction.collectIsFocusedAsState()
-    val lit by animateFloatAsState(if (focused || query.isNotEmpty()) 1f else 0f, tween(Motion.MEDIUM), label = "search-lit")
-    val accent = CahangirColors.Accent
-    val companion = remember(accent) { com.cahangir.launcher.feature.cahangir.companionOf(accent) }
-    val edge = CahangirColors.EdgeLight
     BasicTextField(
         value = query,
         onValueChange = onQuery,
         singleLine = true,
-        interactionSource = interaction,
-        textStyle = MaterialTheme.typography.bodyLarge.copy(color = CahangirColors.TextPrimary),
+        textStyle = MaterialTheme.typography.bodyMedium.copy(color = CahangirColors.TextPrimary),
         cursorBrush = SolidColor(CahangirColors.Accent),
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go, autoCorrectEnabled = false),
         keyboardActions = KeyboardActions(onAny = { onGo() }),
-        modifier = modifier.widthIn(max = 440.dp).fillMaxWidth(0.92f),
+        modifier = modifier.widthIn(max = 280.dp).fillMaxWidth(0.66f),
         decorationBox = { inner ->
             Row(
-                Modifier.height(52.dp)
-                    .glass(shape, opacity = 1.15f, level = GlassLevel.Raised)
-                    .clip(shape)
-                    // The lit rim: neutral edge at rest, accent → companion when the field is in use.
-                    .border(1.dp, Brush.horizontalGradient(listOf(
-                        androidx.compose.ui.graphics.lerp(edge, accent, lit), androidx.compose.ui.graphics.lerp(edge, companion, lit * 0.8f))), shape)
-                    .padding(start = Spacing.xs, end = Spacing.xs),
+                Modifier.height(38.dp).clip(shape)
+                    .background(CahangirColors.SurfaceMuted.copy(alpha = 0.38f))
+                    .border(1.dp, CahangirColors.Hairline, shape)
+                    .padding(start = Spacing.m, end = Spacing.xs),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                // The magnifier sits in a small carved well, lit when the field is in use.
-                Box(
-                    Modifier.size(40.dp).clip(CircleShape)
-                        .background(Brush.verticalGradient(listOf(CahangirColors.Shadow.copy(alpha = 0.30f), CahangirColors.SurfaceMuted.copy(alpha = 0.35f)))),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(CahangirIcons.Search, null, tint = androidx.compose.ui.graphics.lerp(CahangirColors.TextMuted, accent, lit), modifier = Modifier.size(18.dp))
-                }
+                Icon(CahangirIcons.Search, null, tint = CahangirColors.TextMuted, modifier = Modifier.size(15.dp))
                 Spacer(Modifier.width(Spacing.s))
                 Box(Modifier.weight(1f)) {
-                    if (query.isEmpty()) Text(stringResource(R.string.search_apps), style = MaterialTheme.typography.bodyLarge, color = CahangirColors.TextMuted, maxLines = 1)
+                    if (query.isEmpty()) Text(stringResource(R.string.search_apps), style = MaterialTheme.typography.bodyMedium, color = CahangirColors.TextMuted, maxLines = 1)
                     inner()
                 }
-                if (query.isNotEmpty()) {
-                    if (matches >= 0) Text(
-                        matches.toString(),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = if (matches == 0) CahangirColors.TextMuted else accent,
-                        modifier = Modifier.padding(horizontal = Spacing.xs),
-                    )
-                    IconAction(CahangirIcons.Close, stringResource(R.string.clear_search), { onQuery("") }, size = 40.dp)
-                } else Spacer(Modifier.width(Spacing.s))
+                if (query.isNotEmpty()) IconAction(CahangirIcons.Close, stringResource(R.string.clear_search), { onQuery("") }, size = 34.dp)
+                else Spacer(Modifier.width(Spacing.s))
             }
         },
     )
 }
 
-/** The best match, raised above the results: Enter (Go) or its key opens it. */
-@Composable
-private fun TopHit(entry: AppEntry, onOpen: () -> Unit, modifier: Modifier = Modifier) {
-    val shape = RoundedCornerShape(Radii.card)
-    val accent = CahangirColors.Accent
-    val companion = remember(accent) { com.cahangir.launcher.feature.cahangir.companionOf(accent) }
-    Row(
-        modifier.fillMaxWidth().glass(shape, level = GlassLevel.Raised).clip(shape)
-            .clickable(onClick = onOpen)
-            .padding(horizontal = Spacing.m, vertical = Spacing.s),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        AppIcon(entry, 48.dp)
-        Spacer(Modifier.width(Spacing.m))
-        Column(Modifier.weight(1f)) {
-            Text(stringResource(R.string.search_top_hit).uppercase(), style = CahangirType.eyebrow, color = accent)
-            Text(entry.label, style = MaterialTheme.typography.titleMedium, color = CahangirColors.TextPrimary, maxLines = 1)
-        }
-        Box(Modifier.widthIn(max = 140.dp)) {
-            com.cahangir.launcher.feature.cahangir.LitKey(stringResource(R.string.search_open), onOpen, accent, companion, icon = CahangirIcons.Play)
-        }
-    }
-}
 
 /** ⋮ › Layout: the Applications grid's own settings in a glass sheet over the grid (changes apply at once). */
 @Composable

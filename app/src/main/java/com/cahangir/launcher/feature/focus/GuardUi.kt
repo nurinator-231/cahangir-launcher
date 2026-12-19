@@ -100,13 +100,12 @@ fun TimeRing(fraction: Float, modifier: Modifier = Modifier, side: Dp = 120.dp, 
             val arcSize = Size(size.width - inset * 2, size.height - inset * 2)
             val tl = Offset(inset, inset)
             // The well: darker inside, a light lip at the bottom edge (light comes from the top left).
-            drawCircle(Brush.radialGradient(listOf(shadow.copy(alpha = 0.45f), shadow.copy(alpha = 0.15f)), radius = size.minDimension / 2f))
+            drawCircle(shadow.copy(alpha = 0.32f), radius = size.minDimension / 2f)
             drawArc(edge.copy(alpha = 0.35f), 20f, 140f, false, Offset(1f, 1f), Size(size.width - 2f, size.height - 2f), style = Stroke(1.5f))
             drawArc(shadow.copy(alpha = 0.55f), 0f, 360f, false, tl, arcSize, style = Stroke(stroke))
             if (shown > 0f) {
-                drawArc(accent.copy(alpha = 0.18f), -90f, 360f * shown, false, tl, arcSize, style = Stroke(stroke * 2.2f, cap = StrokeCap.Round))
-                drawArc(Brush.sweepGradient(listOf(companion, accent, companion)), -90f, 360f * shown, false, tl, arcSize,
-                    style = Stroke(stroke, cap = StrokeCap.Round))
+                // One solid accent arc: no halo, no colour sweep.
+                drawArc(accent, -90f, 360f * shown, false, tl, arcSize, style = Stroke(stroke, cap = StrokeCap.Round))
             }
         }
         content()
@@ -143,8 +142,7 @@ fun EmergencyExit(onTrigger: () -> Unit, modifier: Modifier = Modifier) {
                 drawRoundRect(Brush.verticalGradient(0f to shadow.copy(alpha = 0.45f), 0.35f to Color.Transparent), cornerRadius = r)
                 drawRoundRect(Brush.verticalGradient(0.7f to Color.Transparent, 1f to edge.copy(alpha = 0.22f)), cornerRadius = r)
                 if (fill.value > 0f) {
-                    drawRoundRect(Brush.horizontalGradient(listOf(warm.copy(alpha = 0.55f), warm.copy(alpha = 0.3f))),
-                        size = Size(size.width * fill.value, size.height), cornerRadius = r)
+                    drawRoundRect(warm.copy(alpha = 0.45f), size = Size(size.width * fill.value, size.height), cornerRadius = r)
                 }
             }
             .semantics {

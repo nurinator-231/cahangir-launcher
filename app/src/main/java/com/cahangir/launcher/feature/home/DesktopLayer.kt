@@ -35,6 +35,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInWindow
@@ -51,6 +52,7 @@ import com.cahangir.launcher.R
 import com.cahangir.launcher.core.config.Desktop
 import com.cahangir.launcher.core.config.DesktopIcon
 import com.cahangir.launcher.core.config.HomeLayout
+import com.cahangir.launcher.feature.cahangir.GlassDialogHeading
 import com.cahangir.launcher.core.model.AppKey
 import com.cahangir.launcher.core.model.HomeFolders
 import com.cahangir.launcher.data.apps.AppEntry
@@ -299,7 +301,7 @@ internal fun DesktopMenu(
     }
     val title = stringResource(R.string.desktop_menu_title)
     com.cahangir.launcher.feature.cahangir.GlassPopup(visible, title, onDismiss, "desktop-menu", "desktop-menu-scrim") { accent, companion ->
-        com.cahangir.launcher.feature.cahangir.GlassDialogHeading(title, stringResource(R.string.desktop_menu_body))
+        GlassDialogHeading(title, stringResource(R.string.desktop_menu_body))
         @Composable
         fun row(icon: androidx.compose.ui.graphics.vector.ImageVector, text: Int, onClick: () -> Unit) {
             com.cahangir.launcher.designsystem.Keycap(stringResource(text), onClick, Modifier.padding(vertical = 3.dp).fillMaxWidth(), icon = icon, fill = true)

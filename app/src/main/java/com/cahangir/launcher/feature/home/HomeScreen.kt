@@ -188,6 +188,7 @@ fun HomeScreen(
 ) {
     val interactive = editing == null
     val selection = remember { DesktopSelection() }
+    val recentState = remember { RecentStripState() }
     var desktopMenu by remember { mutableStateOf(false) }
     BackHandler(enabled = selection.active) { selection.end() }
     LaunchedEffect(interactive) { if (!interactive) { selection.end(); desktopMenu = false } }
@@ -243,7 +244,10 @@ fun HomeScreen(
         // Double tap (when set) runs its gesture; only then does a single tap wait to tell the two apart.
         .pointerInput(doubleTap) {
             detectTapGestures(
-                onTap = { if (currentArranging != null) currentItemActions?.onArrange(null) },
+                onTap = {
+                    if (recentState.open) recentState.open = false
+                    else if (currentArranging != null) currentItemActions?.onArrange(null)
+                },
                 onDoubleTap = if (doubleTap) { _ -> if (currentArranging == null && !claim.onItem) callbacks.gesture(HomeGesture.DOUBLE_TAP) } else null,
                 onLongPress = {
                     // Long-press on empty space: the desktop menu (as on a computer), which also leads to the home editor.
@@ -334,7 +338,7 @@ fun HomeScreen(
                             SectionHeader(stringResource(R.string.dock_title), onWallpaper = true)
                             Spacer(Modifier.height(Spacing.xs))
                         }
-                        Dock(config.dock, dockApps, membership, actions, enabled = interactive, onOpenAll = { callbacks.openApps(false) }, suggestion = dockSuggestion, recent = recent)
+                        Dock(config.dock, dockApps, membership, actions, enabled = interactive, onOpenAll = { callbacks.openApps(false) }, suggestion = dockSuggestion, recent = recent, recentState = recentState)
                     }
                 }
             }
