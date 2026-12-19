@@ -43,12 +43,15 @@ class DesktopPlacesTest {
     }
 
     @Test fun movesNeverLandOnAModule() {
-        val blocked = Desktop.blocked(home)
-        val start = Desktop.freeCell(emptyList(), 0, cells, blocked)!!
-        val list = listOf(app("a", 0, start.first, start.second))
-        val target = blocked.first { it.first == 0 }.second
+        // A module on the second screen, and an icon beside it that is dragged onto it.
+        val focus = home.modules.first { it.type == "focus" }
+        val layout = HomeGrid.move(home, focus.id, 0, home.gridRows)
+        val blocked = Desktop.blocked(layout)
+        val start = Desktop.freeCell(emptyList(), 1, cells, blocked)!!
+        val list = listOf(app("a", 1, start.first, start.second))
+        val target = blocked.first { it.first == 1 }.second
         val moved = Desktop.moved(list, setOf("a"), target.first * cells.w - start.first, target.second * cells.h - start.second, true, cells, blocked)
-        assertFalse((0 to Desktop.cell(moved.single(), cells)) in blocked)
+        assertFalse((1 to Desktop.cell(moved.single(), cells)) in blocked)
     }
 
     @Test fun nothingRunsOverAScreensEdge() {
