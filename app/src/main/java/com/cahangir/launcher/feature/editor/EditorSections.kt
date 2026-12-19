@@ -245,6 +245,7 @@ fun LazyListScope.dockSection(d: DockConfig, apps: List<AppEntry>, edit: ConfigE
             HintText(stringResource(R.string.dock_rows_hint))
             SettingSlider(stringResource(R.string.dock_row_spacing), d.rowSpacingDp, 0f..24f, dp(d.rowSpacingDp), { v -> e("dock.rs") { it.copy(rowSpacingDp = v) } })
             SwitchRow(stringResource(R.string.dock_all_apps_button), d.showAllAppsButton, { v -> e(null) { it.copy(showAllAppsButton = v) } }, stringResource(R.string.dock_all_apps_button_hint))
+            SwitchRow(stringResource(R.string.dock_smart_slot), d.smartSlot, { v -> e(null) { it.copy(smartSlot = v) } }, stringResource(R.string.dock_smart_slot_hint))
         }
     }
     item {

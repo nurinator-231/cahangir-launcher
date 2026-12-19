@@ -208,6 +208,7 @@ fun Dock(
     enabled: Boolean,
     onOpenAll: () -> Unit,
     modifier: Modifier = Modifier,
+    suggestion: AppEntry? = null,
 ) {
     val labelWidth = if (dock.showLabels) 64f else 0f
     val cellDp = maxOf(dock.iconSizeDp + 8f, labelWidth) + dock.itemSpacingDp
@@ -225,7 +226,8 @@ fun Dock(
             elevation = dock.elevationDp.dp,
         ) {
             BoxWithConstraints(Modifier.fillMaxWidth()) {
-                val itemCount = apps.size + if (dock.showAllAppsButton) 1 else 0
+                val smart = suggestion?.takeIf { s -> enabled && apps.none { it.key == s.key } }
+                val itemCount = apps.size + (if (smart != null) 1 else 0) + if (dock.showAllAppsButton) 1 else 0
                 val rows = DockRows.layout(itemCount, maxWidth.value, cellDp, dock.rowMode)
                 val arrangement = when (dock.align) {
                     DockAlign.SPREAD -> Arrangement.SpaceEvenly
@@ -244,7 +246,7 @@ fun Dock(
                     }
                     rows.forEach { range ->
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = arrangement, verticalAlignment = Alignment.CenterVertically) {
-                            range.forEach { index -> key(apps.getOrNull(index)?.key ?: ALL_APPS_TILE_KEY) {
+                            range.forEach { index -> key(apps.getOrNull(index)?.key ?: (if (index == apps.size && smart != null) SMART_SLOT_KEY else ALL_APPS_TILE_KEY)) {
                                 if (index < apps.size) {
                                     val entry = apps[index]
                                     AppItem(
@@ -260,6 +262,8 @@ fun Dock(
                                             .then(if (iconDrag != null) Modifier.claimsPress(iconDrag.claim) else Modifier),
                                         drag = iconDrag?.dragFor(IconZone.DOCK, entry, dock.iconSizeDp.dp),
                                     )
+                                } else if (index == apps.size && smart != null) {
+                                    SmartSlotItem(smart, dock, labelWidth, membership, actions)
                                 } else {
                                     Box(Modifier.padding(horizontal = Spacing.xs, vertical = Spacing.s)) {
                                         AllAppsButton(onOpenAll, enabled, dock.iconSizeDp.dp)
@@ -271,6 +275,26 @@ fun Dock(
                 }
             }
         }
+    }
+}
+
+private const val SMART_SLOT_KEY = "smart-slot"
+
+/** The smart dock spot: a normal app (tap, long-press menu with Add to dock), marked by a small dot under it. */
+@Composable
+private fun SmartSlotItem(entry: AppEntry, dock: DockConfig, labelWidth: Float, membership: AppMembership, actions: AppActions) {
+    Box(contentAlignment = Alignment.BottomCenter) {
+        AppItem(
+            entry = entry,
+            iconSize = dock.iconSizeDp.dp,
+            showLabel = dock.showLabels,
+            membership = membership,
+            actions = actions,
+            enabled = true,
+            labelSize = dock.labelSizeSp.sp,
+            modifier = if (dock.showLabels) Modifier.width(labelWidth.dp) else Modifier,
+        )
+        Box(Modifier.size(4.dp).clip(androidx.compose.foundation.shape.CircleShape).background(CahangirColors.Accent.copy(alpha = 0.8f)))
     }
 }
 

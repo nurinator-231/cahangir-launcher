@@ -159,6 +159,7 @@ fun HomeScreen(
     config: LauncherConfig,
     focus: FocusState,
     dockApps: List<AppEntry>,
+    dockSuggestion: AppEntry? = null,
     panelApps: List<AppEntry>,
     membership: AppMembership,
     nowMillis: Long,
@@ -307,7 +308,7 @@ fun HomeScreen(
                             SectionHeader(stringResource(R.string.dock_title), onWallpaper = true)
                             Spacer(Modifier.height(Spacing.xs))
                         }
-                        Dock(config.dock, dockApps, membership, actions, enabled = interactive, onOpenAll = { callbacks.openApps(false) })
+                        Dock(config.dock, dockApps, membership, actions, enabled = interactive, onOpenAll = { callbacks.openApps(false) }, suggestion = dockSuggestion)
                     }
                 }
             }

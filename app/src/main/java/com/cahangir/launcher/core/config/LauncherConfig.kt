@@ -247,6 +247,8 @@ data class DockConfig(
     val rowSpacingDp: Float = 4f,
     /** An All apps button inside the dock. Off by default: the Applications Panel has the All apps tile. */
     val showAllAppsButton: Boolean = false,
+    /** One extra dock spot for the app usually opened at this time of the week (learned on the phone). */
+    val smartSlot: Boolean = true,
 ) {
     fun sanitized() = copy(
         apps = apps.distinct().take(MAX_STORED_APPS),

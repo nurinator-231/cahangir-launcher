@@ -40,6 +40,10 @@ class AppContainer(app: Application) {
         if (pkg == LegacyApp.PACKAGE) appScope.launch { cahangir.rescheduleAlarms() }
     }
     val preferences = LauncherPreferences(app)
+    /** Which app is opened in which part of the week (smart dock slot). On this phone only. */
+    val usage: com.cahangir.launcher.data.apps.UsageStore by lazy { com.cahangir.launcher.data.apps.UsageStore(app) }
+    /** Swipe up on an icon → one chosen shortcut. */
+    val swipeShortcuts: com.cahangir.launcher.data.apps.SwipeShortcuts by lazy { com.cahangir.launcher.data.apps.SwipeShortcuts(app) }
     val configRepository = ConfigRepository(app, preferences)
     val wallpaperPalette = WallpaperPalette(app, appScope).also { it.start() }
     val defaultApps = DefaultAppResolver(app.packageManager)

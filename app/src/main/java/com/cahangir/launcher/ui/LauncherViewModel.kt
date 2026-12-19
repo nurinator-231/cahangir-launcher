@@ -103,6 +103,8 @@ class LauncherViewModel(
     val wallpaperPrimary: StateFlow<Int?>,
     val wallpaperDarkText: StateFlow<Boolean?>,
     private val widgetHost: () -> com.cahangir.launcher.data.widgets.WidgetHost,
+    private val usageStore: () -> com.cahangir.launcher.data.apps.UsageStore = { error("no usage store") },
+    private val swipeStore: () -> com.cahangir.launcher.data.apps.SwipeShortcuts = { error("no swipe store") },
 ) : ViewModel() {
     /** Created on first use (not at launcher start). */
     val widgets: com.cahangir.launcher.data.widgets.WidgetHost get() = widgetHost()
@@ -157,6 +159,61 @@ class LauncherViewModel(
     private val _day = MutableStateFlow(DayNow(null, System.currentTimeMillis()))
     /** Today's plan now (pushed by the home screen every minute while it shows). */
     val day: StateFlow<DayNow> = _day.asStateFlow()
+
+    /** Learned launches, read on a worker thread the first time (never on the launcher's first frame). */
+    private val usage = MutableStateFlow(com.cahangir.launcher.core.model.AppUsage())
+    @Volatile private var usageReady = false
+
+    init {
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching { usageStore() }.getOrNull()?.let { store ->
+                usageReady = true
+                store.usage.collect { usage.value = it }
+            }
+        }
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching { swipeStore() }.getOrNull()?.map?.collect { _swipeShortcuts.value = it }
+        }
+    }
+
+    private val _swipeShortcuts = MutableStateFlow<Map<String, String>>(emptyMap())
+    /** App id → the shortcut a swipe up on its icon opens. */
+    val swipeShortcuts: StateFlow<Map<String, String>> = _swipeShortcuts.asStateFlow()
+
+    /** Sets (or, when it is already set, clears) the shortcut that a swipe up on this app's icon opens. */
+    fun toggleSwipeShortcut(entry: AppEntry, info: android.content.pm.ShortcutInfo) {
+        val id = com.cahangir.launcher.core.model.AppUsage.idOf(entry.key)
+        val clear = _swipeShortcuts.value[id] == info.id
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) { runCatching { swipeStore().set(entry.key, if (clear) null else info.id) } }
+        _messages.tryEmit(UiMessage(if (clear) R.string.swipe_cleared else R.string.swipe_set, entry.label))
+    }
+
+    /** A swipe up on the icon: opens the chosen shortcut (looked up off the main thread). */
+    fun openSwipeShortcut(entry: AppEntry) {
+        if (_editor.value != null) return
+        val id = _swipeShortcuts.value[com.cahangir.launcher.core.model.AppUsage.idOf(entry.key)] ?: return
+        viewModelScope.launch {
+            val info = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { appRepository.shortcuts(entry).firstOrNull { it.id == id } }
+            if (info == null || !appRepository.startShortcut(info)) _messages.tryEmit(UiMessage(R.string.message_shortcut_unavailable))
+        }
+    }
+
+    /**
+     * Smart dock slot: the app usually opened at this part of the week that is not already in the dock. Null when the
+     * slot is off, the dock is full, or nothing stands out yet (it learns from the first few days of use).
+     */
+    val dockSuggestion: StateFlow<AppEntry?> =
+        combine(dockApps, config.filterNotNull(), _day, usage, _editor) { dock, c, d, u, e ->
+            if (e != null || !c.dock.smartSlot || !c.dock.visible || dock.size >= c.dock.maxApps) return@combine null
+            val installed = apps.value.associateBy { it.key }
+            val slot = usageSlot(d.nowMillis)
+            u.suggest(slot, dock.map { it.key }.toSet(), installed.keys)?.let { installed[it] }
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    private fun usageSlot(nowMillis: Long): Int {
+        val t = java.time.Instant.ofEpochMilli(nowMillis).atZone(java.time.ZoneId.systemDefault())
+        return com.cahangir.launcher.core.model.AppUsage.slotOf(t.dayOfWeek.value, t.hour * 60 + t.minute)
+    }
 
     fun updateDay(glance: HomeGlance?, nowMillis: Long) { _day.value = DayNow(glance, nowMillis) }
 
@@ -581,7 +638,14 @@ class LauncherViewModel(
 
     private fun launchNow(entry: AppEntry, from: LaunchFrom? = null) {
         LaunchTrace.requested(entry.key.packageName)
-        if (!appRepository.launch(entry, from?.bounds, from?.options)) _messages.tryEmit(UiMessage(R.string.message_app_unavailable, entry.label))
+        if (!appRepository.launch(entry, from?.bounds, from?.options)) {
+            _messages.tryEmit(UiMessage(R.string.message_app_unavailable, entry.label))
+            return
+        }
+        if (usageReady) {
+            val slot = usageSlot(System.currentTimeMillis())
+            viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) { runCatching { usageStore().record(entry.key, slot) } }
+        }
     }
 
     fun openAppInfo(entry: AppEntry) {
@@ -989,6 +1053,8 @@ class LauncherViewModel(
                     container.wallpaperPalette.primaryColor,
                     container.wallpaperPalette.supportsDarkText,
                     { container.widgets },
+                    { container.usage },
+                    { container.swipeShortcuts },
                 )
             }
         }

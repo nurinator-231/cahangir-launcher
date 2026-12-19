@@ -128,7 +128,49 @@ class AppActions(
     val uninstall: (AppEntry) -> Unit = {},
     /** Moves the app into / out of the separate Games place. */
     val toggleGame: (AppEntry) -> Unit = {},
+    /** Long-press menu: make this shortcut what a swipe up on the icon opens (again = back to normal). */
+    val toggleSwipeShortcut: (AppEntry, ShortcutInfo) -> Unit = { _, _ -> },
+    /** A quick swipe up on an icon that has a chosen shortcut. */
+    val openSwipeShortcut: (AppEntry) -> Unit = {},
 )
+
+/** App id → shortcut id that a swipe up on its icon opens ([com.cahangir.launcher.data.apps.SwipeShortcuts]). */
+val LocalSwipeShortcuts = androidx.compose.runtime.staticCompositionLocalOf<Map<String, String>> { emptyMap() }
+
+/**
+ * Catches a quick upward swipe that starts on the icon (only for apps with a chosen swipe shortcut). It claims the
+ * swipe the moment it is clearly upward, before the home screen's own swipe-up (All apps) can take it.
+ */
+internal fun Modifier.swipeUpOpens(onSwipe: (() -> Unit)?): Modifier = if (onSwipe == null) this else pointerInput(onSwipe) {
+    val slop = viewConfiguration.touchSlop
+    val needed = 24.dp.toPx()
+    val tooLong = viewConfiguration.longPressTimeoutMillis
+    awaitEachGesture {
+        val down = awaitFirstDown(requireUnconsumed = false)
+        var dx = 0f
+        var dy = 0f
+        var claimed = false
+        var fired = false
+        while (true) {
+            val event = awaitPointerEvent()
+            val change = event.changes.firstOrNull { it.id == down.id } ?: break
+            if (!change.pressed) break
+            if (!claimed && change.isConsumed) break
+            val d = change.position - change.previousPosition
+            dx += d.x
+            dy += d.y
+            if (!claimed) {
+                if (change.uptimeMillis - down.uptimeMillis > tooLong) break
+                if (-dy > slop && -dy > kotlin.math.abs(dx) * 1.5f) claimed = true
+                else if (kotlin.math.abs(dx) > slop || dy > slop) break
+            }
+            if (claimed) {
+                change.consume()
+                if (!fired && -dy > needed) { fired = true; onSwipe() }
+            }
+        }
+    }
+}
 
 /**
  * Drag-and-drop hooks. Positions are in window coordinates. A drag starts when the finger moves
@@ -320,6 +362,8 @@ fun AppItem(
         }
     })
     val haptics = LocalHapticFeedback.current
+    val swipeSet = folderId == null && enabled && com.cahangir.launcher.core.model.AppUsage.idOf(entry.key) in LocalSwipeShortcuts.current
+    val swipe: (() -> Unit)? = if (swipeSet) ({ haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove); actions.openSwipeShortcut(entry) }) else null
     var coords by remember { mutableStateOf<LayoutCoordinates?>(null) }
     val openLabel = stringResource(R.string.action_open)
     val moreLabel = stringResource(R.string.action_more)
@@ -353,6 +397,7 @@ fun AppItem(
                 .pressFeedback(enabled, pressScale, pressScope)
                 .clip(RoundedCornerShape(Radii.small))
                 .then(gesture)
+                .swipeUpOpens(swipe)
                 .then(if (showLabel && folderId == null) Modifier else Modifier.semantics { contentDescription = folderLabel ?: entry.label })
                 .padding(horizontal = Spacing.xs, vertical = Spacing.s),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -454,6 +499,18 @@ private fun AppMenu(entry: AppEntry, m: AppMembership, actions: AppActions, open
                     leadingIcon = {
                         if (icon != null) Image(icon, contentDescription = null, modifier = Modifier.size(24.dp))
                         else Box(Modifier.size(24.dp).clip(RoundedCornerShape(8.dp)).background(CahangirColors.SurfaceMuted))
+                    },
+                    trailingIcon = {
+                        val on = LocalSwipeShortcuts.current[com.cahangir.launcher.core.model.AppUsage.idOf(entry.key)] == info.id
+                        val label = stringResource(R.string.swipe_pin)
+                        Box(
+                            Modifier.size(40.dp).clip(RoundedCornerShape(Radii.small))
+                                .clickable(onClickLabel = label) { onDismiss(); actions.toggleSwipeShortcut(entry, info) }
+                                .semantics { contentDescription = label },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(CahangirIcons.ChevronUp, null, tint = if (on) CahangirColors.Accent else CahangirColors.TextSecondary.copy(alpha = 0.6f), modifier = Modifier.size(20.dp))
+                        }
                     },
                     onClick = { onDismiss(); actions.startShortcut(info) },
                 )

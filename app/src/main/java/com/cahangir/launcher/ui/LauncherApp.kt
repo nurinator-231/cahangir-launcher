@@ -103,6 +103,7 @@ fun LauncherApp(vm: LauncherViewModel, cahangir: CahangirViewModel) {
         }
     }
     val homeFolders by vm.homeFolders.collectAsStateWithLifecycle()
+    val swipeShortcuts by vm.swipeShortcuts.collectAsStateWithLifecycle()
     val badges = remember(notifApps, notifCfg) { notifCfg?.let { AppBadges(notifApps, it.dots, it.badgeStyle, it.preview) } ?: AppBadges() }
     CahangirTheme(tokens) {
         val iconColors = com.cahangir.launcher.core.icons.IconRenderer.Colors(
@@ -114,7 +115,7 @@ fun LauncherApp(vm: LauncherViewModel, cahangir: CahangirViewModel) {
         val launchCard = rememberLaunchCard()
         androidx.compose.runtime.CompositionLocalProvider(
             LocalAppBadges provides badges, LocalIconStyle provides iconStyle, LocalHomeFolders provides homeFolders,
-            LocalLaunchCard provides launchCard,
+            LocalLaunchCard provides launchCard, LocalSwipeShortcuts provides swipeShortcuts,
         ) {
             Box(Modifier.fillMaxSize()) {
                 LauncherContent(vm, cahangir, wallpaperPrimary)
@@ -132,6 +133,7 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
     val apps by vm.apps.collectAsStateWithLifecycle()
     val appsLoaded by vm.appsLoaded.collectAsStateWithLifecycle()
     val dockApps by vm.dockApps.collectAsStateWithLifecycle()
+    val dockSuggestion by vm.dockSuggestion.collectAsStateWithLifecycle()
     val screen by vm.screen.collectAsStateWithLifecycle()
     val editor by vm.editor.collectAsStateWithLifecycle()
     val assistantOpen by vm.assistantOpen.collectAsStateWithLifecycle()
@@ -265,6 +267,8 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
             loadShortcuts = vm::loadShortcuts,
             shortcutIcon = vm::shortcutIcon,
             startShortcut = vm::startShortcut,
+            toggleSwipeShortcut = vm::toggleSwipeShortcut,
+            openSwipeShortcut = vm::openSwipeShortcut,
             canUninstall = vm::canUninstall,
             uninstall = vm::requestUninstall,
             toggleGame = vm::toggleGame,
@@ -411,6 +415,7 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
             config = c,
             focus = focus,
             dockApps = dockApps,
+            dockSuggestion = dockSuggestion,
             panelApps = panelApps,
             membership = membership,
             nowMillis = now,

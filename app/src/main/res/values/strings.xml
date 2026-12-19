@@ -390,6 +390,11 @@
     <string name="dock_rows_hint">Automatic balances up to five apps per row (7 apps → 4 + 3). Icons never shrink to fit: if a row is too wide for the screen, another row is added.</string>
     <string name="dock_row_spacing">Row spacing</string>
     <string name="dock_all_apps_button">All apps button</string>
+    <string name="swipe_pin">Swipe up on the icon opens this</string>
+    <string name="swipe_set">Swipe up on %1$s now opens this shortcut</string>
+    <string name="swipe_cleared">Swipe up on %1$s works as usual again</string>
+    <string name="dock_smart_slot">Smart spot</string>
+    <string name="dock_smart_slot_hint">One extra spot for the app you usually open at this time of day. It learns on this phone only and shows nothing until it is sure.</string>
     <string name="dock_all_apps_button_hint">The Applications panel already has an All apps tile. Turn this on if you hide the panel or want it in the dock too.</string>
     <string name="dock_label_size">Name size</string>
     <string name="layout_module_spacing">Space between modules</string>

@@ -70,6 +70,11 @@ object LaunchTrace {
     private const val TAG = "CahangirLaunch"
     private const val BUILD = "instant-app-launch"
     private const val FILE = "cahangir-suret-qeydi.txt"
+    /**
+     * Measuring is over (Dec 19): the file in Downloads and the main-thread watchdog are off, only logcat lines stay.
+     * Turn on again to measure a new slowness.
+     */
+    private const val RECORD = false
     private const val MAX_LINES = 400
     private const val STALL_MS = 60L
     private const val WATCH_MS = 3_000L
@@ -158,6 +163,7 @@ object LaunchTrace {
      * logged with that stack. Runs only for [WATCH_MS] after the launcher comes back, then stops by itself.
      */
     private fun watch() {
+        if (!RECORD) return
         watchUntil = SystemClock.uptimeMillis() + WATCH_MS
         if (watching) return
         watching = true
@@ -195,7 +201,7 @@ object LaunchTrace {
         val now = SystemClock.uptimeMillis()
         if (req > 0L && now - req < 5_000L) log("launcher hidden ${now - req} ms after the open request")
         requestedAt = 0L
-        save(context.applicationContext)
+        if (RECORD) save(context.applicationContext)
     }
 
     /** Writes the lines to Downloads (MediaStore, no permission needed on Android 10+), off the main thread. */
