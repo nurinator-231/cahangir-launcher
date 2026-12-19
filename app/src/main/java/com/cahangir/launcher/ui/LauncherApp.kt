@@ -618,11 +618,15 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
         MindfulPause(pendingLaunch, onOpen = vm::confirmPendingLaunch, onStay = vm::dismissPendingLaunch)
         // A locked Focus session or a used-up daily limit: why the app didn't open, with the emergency exit.
         val guardBlock by vm.guardBlock.collectAsStateWithLifecycle()
-        guardBlock?.let { b ->
-            val passMinutes by vm.guardSettings.collectAsStateWithLifecycle()
-            com.cahangir.launcher.feature.focus.GuardBlockCard(b, apps.firstOrNull { it.key.packageName == b.pkg }, passMinutes.passMinutes,
-                onBack = vm::dismissBlock, onEmergency = vm::emergencyExit)
-        }
+        val blockSettings by vm.guardSettings.collectAsStateWithLifecycle()
+        com.cahangir.launcher.feature.focus.GuardBlockPopup(
+            block = guardBlock,
+            entryOf = { pkg -> apps.firstOrNull { it.key.packageName == pkg } },
+            passMinutes = blockSettings.passMinutes,
+            focusFraction = focus.remainingFraction(now),
+            onBack = vm::dismissBlock,
+            onEmergency = vm::emergencyExit,
+        )
         if (editor?.confirmDiscard == true) {
             AlertDialog(
                 onDismissRequest = vm::keepEditing,

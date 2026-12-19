@@ -1643,6 +1643,9 @@
     <string name="guard_block_limit_title">Today\'s %1$s are used</string>
     <string name="guard_block_limit_body">%1$s opens again tomorrow.</string>
     <string name="guard_block_back">Back</string>
+    <string name="guard_block_title">This app is closed for now</string>
+    <string name="guard_limit_used_only">%1$s used today</string>
+    <string name="guard_chat_intro">Its notifications still show during a locked session, even while the app stays closed.</string>
     <string name="guard_locked">Locked</string>
     <string name="guard_locked_until">Locked until %1$s. No pause and no end before then.</string>
     <string name="guard_pass_on">Emergency exit is on until %1$s. Focus comes back when you return home or lock the screen.</string>

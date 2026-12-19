@@ -16,7 +16,19 @@ data class FocusState(
     val pausedRemainingMillis: Long = 0L,
     /** No pause, no end and distracting apps blocked until the time is up. */
     val locked: Boolean = false,
+    /** When the session started (for the ring of time left); 0 for sessions from before it was kept. */
+    val startedAtMillis: Long = 0L,
 ) {
+    /** The part of the session still left, 0..1 (for the ring); 1 when the start is unknown. */
+    fun remainingFraction(nowMillis: Long): Float {
+        val total = when {
+            isActive(nowMillis) && startedAtMillis > 0L && startedAtMillis < activeUntilMillis -> activeUntilMillis - startedAtMillis
+            isPaused(nowMillis) && startedAtMillis > 0 -> maxOf(pausedRemainingMillis, nowMillis - startedAtMillis)
+            else -> return if (hasSession(nowMillis)) 1f else 0f
+        }
+        return (remainingMillis(nowMillis).toFloat() / total).coerceIn(0f, 1f)
+    }
+
     fun isActive(nowMillis: Long): Boolean = activeUntilMillis > nowMillis
 
     /** A locked session is running now. */
@@ -42,7 +54,7 @@ data class FocusState(
 
     /** A locked session already running is never replaced or shortened by a new start. */
     fun started(nowMillis: Long, minutes: Int, lock: Boolean = false) = if (isLocked(nowMillis)) this else
-        copy(activeUntilMillis = nowMillis + minutes.coerceIn(1, MAX_MINUTES) * 60_000L, pausedRemainingMillis = 0L, locked = lock)
+        copy(activeUntilMillis = nowMillis + minutes.coerceIn(1, MAX_MINUTES) * 60_000L, pausedRemainingMillis = 0L, locked = lock, startedAtMillis = nowMillis)
 
     fun paused(nowMillis: Long) =
         if (!isActive(nowMillis) || isLocked(nowMillis)) this else copy(activeUntilMillis = 0L, pausedRemainingMillis = activeUntilMillis - nowMillis)
