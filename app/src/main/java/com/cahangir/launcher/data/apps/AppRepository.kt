@@ -151,6 +151,39 @@ class AppRepository(
         emptyList()
     }
 
+    /**
+     * Everything a swipe up on the icon can open from this app: its own shortcuts plus those pinned to Cahangir (a
+     * WhatsApp group added with "Add shortcut"). Off the main thread.
+     */
+    fun swipeShortcuts(entry: AppEntry): List<ShortcutInfo> = try {
+        if (!launcherApps.hasShortcutHostPermission()) emptyList()
+        else {
+            val own = shortcuts(entry, max = 30)
+            val pinned = launcherApps.getShortcuts(
+                LauncherApps.ShortcutQuery().setPackage(entry.key.packageName).setQueryFlags(LauncherApps.ShortcutQuery.FLAG_MATCH_PINNED),
+                entry.user,
+            ).orEmpty().filter { it.isEnabled }
+            (own + pinned).distinctBy { it.id }
+        }
+    } catch (e: SecurityException) {
+        emptyList()
+    } catch (e: IllegalStateException) {
+        emptyList()
+    }
+
+    /** Opens an ordinary intent (dialer, SMS, a WhatsApp chat link, a web address) from the home screen. */
+    fun startIntent(intent: android.content.Intent): Boolean = try {
+        appContext.startActivity(intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+        true
+    } catch (e: ActivityNotFoundException) {
+        false
+    } catch (e: SecurityException) {
+        false
+    }
+
+    fun isInstalled(pkg: String): Boolean =
+        runCatching { appContext.packageManager.getPackageInfo(pkg, 0); true }.getOrDefault(false)
+
     fun shortcutIcon(info: ShortcutInfo, densityDpi: Int): Drawable? =
         runCatching { launcherApps.getShortcutIconDrawable(info, densityDpi) }.getOrNull()
 

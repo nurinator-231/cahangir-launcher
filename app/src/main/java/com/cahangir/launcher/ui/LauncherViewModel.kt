@@ -180,21 +180,61 @@ class LauncherViewModel(
     /** App id → the shortcut a swipe up on its icon opens. */
     val swipeShortcuts: StateFlow<Map<String, String>> = _swipeShortcuts.asStateFlow()
 
-    /** Sets (or, when it is already set, clears) the shortcut that a swipe up on this app's icon opens. */
-    fun toggleSwipeShortcut(entry: AppEntry, info: android.content.pm.ShortcutInfo) {
-        val id = com.cahangir.launcher.core.model.AppUsage.idOf(entry.key)
-        val clear = _swipeShortcuts.value[id] == info.id
-        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) { runCatching { swipeStore().set(entry.key, if (clear) null else info.id) } }
-        _messages.tryEmit(UiMessage(if (clear) R.string.swipe_cleared else R.string.swipe_set, entry.label))
+    /** What a swipe up on this app's icon does now (null = nothing; the swipe opens All apps). */
+    fun swipeActionOf(entry: AppEntry): com.cahangir.launcher.core.model.SwipeAction? =
+        com.cahangir.launcher.core.model.SwipeAction.decode(_swipeShortcuts.value[com.cahangir.launcher.core.model.AppUsage.idOf(entry.key)])
+
+    /** Sets what a swipe up on this app's icon does; null goes back to normal. */
+    fun setSwipeAction(entry: AppEntry, action: com.cahangir.launcher.core.model.SwipeAction?) {
+        val value = action?.let(com.cahangir.launcher.core.model.SwipeAction::encode)
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching { swipeStore().setRaw(entry.key, value) }
+        }
+        _messages.tryEmit(UiMessage(if (action == null) R.string.swipe_cleared else R.string.swipe_set_any, entry.label))
     }
 
-    /** A swipe up on the icon: opens the chosen shortcut (looked up off the main thread). */
+    /** The menu's arrow beside a shortcut: makes it the swipe action, or clears it when it already is. */
+    fun toggleSwipeShortcut(entry: AppEntry, info: android.content.pm.ShortcutInfo) {
+        val now = swipeActionOf(entry)
+        setSwipeAction(entry, if (now == com.cahangir.launcher.core.model.SwipeAction.Shortcut(info.id)) null else com.cahangir.launcher.core.model.SwipeAction.Shortcut(info.id))
+    }
+
+    /** Called off the main thread by "Swipe up opens…": this app's shortcuts, pinned ones included. */
+    fun swipeChoices(entry: AppEntry): List<android.content.pm.ShortcutInfo> = appRepository.swipeShortcuts(entry)
+
+    fun hasWhatsApp(): String? = listOf("com.whatsapp", "com.whatsapp.w4b").firstOrNull(appRepository::isInstalled)
+
+    /** A swipe up on the icon: does the chosen action. */
     fun openSwipeShortcut(entry: AppEntry) {
         if (_editor.value != null) return
-        val id = _swipeShortcuts.value[com.cahangir.launcher.core.model.AppUsage.idOf(entry.key)] ?: return
-        viewModelScope.launch {
-            val info = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { appRepository.shortcuts(entry).firstOrNull { it.id == id } }
-            if (info == null || !appRepository.startShortcut(info)) _messages.tryEmit(UiMessage(R.string.message_shortcut_unavailable))
+        val action = swipeActionOf(entry) ?: return
+        val unavailable = { _messages.tryEmit(UiMessage(R.string.message_shortcut_unavailable)) }
+        when (action) {
+            is com.cahangir.launcher.core.model.SwipeAction.Shortcut -> viewModelScope.launch {
+                val info = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { appRepository.swipeShortcuts(entry).firstOrNull { it.id == action.id } }
+                if (info == null || !appRepository.startShortcut(info)) unavailable()
+            }
+            is com.cahangir.launcher.core.model.SwipeAction.OpenApp -> {
+                val target = apps.value.firstOrNull { com.cahangir.launcher.core.model.AppUsage.idOf(it.key) == action.appId }
+                if (target == null) _messages.tryEmit(UiMessage(R.string.message_app_unavailable, action.label)) else requestLaunch(target)
+            }
+            is com.cahangir.launcher.core.model.SwipeAction.Contact -> {
+                val intent = when (action.how) {
+                    com.cahangir.launcher.core.model.SwipeAction.How.CALL -> android.content.Intent(android.content.Intent.ACTION_DIAL, android.net.Uri.fromParts("tel", action.number, null))
+                    com.cahangir.launcher.core.model.SwipeAction.How.SMS -> android.content.Intent(android.content.Intent.ACTION_SENDTO, android.net.Uri.fromParts("smsto", action.number, null))
+                    com.cahangir.launcher.core.model.SwipeAction.How.WHATSAPP -> {
+                        val digits = com.cahangir.launcher.core.model.SwipeAction.whatsappDigits(action.number)
+                        if (digits == null) null
+                        else android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://api.whatsapp.com/send?phone=$digits"))
+                            .apply { hasWhatsApp()?.let { setPackage(it) } }
+                    }
+                }
+                if (intent == null || !appRepository.startIntent(intent)) unavailable()
+            }
+            is com.cahangir.launcher.core.model.SwipeAction.Link -> {
+                val url = com.cahangir.launcher.core.model.SwipeAction.normalizeUrl(action.url)
+                if (url == null || !appRepository.startIntent(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url)))) unavailable()
+            }
         }
     }
 

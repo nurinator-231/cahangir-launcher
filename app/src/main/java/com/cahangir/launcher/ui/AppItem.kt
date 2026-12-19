@@ -132,6 +132,12 @@ class AppActions(
     val toggleSwipeShortcut: (AppEntry, ShortcutInfo) -> Unit = { _, _ -> },
     /** A quick swipe up on an icon that has a chosen shortcut. */
     val openSwipeShortcut: (AppEntry) -> Unit = {},
+    /** "Swipe up opens…": this app's shortcuts incl. pinned ones (off the main thread), and the choice itself. */
+    val swipeChoices: (AppEntry) -> List<ShortcutInfo> = { emptyList() },
+    val setSwipeAction: (AppEntry, com.cahangir.launcher.core.model.SwipeAction?) -> Unit = { _, _ -> },
+    val otherApps: () -> List<AppEntry> = { emptyList() },
+    /** Installed WhatsApp package, or null. */
+    val whatsApp: () -> String? = { null },
 )
 
 /** App id → shortcut id that a swipe up on its icon opens ([com.cahangir.launcher.data.apps.SwipeShortcuts]). */
@@ -341,6 +347,7 @@ fun AppItem(
     val folderId = com.cahangir.launcher.core.model.HomeFolders.idOf(entry.key)
     val folderApps = if (folderId != null) LocalHomeFolders.current[folderId].orEmpty() else emptyList()
     var folderOpen by remember { mutableStateOf(false) }
+    var swipeChooserOpen by remember { mutableStateOf(false) }
     // The icon's place, kept outside Compose state (read only at the moment of a tap, so moving icons cost nothing).
     val view = LocalView.current
     val iconPlace = remember { arrayOfNulls<LayoutCoordinates>(1) }
@@ -423,7 +430,8 @@ fun AppItem(
             HomeFolderMenu(entry, membership, actions, menuOpen, onOpenFolder = { folderOpen = true }) { menuOpen = false }
             if (folderOpen) HomeFolderSheet(entry.label, folderApps, actions) { folderOpen = false }
         } else {
-            AppMenu(entry, membership, actions, menuOpen) { menuOpen = false }
+            AppMenu(entry, membership, actions, menuOpen, onSwipeChooser = { swipeChooserOpen = true }) { menuOpen = false }
+            if (swipeChooserOpen) SwipeChooser(entry, actions) { swipeChooserOpen = false }
         }
     }
 }
@@ -440,7 +448,7 @@ private data class MenuExtras(
  * and a bottom icon row (Hide, Uninstall). Anchored to the pressed icon.
  */
 @Composable
-private fun AppMenu(entry: AppEntry, m: AppMembership, actions: AppActions, open: Boolean, onDismiss: () -> Unit) {
+private fun AppMenu(entry: AppEntry, m: AppMembership, actions: AppActions, open: Boolean, onSwipeChooser: () -> Unit, onDismiss: () -> Unit) {
     val dpi = LocalDensity.current.density * 160
     val iconPx = with(LocalDensity.current) { 24.dp.roundToPx() }
     val extras by produceState(MenuExtras(), open, entry.key) {
@@ -517,6 +525,21 @@ private fun AppMenu(entry: AppEntry, m: AppMembership, actions: AppActions, open
             }
         }
         HorizontalDivider(color = CahangirColors.Hairline)
+        // What a quick swipe up on this icon does (the user's own choice: a shortcut, an app, a contact or a link).
+        val swipeNow = com.cahangir.launcher.core.model.SwipeAction.decode(LocalSwipeShortcuts.current[com.cahangir.launcher.core.model.AppUsage.idOf(entry.key)])
+        DropdownMenuItem(
+            text = {
+                Column {
+                    Text(stringResource(R.string.swipe_menu), color = CahangirColors.TextPrimary)
+                    Text(
+                        swipeSummary(swipeNow, extras.shortcuts.map { it.first }),
+                        style = MaterialTheme.typography.bodySmall, color = CahangirColors.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            },
+            leadingIcon = { Icon(CahangirIcons.ChevronUp, null, tint = if (swipeNow != null) CahangirColors.Accent else CahangirColors.TextSecondary, modifier = Modifier.size(22.dp)) },
+            onClick = { onDismiss(); onSwipeChooser() },
+        )
         @Composable
         fun item(text: Int, action: (AppEntry) -> Unit) = DropdownMenuItem(
             text = { Text(stringResource(text), color = CahangirColors.TextPrimary) },
@@ -551,6 +574,22 @@ private fun AppMenu(entry: AppEntry, m: AppMembership, actions: AppActions, open
             }
         }
     }
+}
+
+@Composable
+private fun swipeSummary(a: com.cahangir.launcher.core.model.SwipeAction?, shortcuts: List<ShortcutInfo>): String = when (a) {
+    null -> stringResource(R.string.swipe_summary_none)
+    is com.cahangir.launcher.core.model.SwipeAction.Shortcut ->
+        shortcuts.firstOrNull { it.id == a.id }?.let { (it.shortLabel ?: it.longLabel ?: "").toString() } ?: stringResource(R.string.swipe_summary_shortcut)
+    is com.cahangir.launcher.core.model.SwipeAction.OpenApp -> a.label
+    is com.cahangir.launcher.core.model.SwipeAction.Contact -> stringResource(
+        when (a.how) {
+            com.cahangir.launcher.core.model.SwipeAction.How.CALL -> R.string.swipe_summary_call
+            com.cahangir.launcher.core.model.SwipeAction.How.SMS -> R.string.swipe_summary_sms
+            com.cahangir.launcher.core.model.SwipeAction.How.WHATSAPP -> R.string.swipe_summary_whatsapp
+        }, a.name,
+    )
+    is com.cahangir.launcher.core.model.SwipeAction.Link -> a.url.substringAfter("://")
 }
 
 @Composable

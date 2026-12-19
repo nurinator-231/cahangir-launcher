@@ -261,3 +261,14 @@ class FoldersAndOrderTest {
         assertEquals(listOf(emptyList<Int>()), com.cahangir.launcher.core.model.AppGrid.pages(emptyList<Int>(), 3))
     }
 }
+
+class DockOneRowTest {
+    @Test fun iconsShrinkToStayOnOneRow() {
+        // 360 dp wide dock, 50 dp icons, 8 dp of touch padding around each.
+        assertEquals(50f, DockRows.oneRowIconDp(6, 360f, 50f, 8f), 0.01f)
+        assertEquals(37f, DockRows.oneRowIconDp(8, 360f, 50f, 8f), 0.01f)
+        assertEquals(28f, DockRows.oneRowIconDp(10, 360f, 50f, 8f), 0.01f)
+        assertEquals(DockRows.MIN_ONE_ROW_ICON_DP, DockRows.oneRowIconDp(20, 360f, 50f, 8f), 0.01f)
+        assertEquals(50f, DockRows.oneRowIconDp(0, 360f, 50f, 8f), 0.01f)
+    }
+}

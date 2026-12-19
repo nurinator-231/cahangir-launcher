@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.asStateFlow
 /**
  * "Swipe the icon": per app, the one shortcut that a quick swipe up on its icon opens (chosen in the long-press menu).
  * Only apps with a choice here catch the swipe; on every other icon a swipe up still opens All apps.
- * App id → shortcut id, in this app's private preferences.
+ * App id → encoded SwipeAction (a shortcut, another app, a contact or a link), in this app's private preferences.
  */
 class SwipeShortcuts(context: Context) {
     private val prefs = context.applicationContext.getSharedPreferences("icon_swipe", Context.MODE_PRIVATE)
@@ -20,11 +20,12 @@ class SwipeShortcuts(context: Context) {
     private fun load(): Map<String, String> =
         prefs.all.mapNotNull { (k, v) -> (v as? String)?.let { k to it } }.toMap()
 
+    /** [value] is an encoded [com.cahangir.launcher.core.model.SwipeAction]; null clears it. */
     @Synchronized
-    fun set(key: AppKey, shortcutId: String?) {
+    fun setRaw(key: AppKey, value: String?) {
         val id = AppUsage.idOf(key)
-        val next = if (shortcutId == null) _map.value - id else _map.value + (id to shortcutId)
+        val next = if (value == null) _map.value - id else _map.value + (id to value)
         _map.value = next
-        prefs.edit().apply { if (shortcutId == null) remove(id) else putString(id, shortcutId) }.apply()
+        prefs.edit().apply { if (value == null) remove(id) else putString(id, value) }.apply()
     }
 }

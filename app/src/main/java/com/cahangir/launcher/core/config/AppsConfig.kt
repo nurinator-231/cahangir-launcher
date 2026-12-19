@@ -319,5 +319,18 @@ object DockRows {
     fun layout(itemCount: Int, availableWidthDp: Float, cellWidthDp: Float, mode: DockRowMode): List<IntRange> =
         balanced(itemCount, rowCount(itemCount, perRow(availableWidthDp, cellWidthDp), mode))
 
+    /**
+     * One row, as on One UI: the icon size that lets [itemCount] items share [availableWidthDp]. Never larger than
+     * the chosen [iconDp]; shrinks as apps are added, down to [MIN_ONE_ROW_ICON_DP]. [cellExtraDp] is the space each
+     * item needs around its icon (touch padding + spacing).
+     */
+    fun oneRowIconDp(itemCount: Int, availableWidthDp: Float, iconDp: Float, cellExtraDp: Float): Float {
+        if (itemCount <= 0 || availableWidthDp.isNaN() || availableWidthDp <= 0f) return iconDp
+        val fit = availableWidthDp / itemCount - cellExtraDp
+        return minOf(iconDp, fit).coerceAtLeast(MIN_ONE_ROW_ICON_DP)
+    }
+
+    const val MIN_ONE_ROW_ICON_DP = 24f
+
     private fun ceilDiv(a: Int, b: Int) = (a + b - 1) / b
 }

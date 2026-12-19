@@ -64,6 +64,9 @@
         </intent>
         <!-- Migration only: whether the deprecated assistant app is still installed (data/cahangir/LegacyApp.kt). -->
         <package android:name="com.cahangir.assistant" />
+        <!-- Swipe up on an icon can open a WhatsApp chat with a chosen contact. -->
+        <package android:name="com.whatsapp" />
+        <package android:name="com.whatsapp.w4b" />
         <intent>
             <action android:name="android.intent.action.DIAL" />
         </intent>
@@ -164,6 +167,17 @@
             android:foregroundServiceType="microphone" />
 
         <!-- The ringing alarm, over the lock screen. Own task, not in Recents, never the HOME activity. -->
+        <!-- Apps asking to keep a shortcut (WhatsApp chat or group, a Chrome site): used for swipe up on the icon. -->
+        <activity
+            android:name=".feature.pin.ConfirmPinActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.DeviceDefault.Dialog.NoActionBar">
+            <intent-filter>
+                <action android:name="android.content.pm.action.CONFIRM_PIN_SHORTCUT" />
+            </intent-filter>
+        </activity>
         <activity
             android:name=".feature.alarm.AlarmActivity"
             android:exported="false"

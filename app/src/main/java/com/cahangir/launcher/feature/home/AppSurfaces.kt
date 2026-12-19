@@ -47,6 +47,7 @@ import com.cahangir.launcher.core.config.AppsPanelConfig
 import com.cahangir.launcher.core.config.DockAlign
 import com.cahangir.launcher.core.config.DockConfig
 import com.cahangir.launcher.core.config.DockRows
+import com.cahangir.launcher.core.config.DockRowMode
 import com.cahangir.launcher.data.apps.AppEntry
 import com.cahangir.launcher.designsystem.CahangirColors
 import com.cahangir.launcher.designsystem.CahangirIcons
@@ -228,7 +229,11 @@ fun Dock(
             BoxWithConstraints(Modifier.fillMaxWidth()) {
                 val smart = suggestion?.takeIf { s -> enabled && apps.none { it.key == s.key } }
                 val itemCount = apps.size + (if (smart != null) 1 else 0) + if (dock.showAllAppsButton) 1 else 0
-                val rows = DockRows.layout(itemCount, maxWidth.value, cellDp, dock.rowMode)
+                // Automatic and One row: always one row, icons shrink to fit (One UI). Two rows keeps the old split.
+                val oneRow = dock.rowMode != DockRowMode.TWO_ROWS
+                val iconDp = if (oneRow) DockRows.oneRowIconDp(itemCount, maxWidth.value, dock.iconSizeDp, 8f + if (dock.align == DockAlign.SPREAD) 0f else dock.itemSpacingDp) else dock.iconSizeDp
+                val cellLabel = if (oneRow && dock.showLabels) minOf(labelWidth, (maxWidth.value / itemCount.coerceAtLeast(1)) - 2f) else labelWidth
+                val rows = if (oneRow) listOf(0 until itemCount) else DockRows.layout(itemCount, maxWidth.value, cellDp, dock.rowMode)
                 val arrangement = when (dock.align) {
                     DockAlign.SPREAD -> Arrangement.SpaceEvenly
                     DockAlign.CENTER -> Arrangement.spacedBy(dock.itemSpacingDp.dp, Alignment.CenterHorizontally)
@@ -251,22 +256,22 @@ fun Dock(
                                     val entry = apps[index]
                                     AppItem(
                                         entry = entry,
-                                        iconSize = dock.iconSizeDp.dp,
+                                        iconSize = iconDp.dp,
                                         showLabel = dock.showLabels,
                                         membership = membership,
                                         actions = actions,
                                         enabled = enabled,
                                         labelSize = dock.labelSizeSp.sp,
-                                        modifier = (if (dock.showLabels) Modifier.width(labelWidth.dp) else Modifier)
+                                        modifier = (if (dock.showLabels) Modifier.width(cellLabel.dp) else Modifier)
                                             .dragSlot(iconDrag, IconZone.DOCK, entry, dropTarget)
                                             .then(if (iconDrag != null) Modifier.claimsPress(iconDrag.claim) else Modifier),
-                                        drag = iconDrag?.dragFor(IconZone.DOCK, entry, dock.iconSizeDp.dp),
+                                        drag = iconDrag?.dragFor(IconZone.DOCK, entry, iconDp.dp),
                                     )
                                 } else if (index == apps.size && smart != null) {
-                                    SmartSlotItem(smart, dock, labelWidth, membership, actions)
+                                    SmartSlotItem(smart, dock, iconDp, cellLabel, membership, actions)
                                 } else {
                                     Box(Modifier.padding(horizontal = Spacing.xs, vertical = Spacing.s)) {
-                                        AllAppsButton(onOpenAll, enabled, dock.iconSizeDp.dp)
+                                        AllAppsButton(onOpenAll, enabled, iconDp.dp)
                                     }
                                 }
                             } }
@@ -282,11 +287,11 @@ private const val SMART_SLOT_KEY = "smart-slot"
 
 /** The smart dock spot: a normal app (tap, long-press menu with Add to dock), marked by a small dot under it. */
 @Composable
-private fun SmartSlotItem(entry: AppEntry, dock: DockConfig, labelWidth: Float, membership: AppMembership, actions: AppActions) {
+private fun SmartSlotItem(entry: AppEntry, dock: DockConfig, iconDp: Float, labelWidth: Float, membership: AppMembership, actions: AppActions) {
     Box(contentAlignment = Alignment.BottomCenter) {
         AppItem(
             entry = entry,
-            iconSize = dock.iconSizeDp.dp,
+            iconSize = iconDp.dp,
             showLabel = dock.showLabels,
             membership = membership,
             actions = actions,
