@@ -30,6 +30,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -431,6 +432,17 @@ private fun AppMenu(entry: AppEntry, m: AppMembership, actions: AppActions, open
             NotificationPreview(notes) { n ->
                 onDismiss()
                 if (!com.cahangir.launcher.core.system.NotificationHub.open(n.key)) actions.launch(entry)
+            }
+        } else {
+            // "Press and peek": without Notification access the card cannot show what came in, so it says how.
+            val context = androidx.compose.ui.platform.LocalContext.current
+            val connected by com.cahangir.launcher.core.system.NotificationHub.connected.collectAsState()
+            if (!connected && !com.cahangir.launcher.core.system.NotificationHub.isAllowed(context)) {
+                HorizontalDivider(color = CahangirColors.Hairline)
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.peek_allow), color = CahangirColors.TextSecondary, style = MaterialTheme.typography.bodySmall) },
+                    onClick = { onDismiss(); com.cahangir.launcher.core.system.SystemActions.openNotificationAccess(context) },
+                )
             }
         }
         // The app's own shortcuts (only available while Cahangir is the default home app).

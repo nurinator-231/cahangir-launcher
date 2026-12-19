@@ -1563,4 +1563,6 @@
     <string name="privacy_never">Cahangir has no ads, no tracking and no analytics of its own. Reading text in photos and scanning QR codes use Google\'s on-device tools from Google Play services, which follow Google\'s own rules.</string>
     <string name="privacy_web_title">Web search</string>
     <string name="privacy_web">Only when you tap the web search line in All apps, what you typed opens in your browser with the search engine you chose.</string>
+    <!-- Long-press card on an app icon when Notification access is off -->
+    <string name="peek_allow">See this app\'s new notifications here: allow Notification access</string>
 </resources>

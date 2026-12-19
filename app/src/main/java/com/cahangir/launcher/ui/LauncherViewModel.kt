@@ -415,6 +415,19 @@ class LauncherViewModel(
     /** A short message (toast) from outside the view model, e.g. a home gesture that needs setup. */
     fun say(@StringRes text: Int) { _messages.tryEmit(UiMessage(text)) }
 
+    /**
+     * "Hey Cahangir, WhatsApp-ı aç" / "open Chrome": opens the named app at once, on the phone, through the same pause
+     * rules as a tap. False when the words do not ask to open an installed app (they then go to the assistant).
+     */
+    fun openAppByWords(text: String): Boolean {
+        val target = com.cahangir.launcher.core.voice.OpenAppCommand.match(
+            text, apps.value.map { com.cahangir.launcher.core.voice.OpenAppCommand.Target(it, it.label) },
+        ) ?: return false
+        LaunchTrace.opening(card = false)
+        requestLaunch(target.key)
+        return true
+    }
+
     /** Opens an app by its key (a home gesture), through the same pause rules as a tap. */
     fun launchKey(key: AppKey) {
         val entry = apps.value.firstOrNull { it.key == key }

@@ -564,10 +564,10 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
         LaunchedEffect(micInUse) { com.cahangir.launcher.wake.WakeBus.panelUsesMic(micInUse) }
         LaunchedEffect(Unit) { com.cahangir.launcher.wake.WakeBus.wakes.collect { vm.openVoiceFromWake() } }
         if (assistantOpen) {
-            AssistantPanel(cahangir, onDismiss = vm::closeAssistant)
+            AssistantPanel(cahangir, onDismiss = vm::closeAssistant, openApp = vm::openAppByWords)
         }
         if (voiceOpen) {
-            AssistantPanel(cahangir, onDismiss = vm::closeVoice, startWithVoice = true)
+            AssistantPanel(cahangir, onDismiss = vm::closeVoice, startWithVoice = true, openApp = vm::openAppByWords)
         }
 
         // The warm evening dim over the launcher (never over other apps): it grows after the evening starts and ends in

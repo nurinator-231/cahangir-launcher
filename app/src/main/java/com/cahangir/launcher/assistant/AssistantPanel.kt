@@ -77,7 +77,13 @@ import java.util.Date
  * The conversation lives in memory only. [startWithVoice] opens straight into speech recognition.
  */
 @Composable
-fun AssistantPanel(vm: CahangirViewModel, onDismiss: () -> Unit, startWithVoice: Boolean = false) {
+fun AssistantPanel(
+    vm: CahangirViewModel,
+    onDismiss: () -> Unit,
+    startWithVoice: Boolean = false,
+    /** "WhatsApp-ı aç": opens the app on the phone at once; true when the words named an app (nothing is sent). */
+    openApp: (String) -> Boolean = { false },
+) {
     LaunchedEffect(Unit) { vm.onPageOpened() }
     val chat by vm.chat.collectAsStateWithLifecycle()
     val connection by vm.connection.collectAsStateWithLifecycle()
@@ -93,9 +99,9 @@ fun AssistantPanel(vm: CahangirViewModel, onDismiss: () -> Unit, startWithVoice:
         val asked = msgs.getOrNull(msgs.lastIndex - 1)
         if (asked?.fromUser == true && asked.voice) speech.speak(answer.text)
     }
-    val send = { if (prompt.isNotBlank() && !chat.sending) { vm.send(prompt); prompt = "" } }
+    val send = { if (prompt.isNotBlank() && !chat.sending) { if (openApp(prompt)) onDismiss() else vm.send(prompt); prompt = "" } }
     val listen = rememberVoiceInput(
-        onText = { voiceProblem = null; vm.send(it, Command.Channel.VOICE) },
+        onText = { voiceProblem = null; if (openApp(it)) onDismiss() else vm.send(it, Command.Channel.VOICE) },
         onProblem = { voiceProblem = it },
     )
     var voiceStarted by rememberSaveable { mutableStateOf(false) }
