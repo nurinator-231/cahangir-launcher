@@ -518,10 +518,10 @@
     <string name="liquid_mode_regular_hint">Controls are clear glass that bends the wallpaper at its edges; cards keep a darker tint so text stays easy to read.</string>
     <string name="liquid_mode_clear_hint">The most see-through: cards turn into glass too.</string>
     <string name="liquid_mode_solid_hint">No bending and no blur: solid 3D surfaces. Lightest on the battery.</string>
-    <string name="liquid_needs_wallpaper">Android doesn't let other apps read the system wallpaper, so the glass can only bend a picture Cahangir draws itself. Pick one below; the lock screen keeps its own.</string>
-    <string name="liquid_android12">This phone runs Android 12: the glass is frosted but doesn't bend. Bending needs Android 13 or newer.</string>
-    <string name="liquid_android10">This Android version can't draw liquid glass, so surfaces stay solid.</string>
-    <string name="liquid_wallpaper_failed">That picture couldn't be opened. Try another one.</string>
+    <string name="liquid_needs_wallpaper">Android doesn\'t let other apps read the system wallpaper, so the glass can only bend a picture Cahangir draws itself. Pick one below; the lock screen keeps its own.</string>
+    <string name="liquid_android12">This phone runs Android 12: the glass is frosted but doesn\'t bend. Bending needs Android 13 or newer.</string>
+    <string name="liquid_android10">This Android version can\'t draw liquid glass, so surfaces stay solid.</string>
+    <string name="liquid_wallpaper_failed">That picture couldn\'t be opened. Try another one.</string>
     <string name="liquid_pick_wallpaper">Pick wallpaper</string>
     <string name="liquid_change_wallpaper">Change wallpaper</string>
     <string name="liquid_use_system_wallpaper">Use system wallpaper</string>
