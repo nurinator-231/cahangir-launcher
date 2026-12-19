@@ -288,6 +288,7 @@ class LauncherViewModel(
                 distracting = f.distractingPackages,
                 folderOf = c.applications.folders.flatMap { folder -> folder.apps.map { it to folder.name } }.toMap(),
                 hasFolders = c.applications.folders.isNotEmpty(),
+                desktop = c.home.desktop.mapNotNullTo(HashSet()) { it.app },
             )
         }.stateIn(viewModelScope, SharingStarted.Eagerly, AppMembership())
 
@@ -752,6 +753,108 @@ class LauncherViewModel(
     }
 
     /** All apps › ⋮ › Layout: the Applications grid's own settings, saved at once. */
+    // --- The home desktop (icons lying freely on the home screens) ---------------------------------------------
+
+    /** Apps and folders the desktop can show, by key (folders with apps; empty folders are drawn by name). */
+    val desktopEntries: StateFlow<Map<AppKey, AppEntry>> =
+        combine(apps, config.filterNotNull()) { apps, c -> homeEntries(apps, c) }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
+
+    private fun cells(c: LauncherConfig) = com.cahangir.launcher.core.config.Desktop.Cells(c.home.gridColumns, c.home.gridRows)
+
+    private fun updateDesktop(transform: (LauncherConfig, List<com.cahangir.launcher.core.config.DesktopIcon>) -> List<com.cahangir.launcher.core.config.DesktopIcon>?) {
+        viewModelScope.launch {
+            var full = false
+            configRepository.update { c ->
+                val next = transform(c, c.home.desktop)
+                if (next == null) { full = true; c } else c.copy(home = c.home.copy(desktop = next))
+            }
+            if (full) _messages.tryEmit(UiMessage(R.string.desktop_full))
+        }
+    }
+
+    private fun newDesktopId() = "d" + System.currentTimeMillis().toString(36) + (0..999).random()
+
+    fun addToDesktop(entry: AppEntry) {
+        val kind = if (HomeFolders.isFolder(entry.key)) com.cahangir.launcher.core.config.Desktop.FOLDER else com.cahangir.launcher.core.config.Desktop.APP
+        updateDesktop { c, icons ->
+            if (icons.any { it.app == entry.key }) icons
+            else com.cahangir.launcher.core.config.Desktop.added(icons,
+                com.cahangir.launcher.core.config.DesktopIcon(newDesktopId(), kind, entry.key, name = entry.label), 0, c.home.pages, cells(c))
+        }
+    }
+
+    fun removeFromDesktop(entry: AppEntry) = updateDesktop { _, icons -> icons.filterNot { it.app == entry.key } }
+
+    fun removeDesktopIcons(ids: Set<String>) {
+        // A file's lasting read right is given back with its icon.
+        savedConfig.value?.home?.desktop?.filter { it.id in ids && it.uri != null }?.forEach { i ->
+            runCatching { appRepository.releaseUri(i.uri!!) }
+        }
+        updateDesktop { _, icons -> icons.filterNot { it.id in ids } }
+    }
+
+    fun moveDesktopIcons(ids: Set<String>, dx: Float, dy: Float) =
+        updateDesktop { c, icons -> com.cahangir.launcher.core.config.Desktop.moved(icons, ids, dx, dy, c.home.desktopSnap, cells(c)) }
+
+    fun addDesktopFile(uri: String, name: String, mime: String?) = updateDesktop { c, icons ->
+        com.cahangir.launcher.core.config.Desktop.added(icons,
+            com.cahangir.launcher.core.config.DesktopIcon(newDesktopId(), com.cahangir.launcher.core.config.Desktop.FILE, uri = uri, name = name, mime = mime), 0, c.home.pages, cells(c))
+    }
+
+    /** A new, empty folder on the desktop (an All apps folder; drop apps on it to fill it). */
+    fun newDesktopFolder(name: String) {
+        val id = "f" + System.currentTimeMillis().toString(36)
+        viewModelScope.launch {
+            var full = false
+            configRepository.update { c ->
+                val folders = c.applications.folders + com.cahangir.launcher.core.config.AppFolder(id, name)
+                val icon = com.cahangir.launcher.core.config.DesktopIcon(newDesktopId(), com.cahangir.launcher.core.config.Desktop.FOLDER, HomeFolders.key(id), name = name)
+                val icons = com.cahangir.launcher.core.config.Desktop.added(c.home.desktop, icon, 0, c.home.pages, cells(c))
+                if (icons == null) { full = true; c }
+                else c.copy(applications = c.applications.copy(folders = folders), home = c.home.copy(desktop = icons))
+            }
+            if (full) _messages.tryEmit(UiMessage(R.string.desktop_full))
+        }
+    }
+
+    /** A desktop app dropped on a desktop folder: it goes into the folder and leaves the desktop. */
+    fun dropDesktopOnFolder(iconId: String, folderId: String) {
+        viewModelScope.launch {
+            configRepository.update { c ->
+                val icon = c.home.desktop.firstOrNull { it.id == iconId } ?: return@update c
+                val key = icon.app ?: return@update c
+                if (HomeFolders.isFolder(key)) return@update c
+                c.copy(applications = c.applications.addToFolder(folderId, key), home = c.home.copy(desktop = c.home.desktop - icon))
+            }
+        }
+    }
+
+    fun tidyDesktop() {
+        val labels = desktopEntries.value
+        updateDesktop { c, icons -> com.cahangir.launcher.core.config.Desktop.arranged(icons, cells(c)) { i -> i.app?.let { labels[it]?.label } ?: i.name } }
+    }
+
+    fun setDesktopSnap(on: Boolean) {
+        viewModelScope.launch { configRepository.update { c ->
+            val icons = if (on) com.cahangir.launcher.core.config.Desktop.moved(c.home.desktop, c.home.desktop.mapTo(HashSet()) { it.id }, 0f, 0f, true, cells(c)) else c.home.desktop
+            c.copy(home = c.home.copy(desktopSnap = on, desktop = icons))
+        } }
+    }
+
+    fun openDesktopFile(icon: com.cahangir.launcher.core.config.DesktopIcon) {
+        val uri = icon.uri ?: return
+        val view = android.content.Intent(android.content.Intent.ACTION_VIEW)
+            .setDataAndType(android.net.Uri.parse(uri), icon.mime ?: "*/*")
+            .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+        if (!appRepository.startIntent(view)) _messages.tryEmit(UiMessage(R.string.desktop_file_cant_open, icon.name))
+    }
+
+    fun openWallpaperPicker() {
+        val pick = android.content.Intent.createChooser(android.content.Intent(android.content.Intent.ACTION_SET_WALLPAPER), null)
+            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+        appRepository.startIntent(pick)
+    }
+
     /** Home sections: folds section [i] to a one-line bar, or opens it again (kept in the layout). */
     fun toggleHomeSection(i: Int) {
         viewModelScope.launch {

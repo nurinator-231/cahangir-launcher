@@ -172,6 +172,11 @@ class AppRepository(
     }
 
     /** Opens an ordinary intent (dialer, SMS, a WhatsApp chat link, a web address) from the home screen. */
+    /** Gives back the lasting read right on a file the user had put on the desktop. */
+    fun releaseUri(uri: String) {
+        runCatching { appContext.contentResolver.releasePersistableUriPermission(android.net.Uri.parse(uri), android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+    }
+
     fun startIntent(intent: android.content.Intent): Boolean = try {
         appContext.startActivity(intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
         true

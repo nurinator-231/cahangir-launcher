@@ -21,6 +21,24 @@
     <!-- Drawer -->
     <string name="search_apps">Search apps</string>
     <string name="search_top_hit">Best match</string>
+    <string name="action_add_to_desktop">Put on the desktop</string>
+    <string name="action_remove_from_desktop">Take off the desktop</string>
+    <string name="desktop_selected">%1$d selected</string>
+    <string name="desktop_remove">Remove</string>
+    <string name="desktop_file">File</string>
+    <string name="desktop_open">Open</string>
+    <string name="desktop_menu_title">Desktop</string>
+    <string name="desktop_menu_body">Icons, folders and files lie anywhere on your home screens.</string>
+    <string name="desktop_select">Select icons</string>
+    <string name="desktop_new_folder">New folder</string>
+    <string name="desktop_add_file">Add a file from the phone</string>
+    <string name="desktop_tidy">Tidy icons by name</string>
+    <string name="desktop_snap_on">Snap to grid: on</string>
+    <string name="desktop_snap_off">Snap to grid: off</string>
+    <string name="desktop_wallpaper">Wallpaper</string>
+    <string name="desktop_edit_home">Edit home</string>
+    <string name="desktop_full">The desktop is full. Make room or add a home screen.</string>
+    <string name="desktop_file_cant_open">No app on this phone opens %1$s</string>
     <string name="home_section_1">Today</string>
     <string name="home_section_2">Focus and work</string>
     <string name="home_section_3">Tools</string>

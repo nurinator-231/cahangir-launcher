@@ -41,6 +41,8 @@ import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableIntStateOf
@@ -181,8 +183,14 @@ fun HomeScreen(
     wrapUp: com.cahangir.launcher.core.cahangir.Evening.WrapUp? = null,
     /** The dock's "›" strip of today's recent apps (null = none). */
     recent: RecentStrip? = null,
+    /** Icons lying freely on the home screens, Windows style (null = no desktop). */
+    desktop: DesktopActions? = null,
 ) {
     val interactive = editing == null
+    val selection = remember { DesktopSelection() }
+    var desktopMenu by remember { mutableStateOf(false) }
+    BackHandler(enabled = selection.active) { selection.end() }
+    LaunchedEffect(interactive) { if (!interactive) { selection.end(); desktopMenu = false } }
     val claim = remember { LongPressClaim() }
     val dropIcon by rememberUpdatedState(onDropIcon)
     val iconDrag = remember(claim) { HomeIconDrag(claim) { from, key, to, target -> dropIcon?.invoke(from, key, to, target) } }
@@ -229,7 +237,7 @@ fun HomeScreen(
     val doubleTap = config.gestures.doubleTap.active
     val sideways = config.gestures.swipeLeft.active || config.gestures.swipeRight.active
     val sidewaysPx = with(LocalDensity.current) { GesturesConfig.SWIPE_DP.dp.toPx() }
-    val gestures = if (!interactive) Modifier else Modifier
+    val gestures = if (!interactive || selection.active) Modifier else Modifier
         .nestedScroll(swipeUp)
         // Long-press empty space → edit the home layout (as on One UI). A press on a home item is the item's own.
         // Double tap (when set) runs its gesture; only then does a single tap wait to tell the two apart.
@@ -238,7 +246,11 @@ fun HomeScreen(
                 onTap = { if (currentArranging != null) currentItemActions?.onArrange(null) },
                 onDoubleTap = if (doubleTap) { _ -> if (currentArranging == null && !claim.onItem) callbacks.gesture(HomeGesture.DOUBLE_TAP) } else null,
                 onLongPress = {
-                    if (!claim.onItem) { if (config.lockLayout) callbacks.layoutLocked() else callbacks.openEditor(EditorSection.MODULES) }
+                    // Long-press on empty space: the desktop menu (as on a computer), which also leads to the home editor.
+                    if (!claim.onItem) {
+                        if (desktop != null && currentArranging == null) desktopMenu = true
+                        else if (config.lockLayout) callbacks.layoutLocked() else callbacks.openEditor(EditorSection.MODULES)
+                    }
                 },
             )
         }
@@ -280,7 +292,13 @@ fun HomeScreen(
             Row(Modifier.fillMaxWidth().padding(top = Spacing.xs), verticalAlignment = Alignment.CenterVertically) {
                 if (showWrap && wrapUp != null) WrapUpPill(wrapUp, { wrapOpen = true })
                 Spacer(Modifier.weight(1f))
-                if (arranging != null) {
+                if (selection.active) {
+                    Text(stringResource(R.string.desktop_selected, selection.ids.size), style = androidx.compose.material3.MaterialTheme.typography.labelLarge,
+                        color = CahangirColors.WallpaperText, modifier = Modifier.padding(end = Spacing.s))
+                    if (selection.ids.isNotEmpty()) PillButton(stringResource(R.string.desktop_remove), { desktop?.remove(selection.ids); selection.ids = emptySet() }, primary = false)
+                    Spacer(Modifier.width(Spacing.s))
+                    PillButton(stringResource(R.string.home_item_arrange_done), { selection.end() })
+                } else if (arranging != null) {
                     PillButton(stringResource(R.string.home_item_arrange_done), { itemActions?.onArrange(null) })
                 } else if (interactive) {
                     IconTile(CahangirIcons.Tools, stringResource(R.string.tools_open), callbacks.openTools)
@@ -296,6 +314,9 @@ fun HomeScreen(
                     claim = claim,
                     modifier = Modifier.weight(1f).fillMaxWidth(),
                     onToggleSection = callbacks.toggleSection,
+                    desktopLayer = if (desktop == null) null else { p ->
+                        DesktopLayer(config.home, p, membership, actions, desktop, selection, claim, interactive = interactive && arranging == null)
+                    },
                 ) { module, size, live ->
                     ModuleContent(module, size, config, focus, panelApps, membership, nowMillis, actions, callbacks, expansion, live, glance, dayMode)
                 }
@@ -364,6 +385,14 @@ fun HomeScreen(
                 )
             }
         }
+        if (desktop != null) DesktopMenu(
+            visible = desktopMenu,
+            snap = config.home.desktopSnap,
+            desktop = desktop,
+            onDismiss = { desktopMenu = false },
+            onSelect = { desktopMenu = false; selection.active = true },
+            onEditHome = { desktopMenu = false; if (config.lockLayout) callbacks.layoutLocked() else callbacks.openEditor(EditorSection.MODULES) },
+        )
     }
 }
 
@@ -376,6 +405,8 @@ private fun HomeCanvas(
     claim: LongPressClaim,
     modifier: Modifier,
     onToggleSection: (Int) -> Unit = {},
+    /** The desktop icons of home screen p, drawn over its grid. */
+    desktopLayer: (@Composable (Int) -> Unit)? = null,
     content: @Composable (ModuleInstance, DpSize, Boolean) -> Unit,
 ) {
     val arranging = itemActions?.arranging
@@ -445,6 +476,7 @@ private fun HomeCanvas(
             SectionedHome(layout, pageHeight = cellH * layout.gridRows, viewportHeight = viewportH, scroll = scroll, onToggleCollapsed = onToggleSection) { p ->
                 Box(Modifier.fillMaxWidth().height(cellH * layout.gridRows)) {
                     drawItems(p * layout.gridRows, (p + 1) * layout.gridRows, p * layout.gridRows)
+                    desktopLayer?.invoke(p)
                 }
             }
         } else
@@ -453,6 +485,9 @@ private fun HomeCanvas(
             Box(Modifier.fillMaxWidth().height(cellH * rows)) {
                 if (editing != null || arranging != null) GridGuides(cols, rows, cellW, cellH)
                 drawItems(0, Int.MAX_VALUE, 0)
+                if (desktopLayer != null) for (p in 0 until layout.pages) {
+                    Box(Modifier.offset(y = cellH * layout.gridRows * p).fillMaxWidth().height(cellH * layout.gridRows)) { desktopLayer(p) }
+                }
             }
         }
         if (editing != null) PullToExtendIndicator(extend.progress, extend.pull, extend.settle.value,

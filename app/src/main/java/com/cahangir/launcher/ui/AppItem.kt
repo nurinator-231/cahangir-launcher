@@ -108,6 +108,9 @@ class AppActions(
     val removeFromDock: (AppEntry) -> Unit,
     val addToPanel: (AppEntry) -> Unit,
     val removeFromPanel: (AppEntry) -> Unit,
+    /** Puts the app (or folder) on the home desktop, or takes it off. */
+    val addToDesktop: (AppEntry) -> Unit = {},
+    val removeFromDesktop: (AppEntry) -> Unit = {},
     val toggleHidden: (AppEntry) -> Unit,
     /** Asks for a name, then creates a folder holding this app. */
     val createFolder: (AppEntry) -> Unit,
@@ -290,6 +293,8 @@ data class AppMembership(
     val hasFolders: Boolean = false,
     /** Apps that count as games (system category + the user's own marks). */
     val games: Set<AppKey> = emptySet(),
+    /** Apps and folders lying on the home desktop. */
+    val desktop: Set<AppKey> = emptySet(),
 )
 
 /**
@@ -549,6 +554,8 @@ private fun AppMenu(entry: AppEntry, m: AppMembership, actions: AppActions, open
         val inDock = entry.key in m.dock
         item(if (inPanel) R.string.action_remove_from_panel else R.string.action_add_to_panel, if (inPanel) actions.removeFromPanel else actions.addToPanel)
         item(if (inDock) R.string.action_remove_from_dock else R.string.action_add_to_dock, if (inDock) actions.removeFromDock else actions.addToDock)
+        val onDesktop = entry.key in m.desktop
+        item(if (onDesktop) R.string.action_remove_from_desktop else R.string.action_add_to_desktop, if (onDesktop) actions.removeFromDesktop else actions.addToDesktop)
         if (entry.key in m.folderOf) {
             item(R.string.action_remove_from_folder, actions.removeFromFolder)
         } else {

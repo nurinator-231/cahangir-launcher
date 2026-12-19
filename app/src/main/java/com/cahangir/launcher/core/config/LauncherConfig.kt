@@ -434,6 +434,10 @@ data class HomeLayout(
     val collapsedSections: List<Int> = emptyList(),
     /** The roll: sections bend around a drum as they scroll (off by default, to try out). */
     val rollEffect: Boolean = false,
+    /** Icons lying freely on the home screens, like a computer desktop ([Desktop]). */
+    val desktop: List<DesktopIcon> = emptyList(),
+    /** Desktop icons settle on an even grid of cells (off = they stay exactly where they are dropped). */
+    val desktopSnap: Boolean = true,
 ) {
     /** Rows of the whole scrollable grid: [gridRows] per screen. */
     val totalRows: Int get() = gridRows * pages
@@ -451,6 +455,7 @@ data class HomeLayout(
             widgets = widgets.distinctBy { it.id }.take(MAX_WIDGETS).map { it.sanitized() },
             sectionNames = sectionNames.take(HomeGrid.MAX_PAGES).map { it.replace('\n', ' ').take(HomeSections.MAX_NAME) },
             collapsedSections = collapsedSections.distinct().filter { it in 0 until HomeGrid.MAX_PAGES },
+            desktop = Desktop.sanitized(desktop, pages.coerceIn(1, HomeGrid.MAX_PAGES)),
         )
         return HomeGrid.place(base)
     }

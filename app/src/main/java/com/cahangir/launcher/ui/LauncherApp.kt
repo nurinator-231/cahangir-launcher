@@ -143,6 +143,7 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
     val now by rememberMinuteClock()
     val livePass by vm.guardPass.collectAsStateWithLifecycle()
     val recentApps by vm.recentApps.collectAsStateWithLifecycle()
+    val desktopEntries by vm.desktopEntries.collectAsStateWithLifecycle()
     // During an emergency exit the Focus clock stands still; home shows it as it was when the exit started.
     val shownFocus = com.cahangir.launcher.core.guard.GuardRules.shownFocus(focus, livePass, now)
     val context = LocalContext.current
@@ -261,6 +262,8 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
             removeFromDock = { vm.removeFromDock(it.key) },
             addToPanel = vm::addToPanel,
             removeFromPanel = { vm.removeFromPanel(it.key) },
+            addToDesktop = vm::addToDesktop,
+            removeFromDesktop = vm::removeFromDesktop,
             toggleHidden = vm::toggleHidden,
             createFolder = vm::requestCreateFolder,
             chooseFolder = vm::requestChooseFolder,
@@ -450,6 +453,19 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
             onDropIcon = if (c.lockLayout) null else vm::dropHomeIcon,
             dayMode = dayModeUi,
             wrapUp = workspace.wrapUp.takeIf { planAware },
+            desktop = com.cahangir.launcher.feature.home.DesktopActions(
+                entryOf = { k -> desktopEntries[k] },
+                folderName = { id -> c.applications.folders.firstOrNull { it.id == id }?.name },
+                move = vm::moveDesktopIcons,
+                remove = vm::removeDesktopIcons,
+                openFile = vm::openDesktopFile,
+                dropOnFolder = vm::dropDesktopOnFolder,
+                addFile = vm::addDesktopFile,
+                newFolder = { vm.newDesktopFolder(context.getString(R.string.folder_new_inside_name)) },
+                tidy = vm::tidyDesktop,
+                setSnap = vm::setDesktopSnap,
+                wallpaper = vm::openWallpaperPicker,
+            ),
             recent = com.cahangir.launcher.feature.home.RecentStrip(
                 apps = recentApps,
                 usageAccess = remember(recentApps) { vm.hasUsageAccess() },
