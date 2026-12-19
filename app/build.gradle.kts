@@ -131,6 +131,13 @@ android {
     }
 }
 
+// The Compose compiler's R8 mapping step downloads an extra artifact (compose-group-mapping) for every release-type
+// build; Maven Central often answers CI with HTTP 429 for it, which failed the fast build. It only adds Compose group
+// names to the R8 mapping file, and the fast build is not obfuscated anyway.
+composeCompiler {
+    includeComposeMappingFile.set(false)
+}
+
 dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
