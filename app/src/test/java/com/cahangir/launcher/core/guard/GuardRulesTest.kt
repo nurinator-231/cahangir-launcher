@@ -50,6 +50,39 @@ class GuardRulesTest {
         assertEquals(Verdict.Limit(30), v("com.google.android.youtube", at(12), used = 30 * 60_000L))
     }
 
+    @Test fun focusClockStandsStillDuringAnExit() {
+        val settings = GuardRules.Settings(passMinutes = 10)
+        val focus = FocusState(distractingPackages = setOf("com.whatsapp")).started(at(9), 60, lock = true)
+        // Exit at 9:20 with 40 min left: the end moves out by the whole pass (10 min).
+        val pass = GuardRules.startPass(settings, at(9, 20), lockedSession = true)
+        assertEquals(10 * 60_000L, pass.added)
+        val moved = GuardRules.withPassStarted(focus, pass)
+        assertEquals(at(10, 10), moved.activeUntilMillis)
+        // Shown at 9:24: still 40 min left, still locked.
+        val shown = GuardRules.shownFocus(moved, pass, at(9, 24))
+        assertEquals(40, shown.remainingMinutes(at(9, 24)))
+        assertTrue(shown.isLocked(at(9, 24)))
+        assertEquals(40, moved.remainingMinutes(pass.focusClock(at(9, 24))))
+        // Back at 9:24: the 6 unused minutes are taken back, so 40 min are left from 9:24.
+        val back = GuardRules.withPassEnded(moved, pass, at(9, 24))
+        assertEquals(at(10, 4), back.activeUntilMillis)
+        assertEquals(40, back.remainingMinutes(at(9, 24)))
+        // A pass used to the end keeps the whole extension.
+        assertEquals(moved, GuardRules.withPassEnded(moved, pass, at(9, 31)))
+        // Without a locked session nothing moves.
+        val plain = GuardRules.startPass(settings, at(9, 20))
+        assertEquals(0L, plain.added)
+        assertEquals(focus, GuardRules.withPassStarted(focus, plain))
+    }
+
+    @Test fun guardOffBlocksAndHidesNothing() {
+        val focus = FocusState(distractingPackages = setOf("com.whatsapp")).started(at(9), 60, lock = true)
+        val off = GuardRules.Settings(limits = mapOf("yt" to GuardRules.Limit(15)), enabled = false)
+        assertEquals(Verdict.Allow, GuardRules.verdict("com.whatsapp", own, at(9, 10), zone, focus, off, GuardRules.Pass()) { 0 })
+        assertEquals(Verdict.Allow, GuardRules.verdict("yt", own, at(9, 10), zone, focus, off, GuardRules.Pass()) { 60 * 60_000L })
+        assertFalse(GuardRules.shouldHideDuringFocus(off, focus, at(9, 10), "com.whatsapp", own, null, false, false, false))
+    }
+
     @Test fun loosenedLimitsStartTomorrow() {
         var s = GuardRules.Settings()
         s = GuardRules.setLimit(s, "yt", 30, at(10), zone)

@@ -20,6 +20,8 @@
 
     <!-- Drawer -->
     <string name="search_apps">Search apps</string>
+    <string name="search_top_hit">Best match</string>
+    <string name="search_open">Open</string>
     <string name="clear_search">Clear search</string>
     <string name="apps_loading">Loading apps…</string>
     <string name="no_matching_apps">No matching apps</string>
@@ -1636,7 +1638,7 @@
     <string name="guard_emergency">Emergency exit: double-tap, then hold</string>
     <string name="guard_emergency_armed">Now press and hold</string>
     <string name="guard_emergency_holding">Keep holding…</string>
-    <string name="guard_emergency_note">Opens everything for up to %1$d min. Focus comes back by itself when you return home or lock the screen.</string>
+    <string name="guard_emergency_note">Opens everything for up to %1$d min. The Focus clock stands still meanwhile, and Focus comes back by itself when you return home or lock the screen.</string>
     <string name="guard_block_focus_eyebrow">Focus is locked</string>
     <string name="guard_block_focus_body">%1$s stays closed until the session ends.</string>
     <string name="guard_block_limit_eyebrow">Daily limit</string>
@@ -1648,7 +1650,8 @@
     <string name="guard_chat_intro">Its notifications still show during a locked session, even while the app stays closed.</string>
     <string name="guard_locked">Locked</string>
     <string name="guard_locked_until">Locked until %1$s. No pause and no end before then.</string>
-    <string name="guard_pass_on">Emergency exit is on until %1$s. Focus comes back when you return home or lock the screen.</string>
+    <string name="guard_pass_on">Emergency exit until %1$s. Focus comes back when you return home or lock the screen.</string>
+    <string name="guard_clock_held">The Focus clock stands still during the emergency exit. Back now, it runs until %1$s.</string>
     <string name="guard_pass_end">Back to focus now</string>
     <string name="guard_lock_label">Lock until the time is up</string>
     <string name="guard_lock_description">No pause or end, distracting apps stay closed. Only the emergency exit opens them for a short while.</string>
@@ -1675,6 +1678,15 @@
     <string name="guard_passes_today">Emergency exits today: %1$d</string>
     <string name="guard_apps_section">Apps</string>
     <string name="guard_apps_hint">Tick the apps that close during a locked session. The timer sets a daily limit.</string>
+    <string name="guard_apps_fixed">The list is chosen before a session starts. It stays as it is until this one ends. The timer sets a daily limit.</string>
+    <string name="guard_enabled_label">Focus guard</string>
+    <string name="guard_enabled_on">On: locked sessions, limits and hidden notifications work. Turn off while testing.</string>
+    <string name="guard_enabled_off">Off: nothing is blocked or hidden, and sessions can always be paused or ended.</string>
+    <string name="guard_off_start_note">The focus guard is off, so this session won\'t be locked.</string>
+    <string name="guard_off_confirm_title">Turn the guard off?</string>
+    <string name="guard_off_confirm_body">The locked session becomes a normal one: it can be paused or ended, apps open again and hidden notifications arrive now.</string>
+    <string name="guard_off_confirm_keep">Keep it on</string>
+    <string name="guard_off_confirm_ok">Turn off</string>
     <string name="guard_limit_status">Limit %1$s · %2$s used today</string>
     <string name="guard_limit_none_today">No limit today (the new one starts tomorrow)</string>
     <string name="guard_limit_button">Limit</string>

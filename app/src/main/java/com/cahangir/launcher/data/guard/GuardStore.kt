@@ -27,7 +27,7 @@ import kotlinx.serialization.json.Json
  * session. Read by the launcher, the accessibility service ([com.cahangir.launcher.core.system.FocusGuardService]) and the
  * notification listener, all in this one process.
  */
-class GuardStore(private val context: Context, preferences: LauncherPreferences, scope: CoroutineScope) {
+class GuardStore(private val context: Context, private val preferences: LauncherPreferences, private val scope: CoroutineScope) {
     private val prefs = context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
 
@@ -71,18 +71,37 @@ class GuardStore(private val context: Context, preferences: LauncherPreferences,
         _recheck.tryEmit(Unit)
     }
 
-    /** The emergency exit: everything opens for up to the chosen minutes; then Focus and limits are back. */
+    /**
+     * The emergency exit: everything opens for up to the chosen minutes; then Focus and limits are back. A locked
+     * session's clock stands still meanwhile: its end moves out by the pass, and what isn't used is taken back.
+     */
     fun startPass(now: Long = System.currentTimeMillis()) {
-        setPass(GuardRules.startPass(_settings.value, now))
+        if (_pass.value.active(now)) return
+        val pass = GuardRules.startPass(_settings.value, now, lockedSession = _focus.value.isLocked(now))
+        setPass(pass)
         prefs.edit().putInt(PASS_COUNT_DAY_PREFIX + GuardRules.epochDay(now, java.time.ZoneId.systemDefault()), passesToday(now) + 1).apply()
-        PassEndReceiver.schedule(context, _pass.value.until)
+        PassEndReceiver.schedule(context, pass.until)
+        if (pass.added > 0L) scope.launch { preferences.updateFocus { if (it.isLocked(now)) GuardRules.withPassStarted(it, pass) else it } }
     }
 
-    fun endPass() {
-        if (_pass.value.until == 0L) return
+    fun endPass(now: Long = System.currentTimeMillis()) {
+        val pass = _pass.value
+        if (pass.until == 0L) return
         setPass(GuardRules.Pass())
         PassEndReceiver.cancel(context)
+        if (pass.heldMillis(now) > 0L) scope.launch { preferences.updateFocus { GuardRules.withPassEnded(it, pass, now) } }
         _recheck.tryEmit(Unit)
+    }
+
+    /**
+     * Turns the whole guard on or off (for testing). Off: any exit ends, a locked session becomes a plain one (it can be
+     * paused or ended) and hidden notifications arrive at once.
+     */
+    fun setEnabled(on: Boolean) {
+        updateSettings { it.copy(enabled = on) }
+        if (on) return
+        endPass()
+        scope.launch { preferences.updateFocus { it.copy(locked = false) } }
     }
 
     fun markPassUsed() { if (!_pass.value.used) setPass(_pass.value.copy(used = true)) }
@@ -121,7 +140,7 @@ class GuardStore(private val context: Context, preferences: LauncherPreferences,
 
     /** When the session is no longer locked, the hidden notifications arrive together. */
     fun deliverHeldIfOver(now: Long = System.currentTimeMillis()) {
-        if (_focus.value.isLocked(now)) return
+        if (_focus.value.isLocked(now) && _settings.value.enabled) return
         val list = takeHeld()
         if (list.isNotEmpty()) BatchDelivery.deliver(context, list)
     }

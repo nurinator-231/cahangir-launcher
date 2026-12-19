@@ -60,6 +60,7 @@ import com.cahangir.launcher.designsystem.OverlaySurface
 import com.cahangir.launcher.designsystem.PanelHeader
 import com.cahangir.launcher.designsystem.SectionLabel
 import com.cahangir.launcher.designsystem.Spacing
+import com.cahangir.launcher.feature.cahangir.GlassPopup
 import com.cahangir.launcher.feature.cahangir.LitKey
 import com.cahangir.launcher.feature.cahangir.companionOf
 import com.cahangir.launcher.feature.editor.SwitchRow
@@ -87,6 +88,8 @@ class FocusActions(
     val onRemoveChat: (GuardRules.AllowedChat) -> Unit,
     val onHoldNotifications: (Boolean) -> Unit,
     val onPassMinutes: (Int) -> Unit,
+    /** The whole guard on or off (testing). */
+    val onGuardEnabled: (Boolean) -> Unit,
     /** Off the main thread: chats of the distracting apps (their shortcuts and recent notifications). */
     val loadChats: () -> List<GuardRules.AllowedChat>,
     val onRefreshUsage: () -> Unit,
@@ -108,6 +111,10 @@ fun FocusScreen(focus: FocusState, nowMillis: Long, apps: List<AppEntry>, guard:
     val paused = focus.isPaused(nowMillis)
     val locked = focus.isLocked(nowMillis)
     val passOn = guard.pass.active(nowMillis)
+    // During an emergency exit the Focus clock stands still: shown as it was when the exit started.
+    val clock = guard.pass.focusClock(nowMillis)
+    val guardEnabled = guard.settings.enabled
+    var confirmOff by remember { mutableStateOf(false) }
     val accent = CahangirColors.Accent
     val companion = remember(accent) { companionOf(accent) }
     // Android settings can change while the page is away (the guard turned on, usage access given): look again on return.
@@ -132,13 +139,13 @@ fun FocusScreen(focus: FocusState, nowMillis: Long, apps: List<AppEntry>, guard:
                     GlassCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(Spacing.xl)) {
                         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                             val session = active || paused
-                            TimeRing(if (session) focus.remainingFraction(nowMillis) else 0f, side = 148.dp) {
+                            TimeRing(if (session) focus.remainingFraction(clock) else 0f, side = 148.dp) {
                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                     Text(
-                                        if (session) durationText(focus.remainingMinutes(nowMillis).coerceAtLeast(1)) else durationText(minutes),
+                                        if (session) durationText(focus.remainingMinutes(clock).coerceAtLeast(1)) else durationText(minutes),
                                         style = MaterialTheme.typography.headlineSmall, color = CahangirColors.TextPrimary, fontWeight = FontWeight.SemiBold,
                                     )
-                                    if (locked || (!session && lock)) Icon(CahangirIcons.Lock, null, tint = CahangirColors.Accent, modifier = Modifier.padding(top = 2.dp).width(18.dp))
+                                    if (locked || (!session && lock && guardEnabled)) Icon(CahangirIcons.Lock, null, tint = CahangirColors.Accent, modifier = Modifier.padding(top = 2.dp).width(18.dp))
                                 }
                             }
                             Spacer(Modifier.height(Spacing.l))
@@ -146,7 +153,8 @@ fun FocusScreen(focus: FocusState, nowMillis: Long, apps: List<AppEntry>, guard:
                                 locked -> {
                                     Text(stringResource(R.string.guard_block_focus_eyebrow).uppercase(), style = CahangirType.eyebrow, color = CahangirColors.Accent)
                                     Spacer(Modifier.height(Spacing.xs))
-                                    Text(stringResource(R.string.guard_locked_until, clockText(context, focus.activeUntilMillis)),
+                                    Text(stringResource(if (passOn && guard.pass.added > 0) R.string.guard_clock_held else R.string.guard_locked_until,
+                                        clockText(context, focus.activeUntilMillis - guard.pass.heldMillis(nowMillis))),
                                         style = MaterialTheme.typography.bodyMedium, color = CahangirColors.TextSecondary, textAlign = TextAlign.Center)
                                     Spacer(Modifier.height(Spacing.l))
                                     if (passOn) {
@@ -183,16 +191,25 @@ fun FocusScreen(focus: FocusState, nowMillis: Long, apps: List<AppEntry>, guard:
                                         }
                                     }
                                     Spacer(Modifier.height(Spacing.m))
-                                    SwitchRow(stringResource(R.string.guard_lock_label), lock, { lock = it }, stringResource(R.string.guard_lock_description))
+                                    if (guardEnabled) SwitchRow(stringResource(R.string.guard_lock_label), lock, { lock = it }, stringResource(R.string.guard_lock_description))
+                                    else Text(stringResource(R.string.guard_off_start_note), style = MaterialTheme.typography.bodySmall,
+                                        color = CahangirColors.TextMuted, textAlign = TextAlign.Center)
                                     Spacer(Modifier.height(Spacing.l))
                                     LitKey(stringResource(R.string.focus_start), { actions.onStart(minutes, lock) }, accent, companion,
-                                        icon = if (lock) CahangirIcons.Lock else CahangirIcons.Play)
+                                        icon = if (lock && guardEnabled) CahangirIcons.Lock else CahangirIcons.Play)
                                 }
                             }
                         }
                     }
                     Spacer(Modifier.height(Spacing.m))
-                    if (!guardOn) {
+                    // The whole guard on or off (asked for while testing).
+                    GlassCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(Spacing.m)) {
+                        SwitchRow(stringResource(R.string.guard_enabled_label), guardEnabled,
+                            { on -> if (!on && locked) confirmOff = true else actions.onGuardEnabled(on) },
+                            stringResource(if (guardEnabled) R.string.guard_enabled_on else R.string.guard_enabled_off))
+                    }
+                    Spacer(Modifier.height(Spacing.m))
+                    if (guardEnabled && !guardOn) {
                         MenuRow(CahangirIcons.Shield, stringResource(R.string.guard_turn_on_title), { SystemActions.openAccessibilitySettings(context) },
                             subtitle = stringResource(R.string.guard_turn_on_subtitle))
                         Text(stringResource(R.string.gestures_restricted_hint), style = MaterialTheme.typography.bodySmall,
@@ -204,7 +221,7 @@ fun FocusScreen(focus: FocusState, nowMillis: Long, apps: List<AppEntry>, guard:
                             subtitle = stringResource(R.string.guard_usage_subtitle))
                         Spacer(Modifier.height(Spacing.s))
                     }
-                    Text(
+                    if (guardEnabled) Text(
                         stringResource(if (guardOn) R.string.guard_limitation_on else R.string.guard_limitation_off),
                         style = MaterialTheme.typography.bodySmall,
                         color = CahangirColors.TextMuted,
@@ -256,7 +273,8 @@ fun FocusScreen(focus: FocusState, nowMillis: Long, apps: List<AppEntry>, guard:
                     }
                     Spacer(Modifier.height(Spacing.xl))
                     SectionLabel(stringResource(R.string.guard_apps_section))
-                    Text(stringResource(R.string.guard_apps_hint), style = MaterialTheme.typography.bodySmall, color = CahangirColors.TextMuted,
+                    Text(stringResource(if (active || paused) R.string.guard_apps_fixed else R.string.guard_apps_hint),
+                        style = MaterialTheme.typography.bodySmall, color = CahangirColors.TextMuted,
                         modifier = Modifier.padding(horizontal = Spacing.xs, vertical = Spacing.xs))
                 }
                 items(packages, key = { it.key.packageName }) { entry ->
@@ -265,7 +283,8 @@ fun FocusScreen(focus: FocusState, nowMillis: Long, apps: List<AppEntry>, guard:
                     val limit = guard.settings.limits[pkg]
                     val todayLimit = limit?.minutesOn(today) ?: 0
                     val used = ((guard.usageToday[pkg] ?: 0L) / 60_000L).toInt()
-                    val canToggle = !(checked && locked)
+                    // The list is chosen before a session starts and stays as it is while one runs (asked for).
+                    val canToggle = !(active || paused)
                     Row(
                         Modifier.fillMaxWidth()
                             .clip(RoundedCornerShape(14.dp))
@@ -308,6 +327,19 @@ fun FocusScreen(focus: FocusState, nowMillis: Long, apps: List<AppEntry>, guard:
             onSet = { m -> limitPkg?.let { actions.onSetLimit(it, m) } },
             onClose = { limitFor = null },
         )
+        GlassPopup(confirmOff, stringResource(R.string.guard_off_confirm_title), { confirmOff = false }, "guard-off", "guard-off-scrim") { a, c ->
+            TimeRing(0f, side = 88.dp) { Icon(CahangirIcons.Shield, null, tint = CahangirColors.Accent, modifier = Modifier.width(32.dp)) }
+            Spacer(Modifier.height(Spacing.l))
+            Text(stringResource(R.string.guard_off_confirm_title), style = MaterialTheme.typography.headlineSmall,
+                color = CahangirColors.TextPrimary, textAlign = TextAlign.Center)
+            Spacer(Modifier.height(Spacing.xs))
+            Text(stringResource(R.string.guard_off_confirm_body), style = MaterialTheme.typography.bodyMedium,
+                color = CahangirColors.TextSecondary, textAlign = TextAlign.Center)
+            Spacer(Modifier.height(Spacing.l))
+            LitKey(stringResource(R.string.guard_off_confirm_keep), { confirmOff = false }, a, c, icon = CahangirIcons.Lock)
+            Spacer(Modifier.height(Spacing.s))
+            Keycap(stringResource(R.string.guard_off_confirm_ok), { confirmOff = false; actions.onGuardEnabled(false) }, Modifier.fillMaxWidth(), fill = true)
+        }
         ChatPopup(
             visible = pickingChat,
             apps = packages.filter { it.key.packageName in focus.distractingPackages },

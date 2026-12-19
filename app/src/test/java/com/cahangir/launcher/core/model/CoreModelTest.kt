@@ -46,6 +46,17 @@ class AppSearchTest {
     @Test fun accentAndCaseInsensitive() {
         assertEquals(listOf("Cámara"), AppSearch.filter(labels, "CAMA") { it })
     }
+
+    @Test fun azerbaijaniLettersWordsInitialsAndTypos() {
+        val az = listOf("Kitabxana Əlifba", "Google Maps", "Şəkillər", "WhatsApp", "Telegram")
+        assertEquals(listOf("Kitabxana Əlifba"), AppSearch.filter(az, "elif") { it })
+        assertEquals(listOf("Şəkillər"), AppSearch.filter(az, "sekil") { it })
+        assertEquals(listOf("Google Maps"), AppSearch.filter(az, "go ma") { it })
+        assertEquals(listOf("Google Maps"), AppSearch.filter(az, "gm") { it })
+        assertEquals(listOf("WhatsApp"), AppSearch.filter(az, "whtas") { it }) // swapped letters
+        assertEquals(listOf("Telegram"), AppSearch.filter(az, "telgr") { it }) // a missing letter
+        assertEquals(listOf<String>(), AppSearch.filter(az, "xyzq") { it })
+    }
 }
 
 class FocusStateTest {

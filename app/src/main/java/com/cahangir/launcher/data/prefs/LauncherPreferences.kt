@@ -63,21 +63,23 @@ class LauncherPreferences(context: Context) {
         }
     }
 
+    /** The list is chosen before a session starts; while one runs or is paused it stays as it was (asked for). */
+    private fun sessionRunning(p: Preferences): Boolean =
+        (p[Keys.focusUntil] ?: 0L) > System.currentTimeMillis() || (p[Keys.focusPaused] ?: 0L) > 0L
+
     suspend fun toggleDistracting(packageName: String) {
         store.edit {
+            if (sessionRunning(it)) return@edit
             val current = it[Keys.distracting] ?: emptySet()
-            val locked = (it[Keys.focusLocked] ?: false) && (it[Keys.focusUntil] ?: 0L) > System.currentTimeMillis()
-            // During a locked session an app can be added to the list, never taken off it.
-            if (packageName in current && locked) return@edit
             it[Keys.distracting] = if (packageName in current) current - packageName else current + packageName
         }
     }
 
-    /** Replaces the Focus list of distracting apps (a restored backup). */
+    /** Replaces the Focus list of distracting apps (a restored backup); not during a session. */
     suspend fun setDistracting(packages: Set<String>) {
         store.edit {
-            val locked = (it[Keys.focusLocked] ?: false) && (it[Keys.focusUntil] ?: 0L) > System.currentTimeMillis()
-            it[Keys.distracting] = if (locked) (it[Keys.distracting] ?: emptySet()) + packages else packages
+            if (sessionRunning(it)) return@edit
+            it[Keys.distracting] = packages
         }
     }
 

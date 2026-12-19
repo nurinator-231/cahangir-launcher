@@ -47,6 +47,11 @@ object GuardRules {
         val holdNotifications: Boolean = true,
         /** The longest an emergency exit lasts, in minutes. */
         val passMinutes: Int = DEFAULT_PASS_MINUTES,
+        /**
+         * The whole guard on or off (asked for while testing): off = nothing is blocked or hidden anywhere, no session
+         * is locked, and new sessions are plain (they only ask before a distracting app).
+         */
+        val enabled: Boolean = true,
     ) {
         fun sanitized(): Settings = copy(
             limits = limits.filterValues { it.minutes in 0..MAX_LIMIT && (it.next ?: 0) in 0..MAX_LIMIT }
@@ -63,8 +68,19 @@ object GuardRules {
         val until: Long = 0L,
         /** An app the guard watches was opened during the pass: returning home ends it. */
         val used: Boolean = false,
+        /**
+         * How much the locked session's end was moved out when the pass started (the whole pass length; 0 = no locked
+         * session). The Focus clock stands still during the pass: what is unused is taken back when it ends early.
+         */
+        val added: Long = 0L,
     ) {
         fun active(now: Long): Boolean = until > now
+
+        /** Time the Focus clock holds still now (the rest of the pass, when the session was moved out). */
+        fun heldMillis(now: Long): Long = if (added > 0L && active(now)) until - now else 0L
+
+        /** The moment to show the Focus clock at: during a pass, the clock stays where it was when the pass started. */
+        fun focusClock(now: Long): Long = now + heldMillis(now)
     }
 
     sealed interface Verdict {
@@ -102,6 +118,7 @@ object GuardRules {
         usedTodayMillis: (String) -> Long,
     ): Verdict {
         if (pkg == ownPkg || pkg in NEVER_BLOCK) return Verdict.Allow
+        if (!settings.enabled) return Verdict.Allow
         if (pass.active(now)) return Verdict.Allow
         if (focus.isLocked(now) && pkg in focus.distractingPackages) return Verdict.Focus(focus.remainingMinutes(now))
         val limit = limitToday(settings, pkg, now, zone)
@@ -136,8 +153,35 @@ object GuardRules {
     fun startOfDay(now: Long, zone: ZoneId): Long =
         LocalDate.ofEpochDay(epochDay(now, zone)).atStartOfDay(zone).toInstant().toEpochMilli()
 
-    /** Starts an emergency exit. Focus's end time doesn't move: when the pass ends, the session goes on. */
-    fun startPass(settings: Settings, now: Long): Pass = Pass(until = now + settings.passMinutes.coerceIn(1, MAX_PASS_MINUTES) * 60_000L)
+    /** Starts an emergency exit. With a locked session ([lockedSession]) the Focus clock stands still for the pass. */
+    fun startPass(settings: Settings, now: Long, lockedSession: Boolean = false): Pass {
+        val length = settings.passMinutes.coerceIn(1, MAX_PASS_MINUTES) * 60_000L
+        return Pass(until = now + length, added = if (lockedSession) length else 0L)
+    }
+
+    /** The locked session moved out by the whole pass when it starts (the clock stands still, the lock holds). */
+    fun withPassStarted(focus: FocusState, pass: Pass): FocusState = if (pass.added <= 0L) focus else
+        focus.copy(activeUntilMillis = focus.activeUntilMillis + pass.added,
+            startedAtMillis = if (focus.startedAtMillis > 0L) focus.startedAtMillis + pass.added else 0L)
+
+    /**
+     * The session as the home screen shows it: during an exit that moved the end out, the time left stands still where
+     * it was when the exit started. Still running and still locked (the held part is always shorter than what is left).
+     */
+    fun shownFocus(focus: FocusState, pass: Pass, now: Long): FocusState {
+        val held = pass.heldMillis(now)
+        if (held <= 0L || !focus.isActive(now)) return focus
+        return focus.copy(activeUntilMillis = (focus.activeUntilMillis - held).coerceAtLeast(now + 1L),
+            startedAtMillis = if (focus.startedAtMillis > 0L) focus.startedAtMillis - held else 0L)
+    }
+
+    /** When the pass ends at [now]: the part of it that was not used is taken back from the session. */
+    fun withPassEnded(focus: FocusState, pass: Pass, now: Long): FocusState {
+        val unused = pass.heldMillis(now)
+        if (unused <= 0L || focus.activeUntilMillis <= 0L) return focus
+        return focus.copy(activeUntilMillis = focus.activeUntilMillis - unused,
+            startedAtMillis = if (focus.startedAtMillis > 0L) focus.startedAtMillis - unused else 0L)
+    }
 
     // --- Usage --------------------------------------------------------------
 
@@ -216,6 +260,6 @@ object GuardRules {
         ongoing: Boolean,
         foregroundService: Boolean,
         allowedChat: Boolean,
-    ): Boolean = settings.holdNotifications && focus.isLocked(now) && pkg != ownPkg && pkg in focus.distractingPackages &&
+    ): Boolean = settings.enabled && settings.holdNotifications && focus.isLocked(now) && pkg != ownPkg && pkg in focus.distractingPackages &&
         !ongoing && !foregroundService && category !in NEVER_HIDE && !allowedChat
 }

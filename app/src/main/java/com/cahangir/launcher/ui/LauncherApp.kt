@@ -141,6 +141,9 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
     val activeMode by vm.activeMode.collectAsStateWithLifecycle()
     val modeOverride by vm.modeOverride.collectAsStateWithLifecycle()
     val now by rememberMinuteClock()
+    val livePass by vm.guardPass.collectAsStateWithLifecycle()
+    // During an emergency exit the Focus clock stands still; home shows it as it was when the exit started.
+    val shownFocus = com.cahangir.launcher.core.guard.GuardRules.shownFocus(focus, livePass, now)
     val context = LocalContext.current
 
     LaunchedEffect(vm) {
@@ -426,7 +429,7 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
         }) {
         HomeScreen(
             config = c,
-            focus = focus,
+            focus = shownFocus,
             dockApps = dockApps,
             dockSuggestion = dockSuggestion,
             panelApps = panelApps,
@@ -582,6 +585,7 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
                         onRemoveChat = vm::removeAllowedChat,
                         onHoldNotifications = vm::setHoldNotifications,
                         onPassMinutes = vm::setPassMinutes,
+                        onGuardEnabled = vm::setGuardEnabled,
                         loadChats = vm::chatCandidates,
                         onRefreshUsage = vm::refreshUsage,
                         onBack = vm::back,
@@ -623,7 +627,7 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
             block = guardBlock,
             entryOf = { pkg -> apps.firstOrNull { it.key.packageName == pkg } },
             passMinutes = blockSettings.passMinutes,
-            focusFraction = focus.remainingFraction(now),
+            focusFraction = shownFocus.remainingFraction(now),
             onBack = vm::dismissBlock,
             onEmergency = vm::emergencyExit,
         )

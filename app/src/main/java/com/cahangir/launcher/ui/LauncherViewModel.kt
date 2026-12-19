@@ -1042,7 +1042,9 @@ class LauncherViewModel(
 
     fun startFocus(minutes: Int, lock: Boolean) {
         if (guard != null && guard.settings.value.lockFocus != lock) guard.updateSettings { it.copy(lockFocus = lock) }
-        updateFocus { f, now -> f.started(now, minutes, lock) }
+        // With the guard switched off (testing) a session is never locked.
+        val locked = lock && (guard?.settings?.value?.enabled ?: true)
+        updateFocus { f, now -> f.started(now, minutes, locked) }
     }
 
     fun pauseFocus() = updateFocus { f, now -> f.paused(now) }
@@ -1102,6 +1104,9 @@ class LauncherViewModel(
 
     /** Ends an emergency exit early: back to Focus. */
     fun endEmergencyExit() { guard?.endPass() }
+
+    /** The whole guard on or off (asked for while testing). Off also unlocks a running session. */
+    fun setGuardEnabled(on: Boolean) { guard?.setEnabled(on) }
 
     fun setAppLimit(pkg: String, minutes: Int) {
         guard?.updateSettings { com.cahangir.launcher.core.guard.GuardRules.setLimit(it, pkg, minutes, System.currentTimeMillis(), java.time.ZoneId.systemDefault()) }
