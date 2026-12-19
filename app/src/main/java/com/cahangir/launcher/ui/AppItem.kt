@@ -69,7 +69,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.layout.onPlaced
-import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.platform.LocalView
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -309,11 +308,11 @@ fun AppItem(
     val iconStyle = LocalIconStyle.current
     val tap: () -> Unit = if (folderId != null) ({ folderOpen = true }) else ({
         val place = iconPlace[0]?.takeIf { it.isAttached }
-        if (launchCard != null && place != null && launchCard.hostView === view && actions.launchesAtOnce(entry)) {
+        if (launchCard != null && place != null && actions.launchesAtOnce(entry)) {
             // The launcher's own card grows out of the icon; the app opens over it.
             LaunchTrace.opening(card = true)
             val from = launchOverCard(view, place)
-            launchCard.open(place.boundsInRoot(), iconCache.cached(entry.key, iconStyle)) { actions.launchFrom(entry, from) }
+            launchCard.open(place, iconCache.cached(entry.key, iconStyle)) { actions.launchFrom(entry, from) }
         } else {
             LaunchTrace.opening(card = false)
             actions.launchFrom(entry, launchFrom(view, place))

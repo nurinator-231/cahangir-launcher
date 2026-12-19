@@ -24,6 +24,8 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.positionOnScreen
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -57,8 +59,53 @@ class LaunchCard {
 
     internal class Opening(val from: Rect, val icon: ImageBitmap?)
 
+    /** The last app opened through the card, so coming back can shrink the card into its icon again. */
+    private class Last(val place: LayoutCoordinates, val icon: ImageBitmap?, val at: Long)
+    private var last: Last? = null
+
+    /**
+     * Grows the card from the icon at [place] (any window: the folder sheet is a dialog of its own); calls [launch]
+     * on the way. The icon's rectangle is taken now, so the caller may close its dialog right after.
+     */
+    fun open(place: LayoutCoordinates, icon: ImageBitmap?, launch: () -> Unit) {
+        val from = rectInHost(place) ?: run { launch(); return }
+        last = Last(place, icon, android.os.SystemClock.uptimeMillis())
+        open(from, icon, launch)
+    }
+
+    /** [place]'s rectangle in the launcher window, through screen coordinates. */
+    private fun rectInHost(place: LayoutCoordinates): Rect? {
+        val host = hostView ?: return null
+        if (!place.isAttached) return null
+        val onScreen = runCatching { place.positionOnScreen() }.getOrNull() ?: return null
+        val hostOnScreen = IntArray(2).also(host::getLocationOnScreen)
+        val left = onScreen.x - hostOnScreen[0]
+        val top = onScreen.y - hostOnScreen[1]
+        return Rect(left, top, left + place.size.width, top + place.size.height)
+    }
+
+    /**
+     * Back home after an app opened through the card: the card starts full screen and shrinks into the app's icon,
+     * as One UI does when an app closes. Only within [RETURN_WINDOW_MS] of the launch, and only if that icon is still
+     * on screen (an icon in All apps or in a folder sheet is gone by then, so nothing plays).
+     */
+    fun returned() {
+        val l = last ?: return
+        last = null
+        if (android.os.SystemClock.uptimeMillis() - l.at > RETURN_WINDOW_MS) return
+        val to = rectInHost(l.place) ?: return
+        val s = scope ?: return
+        job?.cancel()
+        job = s.launch {
+            opening = Opening(to, l.icon)
+            progress.snapTo(1f)
+            progress.animateTo(0f, tween(RETURN_MS, easing = FastOutSlowInEasing))
+            opening = null
+        }
+    }
+
     /** Grows the card from [from] (the icon, in the launcher window's coordinates); calls [launch] on the way. */
-    fun open(from: Rect, icon: ImageBitmap?, launch: () -> Unit) {
+    private fun open(from: Rect, icon: ImageBitmap?, launch: () -> Unit) {
         val s = scope ?: run { launch(); return }
         job?.cancel()
         job = s.launch {
@@ -91,6 +138,8 @@ class LaunchCard {
         /** Open the app here: its first window takes ~60–150 ms to appear, so it lands as the card is full. */
         const val LAUNCH_AT = 0.35f
         private const val SAFETY_MS = 1_500L
+        private const val RETURN_MS = 300
+        private const val RETURN_WINDOW_MS = 5 * 60_000L
     }
 }
 
@@ -101,7 +150,10 @@ fun rememberLaunchCard(): LaunchCard {
     val card = remember { LaunchCard() }
     card.scope = rememberCoroutineScope()
     card.hostView = LocalView.current
-    LifecycleStartEffect(card) { onStopOrDispose { card.reset() } }
+    LifecycleStartEffect(card) {
+        card.returned()
+        onStopOrDispose { card.reset() }
+    }
     return card
 }
 

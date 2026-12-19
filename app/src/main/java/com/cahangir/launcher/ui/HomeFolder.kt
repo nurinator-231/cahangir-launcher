@@ -31,6 +31,7 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.pluralStringResource
@@ -118,6 +119,10 @@ internal fun HomeFolderSheet(name: String, apps: List<AppEntry>, actions: AppAct
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         val rise = remember { Animatable(0f) }
         LaunchedEffect(Unit) { rise.animateTo(1f, spring(dampingRatio = 0.82f, stiffness = Spring.StiffnessMediumLow)) }
+        val launchCard = LocalLaunchCard.current
+        val iconCache = LocalIconCache.current
+        val iconStyle = LocalIconStyle.current
+        val sheetView = androidx.compose.ui.platform.LocalView.current
         Box(
             Modifier.fillMaxSize().clickable(remember { MutableInteractionSource() }, indication = null, onClick = onDismiss),
             contentAlignment = Alignment.Center,
@@ -154,14 +159,26 @@ internal fun HomeFolderSheet(name: String, apps: List<AppEntry>, actions: AppAct
                     apps.chunked(4).forEach { row ->
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                             row.forEach { app ->
+                                // As on the home screen: the app grows out of this icon (LaunchCard), then the sheet closes.
+                                val place = remember { arrayOfNulls<androidx.compose.ui.layout.LayoutCoordinates>(1) }
                                 Column(
                                     Modifier.weight(1f)
                                         .clip(RoundedCornerShape(Radii.small))
-                                        .clickable { onDismiss(); actions.launch(app) }
+                                        .clickable {
+                                            val p = place[0]?.takeIf { it.isAttached }
+                                            if (launchCard != null && p != null && actions.launchesAtOnce(app)) {
+                                                LaunchTrace.opening(card = true)
+                                                val from = launchOverCard(sheetView, p)
+                                                launchCard.open(p, iconCache.cached(app.key, iconStyle)) { actions.launchFrom(app, from) }
+                                                onDismiss()
+                                            } else {
+                                                onDismiss(); actions.launch(app)
+                                            }
+                                        }
                                         .padding(vertical = Spacing.s),
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                 ) {
-                                    BadgedAppIcon(app, 52.dp)
+                                    Box(Modifier.onPlaced { place[0] = it }) { BadgedAppIcon(app, 52.dp) }
                                     Spacer(Modifier.height(6.dp))
                                     Text(
                                         app.label, style = MaterialTheme.typography.labelSmall, color = CahangirColors.TextPrimary,
@@ -178,3 +195,4 @@ internal fun HomeFolderSheet(name: String, apps: List<AppEntry>, actions: AppAct
         }
     }
 }
+

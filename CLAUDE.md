@@ -588,6 +588,10 @@ on the S25).** The user wants apps to open the moment an icon is tapped, as on O
   to open at 35 % (its first window takes ~60–150 ms) with only a fade-in, and the card is removed on onStop. It plays
   only when the tap opens at once (`LauncherViewModel.launchesAtOnce`: no mindful pause / Focus question), and only
   for AppItems in the main window. Folder sheets and search still use the system animation.
+- #87 confirmed on the phone (user, 2026-12-19): apps now open out of the icon ("not like Samsung's, but it is there").
+  Next round: the folder sheet (a Dialog) also opens through the card (rect via `positionOnScreen`), and coming back
+  home plays the card in reverse, from full screen into the icon of the app opened last (within 5 min, only if that
+  icon is still on screen), as a stand-in for One UI's close-into-icon, which a third-party home cannot drive.
 - Measure: `adb logcat -s CahangirLaunch ActivityTaskManager` → `finger up → open request N ms`,
   `onPause took N ms`, and the system's `Displayed <app>: +N ms` (compare with the same app from One UI Home).
 
