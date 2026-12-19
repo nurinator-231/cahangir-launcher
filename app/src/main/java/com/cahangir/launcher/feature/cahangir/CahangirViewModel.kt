@@ -710,7 +710,8 @@ class CahangirViewModel(private val repo: CahangirRepository) : ViewModel() {
      * just added here shows at once, also offline. The server's count is used only when it knows everything this phone
      * knows (nothing waiting to sync); the UI says which one is shown.
      */
-    fun refreshWorkspace() = viewModelScope.launch {
+    /** Off the main thread: the parsing and the 31-day scan must not compete with taps on the home screen. */
+    fun refreshWorkspace() = viewModelScope.launch(kotlinx.coroutines.Dispatchers.Default) {
         val zone = java.time.ZoneId.systemDefault()
         val today = java.time.LocalDate.now(zone)
         val birthdays = repo.rows("birthdays")

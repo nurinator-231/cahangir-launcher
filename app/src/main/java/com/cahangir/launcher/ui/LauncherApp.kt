@@ -371,9 +371,18 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
     val glanceScope = rememberCoroutineScope()
     if (planAware) LifecycleResumeEffect(Unit) {
         cahangir.onPageOpened()
-        cahangir.loadPlanningSettings()
+        // Coming back home is when the next tap comes. Refresh the plan (two server calls + the planner) only if it is
+        // older than a minute, and only after a short wait, so it never lands on top of that tap.
         val job = glanceScope.launch {
+            val since = android.os.SystemClock.elapsedRealtime() - GlanceRefresh.lastAt
+            when {
+                GlanceRefresh.lastAt == 0L -> Unit // first start: show the plan at once
+                since < GLANCE_MIN_GAP_MS -> delay(GLANCE_REFRESH_MS - since)
+                else -> delay(GLANCE_RESUME_WAIT_MS)
+            }
             while (true) {
+                GlanceRefresh.lastAt = android.os.SystemClock.elapsedRealtime()
+                cahangir.loadPlanningSettings()
                 cahangir.refreshWorkspace().join()
                 delay(GLANCE_REFRESH_MS)
             }
@@ -604,6 +613,11 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
 }
 
 private const val GLANCE_REFRESH_MS = 15 * 60_000L
+private const val GLANCE_MIN_GAP_MS = 60_000L
+private const val GLANCE_RESUME_WAIT_MS = 900L
+
+/** When the home plan was last refreshed (kept across returns home; elapsedRealtime). */
+private object GlanceRefresh { @Volatile var lastAt = 0L }
 
 /** A deep amber: over the screen it both dims and warms (less blue light from this launcher in the evening). */
 private val EVENING_DIM_COLOR = androidx.compose.ui.graphics.Color(0xFF2A1300)
