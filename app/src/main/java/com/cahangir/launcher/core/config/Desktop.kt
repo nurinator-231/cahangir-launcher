@@ -152,7 +152,7 @@ object Desktop {
     }
 
     /** Tidied by name: each screen's icons laid out in reading order, cell by cell. */
-    fun arranged(icons: List<DesktopIcon>, cells: Cells, label: (DesktopIcon) -> String, blocked: Set<DesktopSpot> = emptySet()): List<DesktopIcon> {
+    fun arranged(icons: List<DesktopIcon>, cells: Cells, blocked: Set<DesktopSpot> = emptySet(), label: (DesktopIcon) -> String): List<DesktopIcon> {
         val out = ArrayList<DesktopIcon>()
         icons.groupBy { it.page }.forEach { (page, list) ->
             // Reading order over the cells that modules and widgets leave free.

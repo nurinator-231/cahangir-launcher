@@ -855,7 +855,7 @@ class LauncherViewModel(
 
     fun tidyDesktop() {
         val labels = desktopEntries.value
-        updateDesktop { c, icons -> com.cahangir.launcher.core.config.Desktop.arranged(icons, cells(c), { i -> i.app?.let { labels[it]?.label } ?: i.name }, blocked(c)) }
+        updateDesktop { c, icons -> com.cahangir.launcher.core.config.Desktop.arranged(icons, cells(c), blocked(c)) { i -> i.app?.let { labels[it]?.label } ?: i.name } }
     }
 
     fun setDesktopSnap(on: Boolean) {
