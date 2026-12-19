@@ -568,6 +568,15 @@ on the S25).** The user wants apps to open the moment an icon is tapped, as on O
   permission) on every onStop, and runs a main-thread watchdog for 3 s after each return: a stall > 60 ms is logged
   with the main thread's stack. "touch reached the launcher N ms after the finger" separates a busy launcher from
   the system holding the touch (gesture navigation).
+- **Result of the trace file (2026-12-19, 218 lines from the S25):** after a swipe home the launcher is resumed at the
+  start of the gesture, draws its first frame in 2–10 ms and is never busy (one 138 ms stall, inside the system's
+  `IWindowSession.relayout2` binder call); touches reach it 0–6 ms after the finger. But window focus, and with it any
+  touch, comes ~810 ms after the home intent (median of 13 returns). Touches before that are taken by One UI's gesture
+  handler (One UI Home runs the swipe-home animation for every launcher). This is system-side for a third-party
+  launcher; the launcher cannot shorten it. Options are the user's own phone settings (animation scales, Reduce
+  animations, 3-button navigation), none verified here.
+- Keyboard over home after a quick swipe out of an app (user report 2026-12-19): the launcher now clears Compose focus
+  on stop (`LifecycleStartEffect` in LauncherApp) and the manifest has `stateAlwaysHidden`.
 - Measure: `adb logcat -s CahangirLaunch ActivityTaskManager` → `finger up → open request N ms`,
   `onPause took N ms`, and the system's `Displayed <app>: +N ms` (compare with the same app from One UI Home).
 

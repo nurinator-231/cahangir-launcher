@@ -48,7 +48,7 @@ internal fun launchFrom(view: View, coords: LayoutCoordinates?): LaunchFrom? {
  */
 object LaunchTrace {
     private const val TAG = "CahangirLaunch"
-    private const val BUILD = "instant-app-launch #83"
+    private const val BUILD = "instant-app-launch"
     private const val FILE = "cahangir-suret-qeydi.txt"
     private const val MAX_LINES = 400
     private const val STALL_MS = 60L

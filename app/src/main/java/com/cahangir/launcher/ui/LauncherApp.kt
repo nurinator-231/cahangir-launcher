@@ -207,6 +207,14 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
         if (!appsOpen) vm.clearSearchRequest()
         if (!appsOpen && vm.takeInstantClose()) expansion.closeNow() else expansion.animateTo(appsOpen)
     }
+    // Leaving the launcher (an app opened) drops the keyboard focus, e.g. of the All apps search. Otherwise Android
+    // gives the focused search field the keyboard again when the launcher window regains focus on the way back home,
+    // and a quick swipe out of an app could bring the keyboard up over the home screen (user report 2026-12-19).
+    // The manifest's stateAlwaysHidden keeps the window itself from opening the keyboard on focus as well.
+    val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
+    androidx.lifecycle.compose.LifecycleStartEffect(Unit) {
+        onStopOrDispose { focusManager.clearFocus(force = true) }
+    }
     val startWithSearch by vm.appsSearch.collectAsStateWithLifecycle()
 
     val arranging by vm.arranging.collectAsStateWithLifecycle()
