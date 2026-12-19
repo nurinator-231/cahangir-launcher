@@ -449,7 +449,8 @@ fun LazyListScope.themeSection(theme: ThemeConfig, wallpaperPrimary: Int?, edit:
             SwitchRow(stringResource(R.string.theme_strong_contrast), theme.strongTextContrast, { v -> e(null) { it.copy(strongTextContrast = v) } })
         }
     }
-    item { PillButton(stringResource(R.string.editor_reset_theme), { e(null) { ThemeConfig() } }, primary = false) }
+    item { LiquidGlassGroup(theme.liquid) { key, f -> e(key) { it.copy(liquid = f(it.liquid)) } } }
+    item { PillButton(stringResource(R.string.editor_reset_theme), { e(null) { ThemeConfig(liquid = it.liquid) } }, primary = false) }
 }
 
 // ---------------------------------------------------------------------------------------------

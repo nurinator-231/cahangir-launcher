@@ -92,6 +92,18 @@ fun LauncherApp(vm: LauncherViewModel, cahangir: CahangirViewModel) {
     val wallpaperDarkText by vm.wallpaperDarkText.collectAsStateWithLifecycle()
     val themeConfig = config?.theme ?: ThemeConfig()
     val tokens = remember(themeConfig, wallpaperPrimary, wallpaperDarkText) { ThemeResolver.resolve(themeConfig, wallpaperPrimary, wallpaperDarkText) }
+    // Cahangir Liquid: the launcher's own wallpaper (if the user picked one) is drawn here and read by every glass surface.
+    val liquidCfg = themeConfig.liquid
+    val appContext = LocalContext.current.applicationContext
+    val liquidBackdrop = remember { com.cahangir.launcher.designsystem.LiquidBackdrop() }
+    val ownWallpaper by androidx.compose.runtime.produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, liquidCfg.ownWallpaper, liquidCfg.wallpaperStamp) {
+        value = if (liquidCfg.ownWallpaper) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            com.cahangir.launcher.data.wallpaper.OwnWallpaper.load(appContext)
+        } else null
+    }
+    val liquidEnv = remember(liquidCfg, ownWallpaper) {
+        com.cahangir.launcher.designsystem.LiquidEnv(liquidCfg, liquidBackdrop, ownWallpaper != null)
+    }
     // Notification dots and previews: the listener fills the hub; settings go to where the listener reads them.
     val context = LocalContext.current
     val notifApps by com.cahangir.launcher.core.system.NotificationHub.apps.collectAsStateWithLifecycle()
@@ -116,8 +128,10 @@ fun LauncherApp(vm: LauncherViewModel, cahangir: CahangirViewModel) {
         androidx.compose.runtime.CompositionLocalProvider(
             LocalAppBadges provides badges, LocalIconStyle provides iconStyle, LocalHomeFolders provides homeFolders,
             LocalLaunchCard provides launchCard, LocalSwipeShortcuts provides swipeShortcuts,
+            com.cahangir.launcher.designsystem.LocalLiquid provides liquidEnv,
         ) {
             Box(Modifier.fillMaxSize()) {
+                ownWallpaper?.let { com.cahangir.launcher.designsystem.LiquidWallpaper(it, liquidBackdrop) }
                 LauncherContent(vm, cahangir, wallpaperPrimary)
                 // Above everything: the app growing out of its icon (LaunchCard.kt).
                 LaunchCardOverlay(launchCard)

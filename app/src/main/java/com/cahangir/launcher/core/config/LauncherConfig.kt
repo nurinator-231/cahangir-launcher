@@ -110,6 +110,8 @@ data class ThemeConfig(
     val wallpaperDim: Float = 1f,
     /** Strength of the 3D glass material: specular sheen, bevelled rim and contact shadow. 0 = flat. */
     val glassDepth: Float = 1f,
+    /** Cahangir Liquid: the light-bending glass (Android 13+, needs the launcher's own wallpaper). */
+    val liquid: LiquidConfig = LiquidConfig(),
 ) {
     fun sanitized() = copy(
         accent = accent.opaqueColor(),
@@ -118,6 +120,42 @@ data class ThemeConfig(
         shadowStrength = shadowStrength.clampTo(0f, 2f, 1f),
         wallpaperDim = wallpaperDim.clampTo(0f, 2.5f, 1f),
         glassDepth = glassDepth.clampTo(0f, 1.5f, 1f),
+        liquid = liquid.sanitized(),
+    )
+}
+
+/** REGULAR: glass controls, readable tinted cards. CLEAR: the most see-through. SOLID: no bending, no blur (old phones too). */
+@Serializable
+enum class GlassMode { REGULAR, CLEAR, SOLID }
+
+/**
+ * Cahangir Liquid glass. The defaults are the values the user picked on 2026-12-19 in the theme lab
+ * (refraction 1.00, edge 23 px, frost 1 px, colour split 0.04, height 1.00).
+ */
+@Serializable
+data class LiquidConfig(
+    val mode: GlassMode = GlassMode.REGULAR,
+    /** How far light bends at the edge, 0..2. */
+    val refraction: Float = 1f,
+    /** Width of the bending edge in dp. */
+    val bezel: Float = 23f,
+    /** Blur behind the glass in dp. */
+    val frost: Float = 1f,
+    /** Colour split at the edge (red and blue bend a little differently), 0..0.3. */
+    val dispersion: Float = 0.04f,
+    /** Multiplier on the neutral shadow under glass, 0..2. */
+    val elevation: Float = 1f,
+    /** True when the user picked a picture for the launcher to draw itself (the glass can only bend pixels it owns). */
+    val ownWallpaper: Boolean = false,
+    /** Changes every time a new picture is saved, so the screen reloads it. */
+    val wallpaperStamp: Long = 0L,
+) {
+    fun sanitized() = copy(
+        refraction = refraction.clampTo(0f, 2f, 1f),
+        bezel = bezel.clampTo(6f, 40f, 23f),
+        frost = frost.clampTo(0f, 24f, 1f),
+        dispersion = dispersion.clampTo(0f, 0.3f, 0.04f),
+        elevation = elevation.clampTo(0f, 2f, 1f),
     )
 }
 

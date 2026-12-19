@@ -44,6 +44,14 @@ enum class GlassLevel { Card, Raised, Solid }
  */
 @Composable
 fun Modifier.glass(shape: Shape, opacity: Float = 1f, level: GlassLevel = GlassLevel.Card, shadow: Boolean = true): Modifier {
+    // Cahangir Liquid (LiquidGlass.kt) when the launcher draws its own wallpaper on Android 12+; else the 3D slab below.
+    val liquid = LocalLiquid.current
+    return if (liquid.active) liquidGlass(shape, opacity, level, shadow, liquid) else slabGlass(shape, opacity, level, shadow)
+}
+
+/** The original 3D slab: Solid mode, Android 10-11, live wallpapers, or no launcher wallpaper picked. */
+@Composable
+private fun Modifier.slabGlass(shape: Shape, opacity: Float, level: GlassLevel, shadow: Boolean): Modifier {
     val t = LocalThemeTokens.current
     val depth = t.glassDepth
     val top = when (level) { GlassLevel.Card -> t.glassTop; GlassLevel.Raised -> t.raisedTop; GlassLevel.Solid -> t.surfaceRaised }
