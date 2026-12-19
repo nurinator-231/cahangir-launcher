@@ -562,6 +562,12 @@ on the S25).** The user wants apps to open the moment an icon is tapped, as on O
   its 300 ms animation, as Launcher3 does; `WakeListener.start` reads the profile, loads the engine and opens the
   AudioRecord on its worker thread (it used to do the profile JSON and AudioRecord on the main thread 0.7 s after
   returning home). `LaunchTrace.resumed` logs resume/first-frame times and main-thread stalls > 48 ms for 2 s.
+- 2026-12-19, #82 on the phone, screen recording (show taps): after a return home the finger was on Chrome from 0.80 s,
+  the icon did not sink and no long-press menu came, Chrome opened at 1.55 s: the touch reached the launcher ~0.7 s
+  late. PC was offline, so #83 makes `LaunchTrace` also write Downloads/cahangir-suret-qeydi.txt (MediaStore, no
+  permission) on every onStop, and runs a main-thread watchdog for 3 s after each return: a stall > 60 ms is logged
+  with the main thread's stack. "touch reached the launcher N ms after the finger" separates a busy launcher from
+  the system holding the touch (gesture navigation).
 - Measure: `adb logcat -s CahangirLaunch ActivityTaskManager` → `finger up → open request N ms`,
   `onPause took N ms`, and the system's `Displayed <app>: +N ms` (compare with the same app from One UI Home).
 

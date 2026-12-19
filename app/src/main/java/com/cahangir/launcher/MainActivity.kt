@@ -33,6 +33,7 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
         )
         super.onCreate(savedInstanceState)
+        com.cahangir.launcher.ui.LaunchTrace.created(fresh = savedInstanceState == null)
         if (savedInstanceState == null) handleWake(intent)
         homeWake = HomeWake(this, lifecycleScope).also { it.attach() }
         setContent {
@@ -46,6 +47,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        com.cahangir.launcher.ui.LaunchTrace.started()
         WakeBus.launcherVisible(true)
         container.widgets.startListening() // widgets update only while home is visible
     }
@@ -54,7 +56,7 @@ class MainActivity : ComponentActivity() {
         super.onStop()
         WakeBus.launcherVisible(false)
         container.widgets.stopListening()
-        com.cahangir.launcher.ui.LaunchTrace.stopped()
+        com.cahangir.launcher.ui.LaunchTrace.stopped(this)
     }
 
     /** A widget's own setup screen (started through AppWidgetHost, which only offers the requestCode form). */
@@ -87,6 +89,11 @@ class MainActivity : ComponentActivity() {
         WakeBus.launcherResumed(false)
         super.onPause()
         com.cahangir.launcher.ui.LaunchTrace.paused(android.os.SystemClock.uptimeMillis() - start)
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        com.cahangir.launcher.ui.LaunchTrace.focus(hasFocus)
     }
 
     override fun onDestroy() {

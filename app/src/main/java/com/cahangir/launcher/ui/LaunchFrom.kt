@@ -35,88 +35,168 @@ internal fun launchFrom(view: View, coords: LayoutCoordinates?): LaunchFrom? {
 }
 
 /**
- * Measures the launcher's own share of an app launch, in logcat under the tag `CahangirLaunch`:
- * finger up → open request (input waiting for a busy main thread), and how long the launcher's onPause took
- * (Android resumes the new app only after the launcher has paused). The system's own line
- * `ActivityTaskManager: Displayed <app>: +N ms` then gives the whole time to the app's first frame, which can be
- * compared with the same app opened from One UI Home.
+ * Measures the launcher's own share of opening and switching apps, in logcat under the tag `CahangirLaunch` AND in a
+ * text file the user can send without a computer: Downloads/cahangir-suret-qeydi.txt (last [MAX_LINES] lines, rewritten
+ * each time the launcher goes to the background).
+ *
+ * - finger up → open request, onPause time (Android resumes the opened app only after the launcher has paused);
+ * - back home: home intent → resume → first frame, how late each touch reached the launcher;
+ * - a watchdog for [WATCH_MS] after every return home: whenever the main thread does not answer for more than
+ *   [STALL_MS], it records for how long and WHERE it was (the main thread's stack at that moment), so the slow code
+ *   is named in the file. Class names are readable in the fast build (-dontobfuscate).
+ * The file holds times, app package names and stack frames of this launcher only; nothing else of the phone.
  */
 object LaunchTrace {
     private const val TAG = "CahangirLaunch"
+    private const val BUILD = "instant-app-launch #83"
+    private const val FILE = "cahangir-suret-qeydi.txt"
+    private const val MAX_LINES = 400
+    private const val STALL_MS = 60L
+    private const val WATCH_MS = 3_000L
+
     @Volatile private var downAt = 0L
     @Volatile private var upAt = 0L
     @Volatile private var requestedAt = 0L
-
     @Volatile private var homeIntentAt = 0L
     @Volatile private var resumedAt = 0L
+    @Volatile private var watchUntil = 0L
+    @Volatile private var watching = false
+
+    private val lines = ArrayDeque<String>()
+    private val clock = java.text.SimpleDateFormat("HH:mm:ss.SSS", java.util.Locale.US)
+    private val io = java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread(r, "cahangir-trace").apply { isDaemon = true } }
+
+    private fun log(message: String) {
+        Log.i(TAG, message)
+        synchronized(lines) {
+            lines.addLast(clock.format(java.util.Date()) + "  " + message)
+            while (lines.size > MAX_LINES) lines.removeFirst()
+        }
+    }
+
+    /** onCreate: [fresh] = no saved state (a new launcher activity; on a return home this means it had been closed). */
+    fun created(fresh: Boolean) = log("--- launcher created (${if (fresh) "new" else "restored"}), $BUILD")
 
     /** Event times ([android.os.SystemClock.uptimeMillis] base), straight from the touch events. */
     fun down(uptimeMillis: Long) {
         downAt = uptimeMillis; upAt = 0L
+        val late = SystemClock.uptimeMillis() - uptimeMillis
         val back = resumedAt
-        if (back > 0L) {
-            resumedAt = 0L
-            val since = uptimeMillis - back
-            if (since in 0L..5_000L) Log.i(TAG, "back home: first touch $since ms after the launcher resumed")
-        }
+        val since = if (back > 0L) uptimeMillis - back else Long.MIN_VALUE
+        resumedAt = 0L
+        if (since in -2_000L..5_000L) log("back home: first touch $since ms after resume; it reached the launcher $late ms after the finger")
+        else if (late > 30L) log("touch reached the launcher $late ms after the finger")
     }
+
     fun up(uptimeMillis: Long) { upAt = uptimeMillis }
 
     fun requested(label: String) {
         val now = SystemClock.uptimeMillis()
         requestedAt = now
         val up = upAt
-        if (up > 0L && now - up < 2_000L) {
-            Log.i(TAG, "$label: finger up → open request ${now - up} ms (press held ${up - downAt} ms)")
-        } else {
-            Log.i(TAG, "$label: open request")
-        }
+        if (up > 0L && now - up < 2_000L) log("$label: finger up → open request ${now - up} ms (press held ${up - downAt} ms)")
+        else log("$label: open request")
     }
 
     fun paused(tookMillis: Long) {
         val req = requestedAt
         val now = SystemClock.uptimeMillis()
-        if (req > 0L && now - req < 3_000L) Log.i(TAG, "launcher paused ${now - req} ms after the open request (onPause took $tookMillis ms)")
+        if (req > 0L && now - req < 3_000L) log("launcher paused ${now - req} ms after the open request (onPause took $tookMillis ms)")
+        else log("launcher paused (onPause took $tookMillis ms)")
     }
 
     /** The Home key / home gesture reached the launcher; [instant] = it came back from an app (nothing animates). */
     fun homeIntent(instant: Boolean) {
         homeIntentAt = SystemClock.uptimeMillis()
-        Log.i(TAG, "home intent (${if (instant) "back from an app, All apps closes at once" else "already home"})")
+        log("home intent (${if (instant) "back from an app" else "already home"})")
+        watch()
     }
 
-    /**
-     * The launcher is in front again. Logs how long after the Home intent that was, when its first frame was drawn,
-     * and every frame in the next 2 s that took longer than [STALL_MS] (the main thread was busy: a touch then waits).
-     */
+    fun started() { log("launcher visible (onStart)"); watch() }
+
+    fun focus(has: Boolean) = log("window focus ${if (has) "gained" else "lost"}")
+
+    /** The launcher is in front again: resume time, first frame, and the watchdog (see the class comment). */
     fun resumed(view: View) {
         val now = SystemClock.uptimeMillis()
         resumedAt = now
         val intent = homeIntentAt
         homeIntentAt = 0L
-        if (intent > 0L && now - intent < 5_000L) Log.i(TAG, "back home: resumed ${now - intent} ms after the home intent")
-        val choreographer = android.view.Choreographer.getInstance()
-        var last = 0L
-        var first = true
-        val watch = object : android.view.Choreographer.FrameCallback {
-            override fun doFrame(frameTimeNanos: Long) {
-                val t = SystemClock.uptimeMillis()
-                if (first) { first = false; Log.i(TAG, "back home: first frame ${t - now} ms after resume") }
-                else if (t - last > STALL_MS) Log.i(TAG, "back home: main thread busy ${t - last} ms at ${t - now} ms after resume")
-                last = t
-                if (t - now < WATCH_MS && view.isAttachedToWindow) choreographer.postFrameCallback(this)
-            }
+        log(if (intent > 0L && now - intent < 5_000L) "back home: resumed ${now - intent} ms after the home intent" else "resumed")
+        watch()
+        android.view.Choreographer.getInstance().postFrameCallback {
+            log("back home: first frame ${SystemClock.uptimeMillis() - now} ms after resume")
         }
-        choreographer.postFrameCallback(watch)
     }
 
-    private const val STALL_MS = 48L
-    private const val WATCH_MS = 2_000L
+    /**
+     * Main-thread watchdog: a helper thread posts a tiny task to the main thread every 20 ms. If it has not run after
+     * [STALL_MS], the main thread is stuck: its stack is captured once, and when the task finally runs the stall is
+     * logged with that stack. Runs only for [WATCH_MS] after the launcher comes back, then stops by itself.
+     */
+    private fun watch() {
+        watchUntil = SystemClock.uptimeMillis() + WATCH_MS
+        if (watching) return
+        watching = true
+        val main = android.os.Handler(android.os.Looper.getMainLooper())
+        val mainThread = android.os.Looper.getMainLooper().thread
+        Thread({
+            try {
+                while (SystemClock.uptimeMillis() < watchUntil) {
+                    val posted = SystemClock.uptimeMillis()
+                    val done = java.util.concurrent.CountDownLatch(1)
+                    main.post { done.countDown() }
+                    var where: String? = null
+                    if (!done.await(STALL_MS, java.util.concurrent.TimeUnit.MILLISECONDS)) {
+                        where = stackOf(mainThread)
+                        done.await(5, java.util.concurrent.TimeUnit.SECONDS)
+                        log("MAIN THREAD STUCK ${SystemClock.uptimeMillis() - posted} ms | $where")
+                    }
+                    Thread.sleep(20)
+                }
+            } catch (_: InterruptedException) {
+            } finally {
+                watching = false
+            }
+        }, "cahangir-watchdog").apply { isDaemon = true }.start()
+    }
 
-    fun stopped() {
+    private fun stackOf(thread: Thread): String =
+        thread.stackTrace.asSequence()
+            .map { "${it.className.substringAfterLast('.')}.${it.methodName}:${it.lineNumber}" }
+            .take(22)
+            .joinToString(" < ")
+
+    fun stopped(context: android.content.Context) {
         val req = requestedAt
         val now = SystemClock.uptimeMillis()
-        if (req > 0L && now - req < 5_000L) Log.i(TAG, "launcher hidden ${now - req} ms after the open request")
+        if (req > 0L && now - req < 5_000L) log("launcher hidden ${now - req} ms after the open request")
         requestedAt = 0L
+        save(context.applicationContext)
+    }
+
+    /** Writes the lines to Downloads (MediaStore, no permission needed on Android 10+), off the main thread. */
+    private fun save(context: android.content.Context) {
+        val text = synchronized(lines) { lines.joinToString("\n", postfix = "\n") }.toByteArray()
+        io.execute {
+            runCatching {
+                val prefs = context.getSharedPreferences("launch_trace", android.content.Context.MODE_PRIVATE)
+                val resolver = context.contentResolver
+                val saved = prefs.getString("uri", null)?.let(android.net.Uri::parse)
+                val written = saved != null && runCatching {
+                    resolver.openOutputStream(saved, "wt")?.use { it.write(text) } != null
+                }.getOrDefault(false)
+                if (!written) {
+                    val values = android.content.ContentValues().apply {
+                        put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, FILE)
+                        put(android.provider.MediaStore.MediaColumns.MIME_TYPE, "text/plain")
+                        put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, android.os.Environment.DIRECTORY_DOWNLOADS)
+                    }
+                    val uri = resolver.insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: return@runCatching
+                    resolver.openOutputStream(uri, "wt")?.use { it.write(text) }
+                    prefs.edit().putString("uri", uri.toString()).apply()
+                }
+            }.onFailure { Log.w(TAG, "Could not save the trace file", it) }
+        }
     }
 }
