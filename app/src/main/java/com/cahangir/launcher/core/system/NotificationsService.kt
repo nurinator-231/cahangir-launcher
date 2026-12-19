@@ -122,6 +122,7 @@ object NotificationPrefs {
 class NotificationsService : NotificationListenerService() {
     override fun onListenerConnected() {
         NotificationHub.setConnected(true)
+        com.cahangir.launcher.data.guard.GuardStore.of(this).deliverHeldIfOver()
         refresh()
         BatchDelivery.schedule(this)
     }
@@ -132,6 +133,7 @@ class NotificationsService : NotificationListenerService() {
         val n = sbn.notification
         val cfg = NotificationPrefs.config(this)
         val fgs = (n.flags and Notification.FLAG_FOREGROUND_SERVICE) != 0
+        if (focusHides(sbn, fgs)) { refresh(); return }
         if (NotificationRules.shouldHold(cfg, sbn.packageName, packageName, n.category, sbn.isOngoing, fgs)) {
             if ((n.flags and Notification.FLAG_GROUP_SUMMARY) == 0) {
                 val note = NotificationHub.noteOf(sbn)
@@ -145,6 +147,37 @@ class NotificationsService : NotificationListenerService() {
     }
 
     override fun onNotificationRemoved(sbn: StatusBarNotification) = refresh()
+
+    /**
+     * During a locked Focus session: notifications of distracting apps are taken off the screen and kept for the end
+     * of the session, except chats the user chose (they stay, even though their app is blocked). Group summaries are
+     * left alone (removing one would remove an allowed chat inside it). Android has already played the first sound.
+     */
+    private fun focusHides(sbn: StatusBarNotification, fgs: Boolean): Boolean {
+        val guard = com.cahangir.launcher.data.guard.GuardStore.of(this)
+        val now = System.currentTimeMillis()
+        val focus = guard.focus.value
+        if (!focus.isLocked(now) || sbn.packageName !in focus.distractingPackages) return false
+        val n = sbn.notification
+        if ((n.flags and Notification.FLAG_GROUP_SUMMARY) != 0) return false
+        val e = n.extras
+        val conversation = e.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE)?.toString()
+        val title = e.getCharSequence(Notification.EXTRA_TITLE)?.toString()
+        val shortcutId = if (Build.VERSION.SDK_INT >= 26) n.shortcutId else null
+        val chatName = conversation ?: title
+        if (!chatName.isNullOrBlank() && n.visibility != Notification.VISIBILITY_SECRET) {
+            guard.sawChat(com.cahangir.launcher.core.guard.GuardRules.AllowedChat(sbn.packageName, shortcutId.orEmpty(), chatName))
+        }
+        val settings = guard.settings.value
+        val allowed = com.cahangir.launcher.core.guard.GuardRules.isAllowedChat(settings.allowedChats, sbn.packageName, shortcutId, conversation, title)
+        if (!com.cahangir.launcher.core.guard.GuardRules.shouldHideDuringFocus(settings, focus, now, sbn.packageName, packageName, n.category,
+                sbn.isOngoing, fgs, allowed)) return false
+        val note = NotificationHub.noteOf(sbn)
+        NotificationHub.remember(sbn.key, n.contentIntent)
+        guard.hold(NotificationRules.Held(sbn.packageName, note.title, note.text, sbn.postTime, sbn.key))
+        runCatching { cancelNotification(sbn.key) }
+        return true
+    }
 
     private fun refresh() {
         runCatching { NotificationHub.publish(activeNotifications ?: emptyArray(), packageName) }
@@ -174,9 +207,14 @@ object BatchDelivery {
 
     /** Posts one notification per app (newest lines inside) under a summary. False if Android blocks notifications. */
     fun deliver(context: Context): Boolean {
+        if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) return false
+        return deliver(context, NotificationPrefs.take(context))
+    }
+
+    /** Delivers [held] (a batch, or what a locked Focus session hid) the same way. */
+    fun deliver(context: Context, held: List<NotificationRules.Held>): Boolean {
         val nm = NotificationManagerCompat.from(context)
         if (!nm.areNotificationsEnabled()) return false
-        val held = NotificationPrefs.take(context)
         if (held.isEmpty()) return true
         if (Build.VERSION.SDK_INT >= 26) {
             context.getSystemService(NotificationManager::class.java)?.createNotificationChannel(

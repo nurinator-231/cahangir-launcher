@@ -560,16 +560,33 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
             )
         }
         AnimatedVisibility(visible = screen == Screen.Focus, enter = enterPanel, exit = exitPanel) {
+            val guardSettings by vm.guardSettings.collectAsStateWithLifecycle()
+            val guardPass by vm.guardPass.collectAsStateWithLifecycle()
+            val usageToday by vm.usageToday.collectAsStateWithLifecycle()
             FocusScreen(
                 focus = focus,
                 nowMillis = now,
                 apps = apps,
-                onStart = vm::startFocus,
-                onPause = vm::pauseFocus,
-                onResume = vm::resumeFocus,
-                onStop = vm::stopFocus,
-                onToggleDistracting = vm::toggleDistracting,
-                onBack = vm::back,
+                guard = com.cahangir.launcher.feature.focus.FocusGuardState(guardSettings, guardPass, usageToday, remember(guardPass) { vm.passesToday() }),
+                actions = remember(vm) {
+                    com.cahangir.launcher.feature.focus.FocusActions(
+                        onStart = { m, lock -> vm.startFocus(m, lock) },
+                        onPause = vm::pauseFocus,
+                        onResume = vm::resumeFocus,
+                        onStop = vm::stopFocus,
+                        onToggleDistracting = vm::toggleDistracting,
+                        onEmergency = vm::emergencyExit,
+                        onEndPass = vm::endEmergencyExit,
+                        onSetLimit = vm::setAppLimit,
+                        onAddChat = vm::addAllowedChat,
+                        onRemoveChat = vm::removeAllowedChat,
+                        onHoldNotifications = vm::setHoldNotifications,
+                        onPassMinutes = vm::setPassMinutes,
+                        loadChats = vm::chatCandidates,
+                        onRefreshUsage = vm::refreshUsage,
+                        onBack = vm::back,
+                    )
+                },
             )
         }
         // "Hey Cahangir" listens only on the bare home screen (wake/HomeWake.kt): any page, panel, the app drawer,
@@ -599,6 +616,13 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
         if (dim > 0.001f) Box(Modifier.fillMaxSize().drawBehind { drawRect(EVENING_DIM_COLOR, alpha = dim) })
 
         MindfulPause(pendingLaunch, onOpen = vm::confirmPendingLaunch, onStay = vm::dismissPendingLaunch)
+        // A locked Focus session or a used-up daily limit: why the app didn't open, with the emergency exit.
+        val guardBlock by vm.guardBlock.collectAsStateWithLifecycle()
+        guardBlock?.let { b ->
+            val passMinutes by vm.guardSettings.collectAsStateWithLifecycle()
+            com.cahangir.launcher.feature.focus.GuardBlockCard(b, apps.firstOrNull { it.key.packageName == b.pkg }, passMinutes.passMinutes,
+                onBack = vm::dismissBlock, onEmergency = vm::emergencyExit)
+        }
         if (editor?.confirmDiscard == true) {
             AlertDialog(
                 onDismissRequest = vm::keepEditing,

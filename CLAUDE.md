@@ -254,7 +254,7 @@ UI redesign/customization → widgets → Daily Briefing → Knowledge Base → 
    Graphics-memory pass on a release build. (Done 2026-12-16 on `claude/launcher-customize`, see milestones.)
 3. Milestones 5–8 as listed in docs/ROADMAP.md (full Applications and folders, drag-and-drop and profiles,
    gestures and Quick Panel, Focus and assistant, performance and accessibility on the S25).
-   Focus enforcement stays honest: **no AccessibilityService blocking, no Device Owner**.
+   Focus enforcement stays honest: blocking only through the user-enabled focus guard (§7), **no Device Owner**.
 
 ## 3. Toolchain (verified 2026-11-23)
 
@@ -366,7 +366,9 @@ While editing, the home screen is inert (no launches, no gestures), and tapping 
   - A data *transformation* needs a version bump plus a `ConfigMigrations` step plus a test.
   - Never rename `@Serializable` properties or enum constants. Never put secrets in the config.
   - Every new numeric field gets a clamp in `sanitized()`.
-- **Runtime prefs** (DataStore Preferences): `focus_active_until`, `focus_paused_remaining`, `focus_distracting_packages`. The 0.1.0 keys
+- **Runtime prefs** (DataStore Preferences): `focus_active_until`, `focus_paused_remaining`, `focus_distracting_packages`, `focus_locked`.
+  Guard settings/state: SharedPreferences `cahangir_guard` (limits, allowed chats, pass, held notifications; never backed up).
+  Upper/lower week reference: SharedPreferences `cahangir_timetable` `upper_monday` (default 2026-12-21). The 0.1.0 keys
   `home_modules`, `dock_apps`, `dock_size` and `dock_initialized` are imported once by `LegacyImport` and then deleted.
 - **Home grid:** every module has `col/row/colSpan/rowSpan` (cells). `HomeGrid.place` (run by `sanitized()`) keeps
   valid positions, repairs overlaps and places new/old-config modules in the first free space; per-type size limits
@@ -517,10 +519,17 @@ longer transition is the 300 ms Applications expansion (`Motion.EXPAND`).
 
 ## 7. Android limitations (be honest)
 
-- **Focus Mode does not block apps.** Android has no public API for a normal app to prevent other
-  apps from launching. During a session, Cahangir only asks for confirmation before opening
-  *distracting* apps from this launcher. The UI states this explicitly. Never claim otherwise.
-- `UsageStatsManager` only reports usage (needs the special Usage Access grant) and cannot block.
+- **Focus blocking (changed 2026-12-19 at the user's request: "once Focus is on it must not close until the time is up",
+  daily app limits, only chosen chats notify).** A *locked* session (`FocusState.locked`, default on) can't be paused or
+  ended; distracting apps are blocked in the launcher always, and elsewhere only while the user has turned on
+  `FocusGuardService` (a separate, documented accessibility service: window-state events, package name only, no window
+  content; it sends the phone HOME and the launcher shows `GuardBlockCard`). The only way out is the emergency exit
+  (double-tap then hold, `GuardRules.Pass`, ≤ 30 min, ends on return home after using an app or on screen off); the
+  session's end time does not move. Daily limits use `UsageStatsManager` events (Usage access) for counting; loosening a
+  limit starts tomorrow. During a locked session the listener hides distracting apps' notifications (held, delivered at
+  the end) except `allowedChats` (shortcut id or chat name). Honest limits, stated in the UI: the user can always turn
+  the guard off in Android's settings; Android plays a hidden notification's first sound before the listener sees it.
+  No Device Owner/Device Admin, no blocking of Settings. Code: `core/guard`, `data/guard`, `core/system/FocusGuardService`.
 - No undocumented AccessibilityService tricks and no bypassing of security restrictions.
 - Expanding the notification shade from a home swipe needs hidden APIs, so it is not implemented.
 

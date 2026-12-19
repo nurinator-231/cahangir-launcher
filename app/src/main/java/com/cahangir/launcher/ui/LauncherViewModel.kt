@@ -105,6 +105,7 @@ class LauncherViewModel(
     private val widgetHost: () -> com.cahangir.launcher.data.widgets.WidgetHost,
     private val usageStore: () -> com.cahangir.launcher.data.apps.UsageStore = { error("no usage store") },
     private val swipeStore: () -> com.cahangir.launcher.data.apps.SwipeShortcuts = { error("no swipe store") },
+    private val guard: com.cahangir.launcher.data.guard.GuardStore? = null,
 ) : ViewModel() {
     /** Created on first use (not at launcher start). */
     val widgets: com.cahangir.launcher.data.widgets.WidgetHost get() = widgetHost()
@@ -643,6 +644,7 @@ class LauncherViewModel(
     /** True when a tap on [entry] opens it right away (no editor, no folder, no mindful pause or Focus question). */
     fun launchesAtOnce(entry: AppEntry): Boolean {
         if (_editor.value != null || HomeFolders.isFolder(entry.key)) return false
+        if (guardVerdict(entry.key.packageName) != null) return false
         val now = System.currentTimeMillis()
         val c = savedConfig.value
         val pause = if (c != null) {
@@ -657,6 +659,7 @@ class LauncherViewModel(
     fun requestLaunch(entry: AppEntry, from: LaunchFrom? = null) {
         if (_editor.value != null) return // never launch while editing
         if (HomeFolders.isFolder(entry.key)) return // a folder on home opens in place, never as an app
+        if (blockedHere(entry.key.packageName)) return // locked Focus or a used-up daily limit: the block card instead
         val now = System.currentTimeMillis()
         val c = savedConfig.value
         val pause = if (c != null) {
@@ -699,6 +702,7 @@ class LauncherViewModel(
 
     fun startShortcut(info: android.content.pm.ShortcutInfo) {
         if (_editor.value != null) return
+        if (blockedHere(info.`package`)) return
         if (!appRepository.startShortcut(info)) _messages.tryEmit(UiMessage(R.string.message_shortcut_unavailable))
     }
 
@@ -1033,13 +1037,109 @@ class LauncherViewModel(
         viewModelScope.launch { preferences.updateFocus { transform(it, System.currentTimeMillis()) } }
     }
 
-    fun startFocus(minutes: Int) = updateFocus { f, now -> f.started(now, minutes) }
+    /** A new session is locked when the user last chose so (on by default, as asked). */
+    fun startFocus(minutes: Int) = startFocus(minutes, guard?.settings?.value?.lockFocus ?: false)
+
+    fun startFocus(minutes: Int, lock: Boolean) {
+        if (guard != null && guard.settings.value.lockFocus != lock) guard.updateSettings { it.copy(lockFocus = lock) }
+        updateFocus { f, now -> f.started(now, minutes, lock) }
+    }
 
     fun pauseFocus() = updateFocus { f, now -> f.paused(now) }
 
     fun resumeFocus() = updateFocus { f, now -> f.resumed(now) }
 
-    fun stopFocus() = updateFocus { f, _ -> f.ended() }
+    fun stopFocus() = updateFocus { f, now -> f.ended(now) }
+
+    // --- Focus guard (locked sessions, daily limits, allowed chats, emergency exit) -----------------------------
+
+    private val noGuardSettings = MutableStateFlow(com.cahangir.launcher.core.guard.GuardRules.Settings())
+    private val noPass = MutableStateFlow(com.cahangir.launcher.core.guard.GuardRules.Pass())
+    val guardSettings: StateFlow<com.cahangir.launcher.core.guard.GuardRules.Settings> = guard?.settings ?: noGuardSettings
+    val guardPass: StateFlow<com.cahangir.launcher.core.guard.GuardRules.Pass> = guard?.pass ?: noPass
+    val guardBlock: StateFlow<com.cahangir.launcher.data.guard.GuardBus.Block?> = com.cahangir.launcher.data.guard.GuardBus.block
+    val recentChats: StateFlow<List<com.cahangir.launcher.core.guard.GuardRules.AllowedChat>> = guard?.recentChats ?: MutableStateFlow(emptyList())
+
+    private val _usageToday = MutableStateFlow<Map<String, Long>>(emptyMap())
+    /** Today's time per app with a limit (refreshed when Focus opens). */
+    val usageToday: StateFlow<Map<String, Long>> = _usageToday.asStateFlow()
+    fun passesToday(): Int = guard?.passesToday() ?: 0
+    fun hasUsageAccess(): Boolean = guard?.hasUsageAccess() ?: false
+
+    fun refreshUsage() {
+        val g = guard ?: return
+        val pkgs = g.settings.value.limits.keys
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) { _usageToday.value = g.usedToday(pkgs) }
+    }
+
+    /** Why [pkg] may not open now, or null. */
+    private fun guardVerdict(pkg: String): com.cahangir.launcher.core.guard.GuardRules.Verdict? {
+        val g = guard ?: return null
+        val now = System.currentTimeMillis()
+        val v = com.cahangir.launcher.core.guard.GuardRules.verdict(pkg, g.ownPackage, now, java.time.ZoneId.systemDefault(),
+            focus.value, g.settings.value, g.pass.value) { g.usedToday(setOf(it))[it] ?: 0L }
+        return v.takeIf { it != com.cahangir.launcher.core.guard.GuardRules.Verdict.Allow }
+    }
+
+    /** Shows the block card instead of opening [pkg] when it may not open now; true if it did. */
+    private fun blockedHere(pkg: String): Boolean {
+        val v = guardVerdict(pkg) ?: return false
+        com.cahangir.launcher.data.guard.GuardBus.show(com.cahangir.launcher.data.guard.GuardBus.Block(pkg, v, fromOutside = false))
+        return true
+    }
+
+    fun dismissBlock() = com.cahangir.launcher.data.guard.GuardBus.clear()
+
+    /** The emergency exit (double-tap, then hold): everything opens for a short while, then Focus comes back by itself. */
+    fun emergencyExit() {
+        val g = guard ?: return
+        g.startPass()
+        val b = com.cahangir.launcher.data.guard.GuardBus.block.value
+        com.cahangir.launcher.data.guard.GuardBus.clear()
+        // The app it was for opens now.
+        b?.let { blocked -> apps.value.firstOrNull { it.key.packageName == blocked.pkg }?.let { launchNow(it) } }
+    }
+
+    /** Ends an emergency exit early: back to Focus. */
+    fun endEmergencyExit() { guard?.endPass() }
+
+    fun setAppLimit(pkg: String, minutes: Int) {
+        guard?.updateSettings { com.cahangir.launcher.core.guard.GuardRules.setLimit(it, pkg, minutes, System.currentTimeMillis(), java.time.ZoneId.systemDefault()) }
+        refreshUsage()
+    }
+
+    /** A chat that may still notify during a locked session. Not while one runs (that would loosen it). */
+    fun addAllowedChat(chat: com.cahangir.launcher.core.guard.GuardRules.AllowedChat) {
+        if (focus.value.isLocked(System.currentTimeMillis())) return
+        guard?.updateSettings { it.copy(allowedChats = it.allowedChats + chat) }
+    }
+
+    fun removeAllowedChat(chat: com.cahangir.launcher.core.guard.GuardRules.AllowedChat) {
+        guard?.updateSettings { it.copy(allowedChats = it.allowedChats - chat) }
+    }
+
+    fun setHoldNotifications(on: Boolean) {
+        // During a locked session it can be turned on, not off.
+        if (!on && focus.value.isLocked(System.currentTimeMillis())) return
+        guard?.updateSettings { it.copy(holdNotifications = on) }
+    }
+
+    fun setPassMinutes(minutes: Int) {
+        if (focus.value.isLocked(System.currentTimeMillis()) && minutes > (guard?.settings?.value?.passMinutes ?: 0)) return
+        guard?.updateSettings { it.copy(passMinutes = minutes) }
+    }
+
+    /** Conversations of the distracting apps the user could allow: their shortcuts (WhatsApp chats) and recent notifications. Off the main thread. */
+    fun chatCandidates(): List<com.cahangir.launcher.core.guard.GuardRules.AllowedChat> {
+        val pkgs = focus.value.distractingPackages
+        val fromShortcuts = apps.value.filter { it.key.packageName in pkgs }.distinctBy { it.key.packageName }.flatMap { entry ->
+            appRepository.swipeShortcuts(entry).filter { !it.isDeclaredInManifest }.mapNotNull { info ->
+                val label = (info.longLabel ?: info.shortLabel)?.toString()?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                com.cahangir.launcher.core.guard.GuardRules.AllowedChat(info.`package`, info.id, label)
+            }
+        }
+        return (fromShortcuts + recentChats.value).distinctBy { it.pkg + "|" + com.cahangir.launcher.core.guard.GuardRules.normalize(it.title) }
+    }
 
     fun toggleDistracting(packageName: String) {
         viewModelScope.launch { preferences.toggleDistracting(packageName) }
@@ -1095,6 +1195,7 @@ class LauncherViewModel(
                     { container.widgets },
                     { container.usage },
                     { container.swipeShortcuts },
+                    container.guard,
                 )
             }
         }

@@ -35,6 +35,7 @@ class LauncherPreferences(context: Context) {
         val focusUntil = longPreferencesKey("focus_active_until")
         val distracting = stringSetPreferencesKey("focus_distracting_packages")
         val focusPaused = longPreferencesKey("focus_paused_remaining")
+        val focusLocked = booleanPreferencesKey("focus_locked")
         val modeOverride = stringPreferencesKey("day_mode_override")
 
         // 0.1.0 layout keys (imported into launcher_config.json, then removed).
@@ -47,28 +48,35 @@ class LauncherPreferences(context: Context) {
     private val data = store.data.catch { if (it is IOException) emit(emptyPreferences()) else throw it }
 
     val focus: Flow<FocusState> = data
-        .map { p -> FocusState(p[Keys.focusUntil] ?: 0L, p[Keys.distracting] ?: emptySet(), p[Keys.focusPaused] ?: 0L) }
+        .map { p -> FocusState(p[Keys.focusUntil] ?: 0L, p[Keys.distracting] ?: emptySet(), p[Keys.focusPaused] ?: 0L, p[Keys.focusLocked] ?: false) }
         .distinctUntilChanged()
 
     /** Atomically applies a session change (start, pause, resume, end) to the stored state. */
     suspend fun updateFocus(transform: (FocusState) -> FocusState) {
         store.edit {
-            val next = transform(FocusState(it[Keys.focusUntil] ?: 0L, emptySet(), it[Keys.focusPaused] ?: 0L))
+            val next = transform(FocusState(it[Keys.focusUntil] ?: 0L, it[Keys.distracting] ?: emptySet(), it[Keys.focusPaused] ?: 0L, it[Keys.focusLocked] ?: false))
             it[Keys.focusUntil] = next.activeUntilMillis
             it[Keys.focusPaused] = next.pausedRemainingMillis
+            it[Keys.focusLocked] = next.locked
         }
     }
 
     suspend fun toggleDistracting(packageName: String) {
         store.edit {
             val current = it[Keys.distracting] ?: emptySet()
+            val locked = (it[Keys.focusLocked] ?: false) && (it[Keys.focusUntil] ?: 0L) > System.currentTimeMillis()
+            // During a locked session an app can be added to the list, never taken off it.
+            if (packageName in current && locked) return@edit
             it[Keys.distracting] = if (packageName in current) current - packageName else current + packageName
         }
     }
 
     /** Replaces the Focus list of distracting apps (a restored backup). */
     suspend fun setDistracting(packages: Set<String>) {
-        store.edit { it[Keys.distracting] = packages }
+        store.edit {
+            val locked = (it[Keys.focusLocked] ?: false) && (it[Keys.focusUntil] ?: 0L) > System.currentTimeMillis()
+            it[Keys.distracting] = if (locked) (it[Keys.distracting] ?: emptySet()) + packages else packages
+        }
     }
 
     /** A day mode chosen by hand on the mode chip (runtime state: it runs out by itself). */

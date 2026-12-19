@@ -77,6 +77,8 @@ private fun CardTitles(title: String, subtitle: String, modifier: Modifier = Mod
 internal fun FocusModule(module: ModuleInstance, focus: FocusState, nowMillis: Long, callbacks: HomeCallbacks, interactive: Boolean) {
     val active = focus.isActive(nowMillis)
     val paused = focus.isPaused(nowMillis)
+    // A locked session has no pause or end (only the emergency exit, on the Focus page).
+    val locked = focus.isLocked(nowMillis)
     val minutes = focus.remainingMinutes(nowMillis)
     val status = when {
         active -> stringResource(R.string.focus_minutes_left, minutes)
@@ -112,6 +114,7 @@ internal fun FocusModule(module: ModuleInstance, focus: FocusState, nowMillis: L
                         )
                     }
                     when {
+                        locked -> IconTile(CahangirIcons.Lock, stringResource(R.string.guard_locked), callbacks.openFocus, size = 40.dp, tint = CahangirColors.Accent, enabled = interactive)
                         active -> IconTile(CahangirIcons.Pause, stringResource(R.string.focus_pause), callbacks.pauseFocus, size = 40.dp, tint = CahangirColors.Accent, enabled = interactive)
                         paused -> IconTile(CahangirIcons.Play, stringResource(R.string.focus_resume), callbacks.resumeFocus, size = 40.dp, tint = CahangirColors.Accent, enabled = interactive)
                         else -> IconTile(CahangirIcons.Play, stringResource(R.string.focus_start_short), { callbacks.startFocus(FocusState.DEFAULT_MINUTES) }, size = 40.dp, tint = CahangirColors.Accent, enabled = interactive)
@@ -123,6 +126,7 @@ internal fun FocusModule(module: ModuleInstance, focus: FocusState, nowMillis: L
                     )
                     Spacer(Modifier.width(Spacing.m))
                     when {
+                        locked -> IconTile(CahangirIcons.Lock, stringResource(R.string.guard_locked), callbacks.openFocus, size = 40.dp, tint = CahangirColors.Accent, enabled = interactive)
                         active -> {
                             IconTile(CahangirIcons.Pause, stringResource(R.string.focus_pause), callbacks.pauseFocus, size = 40.dp, tint = CahangirColors.Accent, enabled = interactive)
                             IconTile(CahangirIcons.Stop, stringResource(R.string.focus_stop), callbacks.endFocus, size = 40.dp, enabled = interactive)
