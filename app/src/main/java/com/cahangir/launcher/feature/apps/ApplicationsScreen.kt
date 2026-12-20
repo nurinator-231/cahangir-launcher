@@ -99,6 +99,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.draw.clip
@@ -916,22 +917,31 @@ private fun FolderTile(
 /** Up to four apps in a raised glass square: the face of a folder or the Games tile (also while dragged). */
 @Composable
 internal fun MiniGrid(apps: List<AppEntry>, iconSize: Dp, tint: Color? = null) {
-    // Always a square: where the cell gives less height than the icon size (a short panel row, a busy home screen) the
-    // whole face shrinks evenly instead of squashing, so all four apps stay visible.
-    androidx.compose.foundation.layout.BoxWithConstraints(contentAlignment = Alignment.Center) {
-        val side = minOf(iconSize, maxWidth, maxHeight)
-        val shape = RoundedCornerShape(side * 0.28f)
-        Box(
-            Modifier.size(side).glass(shape, level = GlassLevel.Raised).clip(shape)
-                .then(if (tint != null) Modifier.background(tint) else Modifier).padding(side * 0.12f),
-        ) {
-            val mini = side * 0.34f
-            Column(verticalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxSize()) {
-                apps.take(4).chunked(2).forEach { pair ->
-                    Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                        pair.forEach { key(it.key) { AppIcon(it, mini) } }
-                        if (pair.size == 1) Spacer(Modifier.size(mini))
-                    }
+    // Always a square: where the cell gives less room than the icon size (a short panel row, a busy home screen) the
+    // whole face is drawn at its size and scaled down evenly instead of squashing, so all four apps stay visible.
+    // A layout modifier, not BoxWithConstraints: the Apps panel measures its rows by their intrinsic height, which a
+    // SubcomposeLayout cannot answer (it threw and closed the launcher in APK #119).
+    val shape = RoundedCornerShape(iconSize * 0.28f)
+    Box(
+        Modifier
+            .layout { measurable, constraints ->
+                val full = iconSize.roundToPx()
+                val side = minOf(full, constraints.maxWidth, constraints.maxHeight).coerceAtLeast(1)
+                val placeable = measurable.measure(androidx.compose.ui.unit.Constraints.fixed(full, full))
+                layout(side, side) {
+                    val k = side.toFloat() / full
+                    placeable.placeWithLayer((side - full) / 2, (side - full) / 2) { scaleX = k; scaleY = k }
+                }
+            }
+            .size(iconSize).glass(shape, level = GlassLevel.Raised).clip(shape)
+            .then(if (tint != null) Modifier.background(tint) else Modifier).padding(iconSize * 0.12f),
+    ) {
+        val mini = iconSize * 0.34f
+        Column(verticalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxSize()) {
+            apps.take(4).chunked(2).forEach { pair ->
+                Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                    pair.forEach { key(it.key) { AppIcon(it, mini) } }
+                    if (pair.size == 1) Spacer(Modifier.size(mini))
                 }
             }
         }
