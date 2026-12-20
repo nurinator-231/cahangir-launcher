@@ -81,20 +81,20 @@ object Timetable {
         // A person: a surname (also one the OCR split in two: "Məmm Ədov") with the capitalized name beside it.
         fun isCap(w: String) = w.firstOrNull()?.isUpperCase() == true
         val person = BooleanArray(kept.size)
-        var k = 0
-        while (k < kept.size) {
-            val w = kept[k]
-            val split = k + 1 < kept.size && isCap(w) && SURNAME.matches(w + kept[k + 1].lowercase())
-            val sur = isCap(w) && SURNAME.matches(w)
-            if (!split && !sur) { k++; continue }
-            val last = if (split) k + 1 else k
-            val from = if (last + 1 < kept.size && isCap(kept[last + 1])) k else if (k > 0 && isCap(kept[k - 1]) && !person[k - 1]) k - 1 else k
-            val to = if (last + 1 < kept.size && isCap(kept[last + 1])) last + 1 else last
-            if (to > from || split) {
-                for (x in from..to) person[x] = true
-                if (teacher == null) teacher = kept.subList(from, to + 1).joinToString(" ")
+        for (k in kept.indices) {
+            if (person[k] || !isCap(kept[k]) || !SURNAME.matches(kept[k])) continue
+            // The first half of a surname the OCR split ("Məmm" + "Ədov"): a short capitalized piece just before it.
+            val head = if (k > 0 && !person[k - 1] && isCap(kept[k - 1]) && kept[k - 1].length <= 5 && SURNAME.matches(kept[k - 1] + kept[k].lowercase())) k - 1 else k
+            val from: Int; val to: Int
+            when {
+                k + 1 < kept.size && isCap(kept[k + 1]) && !person[k + 1] -> { from = head; to = k + 1 }       // "Məmmədov Xanlar"
+                head == k && k > 0 && isCap(kept[k - 1]) && !person[k - 1] && kept[k - 1].length > 5 -> { from = k; to = k } // a title word before: not the name
+                head == k && k > 0 && isCap(kept[k - 1]) && !person[k - 1] -> { from = k - 1; to = k }  // "Xanlar Məmmədov"
+                else -> { from = head; to = k }
             }
-            k = to + 1
+            if (to == from && head == k) continue // a lone capitalized word ending like a surname is not enough
+            for (x in from..to) person[x] = true
+            if (teacher == null) teacher = kept.subList(from, to + 1).joinToString(" ")
         }
         val out = kept.filterIndexed { x, _ -> !person[x] }.ifEmpty { kept }
         if (out === kept && person.any { it }) teacher = teacherIn
