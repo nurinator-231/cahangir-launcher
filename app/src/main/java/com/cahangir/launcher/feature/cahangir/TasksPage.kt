@@ -23,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -168,9 +169,11 @@ fun TasksPage(vm: CahangirViewModel, onBack: () -> Unit, onOpenPlan: () -> Unit 
             val firstDone = reminders.indexOfFirst { it.done }
             items(reminders, key = { "r" + it.id }) { r ->
                 // The done ones (rung, or ticked) under their own label, the latest first, apart from what is still ahead.
-                if (firstDone > 0 && reminders.getOrNull(firstDone)?.id == r.id) SectionLabel(stringResource(R.string.reminders_done_section), Modifier.padding(top = Spacing.s))
+                androidx.compose.foundation.layout.Column {
+                if (firstDone > 0 && reminders.getOrNull(firstDone)?.id == r.id) SectionLabel(stringResource(R.string.reminders_done_section), Modifier.padding(top = Spacing.s, bottom = Spacing.s))
                 ReminderRow(r, styles[r.id] ?: ReminderStyle.DEFAULT, alarmSettings.defaultAlarm, onStyle = { vm.setReminderStyle(r.id, it) }, onNotify = { on -> if (on) gate { allowed -> if (allowed) vm.setNotifyHere(r.id, true) else Toast.makeText(context, blockedMsg, Toast.LENGTH_LONG).show() } else vm.setNotifyHere(r.id, false) },
                     onDone = { vm.completeReminder(r.id) }, onDelete = { deleteLater(true, r.id) }, onEdit = { editReminder = r.id })
+                }
             }
             item { SectionLabel(stringResource(R.string.tasks_section), Modifier.padding(top = Spacing.m)) }
             if (tasks.isEmpty()) item { EmptyState(CahangirIcons.Checklist, stringResource(R.string.tasks_empty), null) }
