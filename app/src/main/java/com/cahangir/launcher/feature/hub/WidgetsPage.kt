@@ -84,6 +84,8 @@ fun WidgetsPage(
     onBack: () -> Unit,
     gridColumns: Int = com.cahangir.launcher.core.config.HomeGrid.DEFAULT_COLUMNS,
     gridRows: Int = com.cahangir.launcher.core.config.HomeGrid.DEFAULT_ROWS,
+    /** Cahangir's own widgets, listed first (null = not offered here). */
+    cahangir: CahangirWidgetChoices? = null,
 ) {
     val context = LocalContext.current
     var picking by rememberSaveable { mutableStateOf(placed.isEmpty()) }
@@ -110,6 +112,8 @@ fun WidgetsPage(
             contentPadding = PaddingValues(horizontal = Spacing.l, vertical = Spacing.s),
             verticalArrangement = Arrangement.spacedBy(Spacing.s),
         ) {
+            // Cahangir's own widgets first: drawn in the theme, always up to date, no permission to ask.
+            if (cahangir != null) item(key = "cahangir-widgets") { CahangirWidgetsCard(cahangir, gridColumns, gridRows) }
             if (placed.isEmpty()) item { Quiet(stringResource(R.string.widgets_empty)) }
             else item { Quiet(stringResource(R.string.widgets_arrange_hint)) }
             items(placed, key = { it.id }) { w ->
@@ -261,4 +265,89 @@ private fun PlacedRow(host: WidgetHost, w: HomeWidget, info: AppWidgetProviderIn
 @Composable
 private fun Quiet(text: String) {
     Text(text, style = MaterialTheme.typography.bodyMedium, color = CahangirColors.TextSecondary, modifier = Modifier.padding(vertical = Spacing.xs))
+}
+
+/** Cahangir's own home widgets for the picker: which are on home, and how to add or take one off. */
+class CahangirWidgetChoices(
+    val onHome: Set<com.cahangir.launcher.core.config.ModuleType>,
+    val add: (com.cahangir.launcher.core.config.ModuleType) -> Unit,
+    val remove: (com.cahangir.launcher.core.config.ModuleType) -> Unit,
+)
+
+/**
+ * The picker's first card: Cahangir's widgets as tiles, each a small glass plate with its mark, its default size in cells
+ * and what it shows. A tap adds it to the first free space on home, or takes it off when it is already there.
+ */
+@Composable
+private fun CahangirWidgetsCard(choices: CahangirWidgetChoices, columns: Int, rows: Int) {
+    val shape = RoundedCornerShape(Radii.card)
+    val types = com.cahangir.launcher.core.config.ModuleType.entries.filter { it.cahangir }
+    Column(Modifier.fillMaxWidth().glass(shape).clip(shape).padding(vertical = Spacing.m)) {
+        Row(Modifier.padding(horizontal = Spacing.l), verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.widgets_cahangir_group), style = MaterialTheme.typography.titleSmall, color = CahangirColors.TextPrimary,
+                maxLines = 1, modifier = Modifier.weight(1f))
+            Text(androidx.compose.ui.res.pluralStringResource(R.plurals.widgets_count, types.size, types.size),
+                style = MaterialTheme.typography.labelSmall, color = CahangirColors.TextMuted)
+        }
+        Text(stringResource(R.string.widgets_cahangir_hint), style = MaterialTheme.typography.bodySmall, color = CahangirColors.TextSecondary,
+            modifier = Modifier.padding(horizontal = Spacing.l, vertical = Spacing.xs))
+        Spacer(Modifier.height(Spacing.xs))
+        androidx.compose.foundation.lazy.LazyRow(
+            contentPadding = PaddingValues(horizontal = Spacing.l),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.s),
+        ) {
+            items(types, key = { it.key }) { type ->
+                val present = type in choices.onHome
+                val spec = com.cahangir.launcher.core.config.HomeGrid.spec(type, columns, rows)
+                CahangirWidgetTile(type, present, spec.defCols, spec.defRows) { if (present) choices.remove(type) else choices.add(type) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CahangirWidgetTile(type: com.cahangir.launcher.core.config.ModuleType, present: Boolean, cols: Int, rows: Int, onClick: () -> Unit) {
+    val wellW = 148.dp; val wellH = 104.dp
+    val tileShape = RoundedCornerShape(Radii.small + 6.dp)
+    val well = RoundedCornerShape(Radii.small + 2.dp)
+    val name = type.title()
+    Column(
+        Modifier.width(wellW).clip(tileShape)
+            .clickable(onClick = onClick, onClickLabel = stringResource(if (present) R.string.widgets_take_off_one else R.string.widgets_add_one, name))
+            .semantics { role = Role.Button }
+            .padding(bottom = Spacing.xs),
+    ) {
+        // The plate: a raised glass card (lighter than the card it sits on) in a carved well, the widget's mark and size.
+        Box(
+            Modifier.size(wellW, wellH).clip(well).background(CahangirColors.OverlayBottom.copy(alpha = 0.45f))
+                .border(1.dp, if (present) CahangirColors.Accent.copy(alpha = 0.7f) else CahangirColors.Hairline, well)
+                .padding(10.dp),
+        ) {
+            val plate = RoundedCornerShape(Radii.small)
+            Column(Modifier.fillMaxSize().glass(plate, level = com.cahangir.launcher.designsystem.GlassLevel.Raised).padding(10.dp)) {
+                androidx.compose.material3.Icon(type.icon(), null, tint = CahangirColors.Accent, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.weight(1f))
+                Text(stringResource(descriptionOf(type)), style = MaterialTheme.typography.labelSmall, color = CahangirColors.TextSecondary,
+                    maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(name, style = MaterialTheme.typography.labelLarge, color = CahangirColors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = 2.dp))
+        Text(
+            if (present) stringResource(R.string.tools_on_home) else stringResource(R.string.widgets_size_short, cols, rows),
+            style = MaterialTheme.typography.labelSmall, color = if (present) CahangirColors.Accent else CahangirColors.TextMuted,
+            modifier = Modifier.padding(horizontal = 2.dp),
+        )
+    }
+}
+
+private fun descriptionOf(type: com.cahangir.launcher.core.config.ModuleType): Int = when (type) {
+    com.cahangir.launcher.core.config.ModuleType.DAY_TIME -> R.string.widget_desc_day_time
+    com.cahangir.launcher.core.config.ModuleType.NEXT_UP -> R.string.widget_desc_next_up
+    com.cahangir.launcher.core.config.ModuleType.AGENDA -> R.string.widget_desc_agenda
+    com.cahangir.launcher.core.config.ModuleType.NEXT_LESSON -> R.string.widget_desc_next_lesson
+    com.cahangir.launcher.core.config.ModuleType.TASKS -> R.string.widget_desc_tasks
+    com.cahangir.launcher.core.config.ModuleType.OCCASIONS -> R.string.widget_desc_occasions
+    else -> R.string.tools_tap_to_add
 }

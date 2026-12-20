@@ -72,10 +72,10 @@ internal fun durationText(minutes: Int): String {
     }
 }
 
-private fun clock(min: Int): String = "%02d:%02d".format((min / 60).coerceIn(0, 24), min % 60)
+internal fun clock(min: Int): String = "%02d:%02d".format((min / 60).coerceIn(0, 24), min % 60)
 
 @Composable
-private fun kindColor(kind: String): Color = if (kind == "work") CahangirColors.Accent else CahangirColors.TextSecondary
+internal fun kindColor(kind: String): Color = if (kind == "work") CahangirColors.Accent else CahangirColors.TextSecondary
 
 /** Time left today and how much of it is free: a ring for the day, the numbers beside it. */
 @Composable
@@ -291,7 +291,7 @@ private fun SpanLine(eyebrow: String, span: DayRibbon.Span, detail: String, narr
 }
 
 @Composable
-private fun GlanceWords(eyebrow: String, title: String, detail: String?, narrow: Boolean) {
+internal fun GlanceWords(eyebrow: String, title: String, detail: String?, narrow: Boolean) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(eyebrow.uppercase(), style = CahangirType.eyebrow, color = CahangirColors.Accent, maxLines = 1)
         Text(title, style = if (narrow) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.titleMedium,
@@ -302,5 +302,5 @@ private fun GlanceWords(eyebrow: String, title: String, detail: String?, narrow:
 
 /** Before the plan has loaded (or when Cahangir has nothing for today yet). */
 @Composable
-private fun EmptyGlance(narrow: Boolean) =
+internal fun EmptyGlance(narrow: Boolean) =
     GlanceWords(stringResource(R.string.glance_today), stringResource(R.string.glance_loading), if (narrow) null else stringResource(R.string.glance_open_plan), narrow)

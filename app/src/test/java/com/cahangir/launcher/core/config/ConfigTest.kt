@@ -164,9 +164,9 @@ class HomeLayoutTest {
     @Test fun defaultsAndOneInstancePerType() {
         val layout = HomeLayout()
         // The Cahangir day widgets are offered (Tools → Add to home), not placed by default.
-        assertEquals(listOf(ModuleType.DAY_TIME, ModuleType.NEXT_UP), layout.addableTypes())
+        assertEquals(listOf(ModuleType.DAY_TIME, ModuleType.NEXT_UP, ModuleType.AGENDA, ModuleType.NEXT_LESSON, ModuleType.TASKS, ModuleType.OCCASIONS), layout.addableTypes())
         val removed = layout.remove("focus")
-        assertEquals(listOf(ModuleType.FOCUS, ModuleType.DAY_TIME, ModuleType.NEXT_UP), removed.addableTypes())
+        assertEquals(listOf(ModuleType.FOCUS, ModuleType.DAY_TIME, ModuleType.NEXT_UP, ModuleType.AGENDA, ModuleType.NEXT_LESSON, ModuleType.TASKS, ModuleType.OCCASIONS), removed.addableTypes())
         assertEquals(layout.modules.size, removed.add(ModuleType.FOCUS).modules.size)
         assertEquals(removed.add(ModuleType.FOCUS), removed.add(ModuleType.FOCUS).add(ModuleType.FOCUS))
     }

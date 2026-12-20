@@ -90,6 +90,9 @@ data class ReminderItem(val id: String, val text: String, val due: Long?, val re
 
 data class MemoryItem(val id: String, val category: String, val text: String)
 
+/** One timetable lesson on a given day (from the planner's agenda, so upper and lower weeks come out right). */
+data class LessonAt(val start: Long, val end: Long, val lesson: com.cahangir.launcher.core.cahangir.Timetable.Lesson)
+
 /**
  * Local-first data for the Cahangir menu pages: tasks, reminders (with per-device notification
  * ownership), memories, pairing and sync. All disk and network work runs on [Dispatchers.IO]; the
@@ -236,6 +239,21 @@ class CahangirRepository(private val context: Context, private val scope: Corout
     suspend fun timetable(): List<Timetable.Lesson> = withContext(io) {
         val zone = java.time.ZoneId.systemDefault()
         liveRows("events").mapNotNull { Timetable.fromEvent(it, zone) }.sortedWith(compareBy({ it.day }, { it.start }))
+    }
+
+    /** The timetable lessons not over yet in the [days] days from [fromMs], soonest first (the Next lesson widget). */
+    suspend fun upcomingLessons(fromMs: Long, days: Int = 8): List<LessonAt> {
+        val saved = timetableSaved().associateBy { it.id }
+        if (saved.isEmpty()) return emptyList()
+        return agendaDays(fromMs, days).values.flatMap { agenda ->
+            (agenda["items"] as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }.mapNotNull { o ->
+                if (o.str("type") != "event") return@mapNotNull null
+                val lesson = saved[o.str("id") ?: return@mapNotNull null]?.lesson ?: return@mapNotNull null
+                val s = o.long("start") ?: return@mapNotNull null
+                val e = o.long("end") ?: return@mapNotNull null
+                if (e <= fromMs) null else LessonAt(s, e, lesson)
+            }
+        }.sortedBy { it.start }
     }
 
     /** The saved lessons with their event ids and creation times (for clash checks and the clean-up). */

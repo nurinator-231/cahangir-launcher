@@ -362,15 +362,27 @@ data class DockConfig(
  * Module types. [key] is persisted (as a string, so that a config written by a newer version
  * with unknown module types still loads; unknown modules are skipped, not fatal).
  */
-enum class ModuleType(val key: String, val sizeable: Boolean, val alignable: Boolean) {
+enum class ModuleType(
+    val key: String, val sizeable: Boolean, val alignable: Boolean,
+    /** A Cahangir widget: listed in the widget picker's Cahangir group (Tools keeps the launcher's own items). */
+    val cahangir: Boolean = false,
+) {
     CLOCK("clock", sizeable = false, alignable = false), // has its own detailed config
     FOCUS("focus", sizeable = true, alignable = true),
     ASSISTANT("assistant", sizeable = true, alignable = true),
     APPS_PANEL("apps_panel", sizeable = false, alignable = false), // has its own detailed config
     /** Cahangir: how much of today is left and how much of it is free (sized on the grid). */
-    DAY_TIME("day_time", sizeable = false, alignable = false),
+    DAY_TIME("day_time", sizeable = false, alignable = false, cahangir = true),
     /** Cahangir: what is on now, or the nearest thing next today, with a countdown (sized on the grid). */
-    NEXT_UP("next_up", sizeable = false, alignable = false);
+    NEXT_UP("next_up", sizeable = false, alignable = false, cahangir = true),
+    /** Cahangir: what is left today, in order (now first), as many rows as fit. */
+    AGENDA("agenda", sizeable = false, alignable = false, cahangir = true),
+    /** Cahangir: the next timetable lesson (or the one going on), with its room and when it starts. */
+    NEXT_LESSON("next_lesson", sizeable = false, alignable = false, cahangir = true),
+    /** Cahangir: open tasks, the most urgent first, with when each is due. */
+    TASKS("tasks", sizeable = false, alignable = false, cahangir = true),
+    /** Cahangir: the coming birthdays and holidays, with how many days are left. */
+    OCCASIONS("occasions", sizeable = false, alignable = false, cahangir = true);
 
     companion object {
         fun fromKey(key: String): ModuleType? = entries.firstOrNull { it.key == key }

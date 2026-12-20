@@ -142,6 +142,10 @@ class HomeCallbacks(
     val openVoice: () -> Unit = {},
     /** The Cahangir day widgets: today's plan. */
     val openPlan: () -> Unit = {},
+    /** The Cahangir list widgets: Tasks & reminders, the Calendar, the Timetable. */
+    val openTasks: () -> Unit = {},
+    val openCalendar: () -> Unit = {},
+    val openTimetable: () -> Unit = {},
     /** "Start" on a plan block: Focus for the rest of it and/or the mode's app. */
     val startBlock: (com.cahangir.launcher.core.cahangir.DayRibbon.Span) -> Unit = {},
     /** The mode chip: a mode by hand for today (null = Normal), or [auto] = follow the plan again. */
@@ -754,6 +758,10 @@ private fun ModuleContent(
         }
         ModuleType.DAY_TIME -> DayTimeModule(glance, callbacks.openPlan.takeIf { interactive }, startFor(config, glance, callbacks, interactive))
         ModuleType.NEXT_UP -> NextUpModule(glance, callbacks.openPlan.takeIf { interactive }, startFor(config, glance, callbacks, interactive))
+        ModuleType.AGENDA -> AgendaModule(glance, callbacks.openPlan.takeIf { interactive })
+        ModuleType.NEXT_LESSON -> NextLessonModule(LocalCahangirHome.current, nowMillis, callbacks.openTimetable.takeIf { interactive })
+        ModuleType.TASKS -> TasksModule(LocalCahangirHome.current, nowMillis, callbacks.openTasks.takeIf { interactive })
+        ModuleType.OCCASIONS -> OccasionsModule(LocalCahangirHome.current, callbacks.openCalendar.takeIf { interactive })
         null -> Unit
     }
 }

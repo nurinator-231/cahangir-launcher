@@ -63,6 +63,10 @@ enum class Screen { Home, Apps, Focus }
  */
 enum class Hub { None, Tools, Settings, Widgets, Workspace, Cahangir, CahangirInfo, Tasks, Devices, Status, Memory, Plan, Alarms, Timetable, Flight, WakeVoice }
 
+/** The Cahangir pages that open in their own task (CahangirPagesActivity): they show in Recents and reopen where left. */
+val AWAY_PAGES = setOf(Hub.Workspace, Hub.Tasks, Hub.Plan, Hub.Timetable, Hub.Alarms, Hub.Devices, Hub.Status, Hub.Memory, Hub.Flight, Hub.WakeVoice)
+val Hub.opensAway: Boolean get() = this in AWAY_PAGES
+
 data class UiMessage(@StringRes val text: Int, val arg: String? = null)
 
 /** Today's plan at this minute, as the home screen last saw it ([glance] null = no plan loaded). */
@@ -423,6 +427,18 @@ class LauncherViewModel(
     }
 
     fun closeHub() { _hubStack.value = emptyList() }
+
+    /**
+     * A Cahangir page was opened on home: the pages from the first of them on move to their own task, and home closes its
+     * sheets and pages (it is what shows when the user goes back from the pages).
+     */
+    fun handOffPages(): List<Hub> {
+        val stack = _hubStack.value
+        val from = stack.indexOfFirst { it.opensAway }
+        if (from < 0) return emptyList()
+        _hubStack.value = emptyList()
+        return stack.drop(from).filter { it.opensAway }
+    }
 
     // --- Widgets (Tools → Widgets) -------------------------------------------
 

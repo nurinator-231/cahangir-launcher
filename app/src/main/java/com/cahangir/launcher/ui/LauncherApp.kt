@@ -79,9 +79,9 @@ private val FULL_PAGES = setOf(Hub.Widgets, Hub.Workspace, Hub.Settings, Hub.Cah
 
 // Pages: a shared-axis move in depth. The new page grows from 94 % and rises a little while the old one recedes;
 // springs, so a page closed while still opening reverses from where it is instead of jumping.
-private val enterPanel = fadeIn(tween(180, easing = Motion.Emphasized)) +
+internal val enterPanel = fadeIn(tween(180, easing = Motion.Emphasized)) +
     scaleIn(Motion.surfaceSpring(), initialScale = 0.94f) + slideInVertically(Motion.surfaceSpring()) { it / 16 }
-private val exitPanel = fadeOut(tween(140)) + scaleOut(Motion.surfaceSpring(), targetScale = 0.97f) + slideOutVertically(Motion.surfaceSpring()) { it / 24 }
+internal val exitPanel = fadeOut(tween(140)) + scaleOut(Motion.surfaceSpring(), targetScale = 0.97f) + slideOutVertically(Motion.surfaceSpring()) { it / 24 }
 // Sheets come up from the bottom edge on a spring and leave the same way (or with the finger, see sheetDrag).
 private val enterSheet = fadeIn(tween(160)) + slideInVertically(Motion.surfaceSpring()) { it / 2 }
 private val exitSheet = fadeOut(tween(160)) + slideOutVertically(Motion.surfaceSpring()) { it / 2 }
@@ -91,9 +91,46 @@ fun LauncherApp(vm: LauncherViewModel, cahangir: CahangirViewModel) {
     val config by vm.config.collectAsStateWithLifecycle()
     val wallpaperPrimary by vm.wallpaperPrimary.collectAsStateWithLifecycle()
     val wallpaperDarkText by vm.wallpaperDarkText.collectAsStateWithLifecycle()
-    val themeConfig = config?.theme ?: ThemeConfig()
+    // Notification dots and previews: the listener fills the hub; settings go to where the listener reads them.
+    val context = LocalContext.current
+    val notifApps by com.cahangir.launcher.core.system.NotificationHub.apps.collectAsStateWithLifecycle()
+    val notifCfg = config?.notifications
+    LaunchedEffect(notifCfg) {
+        if (notifCfg != null) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            com.cahangir.launcher.core.system.NotificationPrefs.save(context, notifCfg)
+            runCatching { com.cahangir.launcher.core.system.BatchDelivery.schedule(context) }
+        }
+    }
+    val homeFolders by vm.homeFolders.collectAsStateWithLifecycle()
+    val swipeShortcuts by vm.swipeShortcuts.collectAsStateWithLifecycle()
+    val badges = remember(notifApps, notifCfg) { notifCfg?.let { AppBadges(notifApps, it.dots, it.badgeStyle, it.preview) } ?: AppBadges() }
+    LiquidFrame(config?.theme ?: ThemeConfig(), wallpaperPrimary, wallpaperDarkText) {
+        val iconColors = com.cahangir.launcher.core.icons.IconRenderer.Colors(
+            accent = CahangirColors.Accent.toArgb(),
+            plate = CahangirColors.SurfaceRaised.copy(alpha = 1f).toArgb(),
+        )
+        val iconConfig = config?.icons ?: com.cahangir.launcher.core.config.IconsConfig()
+        val iconStyle = remember(iconConfig, iconColors) { com.cahangir.launcher.data.apps.IconStyle(iconConfig, iconColors) }
+        val launchCard = rememberLaunchCard()
+        androidx.compose.runtime.CompositionLocalProvider(
+            LocalAppBadges provides badges, LocalIconStyle provides iconStyle, LocalHomeFolders provides homeFolders,
+            LocalLaunchCard provides launchCard, LocalSwipeShortcuts provides swipeShortcuts,
+        ) {
+            LauncherContent(vm, cahangir, wallpaperPrimary)
+            // Above everything: the app growing out of its icon (LaunchCard.kt).
+            LaunchCardOverlay(launchCard)
+        }
+    }
+}
+
+/**
+ * The user's theme and Cahangir Liquid around [content]: colours from the theme and the wallpaper, the launcher's own
+ * wallpaper (if the user picked one) drawn first and read by every glass surface. Home and the Cahangir pages (their own
+ * task, see CahangirPagesActivity) share it, so both look the same.
+ */
+@Composable
+internal fun LiquidFrame(themeConfig: ThemeConfig, wallpaperPrimary: Int?, wallpaperDarkText: Boolean?, content: @Composable () -> Unit) {
     val tokens = remember(themeConfig, wallpaperPrimary, wallpaperDarkText) { ThemeResolver.resolve(themeConfig, wallpaperPrimary, wallpaperDarkText) }
-    // Cahangir Liquid: the launcher's own wallpaper (if the user picked one) is drawn here and read by every glass surface.
     val liquidCfg = themeConfig.liquid
     val appContext = LocalContext.current.applicationContext
     val liquidBackdrop = remember { com.cahangir.launcher.designsystem.LiquidBackdrop() }
@@ -116,37 +153,11 @@ fun LauncherApp(vm: LauncherViewModel, cahangir: CahangirViewModel) {
     val liquidEnv = remember(liquidCfg, ownWallpaper) {
         com.cahangir.launcher.designsystem.LiquidEnv(liquidCfg, liquidBackdrop, ownWallpaper != null)
     }
-    // Notification dots and previews: the listener fills the hub; settings go to where the listener reads them.
-    val context = LocalContext.current
-    val notifApps by com.cahangir.launcher.core.system.NotificationHub.apps.collectAsStateWithLifecycle()
-    val notifCfg = config?.notifications
-    LaunchedEffect(notifCfg) {
-        if (notifCfg != null) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-            com.cahangir.launcher.core.system.NotificationPrefs.save(context, notifCfg)
-            runCatching { com.cahangir.launcher.core.system.BatchDelivery.schedule(context) }
-        }
-    }
-    val homeFolders by vm.homeFolders.collectAsStateWithLifecycle()
-    val swipeShortcuts by vm.swipeShortcuts.collectAsStateWithLifecycle()
-    val badges = remember(notifApps, notifCfg) { notifCfg?.let { AppBadges(notifApps, it.dots, it.badgeStyle, it.preview) } ?: AppBadges() }
     CahangirTheme(tokens) {
-        val iconColors = com.cahangir.launcher.core.icons.IconRenderer.Colors(
-            accent = CahangirColors.Accent.toArgb(),
-            plate = CahangirColors.SurfaceRaised.copy(alpha = 1f).toArgb(),
-        )
-        val iconConfig = config?.icons ?: com.cahangir.launcher.core.config.IconsConfig()
-        val iconStyle = remember(iconConfig, iconColors) { com.cahangir.launcher.data.apps.IconStyle(iconConfig, iconColors) }
-        val launchCard = rememberLaunchCard()
-        androidx.compose.runtime.CompositionLocalProvider(
-            LocalAppBadges provides badges, LocalIconStyle provides iconStyle, LocalHomeFolders provides homeFolders,
-            LocalLaunchCard provides launchCard, LocalSwipeShortcuts provides swipeShortcuts,
-            com.cahangir.launcher.designsystem.LocalLiquid provides liquidEnv,
-        ) {
+        androidx.compose.runtime.CompositionLocalProvider(com.cahangir.launcher.designsystem.LocalLiquid provides liquidEnv) {
             Box(Modifier.fillMaxSize()) {
                 ownWallpaper?.let { com.cahangir.launcher.designsystem.LiquidWallpaper(it, liquidBackdrop) }
-                LauncherContent(vm, cahangir, wallpaperPrimary)
-                // Above everything: the app growing out of its icon (LaunchCard.kt).
-                LaunchCardOverlay(launchCard)
+                content()
             }
         }
     }
@@ -336,6 +347,9 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
             openCahangirMenu = vm::openCahangirMenu,
             openVoice = vm::openVoice,
             openPlan = vm::openPlan,
+            openTasks = vm::openTasks,
+            openCalendar = vm::openCalendar,
+            openTimetable = vm::openTimetable,
             startBlock = vm::startBlock,
             chooseMode = vm::chooseMode,
             gesture = { g ->
@@ -399,7 +413,8 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
     }
     // Today's plan on home (the day widgets, day modes and the mindful pause), refreshed while home is in front
     // (and every 15 minutes there). Nothing that needs it on = no plan requests at all.
-    val dayWidgets = c.home.modules.any { it.visible && (it.type == ModuleType.DAY_TIME.key || it.type == ModuleType.NEXT_UP.key) }
+    val dayWidgets = c.home.modules.any { it.visible && it.moduleType?.cahangir == true }
+    val lessonWidget = c.home.modules.any { it.visible && it.moduleType == ModuleType.NEXT_LESSON }
     val planAware = dayWidgets || c.modes.enabled || (c.pause.enabled && c.pause.duringBlocks)
     val workspace by cahangir.workspace.collectAsStateWithLifecycle()
     // What universal search can find in the plan: this week's blocks and the upcoming items.
@@ -422,6 +437,7 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
             while (true) {
                 GlanceRefresh.lastAt = android.os.SystemClock.elapsedRealtime()
                 cahangir.loadPlanningSettings()
+                if (lessonWidget) cahangir.refreshLessons()
                 cahangir.refreshWorkspace().join()
                 delay(GLANCE_REFRESH_MS)
             }
@@ -433,6 +449,19 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
         HomeGlance.of(d, t.hour * 60 + t.minute)
     }
     LaunchedEffect(homeGlance, now) { vm.updateDay(homeGlance, now) }
+    // The Cahangir list widgets (Next lesson, Tasks, Birthdays & holidays): what they read, handed down to home.
+    val homeTasks by cahangir.tasks.collectAsStateWithLifecycle()
+    val homeLessons by cahangir.upcomingLessons.collectAsStateWithLifecycle()
+    LaunchedEffect(lessonWidget) { if (lessonWidget) cahangir.refreshLessons() }
+    val cahangirHome = remember(homeTasks, homeLessons, workspace) {
+        com.cahangir.launcher.feature.home.CahangirHomeData(
+            lessons = homeLessons,
+            tasks = homeTasks,
+            occasions = workspace.upcoming.takeIf { workspace.loaded }?.map {
+                com.cahangir.launcher.feature.home.Occasion(it.date, it.title, it.kind == "birthday")
+            },
+        )
+    }
     val manualMode = modeOverride?.let { it.untilMillis > now } == true
     val dayModeUi = DayModeUi(activeMode, manualMode, c.modes.showChip)
     val homeArrange by vm.homeArrange.collectAsStateWithLifecycle()
@@ -463,6 +492,7 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
             // Applications leaving through the top (an upward swipe home): home rises in after it from just below.
             if (expansion.exitUp) translationY = expansion.progress.value * size.height * 0.05f
         }) {
+        androidx.compose.runtime.CompositionLocalProvider(com.cahangir.launcher.feature.home.LocalCahangirHome provides cahangirHome) {
         HomeScreen(
             config = c,
             focus = shownFocus,
@@ -521,6 +551,7 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
             ),
         )
         }
+        }
 
         AnimatedVisibility(visible = editor != null, enter = enterSheet, exit = exitSheet) {
             val e = editor
@@ -573,23 +604,20 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
                 onBack = vm::back,
                 gridColumns = c.home.gridColumns,
                 gridRows = c.home.gridRows,
-            )
-        }
-        // Calendar (the Workspace page), opened from the menu's Calendar card or by a command reply.
-        AnimatedVisibility(visible = hub == Hub.Workspace, modifier = Modifier.backPeek(backPeek, Hub.Workspace), enter = enterPanel, exit = exitPanel) {
-            com.cahangir.launcher.feature.cahangir.WorkspacePage(
-                cahangir,
-                onBack = vm::back,
-                links = com.cahangir.launcher.feature.cahangir.WorkspaceLinks(
-                    tasks = vm::openTasks,
-                    plan = vm::openPlan,
-                    timetable = vm::openTimetable,
-                    alarms = vm::openAlarms,
-                    devices = vm::openDevices,
-                    command = vm::openAssistant,
-                    voice = vm::openVoice,
+                cahangir = com.cahangir.launcher.feature.hub.CahangirWidgetChoices(
+                    onHome = c.home.modules.filter { it.visible }.mapNotNull { it.moduleType }.toSet(),
+                    add = vm::addModuleToHome,
+                    remove = vm::removeModuleFromHome,
                 ),
             )
+        }
+        // Calendar and the other Cahangir pages open in their own task (CahangirPagesActivity), so they show in Recents
+        // and come back where they were left; home hands the pages over and goes back to itself.
+        LaunchedEffect(hub) {
+            if (hub.opensAway) {
+                val pages = vm.handOffPages()
+                if (pages.isNotEmpty()) CahangirPagesActivity.open(hubContext, pages)
+            }
         }
         // Cahangir menu and the explanation page of an entry that has no screen yet.
         AnimatedVisibility(visible = hub == Hub.Cahangir, modifier = Modifier.backPeek(backPeek, Hub.Cahangir), enter = enterSheet, exit = exitSheet) {
@@ -608,23 +636,6 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
         }
         AnimatedVisibility(visible = hub == Hub.CahangirInfo, modifier = Modifier.backPeek(backPeek, Hub.CahangirInfo), enter = enterPanel, exit = exitPanel) {
             cahangirInfo?.let { CahangirInfoPage(it, onBack = vm::back) }
-        }
-        AnimatedVisibility(visible = hub == Hub.Tasks, modifier = Modifier.backPeek(backPeek, Hub.Tasks), enter = enterPanel, exit = exitPanel) { TasksPage(cahangir, onBack = vm::back, onOpenPlan = vm::openPlan, onOpenAlarms = vm::openAlarms, onOpenTimetable = vm::openTimetable) }
-        AnimatedVisibility(visible = hub == Hub.Plan, modifier = Modifier.backPeek(backPeek, Hub.Plan), enter = enterPanel, exit = exitPanel) { com.cahangir.launcher.feature.cahangir.PlanPage(cahangir, onBack = vm::back, onOpenTimetable = vm::openTimetable, onAdd = vm::openAssistant) }
-        AnimatedVisibility(visible = hub == Hub.Timetable, modifier = Modifier.backPeek(backPeek, Hub.Timetable), enter = enterPanel, exit = exitPanel) { com.cahangir.launcher.feature.cahangir.TimetablePage(cahangir, onBack = vm::back) }
-        AnimatedVisibility(visible = hub == Hub.Alarms, modifier = Modifier.backPeek(backPeek, Hub.Alarms), enter = enterPanel, exit = exitPanel) { com.cahangir.launcher.feature.alarm.AlarmSettingsPage(cahangir, onBack = vm::back) }
-        AnimatedVisibility(visible = hub == Hub.Devices, modifier = Modifier.backPeek(backPeek, Hub.Devices), enter = enterPanel, exit = exitPanel) { DevicesPage(cahangir, onBack = vm::back) }
-        AnimatedVisibility(visible = hub == Hub.Status, modifier = Modifier.backPeek(backPeek, Hub.Status), enter = enterPanel, exit = exitPanel) { StatusPage(cahangir, onBack = vm::back) }
-        AnimatedVisibility(visible = hub == Hub.Memory, modifier = Modifier.backPeek(backPeek, Hub.Memory), enter = enterPanel, exit = exitPanel) { MemoryPage(cahangir, onBack = vm::back) }
-        AnimatedVisibility(visible = hub == Hub.WakeVoice, modifier = Modifier.backPeek(backPeek, Hub.WakeVoice), enter = enterPanel, exit = exitPanel) {
-            com.cahangir.launcher.feature.wake.WakeSetupPage(onBack = vm::back)
-        }
-        AnimatedVisibility(visible = hub == Hub.Flight, modifier = Modifier.backPeek(backPeek, Hub.Flight), enter = enterPanel, exit = exitPanel) {
-            val container = (LocalContext.current.applicationContext as com.cahangir.launcher.CahangirApplication).container
-            com.cahangir.launcher.feature.flight.FlightModeScreen(
-                androidx.lifecycle.viewmodel.compose.viewModel(factory = com.cahangir.launcher.feature.flight.FlightViewModel.factory(container)),
-                onClose = vm::back,
-            )
         }
         folderPrompt?.let { prompt ->
             FolderPromptDialog(

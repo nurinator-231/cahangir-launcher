@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The Cahangir pages in their own task (Recents). -->
+    <string name="pages_task_label">Cahangir · %1$s</string>
+    <string name="pages_flight">Flight mode</string>
+
+    <!-- Cahangir home widgets. -->
+    <string name="module_agenda">Today\'s list</string>
+    <string name="module_next_lesson">Next lesson</string>
+    <string name="module_tasks">Tasks</string>
+    <string name="module_occasions">Birthdays &amp; holidays</string>
+    <string name="widget_now">Now</string>
+    <string name="widget_today">Today</string>
+    <string name="widget_tomorrow">Tomorrow</string>
+    <string name="widget_tomorrow_at">Tomorrow %1$s</string>
+    <string name="widget_agenda_empty">Nothing else today. The rest of the day is yours.</string>
+    <string name="widget_lesson_none">No lessons this week</string>
+    <string name="widget_lesson_add">Add them in Timetable</string>
+    <string name="widget_kind_m">Lecture</string>
+    <string name="widget_kind_s">Seminar</string>
+    <string name="widget_kind_l">Lab</string>
+    <string name="widget_tasks_none">Nothing open. All done.</string>
+    <string name="widget_due_overdue">Overdue</string>
+    <string name="widget_occasions_eyebrow">Coming up</string>
+    <string name="widget_occasions_none">No birthdays or holidays in the next month</string>
+    <string name="widget_birthday_of">%1$s\'s birthday</string>
+    <plurals name="widget_more">
+        <item quantity="one">+%d more</item>
+        <item quantity="other">+%d more</item>
+    </plurals>
+    <plurals name="widget_tasks_open">
+        <item quantity="one">%d open</item>
+        <item quantity="other">%d open</item>
+    </plurals>
+    <plurals name="widget_in_days">
+        <item quantity="one">In %d day</item>
+        <item quantity="other">In %d days</item>
+    </plurals>
+
+    <!-- The widget picker's Cahangir card. -->
+    <string name="widgets_cahangir_group">Cahangir</string>
+    <string name="widgets_cahangir_hint">Cahangir\'s own widgets: in your theme, always up to date. Tap one to put it on home, tap again to take it off.</string>
+    <string name="widgets_take_off_one">Take %1$s off home</string>
+    <string name="widget_desc_day_time">Time left today and how much is free</string>
+    <string name="widget_desc_next_up">What is on now or next, with a countdown</string>
+    <string name="widget_desc_agenda">Everything left today, in order</string>
+    <string name="widget_desc_next_lesson">Your next class, its room and when it starts</string>
+    <string name="widget_desc_tasks">Open tasks, the most urgent first</string>
+    <string name="widget_desc_occasions">Birthdays and holidays coming up</string>
+</resources>

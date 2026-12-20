@@ -34,7 +34,7 @@ class MainActivity : ComponentActivity() {
         )
         super.onCreate(savedInstanceState)
         com.cahangir.launcher.ui.LaunchTrace.created(fresh = savedInstanceState == null)
-        if (savedInstanceState == null) handleWake(intent)
+        if (savedInstanceState == null) { handleWake(intent); handleWords(intent) }
         homeWake = HomeWake(this, lifecycleScope).also { it.attach() }
         setContent {
             CompositionLocalProvider(LocalIconCache provides container.iconCache) {
@@ -112,6 +112,20 @@ class MainActivity : ComponentActivity() {
             viewModel.goHome(instant)
         }
         handleWake(intent)
+        handleWords(intent)
+    }
+
+    /** "WhatsApp-ı aç" said over a Cahangir page (its own task): the app opens from here, with home's pauses and limits. */
+    private fun handleWords(intent: Intent?) {
+        if (intent?.action != ACTION_OPEN_BY_WORDS) return
+        val words = intent.getStringExtra(EXTRA_WORDS)
+        setIntent(Intent(intent).setAction(Intent.ACTION_MAIN))
+        if (!words.isNullOrBlank()) viewModel.openAppByWords(words)
+    }
+
+    companion object {
+        const val ACTION_OPEN_BY_WORDS = "com.cahangir.launcher.action.OPEN_BY_WORDS"
+        const val EXTRA_WORDS = "com.cahangir.launcher.extra.WORDS"
     }
 
     /**

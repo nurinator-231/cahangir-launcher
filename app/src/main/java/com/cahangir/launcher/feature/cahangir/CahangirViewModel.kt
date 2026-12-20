@@ -181,6 +181,13 @@ class CahangirViewModel(private val repo: CahangirRepository) : ViewModel() {
     }
     fun clearTimetable() = viewModelScope.launch { repo.clearTimetable(); refreshTimetable(); refreshAgenda(); refreshWorkspace() }
 
+    // Home widgets: the next timetable lessons (Next lesson), read off the main thread when home shows that widget.
+    private val _lessons = MutableStateFlow<List<com.cahangir.launcher.data.cahangir.LessonAt>?>(null)
+    val upcomingLessons: StateFlow<List<com.cahangir.launcher.data.cahangir.LessonAt>?> = _lessons.asStateFlow()
+    fun refreshLessons() = viewModelScope.launch(kotlinx.coroutines.Dispatchers.Default) {
+        _lessons.value = runCatching { repo.upcomingLessons(System.currentTimeMillis()).take(4) }.getOrElse { _lessons.value.orEmpty() }
+    }
+
     // Timetable: a photo is read on the device into a draft the user checks (choices, unclear letters) before saving.
     private val _timetable = MutableStateFlow(TimetableUi())
     val timetable: StateFlow<TimetableUi> = _timetable.asStateFlow()

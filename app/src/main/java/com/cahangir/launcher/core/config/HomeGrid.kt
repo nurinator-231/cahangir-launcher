@@ -32,6 +32,11 @@ object HomeGrid {
         // 1×1: a ring alone; 2+ wide: words beside it; 2 rows: the day's ribbon too.
         ModuleType.DAY_TIME -> SpanSpec(1, 1, columns, 2, minOf(2, columns), 1)
         ModuleType.NEXT_UP -> SpanSpec(1, 1, columns, 2, minOf(2, columns), 1)
+        // Lists: 2×2 by default (four rows fit), up to the whole page; 1 row = only the first.
+        ModuleType.AGENDA -> SpanSpec(2, 1, columns, rows, minOf(2, columns), 2)
+        ModuleType.NEXT_LESSON -> SpanSpec(1, 1, columns, 2, minOf(2, columns), 1)
+        ModuleType.TASKS -> SpanSpec(2, 1, columns, rows, minOf(2, columns), 2)
+        ModuleType.OCCASIONS -> SpanSpec(2, 1, columns, 3, minOf(2, columns), 2)
         null -> SpanSpec(1, 1, columns, rows, 1, 1)
     }
 

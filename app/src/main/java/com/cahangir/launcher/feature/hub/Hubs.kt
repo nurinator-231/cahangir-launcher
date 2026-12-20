@@ -71,17 +71,21 @@ class HubActions(
     val toggleLock: (Boolean) -> Unit = {},
 )
 
-private fun ModuleType.icon(): ImageVector = when (this) {
+internal fun ModuleType.icon(): ImageVector = when (this) {
     ModuleType.CLOCK -> CahangirIcons.Timer
     ModuleType.FOCUS -> CahangirIcons.Focus
     ModuleType.ASSISTANT -> CahangirIcons.Sparkle
     ModuleType.APPS_PANEL -> CahangirIcons.Apps
     ModuleType.DAY_TIME -> CahangirIcons.Pulse
     ModuleType.NEXT_UP -> CahangirIcons.Calendar
+    ModuleType.AGENDA -> CahangirIcons.Checklist
+    ModuleType.NEXT_LESSON -> CahangirIcons.Timer
+    ModuleType.TASKS -> CahangirIcons.Check
+    ModuleType.OCCASIONS -> CahangirIcons.Bell
 }
 
 @Composable
-private fun ModuleType.title(): String = stringResource(
+internal fun ModuleType.title(): String = stringResource(
     when (this) {
         ModuleType.CLOCK -> R.string.module_clock
         ModuleType.FOCUS -> R.string.module_focus
@@ -89,6 +93,10 @@ private fun ModuleType.title(): String = stringResource(
         ModuleType.APPS_PANEL -> R.string.module_apps_panel_short
         ModuleType.DAY_TIME -> R.string.module_day_time
         ModuleType.NEXT_UP -> R.string.module_next_up
+        ModuleType.AGENDA -> R.string.module_agenda
+        ModuleType.NEXT_LESSON -> R.string.module_next_lesson
+        ModuleType.TASKS -> R.string.module_tasks
+        ModuleType.OCCASIONS -> R.string.module_occasions
     },
 )
 
@@ -126,7 +134,7 @@ fun ToolsSheet(config: LauncherConfig, actions: HubActions) {
             SectionLabel(stringResource(R.string.tools_add_to_home))
             // Every home item; ones already on home show "On home" and can be taken off.
             val onHome = config.home.modules.filter { it.visible }.mapNotNull { it.moduleType }.toSet()
-            ModuleType.entries.chunked(2).forEach { pair ->
+            ModuleType.entries.filter { !it.cahangir || it == ModuleType.DAY_TIME || it == ModuleType.NEXT_UP }.chunked(2).forEach { pair ->
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
                     pair.forEach { type ->
                         val present = type in onHome
