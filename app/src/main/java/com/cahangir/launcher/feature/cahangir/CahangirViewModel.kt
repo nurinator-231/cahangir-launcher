@@ -84,6 +84,14 @@ data class WorkspaceUi(
 data class ImportUi(val parsed: com.cahangir.launcher.core.cahangir.ImportFormat.Parsed? = null, val saved: Int? = null, val saving: Boolean = false,
                     /** Older timetable lessons at the same time that the saved lessons replaced. */
                     val replaced: Int = 0,
+                    /** What the last save did (added, updated, replaced, moved sessions, a new timetable). */
+                    val result: CahangirRepository.ImportResult? = null,
+                    /** Per line: new, already saved (starts skipped) or an update of a saved item ([ImportMerge]). */
+                    val actions: Map<Int, com.cahangir.launcher.core.cahangir.ImportMerge.Action> = emptyMap(),
+                    /** Meeting lines (by line number) whose time already has a fixed event: keeping the line replaces it. */
+                    val eventClashes: Map<Int, List<CahangirRepository.Clash>> = emptyMap(),
+                    /** The lessons of the list are the whole new timetable (the old one goes to the history). */
+                    val newTimetable: Boolean = false,
                     /** Lesson lines (by line number) that clash with saved lessons: keeping the line replaces those. */
                     val clashes: Map<Int, List<com.cahangir.launcher.core.cahangir.Timetable.Lesson>> = emptyMap(),
                     /** Lesson lines that clash with an earlier line of the same list (line → that earlier line). */
@@ -146,6 +154,33 @@ class CahangirViewModel(private val repo: CahangirRepository) : ViewModel() {
     fun updateReminder(id: String, text: String, due: Long) = viewModelScope.launch { repo.updateReminder(id, text, due) }
     val planStale: StateFlow<Boolean> = repo.planStale
 
+    /**
+     * Whether "Make plan" would change anything, and why (a dry run of the planner, nothing saved). The Plan page offers
+     * "Update plan" only when this says so (asked 2026-12-20: it showed with nothing to change). Null = not known yet.
+     */
+    private val _planNeed = MutableStateFlow<CahangirRepository.PlanNeed?>(null)
+    val planNeed: StateFlow<CahangirRepository.PlanNeed?> = _planNeed.asStateFlow()
+    private var planNeedJob: Job? = null
+    fun checkPlanNeed() {
+        planNeedJob?.cancel()
+        planNeedJob = viewModelScope.launch { kotlinx.coroutines.delay(400); _planNeed.value = repo.planNeed() }
+    }
+
+    /** A short note after Cahangir moved things by itself (e.g. study sessions off a new lesson), shown once on the Plan page. */
+    private val _notice = MutableStateFlow<String?>(null)
+    val notice: StateFlow<String?> = _notice.asStateFlow()
+    fun dismissNotice() { _notice.value = null }
+    private fun noteMoved(n: Int) { if (n > 0) _notice.value = repo.text(com.cahangir.launcher.R.plurals.sessions_moved, n) }
+
+    // ---- Timetable by hand: add, edit, clear, and a pasted list as the whole new timetable ----
+    /** Saved lessons that would be in class at the same time as [lesson] (other than [excludeId]). */
+    suspend fun lessonClashes(lesson: com.cahangir.launcher.core.cahangir.Timetable.Lesson, excludeId: String?): List<com.cahangir.launcher.core.cahangir.Timetable.Saved> =
+        repo.timetableSaved().filter { it.id != excludeId && com.cahangir.launcher.core.cahangir.Timetable.clashes(it.lesson, lesson) }
+    fun saveLesson(id: String?, lesson: com.cahangir.launcher.core.cahangir.Timetable.Lesson, replace: Collection<String>) = viewModelScope.launch {
+        repo.saveLesson(id, lesson, replace); refreshTimetable(); refreshAgenda()
+    }
+    fun clearTimetable() = viewModelScope.launch { repo.clearTimetable(); refreshTimetable(); refreshAgenda(); refreshWorkspace() }
+
     // Timetable: a photo is read on the device into a draft the user checks (choices, unclear letters) before saving.
     private val _timetable = MutableStateFlow(TimetableUi())
     val timetable: StateFlow<TimetableUi> = _timetable.asStateFlow()
@@ -190,6 +225,7 @@ class CahangirViewModel(private val repo: CahangirRepository) : ViewModel() {
         _plan.update { it.copy(today = repo.agenda(now), week = repo.week(now), plannedTasks = repo.plannedTaskIds(now)) }
         if (_plan.value.month == 0L) _plan.update { it.copy(month = PlanCalendar.monthStart(now), selected = PlanCalendar.dayStart(now)) }
         loadCalendar()
+        checkPlanNeed()
     }
 
     // ---- The Plan page's calendar: a month on top, the agenda of the selected day and the following ones below ----
@@ -227,7 +263,7 @@ class CahangirViewModel(private val repo: CahangirRepository) : ViewModel() {
         _plan.update { it.copy(working = true) }
         viewModelScope.launch {
             val p = repo.proposePlan()
-            if (p != null && p.isEmpty) repo.markPlanCurrent()
+            if (p != null && p.isEmpty) { repo.markPlanCurrent(); _planNeed.value = CahangirRepository.PlanNeed() }
             _plan.update { it.copy(working = false, preview = p, failed = p == null) }
         }
     }
@@ -239,7 +275,7 @@ class CahangirViewModel(private val repo: CahangirRepository) : ViewModel() {
     fun confirmPreview() {
         val p = _plan.value.preview ?: return
         _plan.update { it.copy(preview = null) }
-        viewModelScope.launch { repo.applyPlan(p); refreshAgenda() }
+        viewModelScope.launch { repo.applyPlan(p); _planNeed.value = CahangirRepository.PlanNeed(); refreshAgenda() }
     }
     fun discardPreview() = _plan.update { it.copy(preview = null, failed = false) }
     fun undoPlan() = viewModelScope.launch { repo.undoLastPlan(); refreshAgenda() }
@@ -264,23 +300,46 @@ class CahangirViewModel(private val repo: CahangirRepository) : ViewModel() {
     /** Saves an edit and then the item's alert choice (a new item gets its alert once its id is known: only the default). */
     private fun edit(block: suspend () -> Unit) = viewModelScope.launch { block(); refreshAgenda() }
     fun createEvent(title: String, start: Long, end: Long, location: String, notes: String, weekly: Boolean, alert: com.cahangir.launcher.core.cahangir.ItemAlerts.Rule?) =
-        edit { repo.createEvent(title, start, end, location, notes, weekly)?.let { id -> if (alert != null) itemAlertPrefs.setOverride("events:$id", alert); repo.rescheduleAlarms() } }
+        edit {
+            repo.createEvent(title, start, end, location, notes, weekly)?.let { id -> if (alert != null) itemAlertPrefs.setOverride("events:$id", alert); repo.rescheduleAlarms() }
+            noteMoved(repo.moveSessionsOffFixed())
+        }
     fun editEvent(id: String, shownStart: Long, title: String?, location: String?, notes: String?, weekly: Boolean?, newStart: Long, newEnd: Long, onlyThis: Boolean) =
-        edit { repo.editEvent(id, shownStart, title, location, notes, weekly, newStart, newEnd, onlyThis) }
+        edit { repo.editEvent(id, shownStart, title, location, notes, weekly, newStart, newEnd, onlyThis); noteMoved(repo.moveSessionsOffFixed()) }
     fun deleteEvent(id: String, shownStart: Long, onlyThis: Boolean) = edit { repo.deleteEvent(id, shownStart, onlyThis) }
 
-    /** A save waiting because its time already has a fixed event: Replace, Change time or Cancel. */
+    /**
+     * A save waiting because its time is taken: Replace (fixed events make room), Move to the next free time ([nextFree],
+     * via [moveTo]), Change time or Cancel. [canReplace] is false for a study session: it never pushes a lesson away.
+     */
     class ClashPrompt(val clashes: List<com.cahangir.launcher.data.cahangir.CahangirRepository.Clash>, val newWeekly: Boolean,
-                      val save: () -> Unit, val onDone: () -> Unit)
+                      val save: () -> Unit, val onDone: () -> Unit, val nextFree: Long? = null, val moveTo: ((Long) -> Unit)? = null,
+                      val canReplace: Boolean = true)
     private val _clashPrompt = MutableStateFlow<ClashPrompt?>(null)
     val clashPrompt: StateFlow<ClashPrompt?> = _clashPrompt.asStateFlow()
 
-    /** Saves [save] at once when [start, end) is free; otherwise asks first (two things are never at the same time). */
-    fun saveIfFree(start: Long, end: Long, weekly: Boolean, excludeId: String?, save: () -> Unit, onDone: () -> Unit) {
+    /**
+     * Saves [save] at once when [start, end) is free; otherwise asks first (two things are never at the same time).
+     * Study sessions in the way are not a reason to ask: they are flexible and move to free time after the save.
+     * [moveTo] (the same save at another start) enables "Next free time".
+     */
+    fun saveIfFree(start: Long, end: Long, weekly: Boolean, excludeId: String?, save: () -> Unit, onDone: () -> Unit,
+                   moveTo: ((Long) -> Unit)? = null, isSession: Boolean = false) {
         viewModelScope.launch {
-            val clashes = repo.eventClashes(start, end, weekly, excludeId)
-            if (clashes.isEmpty()) { save(); onDone() } else _clashPrompt.value = ClashPrompt(clashes, weekly, save, onDone)
+            val all = repo.timeClashes(start, end, weekly, excludeId)
+            val clashes = if (isSession) all else all.filter { !it.session }
+            if (clashes.isEmpty()) { save(); onDone(); return@launch }
+            val next = if (moveTo != null && !weekly) repo.nextFree(start, end - start, excludeId, withSessions = isSession) else null
+            _clashPrompt.value = ClashPrompt(clashes, weekly, save, onDone, next, moveTo, canReplace = !isSession)
         }
+    }
+
+    /** "Next free time": the item is saved at the free start found for it instead. */
+    fun moveToFree() {
+        val p = _clashPrompt.value ?: return
+        _clashPrompt.value = null
+        val at = p.nextFree ?: return
+        p.moveTo?.invoke(at); p.onDone()
     }
 
     /** Replace: the clashing events make room, then the new one is saved. */
@@ -297,6 +356,10 @@ class CahangirViewModel(private val repo: CahangirRepository) : ViewModel() {
         if (cancel) p.onDone()
     }
     fun moveBlock(id: String, start: Long, end: Long) = edit { repo.moveBlock(id, start, end) }
+    /** A study session moved by hand (drag or editor): onto free time at once, else the clash prompt with the next free time. */
+    fun moveBlockChecked(id: String, start: Long, end: Long, onDone: () -> Unit = {}) =
+        saveIfFree(start, end, false, id, save = { moveBlock(id, start, end) }, onDone = onDone,
+            moveTo = { at -> moveBlock(id, at, at + (end - start)) }, isSession = true)
     fun deleteBlock(id: String) = edit { repo.deleteBlock(id) }
     fun setTaskDeadline(id: String, deadline: Long?) = edit { repo.setTaskDeadline(id, deadline) }
     fun addTask(title: String, deadline: Long?, priority: String, minutes: Int?, alert: com.cahangir.launcher.core.cahangir.ItemAlerts.Rule?, remindAt: Long? = null) {
@@ -820,9 +883,20 @@ class CahangirViewModel(private val repo: CahangirRepository) : ViewModel() {
         }
     }
 
-    fun saveBirthday(person: String, month: Int, day: Int, notifyHere: Boolean) = viewModelScope.launch { repo.saveBirthday(null, person, month, day, notifyHere); refreshWorkspace() }
-    fun saveHoliday(title: String, start: String, end: String?, kind: String) = viewModelScope.launch { repo.saveHoliday(null, title, start, end, kind); refreshWorkspace() }
-    fun deleteRow(entity: String, id: String) = viewModelScope.launch { repo.deleteRow(entity, id); refreshWorkspace() }
+    fun saveBirthday(person: String, month: Int, day: Int, notifyHere: Boolean, id: String? = null, year: Int? = null) =
+        viewModelScope.launch { repo.saveBirthday(id, person, month, day, notifyHere, year); refreshWorkspace(); refreshAgenda() }
+    fun saveHoliday(title: String, start: String, end: String?, kind: String, id: String? = null, yearly: Boolean = false) =
+        viewModelScope.launch { repo.saveHoliday(id, title, start, end, kind, yearly); refreshWorkspace(); refreshAgenda() }
+    fun deleteRow(entity: String, id: String) = viewModelScope.launch { repo.deleteRow(entity, id); refreshWorkspace(); refreshAgenda() }
+    suspend fun row(entity: String, id: String) = repo.row(entity, id)
+
+    /** Birthdays and holidays saved as tasks, events or reminders (older ones, or added another way), to move them. */
+    private val _misfiled = MutableStateFlow<List<CahangirRepository.Misfiled>>(emptyList())
+    val misfiled: StateFlow<List<CahangirRepository.Misfiled>> = _misfiled.asStateFlow()
+    fun checkMisfiled() = viewModelScope.launch { _misfiled.value = repo.misfiled() }
+    fun fileMisfiled(notifyHere: Boolean) = viewModelScope.launch {
+        repo.fileMisfiled(_misfiled.value, notifyHere); _misfiled.value = emptyList(); refreshWorkspace(); refreshAgenda()
+    }
 
     // Goals: weekly study / cyber / sport... targets; free time today is offered to the ones furthest behind.
     private val _goals = MutableStateFlow(GoalsUi())
@@ -870,16 +944,39 @@ class CahangirViewModel(private val repo: CahangirRepository) : ViewModel() {
     // "Paste from Claude": read on this phone, every line shown before anything is saved.
     private val _import = MutableStateFlow(ImportUi())
     val importList: StateFlow<ImportUi> = _import.asStateFlow()
-    fun readImport(text: String) {
+    /** [newTimetable]: the list is meant as the whole new timetable (Timetable › Paste a new timetable, or "# yeni cədvəl"). */
+    fun readImport(text: String, newTimetable: Boolean = false) {
         val now = java.time.LocalTime.now()
-        val parsed = com.cahangir.launcher.core.cahangir.ImportFormat.parse(text, java.time.LocalDate.now(), now.hour * 60 + now.minute)
-        _import.value = ImportUi(parsed)
+        val today = java.time.LocalDate.now()
+        val parsed = com.cahangir.launcher.core.cahangir.ImportFormat.parse(text, today, now.hour * 60 + now.minute)
+        _import.value = ImportUi(parsed, newTimetable = newTimetable || parsed.newTimetable)
         viewModelScope.launch {
+            // Merge, never rebuild: what is already saved is recognised, a changed item is updated instead of doubled.
+            val zone = java.time.ZoneId.systemDefault()
+            val saved = repo.importSaved()
+            val actions = parsed.lines.mapNotNull { l -> l.entry?.let { l.number to com.cahangir.launcher.core.cahangir.ImportMerge.decide(it, saved, zone, today) } }.toMap()
+            val ev = HashMap<Int, List<CahangirRepository.Clash>>()
+            val listed = ArrayList<Triple<Int, Long, Long>>()
+            for (l in parsed.lines) {
+                val e = l.entry ?: continue
+                if (e.kind != com.cahangir.launcher.core.cahangir.ImportFormat.Kind.EVENT) continue
+                val d = e.date ?: continue; val st = e.start ?: continue
+                val s0 = com.cahangir.launcher.core.cahangir.ImportMerge.at(d, st, zone)
+                val s1 = com.cahangir.launcher.core.cahangir.ImportMerge.at(d, e.endMinute ?: (st + 60), zone)
+                val exclude = (actions[l.number] as? com.cahangir.launcher.core.cahangir.ImportMerge.Action.Update)?.id
+                    ?: (actions[l.number] as? com.cahangir.launcher.core.cahangir.ImportMerge.Action.Same)?.id
+                val c = repo.timeClashes(s0, s1, false, exclude).filter { !it.session }
+                // Two meetings of the same list at one time: the later line clashes with the earlier one.
+                val inner = listed.filter { (_, a, b) -> a < s1 && s0 < b }.map { (n, a, b) -> CahangirRepository.Clash("line:$n", parsed.lines.first { it.number == n }.entry?.title.orEmpty(), a, b, false) }
+                if (c.isNotEmpty() || inner.isNotEmpty()) ev[l.number] = c + inner
+                listed += Triple(l.number, s0, s1)
+            }
+            _import.update { if (it.parsed === parsed) it.copy(actions = actions, eventClashes = ev) else it }
             val lines = parsed.lines.filter { it.entry?.kind == com.cahangir.launcher.core.cahangir.ImportFormat.Kind.LESSON }
             if (lines.isEmpty()) return@launch
             val news = lines.map { importLesson(it.entry!!) }
-            val saved = repo.timetableSaved().map { it.lesson }
-            val clashes = com.cahangir.launcher.core.cahangir.Timetable.clashesWithSaved(news, saved).mapKeys { lines[it.key].number }
+            val savedLessons = if (_import.value.newTimetable) emptyList() else repo.timetableSaved().map { it.lesson }
+            val clashes = com.cahangir.launcher.core.cahangir.Timetable.clashesWithSaved(news, savedLessons).mapKeys { lines[it.key].number }
             val inner = HashMap<Int, Int>()
             for (i in news.indices) for (j in 0 until i) {
                 if (lines[i].number !in inner && com.cahangir.launcher.core.cahangir.Timetable.clashes(news[j], news[i]) &&
@@ -892,16 +989,36 @@ class CahangirViewModel(private val repo: CahangirRepository) : ViewModel() {
     private fun importLesson(e: com.cahangir.launcher.core.cahangir.ImportFormat.Entry) =
         com.cahangir.launcher.core.cahangir.Timetable.Lesson(e.weekday ?: 0, e.start ?: 0, e.endMinute ?: 0, e.title, room = e.place, week = e.week)
     fun clearImport() { _import.value = ImportUi() }
-    /** Saves the kept lines ([keep] = line numbers) and offers a new plan. */
+    /** The list's lessons become the whole timetable (on) or join the current one (off). Lesson clashes are read again. */
+    fun setImportNewTimetable(on: Boolean) {
+        val ui = _import.value
+        val parsed = ui.parsed ?: return
+        _import.value = ui.copy(newTimetable = on, clashes = emptyMap())
+        if (on) return
+        viewModelScope.launch {
+            val lines = parsed.lines.filter { it.entry?.kind == com.cahangir.launcher.core.cahangir.ImportFormat.Kind.LESSON }
+            val news = lines.map { importLesson(it.entry!!) }
+            val clashes = com.cahangir.launcher.core.cahangir.Timetable.clashesWithSaved(news, repo.timetableSaved().map { it.lesson }).mapKeys { lines[it.key].number }
+            _import.update { if (it.parsed === parsed) it.copy(clashes = clashes) else it }
+        }
+    }
+    /** Saves the kept lines ([keep] = line numbers), merged with what is saved, and offers a new plan. */
     fun saveImport(keep: Set<Int>, notifyHere: Boolean) {
-        val parsed = _import.value.parsed ?: return
-        val entries = parsed.lines.filter { it.entry != null && it.number in keep }.mapNotNull { it.entry }
-        if (entries.isEmpty()) return
+        val ui = _import.value
+        val parsed = ui.parsed ?: return
+        val items = parsed.lines.filter { it.entry != null && it.number in keep }.map { l ->
+            val a = ui.actions[l.number] ?: com.cahangir.launcher.core.cahangir.ImportMerge.Action.New
+            // A line kept although it is already saved means "add it again": it is added as new.
+            val action = if (a is com.cahangir.launcher.core.cahangir.ImportMerge.Action.Same) com.cahangir.launcher.core.cahangir.ImportMerge.Action.New else a
+            CahangirRepository.ImportItem(l.entry!!, action, ui.eventClashes[l.number].orEmpty().filter { !it.id.startsWith("line:") })
+        }
+        if (items.isEmpty()) return
         _import.update { it.copy(saving = true) }
         viewModelScope.launch {
-            val replaced = repo.importEntries(entries, notifyHere)
-            _import.value = ImportUi(saved = entries.size, replaced = replaced)
-            refreshAgenda(); refreshWorkspace(); refreshGoals()
+            val r = repo.importEntries(items, notifyHere, newTimetable = ui.newTimetable)
+            _import.value = ImportUi(saved = r.added + r.updated, replaced = r.replacedLessons + r.replacedEvents, result = r)
+            noteMoved(r.movedSessions)
+            refreshAgenda(); refreshWorkspace(); refreshGoals(); refreshTimetable(); checkMisfiled()
         }
     }
 

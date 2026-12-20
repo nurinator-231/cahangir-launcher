@@ -71,6 +71,11 @@ sealed interface PlanEdit {
     data class Block(val id: String, val title: String, val start: Long, val end: Long) : PlanEdit
     data class Task(val id: String) : PlanEdit
     data class Reminder(val id: String) : PlanEdit
+    data class NewLesson(val day: Long) : PlanEdit
+    data class NewBirthday(val day: Long) : PlanEdit
+    data class NewHoliday(val day: Long) : PlanEdit
+    data class Birthday(val id: String) : PlanEdit
+    data class Holiday(val id: String) : PlanEdit
 }
 
 /** The editor for one calendar item from the planner's dayAgenda (null when it has nothing to edit). */
@@ -83,6 +88,8 @@ internal fun editFor(item: JsonObject): PlanEdit? {
         "block" -> PlanEdit.Block(id, item.str("title") ?: "", start, end)
         "deadline" -> PlanEdit.Task(id)
         "reminder" -> PlanEdit.Reminder(id)
+        "birthday" -> PlanEdit.Birthday(id)
+        "holiday" -> PlanEdit.Holiday(id)
         else -> item.str("task_id")?.let { PlanEdit.Task(it) }
     }
 }
@@ -100,16 +107,36 @@ fun PlanEditorHost(vm: CahangirViewModel, edit: PlanEdit?, tasks: List<TaskItem>
     val close = { onChange(null) }
     fun def(kind: ItemAlerts.Kind) = defaults[kind] ?: ItemAlerts.DEFAULTS.getValue(kind)
     val clash by vm.clashPrompt.collectAsStateWithLifecycle()
-    clash?.let { p -> ClashDialog(p, onReplace = vm::replaceAndSave, onChangeTime = { vm.dismissClash(false) }, onCancel = { vm.dismissClash(true) }) }
+    clash?.let { p -> ClashDialog(p, onReplace = vm::replaceAndSave, onNextFree = vm::moveToFree, onChangeTime = { vm.dismissClash(false) }, onCancel = { vm.dismissClash(true) }) }
     when (edit) {
         is PlanEdit.Choose -> AddChooserDialog(
             onEvent = { onChange(PlanEdit.NewEvent(edit.day)) }, onTask = { onChange(PlanEdit.NewTask(edit.day)) },
-            onReminder = { onChange(PlanEdit.NewReminder(edit.day)) }, onAsk = { close(); onAsk() }, onDismiss = close)
+            onReminder = { onChange(PlanEdit.NewReminder(edit.day)) }, onAsk = { close(); onAsk() }, onDismiss = close,
+            onLesson = { onChange(PlanEdit.NewLesson(edit.day)) }, onBirthday = { onChange(PlanEdit.NewBirthday(edit.day)) },
+            onHoliday = { onChange(PlanEdit.NewHoliday(edit.day)) })
         is PlanEdit.NewEvent -> {
             val start = defaultStart(edit.day)
             EventEditorDialog(null, start, start + 3_600_000L, alert = null, alertDefault = def(ItemAlerts.Kind.EVENT),
-                onSave = { s -> vm.saveIfFree(s.start, s.end, s.weekly, null, save = { vm.createEvent(s.title, s.start, s.end, s.place, s.notes, s.weekly, s.alert) }, onDone = close) },
+                onSave = { s -> vm.saveIfFree(s.start, s.end, s.weekly, null, save = { vm.createEvent(s.title, s.start, s.end, s.place, s.notes, s.weekly, s.alert) }, onDone = close,
+                    moveTo = { at -> vm.createEvent(s.title, at, at + (s.end - s.start), s.place, s.notes, s.weekly, s.alert) }) },
                 onDelete = { _ -> close() }, onDismiss = close)
+        }
+        is PlanEdit.NewLesson -> LessonEditorHost(vm, null, null, java.time.Instant.ofEpochMilli(edit.day).atZone(java.time.ZoneId.systemDefault()).dayOfWeek.value, close)
+        is PlanEdit.NewBirthday -> BirthdayDialog(null, java.time.Instant.ofEpochMilli(edit.day).atZone(java.time.ZoneId.systemDefault()).toLocalDate(),
+            onSave = { p, m, d, here, y -> vm.saveBirthday(p, m, d, here, year = y); close() }, onDismiss = close)
+        is PlanEdit.NewHoliday -> HolidayDialog(null, java.time.Instant.ofEpochMilli(edit.day).atZone(java.time.ZoneId.systemDefault()).toLocalDate(),
+            onSave = { t, st, en, yearly -> vm.saveHoliday(t, st, en, "personal", yearly = yearly); close() }, onDismiss = close)
+        is PlanEdit.Birthday -> {
+            val row by produceState<JsonObject?>(null, edit.id) { value = vm.row("birthdays", edit.id) }
+            val b = row ?: return
+            BirthdayDialog(b, onSave = { p, m, d, here, y -> vm.saveBirthday(p, m, d, here, id = edit.id, year = y); close() },
+                onDelete = { vm.deleteRow("birthdays", edit.id); close() }, onDismiss = close)
+        }
+        is PlanEdit.Holiday -> {
+            val row by produceState<JsonObject?>(null, edit.id) { value = vm.row("holidays", edit.id) }
+            val h = row ?: return
+            HolidayDialog(h, onSave = { t, st, en, yearly -> vm.saveHoliday(t, st, en, h.str("kind") ?: "personal", id = edit.id, yearly = yearly); close() },
+                onDelete = { vm.deleteRow("holidays", edit.id); close() }, onDismiss = close)
         }
         is PlanEdit.Event -> {
             val event by produceState<JsonObject?>(null, edit.id) { value = vm.event(edit.id) }
@@ -121,14 +148,16 @@ fun PlanEditorHost(vm: CahangirViewModel, edit: PlanEdit?, tasks: List<TaskItem>
                     vm.setItemAlert(target, s.alert)
                     val moved = s.start != edit.shownStart || s.end != edit.shownEnd
                     val save: () -> Unit = { vm.editEvent(edit.id, edit.shownStart, s.title, s.place, s.notes, s.weekly, s.start, s.end, s.onlyThis) }
-                    if (moved) vm.saveIfFree(s.start, s.end, s.weekly && !s.onlyThis, edit.id, save = save, onDone = close) else { save(); close() }
+                    if (moved) vm.saveIfFree(s.start, s.end, s.weekly && !s.onlyThis, edit.id, save = save, onDone = close,
+                        moveTo = { at -> vm.editEvent(edit.id, edit.shownStart, s.title, s.place, s.notes, s.weekly, at, at + (s.end - s.start), s.onlyThis) })
+                    else { save(); close() }
                 },
                 onDelete = { onlyThis -> vm.deleteEvent(edit.id, edit.shownStart, onlyThis); vm.setItemAlert(target, null); close() }, onDismiss = close)
         }
         is PlanEdit.Block -> {
             val target = "plan_blocks:${edit.id}"
             SessionEditorDialog(edit.title, edit.start, edit.end, overrides[target], def(ItemAlerts.Kind.SESSION),
-                onSave = { start, end, rule -> vm.setItemAlert(target, rule); if (start != edit.start || end != edit.end) vm.moveBlock(edit.id, start, end); close() },
+                onSave = { start, end, rule -> vm.setItemAlert(target, rule); if (start != edit.start || end != edit.end) vm.moveBlockChecked(edit.id, start, end, close) else close() },
                 onDelete = { vm.deleteBlock(edit.id); vm.setItemAlert(target, null); close() }, onDismiss = close)
         }
         is PlanEdit.NewTask -> {
@@ -177,16 +206,20 @@ internal fun defaultStart(day: Long, now: Long = System.currentTimeMillis()): Lo
 
 /** "+": what to add. "Tell Cahangir" keeps the old way (type or speak and Cahangir fills it in). */
 @Composable
-fun AddChooserDialog(onEvent: () -> Unit, onTask: () -> Unit, onReminder: () -> Unit, onAsk: () -> Unit, onDismiss: () -> Unit) {
+fun AddChooserDialog(onEvent: () -> Unit, onTask: () -> Unit, onReminder: () -> Unit, onAsk: () -> Unit, onDismiss: () -> Unit,
+                     onLesson: (() -> Unit)? = null, onBirthday: (() -> Unit)? = null, onHoliday: (() -> Unit)? = null) {
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = CahangirColors.SurfaceRaised,
         title = { Text(stringResource(R.string.add_title)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
                 ChooserRow(CahangirIcons.Calendar, stringResource(R.string.add_event), stringResource(R.string.add_event_hint), onEvent)
                 ChooserRow(CahangirIcons.Checklist, stringResource(R.string.add_task), stringResource(R.string.add_task_hint), onTask)
                 ChooserRow(CahangirIcons.Timer, stringResource(R.string.add_reminder), stringResource(R.string.add_reminder_hint), onReminder)
+                onLesson?.let { ChooserRow(CahangirIcons.History, stringResource(R.string.add_lesson), stringResource(R.string.add_lesson_hint), it) }
+                onBirthday?.let { ChooserRow(CahangirIcons.Bell, stringResource(R.string.add_birthday), stringResource(R.string.add_birthday_hint), it) }
+                onHoliday?.let { ChooserRow(CahangirIcons.Moon, stringResource(R.string.add_holiday), stringResource(R.string.add_holiday_hint), it) }
                 ChooserRow(CahangirIcons.Sparkle, stringResource(R.string.add_ask), stringResource(R.string.add_ask_hint), onAsk)
             }
         },
@@ -406,7 +439,7 @@ private fun pickTime(context: Context, initial: Long, onPicked: (Long) -> Unit) 
 
 /** The new or moved event's time already has something: replace it, pick another time, or don't save. */
 @Composable
-private fun ClashDialog(p: CahangirViewModel.ClashPrompt, onReplace: () -> Unit, onChangeTime: () -> Unit, onCancel: () -> Unit) {
+private fun ClashDialog(p: CahangirViewModel.ClashPrompt, onReplace: () -> Unit, onNextFree: () -> Unit, onChangeTime: () -> Unit, onCancel: () -> Unit) {
     val context = LocalContext.current
     val fmt = android.text.format.DateFormat.getTimeFormat(context)
     GlassDialog(stringResource(R.string.clash_title), onChangeTime, tag = "clash") { accent, companion ->
@@ -425,11 +458,22 @@ private fun ClashDialog(p: CahangirViewModel.ClashPrompt, onReplace: () -> Unit,
             }
         }
         androidx.compose.foundation.layout.Spacer(Modifier.height(Spacing.s))
-        Text(stringResource(if (p.newWeekly) R.string.clash_body_weekly else R.string.clash_body), style = MaterialTheme.typography.bodyMedium,
-            color = CahangirColors.TextSecondary, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        Text(stringResource(when { !p.canReplace -> R.string.clash_body_session; p.newWeekly -> R.string.clash_body_weekly; else -> R.string.clash_body }),
+            style = MaterialTheme.typography.bodyMedium, color = CahangirColors.TextSecondary, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
         androidx.compose.foundation.layout.Spacer(Modifier.height(Spacing.l))
-        LitKey(stringResource(R.string.clash_replace), onReplace, accent, companion, icon = CahangirIcons.Checklist)
-        androidx.compose.foundation.layout.Spacer(Modifier.height(Spacing.s))
+        p.nextFree?.let { at ->
+            val day = java.time.Instant.ofEpochMilli(at).atZone(java.time.ZoneId.systemDefault()).toLocalDate()
+            val today = java.time.LocalDate.now()
+            val whenText = if (day == today) fmt.format(java.util.Date(at))
+                else day.format(java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM)) + " " + fmt.format(java.util.Date(at))
+            LitKey(stringResource(R.string.clash_next_free, whenText), onNextFree, accent, companion, icon = CahangirIcons.Timer)
+            androidx.compose.foundation.layout.Spacer(Modifier.height(Spacing.s))
+        }
+        if (p.canReplace) {
+            if (p.nextFree == null) LitKey(stringResource(R.string.clash_replace), onReplace, accent, companion, icon = CahangirIcons.Checklist)
+            else com.cahangir.launcher.designsystem.Keycap(stringResource(R.string.clash_replace), onReplace, Modifier.fillMaxWidth(), icon = CahangirIcons.Checklist, fill = true)
+            androidx.compose.foundation.layout.Spacer(Modifier.height(Spacing.s))
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
             com.cahangir.launcher.designsystem.Keycap(stringResource(R.string.clash_change_time), onChangeTime, Modifier.weight(1f), fill = true)
             com.cahangir.launcher.designsystem.Keycap(stringResource(R.string.cancel), onCancel, Modifier.weight(1f), fill = true)

@@ -16,7 +16,13 @@ import java.time.format.DateTimeParseException
  * dərs | Fizika (mühazirə) | bazar ertəsi 09:00-10:30 | otaq 3-205
  * dərs | Riyazi analiz S | 2026-12-21 | 09:00-10:20 | üst həftə | yer: 2-504
  * hədəf | Kiber təhlükəsizlik | həftədə 300 dəq | kiber
+ * ad günü | Nigar | 12 aprel
+ * bayram | Novruz bayramı | 2027-03-20 - 2027-03-24
  * ```
+ *
+ * A birthday or holiday written as a task, meeting or reminder ("xatırlat | Anamın ad günü | 2027-01-05 09:00") is
+ * recognised by [SmartKinds] and filed as a birthday or holiday. A comment line "# yeni cədvəl" says the lessons of the
+ * list are the whole new timetable ([Parsed.newTimetable]).
  *
  * One item per line: kind | title | fields… Fields may come in any order and are recognised by their shape
  * (a date and/or time, a length, a priority, "vaxt qalsa", "həftədə N dəq", a category, "yer:" / "otaq", "qeyd:").
@@ -28,7 +34,7 @@ object ImportFormat {
     const val HEADER = "#cahangir"
     const val MAX_ITEMS = 50
 
-    enum class Kind { TASK, EVENT, REMINDER, LESSON, GOAL }
+    enum class Kind { TASK, EVENT, REMINDER, LESSON, GOAL, BIRTHDAY, HOLIDAY }
 
     enum class Problem {
         /** The first part is not one of the five kinds. */
@@ -43,6 +49,8 @@ object ImportFormat {
         NEEDS_WEEKDAY_AND_TIME,
         /** A goal needs its weekly minutes ("həftədə 300 dəq"). */
         NEEDS_WEEKLY,
+        /** A birthday or holiday needs its day ("12 aprel", "2027-03-20"). */
+        NEEDS_DATE,
         /** The end is not after the start, or a length is outside 5 min…12 h. */
         BAD_LENGTH,
         IN_THE_PAST,
@@ -69,6 +77,14 @@ object ImportFormat {
         val category: String? = null,
         val place: String? = null,
         val note: String? = null,
+        /** Holidays: the last day of a holiday of several days (inclusive). */
+        val endDate: LocalDate? = null,
+        /** Birthdays: the birth year, only when it was written. */
+        val year: Int? = null,
+        /** Holidays: every year on the same date ("hər il"). */
+        val yearly: Boolean = false,
+        /** Written as another kind and recognised as a birthday or holiday ([SmartKinds]); the review says so. */
+        val recognisedFrom: Kind? = null,
     ) {
         /** For events and lessons: the end, from a range or start + length. */
         val endMinute: Int? get() = end ?: if (start != null && minutes != null) start + minutes else null
@@ -76,7 +92,9 @@ object ImportFormat {
 
     data class Line(val number: Int, val text: String, val entry: Entry?, val problem: Problem?, val detail: String? = null)
 
-    data class Parsed(val lines: List<Line>, val hasHeader: Boolean) {
+    data class Parsed(val lines: List<Line>, val hasHeader: Boolean,
+                      /** "# yeni cədvəl": the lessons of this list replace the whole timetable. */
+                      val newTimetable: Boolean = false) {
         val entries: List<Entry> get() = lines.mapNotNull { it.entry }
         val problems: List<Line> get() = lines.filter { it.problem != null }
     }
@@ -90,18 +108,24 @@ object ImportFormat {
     fun parse(text: String, today: LocalDate, nowMinute: Int? = null): Parsed {
         val out = ArrayList<Line>()
         var header = false
+        var newTimetable = false
         var count = 0
         text.lines().forEachIndexed { i, raw ->
             val line = raw.trim().removePrefix("﻿")
             if (line.isEmpty() || line.startsWith("```")) return@forEachIndexed
-            if (line.startsWith("#")) { if (fold(line).startsWith(HEADER)) header = true; return@forEachIndexed }
+            if (line.startsWith("#")) {
+                val f = fold(line)
+                if (f.startsWith(HEADER)) header = true
+                if (NEW_TIMETABLE.any { it in f }) newTimetable = true
+                return@forEachIndexed
+            }
             val body = BULLET.replace(line, "").trim()
             if (body.isEmpty()) return@forEachIndexed
             if (count >= MAX_ITEMS) { out += Line(i + 1, body, null, Problem.TOO_MANY); return@forEachIndexed }
             count++
             out += parseLine(i + 1, body, today, nowMinute)
         }
-        return Parsed(out, header)
+        return Parsed(out, header, newTimetable)
     }
 
     private fun parseLine(number: Int, body: String, today: LocalDate, nowMinute: Int?): Line {
@@ -117,6 +141,7 @@ object ImportFormat {
         }
         // A lesson given a date ("2026-12-21") takes that date's weekday.
         if (kind == Kind.LESSON && e.weekday == null) e.date?.let { e = e.copy(weekday = it.dayOfWeek.value) }
+        e = recognise(e)
         return check(e, today, nowMinute)?.let { Line(number, body, null, it) } ?: Line(number, body, e, null)
     }
 
@@ -129,6 +154,7 @@ object ImportFormat {
             in UPPER_WEEK -> return e.copy(week = UPPER)
             in LOWER_WEEK -> return e.copy(week = LOWER)
             in EVERY_WEEK -> return e.copy(week = null)
+            in YEARLY -> return e.copy(yearly = true)
         }
         labelled(part, f, "yer", "place", "location")?.let { return e.copy(place = it) }
         labelled(part, f, "qeyd", "note")?.let { return e.copy(note = it) }
@@ -171,10 +197,19 @@ object ImportFormat {
         var rest = f.trim()
         var date: LocalDate? = null
         var weekday: Int? = null
+        var endDate: LocalDate? = null
+        var year: Int? = null
+        ISO_RANGE.matchEntire(rest)?.let { m ->
+            val a = try { LocalDate.parse(m.groupValues[1]) } catch (_: DateTimeParseException) { BAD }
+            val b = try { LocalDate.parse(m.groupValues[2]) } catch (_: DateTimeParseException) { BAD }
+            return e.copy(date = if (b == BAD) BAD else a, endDate = b.takeIf { it != BAD }, year = a.year.takeIf { a != BAD })
+        }
         ISO.find(rest)?.takeIf { it.range.first == 0 }?.let { m ->
             date = try { LocalDate.parse(m.value) } catch (_: DateTimeParseException) { BAD }
+            year = date?.takeIf { it != BAD }?.year
             rest = rest.substring(m.range.last + 1).trim()
         }
+        if (date == null) dayMonth(rest, today)?.let { (d, y, used) -> date = d; year = y; rest = rest.substring(used).trim() }
         if (date == null) {
             for ((words, offset) in RELATIVE) for (w in words) if (date == null && (rest == w || rest.startsWith("$w "))) {
                 date = today.plusDays(offset.toLong()); rest = rest.removePrefix(w).trim()
@@ -196,7 +231,51 @@ object ImportFormat {
         val d = date ?: if (weekday != null && e.kind != Kind.LESSON) {
             today.plusDays(((weekday - today.dayOfWeek.value + 7) % 7).toLong())
         } else e.date
-        return e.copy(date = d, weekday = weekday ?: e.weekday, start = start ?: e.start, end = end ?: e.end)
+        return e.copy(date = d, weekday = weekday ?: e.weekday, start = start ?: e.start, end = end ?: e.end,
+            endDate = endDate ?: e.endDate, year = year ?: e.year)
+    }
+
+    /**
+     * "12 aprel", "aprel 12", "12 aprel 2005", "12.04.2005" → the date (without a year: its next occurrence, today
+     * included), the year when written, and how many characters were read. A bare "12.04" is not read: it looks like a time.
+     */
+    private fun dayMonth(f: String, today: LocalDate): Triple<LocalDate, Int?, Int>? {
+        fun at(day: Int, month: Int, year: Int?): LocalDate? {
+            if (month !in 1..12 || day !in 1..31) return null
+            val y = year ?: today.year
+            val d = runCatching { LocalDate.of(y, month, day) }.getOrNull()
+                ?: if (year == null && month == 2 && day == 29) LocalDate.of(y, 2, 28) else return BAD
+            return if (year == null && d.isBefore(today)) runCatching { d.withYear(y + 1) }.getOrNull() ?: d.plusYears(1) else d
+        }
+        DOTTED.find(f)?.takeIf { it.range.first == 0 }?.let { m ->
+            val y = m.groupValues[3].toInt()
+            return at(m.groupValues[1].toInt(), m.groupValues[2].toInt(), y)?.let { Triple(it, y, m.range.last + 1) }
+        }
+        DAY_MONTH.find(f)?.takeIf { it.range.first == 0 }?.let { m ->
+            val month = MONTHS[m.groupValues[2]] ?: return null
+            val y = m.groupValues[3].takeIf { it.isNotEmpty() }?.toInt()
+            return at(m.groupValues[1].toInt(), month, y)?.let { Triple(it, y, m.range.last + 1) }
+        }
+        MONTH_DAY.find(f)?.takeIf { it.range.first == 0 }?.let { m ->
+            val month = MONTHS[m.groupValues[1]] ?: return null
+            val y = m.groupValues[3].takeIf { it.isNotEmpty() }?.toInt()
+            return at(m.groupValues[2].toInt(), month, y)?.let { Triple(it, y, m.range.last + 1) }
+        }
+        return null
+    }
+
+    /**
+     * A task, meeting or reminder that is really a birthday or holiday becomes one ([SmartKinds]). A meeting with a time
+     * that names a holiday ("Novruz konserti 19:00") stays a meeting: only lines without a time, or reminders, move.
+     */
+    private fun recognise(e: Entry): Entry {
+        if (e.kind !in setOf(Kind.TASK, Kind.EVENT, Kind.REMINDER) || e.date == null || e.date == BAD) return e
+        val g = SmartKinds.classify(e.title) ?: return e
+        return when (g.kind) {
+            SmartKinds.Kind.BIRTHDAY -> e.copy(kind = Kind.BIRTHDAY, title = g.name, recognisedFrom = e.kind, start = null, end = null, minutes = null)
+            SmartKinds.Kind.HOLIDAY -> if (e.start == null || e.kind == Kind.REMINDER)
+                e.copy(kind = Kind.HOLIDAY, recognisedFrom = e.kind, start = null, end = null, minutes = null) else e
+        }
     }
 
     private fun minute(h: String, m: String): Int? {
@@ -228,6 +307,14 @@ object ImportFormat {
                 !in 15..7 * 24 * 60 -> Problem.BAD_LENGTH
                 else -> null
             }
+            // A birthday is every year, so a birth date long ago is right; only the day and month are needed.
+            Kind.BIRTHDAY -> if (date == null) Problem.NEEDS_DATE else null
+            Kind.HOLIDAY -> when {
+                date == null -> Problem.NEEDS_DATE
+                e.endDate != null && e.endDate.isBefore(date) -> Problem.BAD_DATE
+                !e.yearly && (e.endDate ?: date).isBefore(today) -> Problem.IN_THE_PAST
+                else -> null
+            }
         }
     }
 
@@ -247,6 +334,19 @@ object ImportFormat {
 
     private val BULLET = Regex("""^(?:[-*•]\s+|\d{1,2}[.)]\s+)""")
     private val ISO = Regex("""\d{4}-\d{2}-\d{2}""")
+    private val ISO_RANGE = Regex("""(\d{4}-\d{2}-\d{2})\s*(?:[-–—]|\.\.)\s*(\d{4}-\d{2}-\d{2})""")
+    private val DOTTED = Regex("""(\d{1,2})\.(\d{1,2})\.(\d{4})(?=\s|$)""")
+    private val DAY_MONTH = Regex("""(\d{1,2})\s+([a-z]+)(?:\s+(\d{4}))?(?=\s|$)""")
+    private val MONTH_DAY = Regex("""([a-z]+)\s+(\d{1,2})(?:,?\s+(\d{4}))?(?=\s|$)""")
+    /** Folded month names (Azerbaijani, with the -da/-də forms people write, and English). */
+    private val MONTHS: Map<String, Int> = buildMap {
+        listOf("yanvar", "fevral", "mart", "aprel", "may", "iyun", "iyul", "avqust", "sentyabr", "oktyabr", "noyabr", "dekabr")
+            .forEachIndexed { i, m -> put(m, i + 1); put(m + "da", i + 1); put(m + "de", i + 1) }
+        listOf("january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december")
+            .forEachIndexed { i, m -> put(m, i + 1); put(m.take(3), i + 1) }
+    }
+    private val NEW_TIMETABLE = listOf("yeni cedvel", "new timetable", "cedvel: yeni", "cedvel yeni")
+    private val YEARLY = setOf("her il", "her ilki", "yearly", "every year", "illik")
     private val TIME_RANGE = Regex("""(\d{1,2})[:.](\d{2})(?:\s*[-–—]\s*(\d{1,2})[:.](\d{2}))?""")
     private val MIN_ONLY = Regex("""(\d{1,4})\s*(?:deq|deqiqe|dk|min|mins|minute|minutes)\.?""")
     private val HOURS = Regex("""(\d{1,2}(?:[.,]\d)?)\s*(?:saat|st|h|hr|hrs|hour|hours)\.?(?:\s*(\d{1,2})\s*(?:deq|deqiqe|dk|min|mins|minutes)\.?)?""")
@@ -268,6 +368,8 @@ object ImportFormat {
         "xatirlat" to Kind.REMINDER, "xatirlatma" to Kind.REMINDER, "reminder" to Kind.REMINDER,
         "ders" to Kind.LESSON, "lesson" to Kind.LESSON, "class" to Kind.LESSON,
         "hedef" to Kind.GOAL, "goal" to Kind.GOAL,
+        "ad gunu" to Kind.BIRTHDAY, "ad gun" to Kind.BIRTHDAY, "dogum gunu" to Kind.BIRTHDAY, "birthday" to Kind.BIRTHDAY,
+        "bayram" to Kind.HOLIDAY, "tetil" to Kind.HOLIDAY, "holiday" to Kind.HOLIDAY,
     )
     private val OPTIONAL = setOf("vaxt qalsa", "vaxt olsa", "vaxt olanda", "if time", "optional")
     private val PRIORITY = mapOf(

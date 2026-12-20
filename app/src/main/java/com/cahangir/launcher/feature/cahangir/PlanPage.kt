@@ -41,6 +41,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import com.cahangir.launcher.core.cahangir.PlanCalendar
+import com.cahangir.launcher.core.cahangir.FreeSlot
+import com.cahangir.launcher.data.cahangir.CahangirRepository
 import com.cahangir.launcher.data.cahangir.TaskItem
 import com.cahangir.launcher.designsystem.GlassLevel
 import com.cahangir.launcher.designsystem.IconAction
@@ -138,6 +140,10 @@ fun PlanPage(vm: CahangirViewModel, onBack: () -> Unit, onOpenTimetable: () -> U
     val tasks by vm.tasks.collectAsStateWithLifecycle()
     val canUndo by vm.canUndoPlan.collectAsStateWithLifecycle()
     val stale by vm.planStale.collectAsStateWithLifecycle()
+    val need by vm.planNeed.collectAsStateWithLifecycle()
+    val notice by vm.notice.collectAsStateWithLifecycle()
+    // The item held in the agenda: its menu (edit, move to free time, open the day, delete).
+    var menuFor by remember { mutableStateOf<JsonObject?>(null) }
     // The item being edited by hand (or "+"'s chooser), and a weekly event dropped at a new time (only this day or every week?).
     var edit by remember { mutableStateOf<PlanEdit?>(null) }
     var weeklyDrop by remember { mutableStateOf<Pair<JsonObject, Long>?>(null) }
@@ -145,7 +151,7 @@ fun PlanPage(vm: CahangirViewModel, onBack: () -> Unit, onOpenTimetable: () -> U
     LaunchedEffect(tasks) { vm.refreshAgenda() }
     val tomorrowOf = { t: TaskItem -> onDay(t.deadline ?: (PlanCalendar.dayStart(System.currentTimeMillis()) + 86_400_000L - 60_000L),
         PlanCalendar.addDays(PlanCalendar.dayStart(System.currentTimeMillis()), 1)) }
-    PlanScreen(ui, tasks, canUndo, stale, PlanActions(
+    PlanScreen(ui, tasks, canUndo, stale, need = need, notice = notice, onNotice = vm::dismissNotice, actions = PlanActions(
         propose = vm::proposePlan, replan = vm::proposeReplan, undo = { vm.undoPlan() }, select = vm::calendarSelect,
         shiftMonth = vm::calendarShiftMonth, today = { vm.calendarToday() }, onTime = { vm.sessionOnTime(it) },
         lock = { id, l -> vm.sessionLocked(id, l) }, confirm = vm::confirmPreview, discard = { vm.discardPreview() },
@@ -155,7 +161,12 @@ fun PlanPage(vm: CahangirViewModel, onBack: () -> Unit, onOpenTimetable: () -> U
         move = { item, newStart -> if (item.str("type") == "event" && item.flag("recurring")) weeklyDrop = item to newStart else moveItem(vm, item, newStart, onlyThis = false) },
         taskDone = { vm.setTaskDone(it, true) },
         taskTomorrow = { id -> tasks.firstOrNull { it.id == id }?.let { vm.setTaskDeadline(id, tomorrowOf(it)) } },
+        menu = { menuFor = it },
+        fixOverlap = { a, b -> fixOverlap(vm, a, b) { edit = it } },
     ))
+    menuFor?.let { item -> ItemActionsMenu(vm, item, tasks, onEdit = { edit = it }, onOpenDay = {
+        item.long("start")?.let { vm.calendarSelect(PlanCalendar.dayStart(it)) }
+    }, onDismiss = { menuFor = null }) }
     PlanEditorHost(vm, edit, tasks, onChange = { edit = it }, onAsk = onAdd)
     weeklyDrop?.let { (item, newStart) ->
         ScopeDialog(stringResource(R.string.move_scope_title, item.str("title") ?: ""), stringResource(R.string.move_scope_body),
@@ -165,17 +176,77 @@ fun PlanPage(vm: CahangirViewModel, onBack: () -> Unit, onOpenTimetable: () -> U
     }
 }
 
-/** An item dropped at [newStart] on the Day timeline: same length, new time. */
+/**
+ * An item dropped at [newStart] on the Day timeline: same length, new time. Two things are never at once: an event or a
+ * session dropped onto another item asks first (replace, the next free time, or back), it is never laid over it.
+ */
 private fun moveItem(vm: CahangirViewModel, item: JsonObject, newStart: Long, onlyThis: Boolean) {
     val id = item.str("id") ?: return
     val start = item.long("start") ?: return
     val len = (item.long("end") ?: start) - start
     when (item.str("type")) {
-        "event" -> vm.editEvent(id, start, null, null, null, null, newStart, newStart + maxOf(len, 60_000L), onlyThis)
-        "block" -> vm.moveBlock(id, newStart, newStart + maxOf(len, 5 * 60_000L))
+        "event" -> {
+            val l = maxOf(len, 60_000L)
+            vm.saveIfFree(newStart, newStart + l, item.flag("recurring") && !onlyThis, id,
+                save = { vm.editEvent(id, start, null, null, null, null, newStart, newStart + l, onlyThis) }, onDone = {},
+                moveTo = { at -> vm.editEvent(id, start, null, null, null, null, at, at + l, onlyThis) })
+        }
+        "block" -> vm.moveBlockChecked(id, newStart, newStart + maxOf(len, 5 * 60_000L))
         "reminder" -> if (newStart > System.currentTimeMillis()) vm.moveReminder(id, item.str("title") ?: "", newStart)
         "deadline" -> vm.setTaskDeadline(id, newStart)
     }
+}
+
+/**
+ * Two items at one time on a day: a study session moves to the next free time by itself; two fixed events open the later
+ * one's editor so the user picks its new time (Cahangir never moves a lesson or a meeting on its own).
+ */
+private fun fixOverlap(vm: CahangirViewModel, a: FreeSlot.Span, b: FreeSlot.Span, edit: (PlanEdit) -> Unit) {
+    val session = listOf(b, a).firstOrNull { it.type == "block" }
+    if (session?.id != null) {
+        vm.moveBlockChecked(session.id, session.start, session.end)
+        return
+    }
+    val later = if (b.start >= a.start) b else a
+    later.id?.let { edit(PlanEdit.Event(it, later.start, later.end)) }
+}
+
+/** The long-press menu of an agenda item: edit, the next free time (sessions), its day as a timeline, done, delete. */
+@Composable
+private fun ItemActionsMenu(vm: CahangirViewModel, item: JsonObject, tasks: List<TaskItem>, onEdit: (PlanEdit) -> Unit, onOpenDay: () -> Unit, onDismiss: () -> Unit) {
+    val type = item.str("type")
+    val id = item.str("id") ?: return
+    val title = item.str("title").orEmpty()
+    val start = item.long("start") ?: 0L
+    val end = item.long("end") ?: start
+    var deleting by remember { mutableStateOf(false) }
+    var weeklyDelete by remember { mutableStateOf(false) }
+    val actions = buildList {
+        editFor(item)?.let { e -> add(MenuAction(stringResource(R.string.item_edit), CahangirIcons.Edit) { onEdit(e) }) }
+        if (type == "block" && end > start) add(MenuAction(stringResource(R.string.item_next_free), CahangirIcons.Timer) { vm.moveBlockChecked(id, start, end) })
+        if (type == "deadline" && !item.flag("done")) add(MenuAction(stringResource(R.string.plan_done), CahangirIcons.Check) { vm.setTaskDone(id, true) })
+        add(MenuAction(stringResource(R.string.item_open_day), CahangirIcons.Calendar) { onOpenDay() })
+        add(MenuAction(stringResource(R.string.delete), CahangirIcons.Trash, danger = true) {
+            if (type == "event" && item.flag("recurring")) weeklyDelete = true else deleting = true
+        })
+    }
+    if (!deleting && !weeklyDelete) ItemMenu(title.ifBlank { "…" }, actions, onDismiss = { if (!deleting && !weeklyDelete) onDismiss() })
+    if (deleting) ConfirmDelete(title, { deleting = false; onDismiss() }) {
+        when (type) {
+            "event" -> vm.deleteEvent(id, start, onlyThis = false)
+            "block" -> vm.deleteBlock(id)
+            "deadline" -> vm.deleteTask(id)
+            "reminder" -> vm.deleteReminderNow(id)
+            "birthday" -> vm.deleteRow("birthdays", id)
+            "holiday" -> vm.deleteRow("holidays", id)
+            else -> item.str("task_id")?.let { vm.deleteTask(it) }
+        }
+    }
+    if (weeklyDelete) ScopeDialog(stringResource(R.string.delete_named, title), stringResource(R.string.delete_scope_body),
+        thisLabel = stringResource(R.string.event_scope_this), allLabel = stringResource(R.string.event_scope_all),
+        onThis = { vm.deleteEvent(id, start, onlyThis = true); weeklyDelete = false; onDismiss() },
+        onAll = { vm.deleteEvent(id, start, onlyThis = false); weeklyDelete = false; onDismiss() },
+        onDismiss = { weeklyDelete = false; onDismiss() })
 }
 
 /** Everything the Plan screen can ask for; the page wires it to the ViewModel (tests and previews pass their own). */
@@ -189,11 +260,17 @@ class PlanActions(
     val move: (JsonObject, Long) -> Unit = { _, _ -> },
     val taskDone: (String) -> Unit = {},
     val taskTomorrow: (String) -> Unit = {},
+    /** An item held in the agenda: its menu (edit, next free time, delete...). */
+    val menu: (JsonObject) -> Unit = {},
+    /** Two items at one time on the selected day: resolve it (a session moves; for two events the later one opens). */
+    val fixOverlap: (FreeSlot.Span, FreeSlot.Span) -> Unit = { _, _ -> },
 )
 
 /** The Plan screen itself, stateless apart from what is purely visual (fold, Agenda/Day, the open session). */
 @Composable
-fun PlanScreen(ui: PlanUi, tasks: List<TaskItem>, canUndo: Boolean, stale: Boolean, actions: PlanActions, nowMs: Long = System.currentTimeMillis()) {
+fun PlanScreen(ui: PlanUi, tasks: List<TaskItem>, canUndo: Boolean, stale: Boolean, actions: PlanActions, nowMs: Long = System.currentTimeMillis(),
+               /** Dry run of "Make plan": null = unknown (then [stale] decides), else the key shows only when a change is waiting. */
+               need: CahangirRepository.PlanNeed? = null, notice: String? = null, onNotice: () -> Unit = {}) {
     var dayView by rememberSaveable { mutableStateOf(false) }
     var folded by rememberSaveable { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
@@ -224,13 +301,17 @@ fun PlanScreen(ui: PlanUi, tasks: List<TaskItem>, canUndo: Boolean, stale: Boole
                     if (!PlanCalendar.sameMonth(month, now) || java.util.Calendar.getInstance().apply { timeInMillis = month }.get(java.util.Calendar.YEAR) != java.util.Calendar.getInstance().get(java.util.Calendar.YEAR))
                         Text(DateFormat.format("yyyy", Date(month)).toString(), style = MaterialTheme.typography.labelMedium, color = CahangirColors.TextMuted)
                 }
-                Keycap(stringResource(when { ui.working -> R.string.plan_working; stale -> R.string.plan_update; else -> R.string.plan_make_short }),
-                    actions.propose, icon = CahangirIcons.Sparkle, selected = stale && ui.preview == null)
+                // "Update plan" only when a plan run would change something (planNeed); with nothing to change, no key at all.
+                val showKey = ui.working || need == null || need.needed || ui.preview != null
+                if (showKey) Keycap(stringResource(when { ui.working -> R.string.plan_working; (need?.needed ?: stale) -> R.string.plan_update; else -> R.string.plan_make_short }),
+                    actions.propose, icon = CahangirIcons.Sparkle, selected = (need?.needed ?: stale) && ui.preview == null)
+                else Text(stringResource(R.string.plan_up_to_date), style = MaterialTheme.typography.labelMedium, color = CahangirColors.TextMuted)
                 Box {
                     IconAction(CahangirIcons.More, stringResource(R.string.plan_options), { menu = true })
                     OptionsMenu(menu, { menu = false }) {
                         OptionsItem(stringResource(R.string.plan_move_unfinished), { menu = false; actions.replan(jsonObjectOf("type" to "move_unfinished", "to" to "tomorrow")) }, CahangirIcons.Move)
                         OptionsItem(stringResource(R.string.plan_undo_last), { menu = false; actions.undo() }, CahangirIcons.Undo, enabled = canUndo)
+                        OptionsItem(stringResource(R.string.plan_make_anyway), { menu = false; actions.propose() }, CahangirIcons.Sparkle)
                         OptionsDivider()
                         OptionsItem(stringResource(R.string.timetable_title), { menu = false; actions.openTimetable() }, CahangirIcons.Timer)
                     }
@@ -255,8 +336,38 @@ fun PlanScreen(ui: PlanUi, tasks: List<TaskItem>, canUndo: Boolean, stale: Boole
             val open = tasks.filter { !it.done }
             val overdue = open.filter { it.deadline != null && it.deadline < now }
             val unplanned = open.filter { it.id !in ui.plannedTasks && it !in overdue }
+            val overlaps = remember(ui.days[selected]) {
+                FreeSlot.overlaps((ui.days[selected]?.get("items") as? kotlinx.serialization.json.JsonArray).orEmpty().mapNotNull { it as? JsonObject })
+            }
             val header: LazyListScope.() -> Unit = {
                 if (ui.failed) item { Text(stringResource(R.string.plan_failed), style = MaterialTheme.typography.bodySmall, color = CahangirColors.TextMuted) }
+                // Why an update is offered, in words (asked 2026-12-20: it showed with nothing to change and no reason).
+                need?.takeIf { it.needed && ui.preview == null && !ui.working }?.let { n -> item {
+                    val reasons = listOfNotNull(
+                        if (n.newTasks > 0) pluralStringResource(R.plurals.plan_need_new, n.newTasks, n.newTasks) else null,
+                        if (n.moved > 0) pluralStringResource(R.plurals.plan_need_moved, n.moved, n.moved) else null,
+                        if (n.removed > 0) pluralStringResource(R.plurals.plan_need_removed, n.removed, n.removed) else null,
+                    )
+                    Text(stringResource(R.string.plan_need_why, reasons.joinToString(", ")), style = MaterialTheme.typography.bodySmall, color = CahangirColors.TextSecondary)
+                } }
+                notice?.let { n -> item {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(n, style = MaterialTheme.typography.bodySmall, color = CahangirColors.Accent, modifier = Modifier.weight(1f))
+                        IconAction(CahangirIcons.Close, stringResource(R.string.close), onNotice, size = 40.dp)
+                    }
+                } }
+                if (overlaps.isNotEmpty()) item {
+                    GlassCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(Spacing.m)) {
+                        Text(pluralStringResource(R.plurals.plan_overlaps, overlaps.size, overlaps.size), style = MaterialTheme.typography.bodyMedium, color = CahangirColors.Danger)
+                        overlaps.take(4).forEach { (a, b) ->
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Text("${a.title.ifBlank { "…" }} ↔ ${b.title.ifBlank { "…" }} · ${clock(maxOf(a.start, b.start))}", style = MaterialTheme.typography.bodySmall,
+                                    color = CahangirColors.TextSecondary, modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                OutlinePill(stringResource(R.string.plan_overlap_fix), { actions.fixOverlap(a, b) })
+                            }
+                        }
+                    }
+                }
                 ui.preview?.let { p -> item { PreviewCard(p, titles, onConfirm = actions.confirm, onDiscard = actions.discard) } }
                 if (overdue.isNotEmpty() || unplanned.isNotEmpty()) item {
                     NeedsTime(overdue.size, unplanned.size, showOpen, onPlan = actions.propose.takeIf { !ui.working }) { showOpen = !showOpen }
@@ -276,8 +387,8 @@ fun PlanScreen(ui: PlanUi, tasks: List<TaskItem>, canUndo: Boolean, stale: Boole
                         if (item.str("type") == "block") openSession = if (openSession == item.str("id")) null else item.str("id")
                         else editFor(item)?.let(actions.edit)
                     },
-                    // Holding an item in the agenda opens its day as a timeline, where it can be dragged to a new time.
-                    onLongPress = openDay.takeIf { !dayView },
+                    // Holding an item in the agenda opens its menu: edit, next free time, its day as a timeline, delete.
+                    onLongPress = { actions.menu(item) }.takeIf { item.isTappable() },
                     onEditTask = actions.editTask, priority = item.str("task_id")?.let { priorities[it] }, actions = actions)
             }
             if (dayView) DayTimeline(selected, ui.days[selected], now, accent, companion, header, itemUi, onTap = { item ->
@@ -615,7 +726,7 @@ private fun ColumnScope.DayTimeline(day: Long, agenda: JsonObject?, now: Long, a
 
 /** Every calendar item can be opened: a study session (its actions), an event, a deadline (its task) or a reminder (its editor). */
 private fun JsonObject.isTappable(): Boolean = str("type") in EDITABLE || str("task_id") != null
-private val EDITABLE = setOf("block", "event", "deadline", "reminder")
+private val EDITABLE = setOf("block", "event", "deadline", "reminder", "birthday", "holiday")
 
 /** What can be held and dragged on the timeline: timed items that are not finished. */
 private fun JsonObject.isMovable(): Boolean = str("type") in EDITABLE && !flag("all_day") && str("status") != "done" && !flag("done")
@@ -798,6 +909,8 @@ private fun labelFor(type: String?) = when (type) {
     "event" -> R.string.plan_fixed
     "deadline" -> R.string.plan_deadline
     "reminder" -> R.string.plan_reminder
+    "birthday" -> R.string.plan_birthday
+    "holiday" -> R.string.plan_holiday
     else -> null
 }
 

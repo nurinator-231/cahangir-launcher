@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Full calendar editing and smart merging (2026-12-20): lessons, birthdays and holidays by hand, item menus,
+     merge-not-rebuild imports, no overlaps, "Update plan" only when needed. -->
+<resources>
+    <!-- "+" chooser -->
+    <string name="add_lesson">Lesson</string>
+    <string name="add_lesson_hint">A class in the timetable, every week or upper / lower week</string>
+    <string name="add_birthday">Birthday</string>
+    <string name="add_birthday_hint">Every year, kept under Birthdays</string>
+    <string name="add_holiday">Holiday</string>
+    <string name="add_holiday_hint">A day or days off, kept under Holidays</string>
+
+    <!-- Birthday and holiday editors -->
+    <string name="edit_birthday">Edit birthday</string>
+    <string name="edit_holiday">Edit holiday</string>
+    <string name="birthday_keep_year">Keep the birth year</string>
+    <string name="holiday_every_year">Every year</string>
+    <string name="holiday_one_day">One day</string>
+    <string name="delete_named">Delete %1$s?</string>
+    <string name="delete_scope_body">It repeats. Delete only this day, or every time?</string>
+
+    <!-- Lesson editor -->
+    <string name="lesson_add">Add lesson</string>
+    <string name="lesson_add_on">Add a lesson on %1$s</string>
+    <string name="lesson_edit">Edit lesson</string>
+    <string name="lesson_subject">Subject</string>
+    <string name="lesson_room">Room</string>
+    <string name="lesson_teacher">Teacher</string>
+    <string name="lesson_kind_none">No type</string>
+    <string name="lesson_kind_m">Lecture (M)</string>
+    <string name="lesson_kind_s">Seminar (S)</string>
+    <string name="lesson_kind_l">Lab (L)</string>
+    <string name="lesson_every_week">Every week</string>
+    <string name="lesson_end_after_start">The end must be after the start.</string>
+    <string name="lesson_clash_title">Another lesson is at that time</string>
+    <string name="lesson_clash_body">Two classes can\'t be at once. Replace removes the lesson below.</string>
+
+    <!-- Timetable page -->
+    <string name="timetable_paste_new">Paste a new timetable</string>
+    <string name="timetable_paste_title">New timetable from a list</string>
+    <string name="timetable_paste_intro">Paste a #cahangir v1 list. Its lessons become the whole timetable; the current one is kept and can be restored. Turn the switch off to add them to the current timetable instead.</string>
+    <string name="timetable_clear">Clear timetable</string>
+    <string name="timetable_clear_confirm">Clear all %1$d lessons?</string>
+    <string name="timetable_clear_body">They leave the calendar on every device. \"Restore previous timetable\" brings them back.</string>
+
+    <!-- Import: merge, never rebuild -->
+    <string name="import_kind_birthday">Birthday</string>
+    <string name="import_kind_holiday">Holiday</string>
+    <string name="import_problem_needs_date">Needs a day, like 12 aprel or 2027-03-20.</string>
+    <string name="import_line_same">Already in Cahangir, so it starts skipped</string>
+    <string name="import_line_update">Updates the saved one (no copy is made)</string>
+    <string name="import_update">Update</string>
+    <string name="import_recognised_birthday">Recognised as a birthday: goes to Birthdays</string>
+    <string name="import_recognised_holiday">Recognised as a holiday: goes to Holidays</string>
+    <string name="import_new_timetable">Make these lessons the whole timetable</string>
+    <string name="import_new_timetable_on">The current timetable is replaced (and kept, to restore).</string>
+    <string name="import_new_timetable_off">Lessons are added to the current timetable.</string>
+    <string name="import_timetable_replaced">The timetable was replaced. The previous one can be restored on the Timetable page.</string>
+    <plurals name="import_already">
+        <item quantity="one">%1$d line is already saved</item>
+        <item quantity="other">%1$d lines are already saved</item>
+    </plurals>
+    <plurals name="import_will_update">
+        <item quantity="one">%1$d line updates a saved item</item>
+        <item quantity="other">%1$d lines update saved items</item>
+    </plurals>
+    <plurals name="import_updated">
+        <item quantity="one">%1$d saved item was updated.</item>
+        <item quantity="other">%1$d saved items were updated.</item>
+    </plurals>
+    <plurals name="sessions_moved">
+        <item quantity="one">%1$d study session moved to free time, off a fixed item.</item>
+        <item quantity="other">%1$d study sessions moved to free time, off fixed items.</item>
+    </plurals>
+
+    <!-- Birthdays and holidays found among calendar items -->
+    <string name="misfiled_title">Found in your calendar</string>
+    <string name="misfiled_move">Move them here</string>
+    <plurals name="misfiled_birthdays">
+        <item quantity="one">%1$d birthday saved as a calendar item</item>
+        <item quantity="other">%1$d birthdays saved as calendar items</item>
+    </plurals>
+    <plurals name="misfiled_holidays">
+        <item quantity="one">%1$d holiday saved as a calendar item</item>
+        <item quantity="other">%1$d holidays saved as calendar items</item>
+    </plurals>
+
+    <!-- Plan page -->
+    <string name="plan_birthday">birthday</string>
+    <string name="plan_holiday">holiday</string>
+    <string name="plan_up_to_date">Plan is up to date</string>
+    <string name="plan_make_anyway">Plan again</string>
+    <string name="plan_need_why">Update plan: %1$s.</string>
+    <plurals name="plan_need_new">
+        <item quantity="one">%1$d task has no time yet</item>
+        <item quantity="other">%1$d tasks have no time yet</item>
+    </plurals>
+    <plurals name="plan_need_moved">
+        <item quantity="one">%1$d session should move</item>
+        <item quantity="other">%1$d sessions should move</item>
+    </plurals>
+    <plurals name="plan_need_removed">
+        <item quantity="one">%1$d session is no longer needed</item>
+        <item quantity="other">%1$d sessions are no longer needed</item>
+    </plurals>
+    <plurals name="plan_overlaps">
+        <item quantity="one">%1$d overlap on this day</item>
+        <item quantity="other">%1$d overlaps on this day</item>
+    </plurals>
+    <string name="plan_overlap_fix">Fix</string>
+    <string name="item_edit">Edit</string>
+    <string name="item_next_free">Move to the next free time</string>
+    <string name="item_open_day">Open the day</string>
+
+    <!-- Clash prompt -->
+    <string name="clash_next_free">Next free time: %1$s</string>
+    <string name="clash_body_session">A study session never sits on another item. Take the next free time or pick another time.</string>
+
+    <!-- Voice: listening in the panel, ends by itself -->
+    <string name="voice_listening">Listening… speak, I stop when you do</string>
+    <string name="voice_understanding">Understanding…</string>
+    <string name="voice_done">Done</string>
+    <string name="voice_stop">Stop listening</string>
+</resources>

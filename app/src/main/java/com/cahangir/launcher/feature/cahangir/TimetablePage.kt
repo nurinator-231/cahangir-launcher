@@ -61,6 +61,10 @@ fun TimetablePage(vm: CahangirViewModel, onBack: () -> Unit) {
     var editing by remember { mutableStateOf<Timetable.Cell?>(null) }
     var confirmCleanup by remember { mutableStateOf(false) }
     var removing by remember { mutableStateOf<Pair<Timetable.Lesson, String>?>(null) }
+    // Editing by hand: a lesson opened (its id, or null for a new one on a day), the paste box, the clear-all question.
+    var lessonEdit by remember { mutableStateOf<Triple<String?, Timetable.Lesson?, Int?>?>(null) }
+    var pasting by remember { mutableStateOf(false) }
+    var confirmClear by remember { mutableStateOf(false) }
 
     OverlaySurface {
         PanelHeader(stringResource(R.string.timetable_title), onBack, stringResource(R.string.back))
@@ -71,9 +75,13 @@ fun TimetablePage(vm: CahangirViewModel, onBack: () -> Unit) {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.s), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
                         PillButton(stringResource(if (ui.reading) R.string.timetable_reading else R.string.timetable_from_photo),
                             { if (!ui.reading) pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) })
+                        OutlinePill(stringResource(R.string.lesson_add), { lessonEdit = Triple(null, null, java.time.LocalDate.now().dayOfWeek.value.coerceAtMost(5)) }, icon = CahangirIcons.Plus)
+                        OutlinePill(stringResource(R.string.timetable_paste_new), { pasting = !pasting }, icon = CahangirIcons.Edit)
                         ui.history.firstOrNull()?.let { (_, previous) -> OutlinePill(stringResource(R.string.timetable_restore), { vm.restoreTimetable(previous) }, icon = CahangirIcons.Undo) }
+                        if (ui.lessons.isNotEmpty()) OutlinePill(stringResource(R.string.timetable_clear), { confirmClear = true }, icon = CahangirIcons.Trash)
                     }
                 }
+                if (pasting) item { ImportFromClaude(vm, links = null, forTimetable = true) }
                 if (ui.failed) item { Text(stringResource(R.string.timetable_read_failed), style = MaterialTheme.typography.bodySmall, color = CahangirColors.Danger) }
                 val cleanup = ui.cleanup
                 if (cleanup.isNotEmpty()) item {
@@ -96,7 +104,10 @@ fun TimetablePage(vm: CahangirViewModel, onBack: () -> Unit) {
                         item(key = "d$day") { SectionLabel(dayName(day), Modifier.padding(top = Spacing.m)) }
                         items(lessons, key = { "l${it.day}-${it.start}-${it.title}-${it.week}" }) { l ->
                             val id = ui.saved.firstOrNull { it.lesson == l }?.id
-                            LessonRow(l, onRemove = id?.let { { removing = l to it } })
+                            LessonRow(l, onRemove = id?.let { { removing = l to it } }, onEdit = id?.let { { lessonEdit = Triple(it, l, l.day) } })
+                        }
+                        item(key = "add$day") {
+                            TextButton({ lessonEdit = Triple(null, null, day) }) { Text(stringResource(R.string.lesson_add_on, dayName(day))) }
                         }
                     }
                 }
@@ -138,6 +149,18 @@ fun TimetablePage(vm: CahangirViewModel, onBack: () -> Unit) {
                     }
                 }
             }
+        }
+    }
+    lessonEdit?.let { (id, lesson, day) -> LessonEditorHost(vm, id, lesson, day) { lessonEdit = null } }
+    if (confirmClear) {
+        val title = stringResource(R.string.timetable_clear_confirm, ui.lessons.size)
+        GlassDialog(title, { confirmClear = false }, tag = "timetable-clear") { accent, companion ->
+            GlassDialogHeading(title, stringResource(R.string.timetable_clear_body))
+            androidx.compose.foundation.layout.Spacer(Modifier.height(Spacing.l))
+            LitKey(stringResource(R.string.cancel), { confirmClear = false }, accent, companion, icon = null)
+            androidx.compose.foundation.layout.Spacer(Modifier.height(Spacing.s))
+            com.cahangir.launcher.designsystem.Keycap(stringResource(R.string.timetable_clear), { vm.clearTimetable(); confirmClear = false },
+                Modifier.fillMaxWidth(), icon = CahangirIcons.Trash, fill = true)
         }
     }
     if (confirmCleanup) {
@@ -212,8 +235,8 @@ private fun DraftCell(cell: Timetable.Cell, choice: Int?, editedTitle: String?, 
 }
 
 @Composable
-private fun LessonRow(l: Timetable.Lesson, onRemove: (() -> Unit)? = null) {
-    GlassCard(contentPadding = PaddingValues(Spacing.m)) {
+private fun LessonRow(l: Timetable.Lesson, onRemove: (() -> Unit)? = null, onEdit: (() -> Unit)? = null) {
+    GlassCard(contentPadding = PaddingValues(Spacing.m), onClick = onEdit) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("${clock(l.start)}\n${clock(l.end)}", style = MaterialTheme.typography.labelMedium, color = CahangirColors.Accent, modifier = Modifier.width(56.dp))
             Column(Modifier.weight(1f)) {

@@ -53,6 +53,9 @@ import com.cahangir.launcher.core.cahangir.PlanBridge
 import com.cahangir.launcher.core.cahangir.PlanUpkeep
 import com.cahangir.launcher.core.cahangir.Timetable
 import com.cahangir.launcher.core.cahangir.ImportFormat
+import com.cahangir.launcher.core.cahangir.ImportMerge
+import com.cahangir.launcher.core.cahangir.FreeSlot
+import com.cahangir.launcher.core.cahangir.SmartKinds
 import com.cahangir.launcher.core.flight.ServerView
 import com.cahangir.launcher.core.cahangir.CahangirJson
 import com.cahangir.launcher.core.cahangir.with
@@ -355,7 +358,9 @@ class CahangirRepository(private val context: Context, private val scope: Corout
 
     /** Deletes the event, or for a weekly one with [onlyThis] skips only the week shown at [shownStart]. */
     /** A fixed event (a lesson, a meeting) already at the time of a new or moved one. */
-    data class Clash(val id: String, val title: String, val start: Long, val end: Long, val recurring: Boolean)
+    data class Clash(val id: String, val title: String, val start: Long, val end: Long, val recurring: Boolean,
+                     /** A planned study session (flexible: it moves to free time instead of being deleted). */
+                     val session: Boolean = false)
 
     /**
      * Fixed events that overlap [start, end) (and, for a weekly one, the same time in the next three weeks), other than
@@ -380,15 +385,16 @@ class CahangirRepository(private val context: Context, private val scope: Corout
      * "Replace": the clashing events make room. A one-off event is deleted. A repeating one loses only that day when the
      * new event is a one-off, or goes altogether when the new one repeats weekly too.
      */
-    suspend fun replaceClashes(clashes: List<Clash>, newWeekly: Boolean) = mutate {
-        store.daoTransaction {
-            for ((id, list) in clashes.groupBy { it.id }) {
-                val e = store.get("events", id)?.data ?: continue
-                if (!list.first().recurring || newWeekly) { store.deleteLocal("events", id); continue }
-                var exc = ItemAlerts.exceptions(e)
-                list.forEach { c -> exc = ItemAlerts.withCancelled(exc, ItemAlerts.scheduledStart(exc, c.start)) }
-                store.saveLocal("events", id, jsonObjectOf("exceptions" to exc.toJson()))
-            }
+    suspend fun replaceClashes(clashes: List<Clash>, newWeekly: Boolean) = mutate { store.daoTransaction { replaceClashesNow(clashes, newWeekly) } }
+
+    /** [replaceClashes] inside a running transaction. Sessions in [clashes] are not deleted: they move to free time later. */
+    private fun replaceClashesNow(clashes: List<Clash>, newWeekly: Boolean) {
+        for ((id, list) in clashes.filter { !it.session }.groupBy { it.id }) {
+            val e = store.get("events", id)?.data ?: continue
+            if (!list.first().recurring || newWeekly) { store.deleteLocal("events", id); continue }
+            var exc = ItemAlerts.exceptions(e)
+            list.forEach { c -> exc = ItemAlerts.withCancelled(exc, ItemAlerts.scheduledStart(exc, c.start)) }
+            store.saveLocal("events", id, jsonObjectOf("exceptions" to exc.toJson()))
         }
     }
 
@@ -564,12 +570,30 @@ class CahangirRepository(private val context: Context, private val scope: Corout
             "blocks" to kotlinx.serialization.json.JsonArray(liveRows("plan_blocks")), "reminders" to kotlinx.serialization.json.JsonArray(liveRows("reminders")))
         val arg = PlannerEngine.jsonArg(CahangirJson.encodeToString(JsonObject.serializer(), data))
         val out = LinkedHashMap<Long, JsonObject>()
+        val zone = java.time.ZoneId.systemDefault()
+        val birthdays = liveRows("birthdays"); val holidays = liveRows("holidays")
         var day = com.cahangir.launcher.core.cahangir.PlanCalendar.dayStart(firstDayMs)
         repeat(count.coerceIn(1, 62)) {
-            (CahangirJson.parseToJsonElement(planner.callJson("dayAgenda", arg, day.toDouble())) as? JsonObject)?.let { out[day] = it }
+            (CahangirJson.parseToJsonElement(planner.callJson("dayAgenda", arg, day.toDouble())) as? JsonObject)?.let { out[day] = withInfo(it, day, zone, birthdays, holidays) }
             day = com.cahangir.launcher.core.cahangir.PlanCalendar.addDays(day, 1)
         }
         out
+    }
+
+    /**
+     * Birthdays and holidays of the day join its agenda as all-day items (type "birthday" / "holiday"), so the calendar
+     * shows them and they can be opened and edited there. They take no time (planner.js does not know them).
+     */
+    private fun withInfo(agenda: JsonObject, dayMs: Long, zone: java.time.ZoneId, birthdays: List<JsonObject>, holidays: List<JsonObject>): JsonObject {
+        val date = java.time.Instant.ofEpochMilli(dayMs).atZone(zone).toLocalDate()
+        val info = birthdays.filter { com.cahangir.launcher.core.cahangir.DayRibbon.birthdayOn(it, date) }.map { b ->
+            jsonObjectOf("type" to "birthday", "id" to b.str("id"), "title" to b.str("person").orEmpty(), "start" to dayMs, "end" to dayMs, "all_day" to true)
+        } + holidays.filter { com.cahangir.launcher.core.cahangir.DayRibbon.holidayOn(it, date) }.map { h ->
+            jsonObjectOf("type" to "holiday", "id" to h.str("id"), "title" to h.str("title").orEmpty(), "start" to dayMs, "end" to dayMs, "all_day" to true)
+        }
+        if (info.isEmpty()) return agenda
+        val items = (agenda["items"] as? JsonArray).orEmpty()
+        return JsonObject(agenda + ("items" to JsonArray(info + items)))
     }
 
     /** Week starting on Monday of [anyDayMs]: per-day planned minutes, events, deadlines and free time. */
@@ -1101,88 +1125,346 @@ class CahangirRepository(private val context: Context, private val scope: Corout
     /** Local rows of a synced entity (birthdays, holidays, schedules, events) for the Workspace. */
     suspend fun rows(entity: String): List<JsonObject> = withContext(io) { liveRows(entity) }
 
-    suspend fun saveBirthday(id: String?, person: String, month: Int, day: Int, notifyHere: Boolean) = mutate {
+    suspend fun saveBirthday(id: String?, person: String, month: Int, day: Int, notifyHere: Boolean, year: Int? = null) = mutate {
         val me = vault.read().deviceId
-        store.saveLocal("birthdays", id ?: newId("birthdays"), jsonObjectOf("person" to person.trim().take(200), "month" to month, "day" to day,
-            "remind_days_before" to listOf(0), "remind_time" to "09:00", "notify_devices" to if (notifyHere && me.isNotEmpty()) listOf(me) else null,
-            "source" to "user"))
+        if (id != null && store.get("birthdays", id) != null) {
+            // An edit keeps the reminder settings and who is notified; only what the dialog shows changes.
+            store.saveLocal("birthdays", id, jsonObjectOf("person" to person.trim().take(200), "month" to month, "day" to day, "year" to year))
+        } else store.saveLocal("birthdays", newId("birthdays"), birthdayRow(person, month, day, year, notifyHere, me, "user"))
     }
 
-    suspend fun saveHoliday(id: String?, title: String, startDate: String, endDate: String?, kind: String) = mutate {
+    suspend fun saveHoliday(id: String?, title: String, startDate: String, endDate: String?, kind: String, yearly: Boolean = false) = mutate {
         store.saveLocal("holidays", id ?: newId("holidays"), jsonObjectOf("title" to title.trim().take(300), "start_date" to startDate,
-            "end_date" to endDate, "kind" to kind, "time_behavior" to "ALL_DAY_INFO", "source" to "user"))
+            "end_date" to endDate?.takeIf { it > startDate }, "kind" to kind, "time_behavior" to "ALL_DAY_INFO", "yearly" to if (yearly) 1 else 0, "source" to "user"))
     }
+
+    /** One birthday or holiday row (for its editor). */
+    suspend fun row(entity: String, id: String): JsonObject? = withContext(io) { store.get(entity, id)?.data?.with("id" to id) }
 
     suspend fun deleteRow(entity: String, id: String) = mutate { store.deleteLocal(entity, id) }
 
     // ---- Goals (schema 7: weekly study, cyber, sport... goals; free time is offered to them) -------------------
 
+    /** A counted text in the phone's language (for notes such as "2 study sessions moved"). */
+    fun text(res: Int, n: Int): String = context.resources.getQuantityString(res, n, n)
+
+    /** What a pasted list is compared with ([ImportMerge]): the live rows of every kind a list can hold. */
+    suspend fun importSaved(): ImportMerge.Saved = withContext(io) {
+        ImportMerge.Saved(liveRows("tasks"), liveRows("events"), liveRows("reminders"), liveRows("goals"), liveRows("birthdays"), liveRows("holidays"))
+    }
+
+    /** One kept line of a pasted list: what to do with it, and the fixed events it would replace (a meeting that clashes). */
+    data class ImportItem(val entry: ImportFormat.Entry, val action: ImportMerge.Action = ImportMerge.Action.New, val replaces: List<Clash> = emptyList())
+
+    data class ImportResult(val added: Int = 0, val updated: Int = 0, val replacedLessons: Int = 0, val replacedEvents: Int = 0,
+                            val movedSessions: Int = 0, val timetableReplaced: Boolean = false)
+
     /**
      * Saves the lines the user kept from a "Paste from Claude" list ([ImportFormat]) on this phone, in one go (pending
-     * sync, so it works with any server and offline). Lessons are added to the current timetable (an identical lesson
-     * is not added twice). Marks the plan stale, so the Plan page offers a new preview.
+     * sync, so it works with any server and offline). The list is MERGED with what is saved (2026-12-20): a line that
+     * names a saved item updates it ([ImportMerge.Action.Update]); only new things are added. Lessons join the current
+     * timetable (an identical lesson is not added twice, an older one at an overlapping time is replaced), or, with
+     * [newTimetable], become the whole timetable (the old one stays in the history and can be restored). A meeting kept
+     * over a clashing event replaces it. Study sessions that now sit on fixed time move to the next free time.
      */
-    suspend fun importEntries(entries: List<ImportFormat.Entry>, notifyHere: Boolean): Int {
-      var replaced = 0
+    suspend fun importEntries(items: List<ImportItem>, notifyHere: Boolean, newTimetable: Boolean = false): ImportResult {
+      var result = ImportResult()
       mutate {
         val zone = java.time.ZoneId.systemDefault()
         val me = vault.read().deviceId
         fun at(d: java.time.LocalDate, minute: Int) = d.atStartOfDay(zone).plusMinutes(minute.toLong()).toInstant().toEpochMilli()
+        var added = 0; var updated = 0; var replacedLessons = 0; var replacedEvents = 0
         store.daoTransaction {
             val lessons = ArrayList<Timetable.Lesson>()
-            for (e in entries) when (e.kind) {
-                ImportFormat.Kind.TASK -> {
-                    val day = e.date ?: if (e.start != null) java.time.LocalDate.now(zone) else null
-                    val deadline = if (e.optional) null else day?.let { at(it, e.start ?: (23 * 60 + 59)) }
-                    store.saveLocal("tasks", newId("tasks"), jsonObjectOf("title" to e.title, "deadline" to deadline,
-                        "priority" to (if (e.optional) "low" else e.priority?.takeIf { it in PRIORITIES } ?: "medium"),
-                        "estimated_minutes" to e.minutes, "status" to "todo", "category" to (e.category ?: "general"), "source" to IMPORT_SOURCE,
-                        "description" to listOfNotNull(if (e.optional) "Vaxt qalsa." else null, e.note).joinToString(" ")))
+            for (item in items) {
+                val e = item.entry
+                val action = item.action
+                if (action is ImportMerge.Action.Update && e.kind != ImportFormat.Kind.LESSON) {
+                    if (store.get(action.entity, action.id) != null) {
+                        store.saveLocal(action.entity, action.id, jsonObjectOf(*action.patch.map { it.key to it.value }.toTypedArray()))
+                        updated++
+                        continue
+                    }
                 }
-                ImportFormat.Kind.EVENT -> {
-                    val day = e.date ?: continue
-                    val start = e.start ?: continue
-                    store.saveLocal("events", newId("events"), jsonObjectOf("title" to e.title, "start_at" to at(day, start),
-                        "end_at" to at(day, e.endMinute ?: (start + 60)), "all_day" to 0, "location" to (e.place ?: ""), "recurrence" to null,
-                        "notes" to (e.note ?: ""), "source" to IMPORT_SOURCE, "confirmed" to 1))
+                when (e.kind) {
+                    ImportFormat.Kind.TASK -> {
+                        val day = e.date ?: if (e.start != null) java.time.LocalDate.now(zone) else null
+                        val deadline = if (e.optional) null else day?.let { at(it, e.start ?: (23 * 60 + 59)) }
+                        store.saveLocal("tasks", newId("tasks"), jsonObjectOf("title" to e.title, "deadline" to deadline,
+                            "priority" to (if (e.optional) "low" else e.priority?.takeIf { it in PRIORITIES } ?: "medium"),
+                            "estimated_minutes" to e.minutes, "status" to "todo", "category" to (e.category ?: "general"), "source" to IMPORT_SOURCE,
+                            "description" to listOfNotNull(if (e.optional) "Vaxt qalsa." else null, e.note).joinToString(" ")))
+                        added++
+                    }
+                    ImportFormat.Kind.EVENT -> {
+                        val day = e.date ?: continue
+                        val start = e.start ?: continue
+                        if (item.replaces.isNotEmpty()) { replaceClashesNow(item.replaces, newWeekly = false); replacedEvents += item.replaces.map { it.id }.distinct().size }
+                        store.saveLocal("events", newId("events"), jsonObjectOf("title" to e.title, "start_at" to at(day, start),
+                            "end_at" to at(day, e.endMinute ?: (start + 60)), "all_day" to 0, "location" to (e.place ?: ""), "recurrence" to null,
+                            "notes" to (e.note ?: ""), "source" to IMPORT_SOURCE, "confirmed" to 1))
+                        added++
+                    }
+                    ImportFormat.Kind.REMINDER -> {
+                        val day = e.date ?: continue
+                        val start = e.start ?: continue
+                        store.saveLocal("reminders", newId("reminders"), jsonObjectOf("text" to e.title, "due" to at(day, start), "snooze" to null,
+                            "done" to 0, "timer" to 0, "repeat" to null, "kind" to "custom", "notify_devices" to if (notifyHere) "[\"$me\"]" else null))
+                        added++
+                    }
+                    ImportFormat.Kind.LESSON -> {
+                        val day = e.weekday ?: continue
+                        val start = e.start ?: continue
+                        val end = e.endMinute ?: continue
+                        lessons += Timetable.Lesson(day, start, end, e.title, room = e.place, week = e.week)
+                        // A dated upper/lower-week lesson says which kind of week that date is in.
+                        if (e.week != null) e.date?.let { d -> TimetableWeeks.learnFrom(context, d, e.week == Timetable.WEEK_UPPER) }
+                    }
+                    ImportFormat.Kind.GOAL -> {
+                        store.saveLocal("goals", newId("goals"), jsonObjectOf("title" to e.title.take(300),
+                            "category" to (e.category?.takeIf { it in GOAL_CATEGORIES } ?: "study"), "weekly_minutes" to (e.weeklyMinutes ?: 0),
+                            "deadline" to e.date?.let { at(it, 23 * 60 + 59) }, "priority" to (e.priority?.takeIf { it in PRIORITIES } ?: "medium"), "active" to true))
+                        added++
+                    }
+                    ImportFormat.Kind.BIRTHDAY -> {
+                        val d = e.date ?: continue
+                        store.saveLocal("birthdays", newId("birthdays"), birthdayRow(e.title, d.monthValue, d.dayOfMonth, e.year, notifyHere, me, IMPORT_SOURCE))
+                        added++
+                    }
+                    ImportFormat.Kind.HOLIDAY -> {
+                        val d = e.date ?: continue
+                        store.saveLocal("holidays", newId("holidays"), holidayRow(e.title, d.toString(), e.endDate?.toString(), e.yearly, IMPORT_SOURCE))
+                        added++
+                    }
                 }
-                ImportFormat.Kind.REMINDER -> {
-                    val day = e.date ?: continue
-                    val start = e.start ?: continue
-                    store.saveLocal("reminders", newId("reminders"), jsonObjectOf("text" to e.title, "due" to at(day, start), "snooze" to null,
-                        "done" to 0, "timer" to 0, "repeat" to null, "kind" to "custom", "notify_devices" to if (notifyHere) "[\"$me\"]" else null))
-                }
-                ImportFormat.Kind.LESSON -> {
-                    val day = e.weekday ?: continue
-                    val start = e.start ?: continue
-                    val end = e.endMinute ?: continue
-                    lessons += Timetable.Lesson(day, start, end, e.title, room = e.place, week = e.week)
-                    // A dated upper/lower-week lesson says which kind of week that date is in.
-                    if (e.week != null) e.date?.let { d -> TimetableWeeks.learnFrom(context, d, e.week == Timetable.WEEK_UPPER) }
-                }
-                ImportFormat.Kind.GOAL -> store.saveLocal("goals", newId("goals"), jsonObjectOf("title" to e.title.take(300),
-                    "category" to (e.category?.takeIf { it in GOAL_CATEGORIES } ?: "study"), "weekly_minutes" to (e.weeklyMinutes ?: 0),
-                    "deadline" to e.date?.let { at(it, 23 * 60 + 59) }, "priority" to (e.priority?.takeIf { it in PRIORITIES } ?: "medium"), "active" to true))
             }
             if (lessons.isNotEmpty()) {
                 fun same(l: Timetable.Lesson) = listOf(l.day, l.start, l.title.lowercase(), l.week)
                 val monday = java.time.LocalDate.now(zone).with(java.time.DayOfWeek.MONDAY)
                 val upper = TimetableWeeks.upperMonday(context)
-                // A lesson already in the timetable at an overlapping time on the same day (and the same kind of week)
-                // is replaced: a timetable never has two classes at once (asked for after an import doubled lessons).
-                val existing = liveRows("events").mapNotNull { row -> Timetable.fromEvent(row, zone)?.let { l -> row.str("id")?.let { it to l } } }
-                for ((id, old) in existing) {
-                    if (lessons.any { n -> Timetable.clashes(old, n) && same(old) != same(n) }) {
-                        store.deleteLocal("events", id); replaced++
+                if (newTimetable) {
+                    // The list is the whole new timetable: the old one goes to the history (restorable) and leaves every device.
+                    archiveAndClearTimetable(zone)
+                    lessons.distinctBy(::same).forEach { store.saveLocal("events", newId("events"), Timetable.toEvent(it, monday, zone, upper)) }
+                    added += lessons.distinctBy(::same).size
+                } else {
+                    // A lesson already in the timetable at an overlapping time on the same day (and the same kind of week)
+                    // is replaced: a timetable never has two classes at once (asked for after an import doubled lessons).
+                    val existing = liveRows("events").mapNotNull { row -> Timetable.fromEvent(row, zone)?.let { l -> row.str("id")?.let { it to l } } }
+                    for ((id, old) in existing) {
+                        if (lessons.any { n -> Timetable.clashes(old, n) && same(old) != same(n) }) {
+                            store.deleteLocal("events", id); replacedLessons++
+                        }
                     }
+                    val kept = existing.map { it.second }.filter { old -> lessons.none { n -> Timetable.clashes(old, n) && same(old) != same(n) } }.map(::same).toSet()
+                    val fresh = lessons.filter { same(it) !in kept }.distinctBy(::same)
+                    fresh.forEach { store.saveLocal("events", newId("events"), Timetable.toEvent(it, monday, zone, upper)) }
+                    added += fresh.size
                 }
-                val kept = existing.map { it.second }.filter { old -> lessons.none { n -> Timetable.clashes(old, n) && same(old) != same(n) } }.map(::same).toSet()
-                lessons.filter { same(it) !in kept }.distinctBy(::same)
-                    .forEach { store.saveLocal("events", newId("events"), Timetable.toEvent(it, monday, zone, upper)) }
             }
+            val moved = moveSessionsOffFixedNow()
+            result = ImportResult(added, updated, replacedLessons, replacedEvents, moved, newTimetable && lessons.isNotEmpty())
         }
       }
-      return replaced
+      return result
+    }
+
+    private fun birthdayRow(person: String, month: Int, day: Int, year: Int?, notifyHere: Boolean, me: String, source: String) =
+        jsonObjectOf("person" to person.trim().take(200), "month" to month, "day" to day, "year" to year,
+            "remind_days_before" to listOf(0), "remind_time" to "09:00", "notify_devices" to if (notifyHere && me.isNotEmpty()) listOf(me) else null,
+            "source" to source)
+
+    private fun holidayRow(title: String, startDate: String, endDate: String?, yearly: Boolean, source: String) =
+        jsonObjectOf("title" to title.trim().take(300), "start_date" to startDate, "end_date" to endDate?.takeIf { it > startDate },
+            "kind" to if (SmartKinds.isPublicHoliday(title)) "official" else "personal", "time_behavior" to "ALL_DAY_INFO",
+            "yearly" to if (yearly) 1 else 0, "source" to source)
+
+    /** The current timetable goes to the local history (last [TIMETABLE_HISTORY] versions) and its lessons are deleted (synced). */
+    private fun archiveAndClearTimetable(zone: java.time.ZoneId): Int {
+        val old = liveRows("events").filter { it.str("source") == Timetable.SOURCE }
+        val oldLessons = old.mapNotNull { Timetable.fromEvent(it, zone) }
+        if (oldLessons.isNotEmpty()) {
+            val history = listOf(jsonObjectOf("at" to System.currentTimeMillis(), "lessons" to JsonArray(oldLessons.map(::lessonJson)))) + timetableHistoryJson()
+            dao.setMeta(META_TIMETABLE_HISTORY, CahangirJson.encodeToString(JsonArray.serializer(), JsonArray(history.take(TIMETABLE_HISTORY))))
+        }
+        old.forEach { e -> e.str("id")?.let { store.deleteLocal("events", it) } }
+        return old.size
+    }
+
+    /** Clears the whole timetable (kept in the history: "Restore previous timetable" brings it back). */
+    suspend fun clearTimetable(): Int { var n = 0; mutate { store.daoTransaction { n = archiveAndClearTimetable(java.time.ZoneId.systemDefault()) } }; return n }
+
+    /**
+     * Adds a lesson ([id] null) or changes one by hand (title, day, times, room, kind, teacher, upper/lower week). Lessons
+     * that would be in class at the same time ([replace]) are removed first: a timetable never has two classes at once.
+     */
+    suspend fun saveLesson(id: String?, lesson: Timetable.Lesson, replace: Collection<String> = emptyList()) = mutate {
+        val zone = java.time.ZoneId.systemDefault()
+        store.daoTransaction {
+            replace.filter { it != id }.forEach { store.deleteLocal("events", it) }
+            val monday = java.time.LocalDate.now(zone).with(java.time.DayOfWeek.MONDAY)
+            val row = Timetable.toEvent(lesson, monday, zone, TimetableWeeks.upperMonday(context))
+            if (id != null && store.get("events", id) != null) {
+                // A new time or week starts the series again; exceptions of the old times no longer apply.
+                store.saveLocal("events", id, JsonObject(row + mapOf("exceptions" to JsonNull)))
+            } else store.saveLocal("events", newId("events"), row)
+            moveSessionsOffFixedNow()
+        }
+    }
+
+    /** Waking window of [day] from the cached planning settings (08:00–22:00 when unknown). */
+    private fun wakingOf(day: java.time.LocalDate): Pair<Int, Int> {
+        val w = cachedWaking() ?: return 8 * 60 to 22 * 60
+        val e = w[day.dayOfWeek.value.toString()] ?: w["default"]
+        val arr = e as? JsonArray ?: return 8 * 60 to 22 * 60
+        fun m(i: Int) = (arr.getOrNull(i) as? kotlinx.serialization.json.JsonPrimitive)?.content?.split(":")
+            ?.let { (it[0].toIntOrNull() ?: 0) * 60 + (it.getOrNull(1)?.toIntOrNull() ?: 0) }
+        val a = m(0) ?: return 8 * 60 to 22 * 60
+        val b = m(1) ?: return 8 * 60 to 22 * 60
+        return a to b
+    }
+
+    /** Fixed time (events that block time, every occurrence) between [from] and [to]. */
+    private fun fixedSpans(from: Long, to: Long, zone: java.time.ZoneId, exclude: String? = null): List<FreeSlot.Span> =
+        liveRows("events").filter { !it.flag("all_day") && it.str("id") != exclude && it.str("time_behavior") !in NON_BLOCKING }.flatMap { e ->
+            val len = ((e.long("end_at") ?: 0L) - (e.long("start_at") ?: 0L)).coerceAtLeast(15 * 60_000L)
+            ItemAlerts.eventStarts(e, from - len, to, zone).map { FreeSlot.Span(it, it + len, e.str("id"), e.str("title").orEmpty(), "event") }
+        }
+
+    private fun openSessions(): List<JsonObject> = liveRows("plan_blocks")
+        .filter { it.str("status") != "done" && it.str("status") != "skipped" && it.long("start_at") != null && it.long("end_at") != null }
+
+    /**
+     * Study sessions are the flexible part of the calendar: a session ahead that now sits on fixed time (a lesson, a
+     * meeting) moves to the next free time of the same length by itself, so two things are never at once. Pinned
+     * sessions stay (the user put them there; the Plan page shows the overlap). Returns how many moved. In a transaction.
+     */
+    private fun moveSessionsOffFixedNow(): Int {
+        val zone = java.time.ZoneId.systemDefault()
+        val now = System.currentTimeMillis()
+        val horizon = now + 21 * FreeSlot.ONE_DAY
+        val fixed = fixedSpans(now, horizon + 8 * FreeSlot.ONE_DAY, zone)
+        val sessions = openSessions()
+        val placed = sessions.map { FreeSlot.Span(it.long("start_at")!!, it.long("end_at")!!, it.str("id"), "", "block") }.toMutableList()
+        var moved = 0
+        for (b in sessions.sortedBy { it.long("start_at") }) {
+            val id = b.str("id") ?: continue
+            val s = b.long("start_at")!!; val t = b.long("end_at")!!
+            if (t <= now || s > horizon || b.flag("locked")) continue
+            if (fixed.none { it.overlaps(s, t) }) continue
+            val others = placed.filter { it.id != id }
+            val at = FreeSlot.next(fixed + others, t - s, maxOf(s, now), zone, { wakingOf(it) }) ?: continue
+            store.saveLocal("plan_blocks", id, jsonObjectOf("start_at" to at, "end_at" to at + (t - s), "reason" to (b.str("reason").orEmpty() +
+                " · Moved off fixed time").take(2000)))
+            placed.removeAll { it.id == id }; placed += FreeSlot.Span(at, at + (t - s), id, "", "block")
+            moved++
+        }
+        return moved
+    }
+
+    /** Public: after a hand edit (a new or moved event), sessions on fixed time move away. Returns how many moved. */
+    suspend fun moveSessionsOffFixed(): Int { var n = 0; mutate { store.daoTransaction { n = moveSessionsOffFixedNow() } }; return n }
+
+    /**
+     * Everything at [start, end) besides [excludeId]: fixed events and other sessions (two things are never at the same
+     * time). For a [weekly] item the next three weeks are checked too.
+     */
+    suspend fun timeClashes(start: Long, end: Long, weekly: Boolean, excludeId: String?): List<Clash> = withContext(io) {
+        val zone = java.time.ZoneId.systemDefault()
+        val week = 7 * 86_400_000L
+        val windows = if (weekly) (0..3).map { start + it * week to end + it * week } else listOf(start to end)
+        val events = windows.flatMap { (s, t) -> fixedSpans(s, t, zone, excludeId).filter { it.overlaps(s, t) } }
+            .map { sp -> Clash(sp.id ?: "", sp.title, sp.start, sp.end, recurring = liveRows("events").firstOrNull { it.str("id") == sp.id }?.let { ItemAlerts.recurrence(it) != null } == true) }
+        val titles = liveRows("tasks").associate { (it.str("id") ?: "") to it.str("title").orEmpty() }
+        val sessions = openSessions().filter { it.str("id") != excludeId }.filter { b ->
+            windows.any { (s, t) -> (b.long("start_at") ?: 0) < t && s < (b.long("end_at") ?: 0) }
+        }.map { b -> Clash(b.str("id") ?: "", titles[b.str("task_id")] ?: "", b.long("start_at") ?: 0, b.long("end_at") ?: 0, recurring = false, session = true) }
+        (events + sessions).distinctBy { it.id to it.start }.sortedBy { it.start }
+    }
+
+    /** The nearest free time for something of [length] at or after [from] (fixed time and sessions count as busy). */
+    suspend fun nextFree(from: Long, length: Long, excludeId: String?, withSessions: Boolean = true): Long? = withContext(io) {
+        val zone = java.time.ZoneId.systemDefault()
+        val busy = fixedSpans(from, from + 9 * FreeSlot.ONE_DAY, zone, excludeId) + if (!withSessions) emptyList() else
+            openSessions().filter { it.str("id") != excludeId }.map { FreeSlot.Span(it.long("start_at")!!, it.long("end_at")!!, it.str("id")) }
+        FreeSlot.next(busy, length, from, zone, { wakingOf(it) })
+    }
+
+    // ---- Birthdays and holidays already in the calendar as tasks, events or reminders ------------------------
+
+    /** A calendar item that is really a birthday or holiday ([SmartKinds]) and can be moved there. */
+    data class Misfiled(val entity: String, val id: String, val title: String, val guess: SmartKinds.Guess, val date: java.time.LocalDate)
+
+    /** Items saved before Cahangir knew birthdays and holidays (or added as something else), so the user can move them. */
+    suspend fun misfiled(): List<Misfiled> = withContext(io) {
+        val zone = java.time.ZoneId.systemDefault()
+        fun day(ms: Long?) = ms?.let { java.time.Instant.ofEpochMilli(it).atZone(zone).toLocalDate() }
+        val out = mutableListOf<Misfiled>()
+        for (r in liveRows("reminders")) {
+            val id = r.str("id") ?: continue
+            val title = r.str("text") ?: continue
+            if (r.flag("done")) continue
+            // Yearly birthday reminders from the planner (kind birthday/anniversary) are birthdays too.
+            val g = SmartKinds.classify(title) ?: if (r.str("kind") == "birthday") SmartKinds.Guess(SmartKinds.Kind.BIRTHDAY, title) else null
+            val d = day(r.long("due")) ?: continue
+            if (g != null) out += Misfiled("reminders", id, title, g, d)
+        }
+        for (e in liveRows("events")) {
+            val id = e.str("id") ?: continue
+            if (e.str("source") == Timetable.SOURCE) continue
+            val title = e.str("title") ?: continue
+            val g = SmartKinds.classify(title) ?: continue
+            // A meeting at a time that names a holiday (a concert) stays; all-day ones and birthdays move.
+            if (g.kind == SmartKinds.Kind.HOLIDAY && !e.flag("all_day")) continue
+            out += Misfiled("events", id, title, g, day(e.long("start_at")) ?: continue)
+        }
+        for (t in liveRows("tasks")) {
+            val id = t.str("id") ?: continue
+            if (t.str("status") == "done") continue
+            val title = t.str("title") ?: continue
+            val g = SmartKinds.classify(title) ?: continue
+            out += Misfiled("tasks", id, title, g, day(t.long("deadline")) ?: continue)
+        }
+        // Not twice: one already in Birthdays / Holidays is only removed from the calendar.
+        out
+    }
+
+    /** Moves these items into Birthdays / Holidays (one row per person or holiday) and removes them from the calendar. */
+    suspend fun fileMisfiled(items: List<Misfiled>, notifyHere: Boolean): Int {
+        var n = 0
+        mutate {
+            val me = vault.read().deviceId
+            store.daoTransaction {
+                val people = liveRows("birthdays").map { ImportFormat.fold(it.str("person").orEmpty()) }.toMutableSet()
+                val holidays = liveRows("holidays").map { ImportFormat.fold(it.str("title").orEmpty()) + "|" + it.str("start_date") }.toMutableSet()
+                for (m in items) {
+                    when (m.guess.kind) {
+                        SmartKinds.Kind.BIRTHDAY -> if (people.add(ImportFormat.fold(m.guess.name)))
+                            store.saveLocal("birthdays", newId("birthdays"), birthdayRow(m.guess.name, m.date.monthValue, m.date.dayOfMonth, null, notifyHere, me, "user"))
+                        SmartKinds.Kind.HOLIDAY -> if (holidays.add(ImportFormat.fold(m.guess.name) + "|" + m.date))
+                            store.saveLocal("holidays", newId("holidays"), holidayRow(m.guess.name, m.date.toString(), null, false, "user"))
+                    }
+                    store.deleteLocal(m.entity, m.id)
+                    n++
+                }
+            }
+        }
+        return n
+    }
+
+    // ---- Is a new plan really needed? (asked 2026-12-20: "Update plan" showed with nothing to change) --------
+
+    /** Why the plan should be updated: tasks still without time, sessions the planner would move. Empty = nothing to change. */
+    data class PlanNeed(val newTasks: Int = 0, val moved: Int = 0, val removed: Int = 0) {
+        val needed: Boolean get() = newTasks + moved + removed > 0
+    }
+
+    /** A dry run of "Make plan" (nothing is saved): the Plan page offers an update only when this finds a change. */
+    suspend fun planNeed(): PlanNeed? = withPlanner(null) {
+        val p = PlanBridge.parsePlan(planner.callJson("plan", PlannerEngine.jsonArg(plannerInput(System.currentTimeMillis())))) ?: return@withPlanner null
+        val movedIds = p.moved.map { it.blockId }.toSet()
+        PlanNeed(newTasks = p.add.map { it.taskId }.distinct().count { tid -> p.moved.none { it.taskId == tid } }, moved = movedIds.size,
+            removed = p.remove.count { it !in movedIds })
     }
 
     /** Saves a goal on this phone (pending sync). A server older than CahangirAI 4.4.0 ignores goals: they stay here. */
@@ -1307,6 +1589,8 @@ class CahangirRepository(private val context: Context, private val scope: Corout
         private const val TIMETABLE_HISTORY = 5
         private val PRIORITIES = setOf("low", "medium", "high", "urgent")
         const val IMPORT_SOURCE = "import"
+        /** Events that are information only and never take time. */
+        private val NON_BLOCKING = setOf("FREE", "ALL_DAY_INFO")
         val GOAL_CATEGORIES = listOf("study", "cyber", "sport", "growth", "work", "health", "general")
         const val PLANNER_IDLE_MS = 60_000L
         /** Same limit as the server's Sources inbox. */

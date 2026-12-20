@@ -53,6 +53,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.cahangir.launcher.R
 import com.cahangir.launcher.core.cahangir.DayRibbon
 import com.cahangir.launcher.core.cahangir.ImportFormat
+import com.cahangir.launcher.core.cahangir.ImportMerge
 import com.cahangir.launcher.core.cahangir.long
 import com.cahangir.launcher.core.cahangir.str
 import com.cahangir.launcher.data.cahangir.Connection
@@ -246,6 +247,7 @@ private fun RemindersSection(vm: CahangirViewModel, ws: WorkspaceUi, links: Work
     var tab by rememberSaveable { mutableStateOf(ReminderTab.REMINDERS) }
     val reminders by vm.reminders.collectAsStateWithLifecycle()
     var adding by remember { mutableStateOf(false) }
+    var editing by remember { mutableStateOf<JsonObject?>(null) }
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
         KeyRow {
             // "Alerts", not "Reminders": the section above is already called Reminders (no two identical keys in one window).
@@ -263,29 +265,38 @@ private fun RemindersSection(vm: CahangirViewModel, ws: WorkspaceUi, links: Work
                 }
             }
             ReminderTab.BIRTHDAYS -> {
+                MisfiledCard(vm)
                 val sorted = ws.birthdays.sortedBy { nextDate(it)?.toEpochDay() ?: Long.MAX_VALUE }
                 if (sorted.isEmpty()) Quiet(stringResource(R.string.workspace_no_birthdays))
                 sorted.forEach { b ->
                     val d = nextDate(b)
                     ListRow(b.str("person") ?: "", d?.let { "${it.dayOfMonth} ${it.month.getDisplayName(TextStyle.FULL, Locale.getDefault())}" } ?: "",
-                        onDelete = { b.str("id")?.let { vm.deleteRow("birthdays", it) } })
+                        onDelete = { b.str("id")?.let { vm.deleteRow("birthdays", it) } }, onClick = { editing = b })
                 }
                 PillButton(stringResource(R.string.workspace_add_birthday), { adding = true })
                 Quiet(stringResource(R.string.workspace_birthdays_note))
             }
             ReminderTab.HOLIDAYS -> {
+                MisfiledCard(vm)
                 if (ws.holidays.isEmpty()) Quiet(stringResource(R.string.workspace_no_holidays))
                 ws.holidays.sortedBy { it.str("start_date") }.forEach { h ->
                     ListRow(h.str("title") ?: "", listOfNotNull(h.str("start_date"), h.str("end_date")).joinToString(" – "),
-                        onDelete = { h.str("id")?.let { vm.deleteRow("holidays", it) } })
+                        onDelete = { h.str("id")?.let { vm.deleteRow("holidays", it) } }, onClick = { editing = h })
                 }
                 PillButton(stringResource(R.string.workspace_add_holiday), { adding = true })
                 Quiet(stringResource(R.string.workspace_holidays_note))
             }
         }
     }
-    if (adding && tab == ReminderTab.BIRTHDAYS) BirthdayDialog(onSave = { p, m, d, here -> vm.saveBirthday(p, m, d, here); adding = false }, onDismiss = { adding = false })
-    if (adding && tab == ReminderTab.HOLIDAYS) HolidayDialog(onSave = { t, s, e -> vm.saveHoliday(t, s, e, "personal"); adding = false }, onDismiss = { adding = false })
+    if (adding && tab == ReminderTab.BIRTHDAYS) BirthdayDialog(onSave = { p, m, d, here, y -> vm.saveBirthday(p, m, d, here, year = y); adding = false }, onDismiss = { adding = false })
+    if (adding && tab == ReminderTab.HOLIDAYS) HolidayDialog(onSave = { t, s, e, yearly -> vm.saveHoliday(t, s, e, "personal", yearly = yearly); adding = false }, onDismiss = { adding = false })
+    editing?.let { row ->
+        val id = row.str("id")
+        if (row.containsKey("person")) BirthdayDialog(row, onSave = { p, m, d, here, y -> vm.saveBirthday(p, m, d, here, id = id, year = y); editing = null },
+            onDelete = id?.let { { vm.deleteRow("birthdays", it); editing = null } }, onDismiss = { editing = null })
+        else HolidayDialog(row, onSave = { t, s, e, yearly -> vm.saveHoliday(t, s, e, row.str("kind") ?: "personal", id = id, yearly = yearly); editing = null },
+            onDelete = id?.let { { vm.deleteRow("holidays", it); editing = null } }, onDismiss = { editing = null })
+    }
 }
 
 private fun nextDate(b: JsonObject): LocalDate? {
@@ -297,8 +308,9 @@ private fun nextDate(b: JsonObject): LocalDate? {
 private fun Quiet(text: String) = Text(text, style = MaterialTheme.typography.bodyMedium, color = CahangirColors.TextSecondary)
 
 @Composable
-private fun ListRow(title: String, detail: String, trailing: String? = null, onDelete: (() -> Unit)? = null) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+private fun ListRow(title: String, detail: String, trailing: String? = null, onDelete: (() -> Unit)? = null, onClick: (() -> Unit)? = null) {
+    Row(Modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick) else Modifier)
+        .padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.bodyLarge, color = CahangirColors.TextPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (detail.isNotBlank()) Text(detail, style = MaterialTheme.typography.bodySmall, color = CahangirColors.TextSecondary)
@@ -306,60 +318,6 @@ private fun ListRow(title: String, detail: String, trailing: String? = null, onD
         trailing?.let { Text(it, style = MaterialTheme.typography.labelMedium, color = CahangirColors.Accent) }
         if (onDelete != null) IconAction(CahangirIcons.Trash, stringResource(R.string.delete), onDelete, size = 40.dp)
     }
-}
-
-@Composable
-private fun BirthdayDialog(onSave: (String, Int, Int, Boolean) -> Unit, onDismiss: () -> Unit) {
-    val context = LocalContext.current
-    var person by remember { mutableStateOf("") }
-    var date by remember { mutableStateOf<LocalDate?>(null) }
-    var here by remember { mutableStateOf(true) }
-    AlertDialog(
-        onDismissRequest = onDismiss, containerColor = CahangirColors.SurfaceRaised,
-        title = { Text(stringResource(R.string.workspace_add_birthday)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
-                CahangirTextField(person, { person = it }, stringResource(R.string.workspace_person))
-                OutlinePill(date?.let { "${it.dayOfMonth} ${it.month.getDisplayName(TextStyle.FULL, Locale.getDefault())}" } ?: stringResource(R.string.workspace_pick_date), {
-                    val d = date ?: LocalDate.now()
-                    DatePickerDialog(context, { _, y, m, dd -> date = LocalDate.of(y, m + 1, dd) }, d.year, d.monthValue - 1, d.dayOfMonth).show()
-                })
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.workspace_alerts_here_long), style = MaterialTheme.typography.bodyMedium, color = CahangirColors.TextPrimary, modifier = Modifier.weight(1f))
-                    Switch(here, { here = it })
-                }
-            }
-        },
-        confirmButton = { TextButton({ date?.let { onSave(person, it.monthValue, it.dayOfMonth, here) } }, enabled = person.isNotBlank() && date != null) { Text(stringResource(R.string.save)) } },
-        dismissButton = { TextButton(onDismiss) { Text(stringResource(R.string.cancel)) } },
-    )
-}
-
-@Composable
-private fun HolidayDialog(onSave: (String, String, String?) -> Unit, onDismiss: () -> Unit) {
-    val context = LocalContext.current
-    var title by remember { mutableStateOf("") }
-    var start by remember { mutableStateOf<LocalDate?>(null) }
-    var end by remember { mutableStateOf<LocalDate?>(null) }
-    fun pick(initial: LocalDate?, set: (LocalDate) -> Unit) {
-        val d = initial ?: LocalDate.now()
-        DatePickerDialog(context, { _, y, m, dd -> set(LocalDate.of(y, m + 1, dd)) }, d.year, d.monthValue - 1, d.dayOfMonth).show()
-    }
-    AlertDialog(
-        onDismissRequest = onDismiss, containerColor = CahangirColors.SurfaceRaised,
-        title = { Text(stringResource(R.string.workspace_add_holiday)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
-                CahangirTextField(title, { title = it }, stringResource(R.string.workspace_holiday_name))
-                OutlinePill(start?.toString() ?: stringResource(R.string.workspace_first_day), { pick(start) { start = it } })
-                OutlinePill(end?.toString() ?: stringResource(R.string.workspace_last_day_optional), { pick(end ?: start) { end = it } })
-            }
-        },
-        confirmButton = {
-            TextButton({ start?.let { s -> onSave(title, s.toString(), end?.takeIf { !it.isBefore(s) }?.toString()) } }, enabled = title.isNotBlank() && start != null) { Text(stringResource(R.string.save)) }
-        },
-        dismissButton = { TextButton(onDismiss) { Text(stringResource(R.string.cancel)) } },
-    )
 }
 
 // ---- Sources inbox --------------------------------------------------------------------------------
@@ -417,21 +375,21 @@ private fun SourcesSection(vm: CahangirViewModel, paired: Boolean, links: Worksp
  * here (they sync later) and the Plan page offers a new plan. Works without a server.
  */
 @Composable
-private fun ImportFromClaude(vm: CahangirViewModel, links: WorkspaceLinks) {
+internal fun ImportFromClaude(vm: CahangirViewModel, links: WorkspaceLinks?, forTimetable: Boolean = false) {
     val context = LocalContext.current
     val ui by vm.importList.collectAsStateWithLifecycle()
     var text by rememberSaveable { mutableStateOf("") }
     val clipboard = remember { context.getSystemService(android.content.ClipboardManager::class.java) }
     GlassCard(Modifier.fillMaxWidth()) {
-        Text(stringResource(R.string.import_title), style = MaterialTheme.typography.titleMedium, color = CahangirColors.TextPrimary)
-        Quiet(stringResource(R.string.import_intro))
+        Text(stringResource(if (forTimetable) R.string.timetable_paste_title else R.string.import_title), style = MaterialTheme.typography.titleMedium, color = CahangirColors.TextPrimary)
+        Quiet(stringResource(if (forTimetable) R.string.timetable_paste_intro else R.string.import_intro))
         Spacer(Modifier.height(Spacing.s))
         val parsed = ui.parsed
         if (parsed == null) {
             CahangirTextField(text, { text = it }, stringResource(R.string.import_paste_hint), leadingIcon = CahangirIcons.Edit, singleLine = false)
             Spacer(Modifier.height(Spacing.s))
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
-                PillButton(stringResource(R.string.import_read), { vm.readImport(text) }, enabled = text.isNotBlank())
+                PillButton(stringResource(R.string.import_read), { vm.readImport(text, newTimetable = forTimetable) }, enabled = text.isNotBlank())
                 OutlinePill(stringResource(R.string.import_paste), {
                     clipboard?.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString()?.let { text = it }
                 })
@@ -443,9 +401,13 @@ private fun ImportFromClaude(vm: CahangirViewModel, links: WorkspaceLinks) {
             if (text.isNotBlank() && !ImportFormat.looksLikeImport(text)) Quiet(stringResource(R.string.import_no_header))
             ui.saved?.let { n ->
                 Spacer(Modifier.height(Spacing.s))
-                Text(pluralStringResource(R.plurals.import_saved, n, n), style = MaterialTheme.typography.bodyLarge, color = CahangirColors.TextPrimary)
+                val r = ui.result
+                Text(pluralStringResource(R.plurals.import_saved, r?.added ?: n, r?.added ?: n), style = MaterialTheme.typography.bodyLarge, color = CahangirColors.TextPrimary)
+                if ((r?.updated ?: 0) > 0) Text(pluralStringResource(R.plurals.import_updated, r!!.updated, r.updated), style = MaterialTheme.typography.bodyMedium, color = CahangirColors.TextSecondary)
                 if (ui.replaced > 0) Text(pluralStringResource(R.plurals.import_replaced, ui.replaced, ui.replaced), style = MaterialTheme.typography.bodyMedium, color = CahangirColors.TextSecondary)
-                TextButton(links.plan) { Text(stringResource(R.string.import_open_plan)) }
+                if ((r?.movedSessions ?: 0) > 0) Text(pluralStringResource(R.plurals.sessions_moved, r!!.movedSessions, r.movedSessions), style = MaterialTheme.typography.bodyMedium, color = CahangirColors.TextSecondary)
+                if (r?.timetableReplaced == true) Text(stringResource(R.string.import_timetable_replaced), style = MaterialTheme.typography.bodyMedium, color = CahangirColors.TextSecondary)
+                if (links != null) TextButton(links.plan) { Text(stringResource(R.string.import_open_plan)) }
             }
             return@GlassCard
         }
@@ -453,6 +415,22 @@ private fun ImportFromClaude(vm: CahangirViewModel, links: WorkspaceLinks) {
         var keep by remember(parsed) { mutableStateOf(good.map { it.number }.toSet()) }
         // A line that clashes with an earlier line of the same list starts skipped: two classes can't be at one time.
         LaunchedEffect(ui.innerClashes) { if (ui.innerClashes.isNotEmpty()) keep = keep - ui.innerClashes.keys }
+        // What is already saved starts skipped: merged, never doubled. Two meetings of the list at one time: the later skipped.
+        LaunchedEffect(ui.actions) { keep = keep - ui.actions.filterValues { it is ImportMerge.Action.Same }.keys }
+        LaunchedEffect(ui.eventClashes) { keep = keep - ui.eventClashes.filterValues { l -> l.any { it.id.startsWith("line:") } }.keys }
+        if (good.any { it.entry?.kind == ImportFormat.Kind.LESSON }) Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.import_new_timetable), style = MaterialTheme.typography.bodyLarge, color = CahangirColors.TextPrimary)
+                Quiet(stringResource(if (ui.newTimetable) R.string.import_new_timetable_on else R.string.import_new_timetable_off))
+            }
+            Switch(ui.newTimetable, vm::setImportNewTimetable)
+        }
+        val same = ui.actions.count { it.value is ImportMerge.Action.Same }
+        val updates = ui.actions.count { it.value is ImportMerge.Action.Update }
+        if (same + updates > 0) Quiet(listOfNotNull(
+            if (same > 0) pluralStringResource(R.plurals.import_already, same, same) else null,
+            if (updates > 0) pluralStringResource(R.plurals.import_will_update, updates, updates) else null,
+        ).joinToString(" · "))
         if (ui.clashes.isNotEmpty()) {
             Text(stringResource(R.string.import_clash_intro), style = MaterialTheme.typography.bodyMedium, color = CahangirColors.TextSecondary)
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
@@ -477,11 +455,26 @@ private fun ImportFromClaude(vm: CahangirViewModel, links: WorkspaceLinks) {
                     ui.innerClashes[line.number]?.let { other ->
                         Text(stringResource(R.string.import_clash_inner, other), style = MaterialTheme.typography.bodySmall, color = CahangirColors.Danger)
                     }
+                    when (val a = ui.actions[line.number]) {
+                        is ImportMerge.Action.Same -> Text(stringResource(R.string.import_line_same), style = MaterialTheme.typography.bodySmall, color = CahangirColors.Accent)
+                        is ImportMerge.Action.Update -> Text(stringResource(R.string.import_line_update), style = MaterialTheme.typography.bodySmall, color = CahangirColors.Accent)
+                        else -> {}
+                    }
+                    e?.recognisedFrom?.let {
+                        Text(stringResource(if (e.kind == ImportFormat.Kind.BIRTHDAY) R.string.import_recognised_birthday else R.string.import_recognised_holiday),
+                            style = MaterialTheme.typography.bodySmall, color = CahangirColors.Accent)
+                    }
+                    ui.eventClashes[line.number]?.let { list ->
+                        Text(stringResource(if (line.number in keep) R.string.import_clash_replaces else R.string.import_clash_keeps,
+                            list.joinToString { c -> c.title + " " + java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT).format(java.util.Date(c.start)) }),
+                            style = MaterialTheme.typography.bodySmall, color = CahangirColors.Danger)
+                    }
                 }
-                val clashing = line.number in ui.clashes
+                val clashing = line.number in ui.clashes || ui.eventClashes[line.number].orEmpty().any { !it.id.startsWith("line:") }
                 if (e != null) Keycap(stringResource(when {
                         line.number !in keep -> R.string.sources_skip
                         clashing -> R.string.import_clash_replace
+                        ui.actions[line.number] is ImportMerge.Action.Update -> R.string.import_update
                         else -> R.string.sources_keep
                     }),
                     { keep = if (line.number in keep) keep - line.number else keep + line.number }, selected = line.number in keep)
@@ -505,10 +498,14 @@ private fun importMeta(e: ImportFormat.Entry): String {
     val parts = mutableListOf(stringResource(when (e.kind) {
         ImportFormat.Kind.TASK -> R.string.item_kind_task; ImportFormat.Kind.EVENT -> R.string.item_kind_event; ImportFormat.Kind.REMINDER -> R.string.item_kind_reminder
         ImportFormat.Kind.LESSON -> R.string.import_kind_lesson; ImportFormat.Kind.GOAL -> R.string.import_kind_goal
+        ImportFormat.Kind.BIRTHDAY -> R.string.import_kind_birthday; ImportFormat.Kind.HOLIDAY -> R.string.import_kind_holiday
     }))
     e.weekday?.let { parts += java.time.DayOfWeek.of(it).getDisplayName(TextStyle.FULL, Locale.getDefault()) }
     e.week?.let { parts += stringResource(if (it == ImportFormat.UPPER) R.string.import_week_upper else R.string.import_week_lower) }
-    e.date?.let { parts += it.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)) }
+    if (e.kind == ImportFormat.Kind.BIRTHDAY) e.date?.let { d ->
+        parts += "${d.dayOfMonth} ${d.month.getDisplayName(TextStyle.FULL, Locale.getDefault())}" + (e.year?.let { " $it" } ?: "")
+    } else e.date?.let { parts += it.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)) + (e.endDate?.let { end -> " – " + end.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)) } ?: "") }
+    if (e.yearly) parts += stringResource(R.string.holiday_every_year)
     e.start?.let { s -> parts += e.endMinute?.takeIf { e.kind != ImportFormat.Kind.TASK && e.kind != ImportFormat.Kind.REMINDER }?.let { "${hm(s)}–${hm(it)}" } ?: hm(s) }
     if (e.kind == ImportFormat.Kind.TASK) e.minutes?.let { parts += stringResource(R.string.duration_m, it) }
     e.weeklyMinutes?.let { parts += stringResource(R.string.import_weekly, it) }
@@ -528,6 +525,7 @@ private fun importProblem(line: ImportFormat.Line): String {
         ImportFormat.Problem.NEEDS_DAY_AND_TIME -> stringResource(R.string.import_problem_day_time)
         ImportFormat.Problem.NEEDS_WEEKDAY_AND_TIME -> stringResource(R.string.import_problem_lesson)
         ImportFormat.Problem.NEEDS_WEEKLY -> stringResource(R.string.import_problem_weekly)
+        ImportFormat.Problem.NEEDS_DATE -> stringResource(R.string.import_problem_needs_date)
         ImportFormat.Problem.BAD_LENGTH -> stringResource(R.string.import_problem_length)
         ImportFormat.Problem.IN_THE_PAST -> stringResource(R.string.import_problem_past)
         ImportFormat.Problem.TOO_MANY -> stringResource(R.string.import_problem_too_many, ImportFormat.MAX_ITEMS)

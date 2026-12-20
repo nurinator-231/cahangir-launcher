@@ -103,7 +103,10 @@ fun AssistantPanel(
     val listen = rememberVoiceInput(
         onText = { voiceProblem = null; if (openApp(it)) onDismiss() else vm.send(it, Command.Channel.VOICE) },
         onProblem = { voiceProblem = it },
+        // "WhatsApp-ı aç": as soon as the command is complete the app opens; no waiting for the silence.
+        earlyFinish = { heard -> openApp(heard).also { opened -> if (opened) onDismiss() } },
     )
+    val listening = listen.state
     var voiceStarted by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(startWithVoice) { if (startWithVoice && !voiceStarted) { voiceStarted = true; listen() } }
     val pending = chat.pending
@@ -151,7 +154,11 @@ fun AssistantPanel(
                 pending?.status == Command.Status.CLARIFY -> stringResource(R.string.command_answer_hint)
                 else -> null
             }
-            status?.let {
+            listening?.let { l ->
+                Spacer(Modifier.height(Spacing.s))
+                ListeningRow(l, onDone = listen::done, onStop = listen::stop)
+            }
+            status?.takeIf { listening == null }?.let {
                 Spacer(Modifier.height(Spacing.s))
                 Text(it, style = MaterialTheme.typography.bodyMedium, color = CahangirColors.TextSecondary, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             }
@@ -168,6 +175,29 @@ fun AssistantPanel(
                     enabled = !chat.sending)
             }
         }
+    }
+}
+
+/**
+ * While Cahangir listens: the words heard so far, a quiet level meter (five bars, the theme accent, no glow) and two
+ * keys. Listening ends by itself when you stop talking; "Done" ends it now, "Stop" drops it.
+ */
+@Composable
+private fun ListeningRow(l: Listening, onDone: () -> Unit, onStop: () -> Unit) {
+    Row(Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }, verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.height(24.dp)) {
+            val heights = listOf(0.45f, 0.75f, 1f, 0.75f, 0.45f)
+            heights.forEach { h ->
+                Box(Modifier.size(width = 4.dp, height = (6f + 18f * h * l.level.coerceIn(0.15f, 1f)).dp)
+                    .background(CahangirColors.Accent, RoundedCornerShape(2.dp)))
+            }
+        }
+        Text(l.heard.ifBlank { stringResource(if (l.ending) R.string.voice_understanding else R.string.voice_listening) },
+            style = MaterialTheme.typography.bodyMedium, color = if (l.heard.isBlank()) CahangirColors.TextSecondary else CahangirColors.TextPrimary,
+            maxLines = 2, modifier = Modifier.weight(1f))
+        if (l.heard.isNotBlank()) com.cahangir.launcher.designsystem.OutlinePill(stringResource(R.string.voice_done), onDone)
+        IconAction(CahangirIcons.Close, stringResource(R.string.voice_stop), onStop, size = 40.dp)
     }
 }
 
