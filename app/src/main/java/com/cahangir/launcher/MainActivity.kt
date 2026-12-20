@@ -15,6 +15,7 @@ import com.cahangir.launcher.feature.cahangir.CahangirViewModel
 import com.cahangir.launcher.ui.LauncherApp
 import com.cahangir.launcher.ui.LauncherViewModel
 import com.cahangir.launcher.ui.LocalIconCache
+import com.cahangir.launcher.ui.opensAway
 import com.cahangir.launcher.wake.HomeWake
 import com.cahangir.launcher.wake.WakeBus
 import com.cahangir.launcher.wake.WakeService
@@ -52,8 +53,14 @@ class MainActivity : ComponentActivity() {
         container.widgets.startListening() // widgets update only while home is visible
     }
 
+    /** Home sheets and pages (Tools, Settings, Widgets, the Cahangir menu) open when the user went to another app. */
+    private var leftWith: List<com.cahangir.launcher.ui.Hub> = emptyList()
+    private var leftAt = 0L
+
     override fun onStop() {
         super.onStop()
+        leftWith = viewModel.hubStack.value.filter { !it.opensAway }
+        leftAt = android.os.SystemClock.elapsedRealtime()
         WakeBus.launcherVisible(false)
         container.widgets.stopListening()
         com.cahangir.launcher.ui.LaunchTrace.stopped(this)
@@ -110,6 +117,11 @@ class MainActivity : ComponentActivity() {
             val instant = !hasWindowFocus()
             com.cahangir.launcher.ui.LaunchTrace.homeIntent(instant)
             viewModel.goHome(instant)
+            // Back from another app soon after: Tools, Settings or Widgets come back where they were left (Home again
+            // while home is in front still goes to a clean home screen). The theme editor stays open by itself.
+            val back = leftWith
+            leftWith = emptyList()
+            if (instant && back.isNotEmpty() && android.os.SystemClock.elapsedRealtime() - leftAt < RESTORE_WITHIN_MS) viewModel.restoreHubs(back)
         }
         handleWake(intent)
         handleWords(intent)
@@ -126,6 +138,7 @@ class MainActivity : ComponentActivity() {
     companion object {
         const val ACTION_OPEN_BY_WORDS = "com.cahangir.launcher.action.OPEN_BY_WORDS"
         const val EXTRA_WORDS = "com.cahangir.launcher.extra.WORDS"
+        private const val RESTORE_WITHIN_MS = 30 * 60_000L
     }
 
     /**

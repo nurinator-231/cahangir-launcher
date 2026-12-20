@@ -432,6 +432,12 @@ class LauncherViewModel(
      * A Cahangir page was opened on home: the pages from the first of them on move to their own task, and home closes its
      * sheets and pages (it is what shows when the user goes back from the pages).
      */
+    /** Back from another app: the home sheets and pages that were open (never the Cahangir pages, which have their own task). */
+    fun restoreHubs(stack: List<Hub>) {
+        if (_editor.value != null) return
+        _hubStack.value = stack.filter { it != Hub.None && !it.opensAway }
+    }
+
     fun handOffPages(): List<Hub> {
         val stack = _hubStack.value
         val from = stack.indexOfFirst { it.opensAway }
