@@ -150,6 +150,49 @@ object HomeGrid {
     fun reflow(layout: HomeLayout): HomeLayout =
         place(layout.copy(modules = layout.modules.map { it.copy(col = -1, row = -1, colSpan = 0, rowSpan = 0) },
             widgets = layout.widgets.map { it.copy(col = -1, row = -1, colSpan = 0, rowSpan = 0) }))
+
+    /**
+     * The free space of [colSpan]×[rowSpan] nearest to ([col], [row]) (a long press on the home): the press cell itself
+     * when the item fits there, else the closest place on the same screen, else anywhere. Null when the grid is full.
+     */
+    fun findFreeNear(layout: HomeLayout, id: String?, colSpan: Int, rowSpan: Int, col: Int, row: Int): GridRect? {
+        val rows = layout.gridRows.coerceAtLeast(1)
+        val page = (row / rows).coerceIn(0, layout.pages - 1)
+        val c0 = col.coerceIn(0, (layout.gridColumns - colSpan).coerceAtLeast(0))
+        // Keep the item on the pressed screen: a widget never runs over a screen's edge.
+        val r0 = page * rows + (row - page * rows).coerceIn(0, (rows - rowSpan).coerceAtLeast(0))
+        var best: GridRect? = null
+        var bestScore = Int.MAX_VALUE
+        for (r in 0..layout.totalRows - rowSpan) for (c in 0..layout.gridColumns - colSpan) {
+            val rect = GridRect(c, r, colSpan, rowSpan)
+            if (!canPlace(layout, id, rect)) continue
+            val samePage = r / rows == page
+            val score = (if (samePage) 0 else 10_000) + (c - c0) * (c - c0) + (r - r0) * (r - r0)
+            if (score < bestScore) { bestScore = score; best = rect }
+        }
+        return best
+    }
+
+    /**
+     * A new, empty home screen (section) right after screen [after]: everything on later screens moves one screen down,
+     * with its section name and fold. Unchanged when the home already has [MAX_PAGES] screens.
+     */
+    fun insertPage(layout: HomeLayout, after: Int): HomeLayout {
+        if (layout.pages >= MAX_PAGES) return layout
+        val at = (after + 1).coerceIn(0, layout.pages)
+        val rows = layout.gridRows
+        val split = at * rows
+        val names = List(maxOf(layout.pages, layout.sectionNames.size)) { layout.sectionNames.getOrNull(it).orEmpty() }.toMutableList()
+        names.add(at.coerceAtMost(names.size), "")
+        return layout.copy(
+            pages = layout.pages + 1,
+            modules = layout.modules.map { if (it.isPlaced && it.row >= split) it.copy(row = it.row + rows) else it },
+            widgets = layout.widgets.map { if (it.isPlaced && it.row >= split) it.copy(row = it.row + rows) else it },
+            desktop = layout.desktop.map { if (it.page >= at) it.copy(page = it.page + 1) else it },
+            sectionNames = names.dropLastWhile { it.isEmpty() },
+            collapsedSections = layout.collapsedSections.map { if (it >= at) it + 1 else it },
+        )
+    }
 }
 
 
@@ -179,4 +222,10 @@ object WidgetSpans {
         val maxR = if (!resizeVertical) defR else (if (maxResizeHeightDp > 0) kotlin.math.max(defR, (maxResizeHeightDp / cellHeightDp).toInt()) else rows).coerceIn(defR, rows)
         return SpanSpec(minC, minR, maxC, maxR, defC, defR)
     }
+}
+
+/** A cell of one home screen that the user pressed (long press on empty space): where New puts what it makes. */
+data class HomeSpot(val page: Int, val col: Int, val row: Int) {
+    /** The spot's row on the whole scrolling grid ([rows] rows per screen). */
+    fun gridRow(rows: Int): Int = page * rows + row
 }

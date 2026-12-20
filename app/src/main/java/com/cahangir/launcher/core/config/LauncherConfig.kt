@@ -149,6 +149,10 @@ data class LiquidConfig(
     val ownWallpaper: Boolean = false,
     /** Changes every time a new picture is saved, so the screen reloads it. */
     val wallpaperStamp: Long = 0L,
+    /** Where the own wallpaper sits ([WallpaperFrame]): its size relative to "fill", and the picture point at the screen's middle. */
+    val wallpaperZoom: Float = 1f,
+    val wallpaperX: Float = 0.5f,
+    val wallpaperY: Float = 0.5f,
 ) {
     fun sanitized() = copy(
         refraction = refraction.clampTo(0f, 2f, 1f),
@@ -156,6 +160,9 @@ data class LiquidConfig(
         frost = frost.clampTo(0f, 24f, 1f),
         dispersion = dispersion.clampTo(0f, 0.3f, 0.04f),
         elevation = elevation.clampTo(0f, 2f, 1f),
+        wallpaperZoom = wallpaperZoom.clampTo(0.05f, WallpaperFrame.MAX_ZOOM, 1f),
+        wallpaperX = wallpaperX.clampTo(0f, 1f, 0.5f),
+        wallpaperY = wallpaperY.clampTo(0f, 1f, 0.5f),
     )
 }
 

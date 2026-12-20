@@ -190,6 +190,9 @@ fun HomeScreen(
     val selection = remember { DesktopSelection() }
     val recentState = remember { RecentStripState() }
     var desktopMenu by remember { mutableStateOf(false) }
+    // Where the long press that opened the desktop menu was: New puts what it makes there.
+    val spots = remember { HomeSpots() }
+    var pressSpot by remember { mutableStateOf<com.cahangir.launcher.core.config.HomeSpot?>(null) }
     BackHandler(enabled = selection.active) { selection.end() }
     LaunchedEffect(interactive) { if (!interactive) { selection.end(); desktopMenu = false } }
     val claim = remember { LongPressClaim() }
@@ -249,10 +252,10 @@ fun HomeScreen(
                     else if (currentArranging != null) currentItemActions?.onArrange(null)
                 },
                 onDoubleTap = if (doubleTap) { _ -> if (currentArranging == null && !claim.onItem) callbacks.gesture(HomeGesture.DOUBLE_TAP) } else null,
-                onLongPress = {
+                onLongPress = { at ->
                     // Long-press on empty space: the desktop menu (as on a computer), which also leads to the home editor.
                     if (!claim.onItem) {
-                        if (desktop != null && currentArranging == null) desktopMenu = true
+                        if (desktop != null && currentArranging == null) { pressSpot = spots.at(rootOrigin + at); desktopMenu = true }
                         else if (config.lockLayout) callbacks.layoutLocked() else callbacks.openEditor(EditorSection.MODULES)
                     }
                 },
@@ -313,6 +316,7 @@ fun HomeScreen(
             CompositionLocalProvider(LocalLongPressClaim provides claim) {
                 HomeCanvas(
                     config = config,
+                    spots = spots,
                     editing = editing,
                     itemActions = if (interactive) itemActions else null,
                     claim = claim,
@@ -393,6 +397,8 @@ fun HomeScreen(
             visible = desktopMenu,
             snap = config.home.desktopSnap,
             desktop = desktop,
+            at = pressSpot,
+            canAddSection = config.home.pages < com.cahangir.launcher.core.config.HomeGrid.MAX_PAGES,
             onDismiss = { desktopMenu = false },
             onSelect = { desktopMenu = false; selection.active = true },
             onEditHome = { desktopMenu = false; if (config.lockLayout) callbacks.layoutLocked() else callbacks.openEditor(EditorSection.MODULES) },
@@ -404,6 +410,7 @@ fun HomeScreen(
 @Composable
 private fun HomeCanvas(
     config: LauncherConfig,
+    spots: HomeSpots,
     editing: HomeEditing?,
     itemActions: HomeItemActions?,
     claim: LongPressClaim,
@@ -422,6 +429,9 @@ private fun HomeCanvas(
     BoxWithConstraints(modifier) {
         val cols = layout.gridColumns
         val rows = layout.totalRows
+        spots.cols = cols
+        spots.rows = layout.gridRows
+        spots.pages = layout.pages
         val cellW = maxWidth / cols
         val cellH = maxHeight / layout.gridRows
         val scroll = rememberScrollState()
@@ -478,21 +488,39 @@ private fun HomeCanvas(
         Box(Modifier.fillMaxSize()) {
         if (sectioned) {
             SectionedHome(layout, pageHeight = cellH * layout.gridRows, viewportHeight = viewportH, scroll = scroll, onToggleCollapsed = onToggleSection) { p ->
-                Box(Modifier.fillMaxWidth().height(cellH * layout.gridRows)) {
+                Box(Modifier.fillMaxWidth().height(cellH * layout.gridRows).onGloballyPositioned { spots.page(p, it.positionInWindow(), it.size) }) {
                     drawItems(p * layout.gridRows, (p + 1) * layout.gridRows, p * layout.gridRows)
                     desktopLayer?.invoke(p)
                 }
             }
-        } else
+        } else {
+        // Moving or resizing an item: other fingers scroll the screens under it, and so does the item at the grid's edge.
+        val gridDrag = remember(scroll, scope) { GridDragScroll(scroll, scope) }
+        val scroller = remember { ScrollerFinger() }
+        gridDrag.pagePx = with(density) { cellH.toPx() } * layout.gridRows
+        gridDrag.pages = layout.pages
+        val holding = gridDrag.held != null
+        LaunchedEffect(holding) {
+            if (holding) gridDrag.edgeScroll(with(density) { 56.dp.toPx() }, with(density) { 14.dp.toPx() }) { scroller.id != null }
+        }
         Column(Modifier.fillMaxWidth().then(if (editing != null) Modifier.nestedScroll(extend.connection) else Modifier)
+            .then(if (editing != null || arranging != null) Modifier.gridDragScroll(gridDrag, scroller) else Modifier)
             .verticalScroll(scroll, enabled = scrolls)) {
-            Box(Modifier.fillMaxWidth().height(cellH * rows)) {
+            Box(Modifier.fillMaxWidth().height(cellH * rows).onGloballyPositioned { c ->
+                // The screens lie one under the other in this column.
+                val pageH = c.size.height.toFloat() / layout.pages.coerceAtLeast(1)
+                val top = c.positionInWindow()
+                for (p in 0 until layout.pages) spots.page(p, top + Offset(0f, pageH * p), androidx.compose.ui.unit.IntSize(c.size.width, pageH.toInt()))
+            }) {
                 if (editing != null || arranging != null) GridGuides(cols, rows, cellW, cellH)
-                drawItems(0, Int.MAX_VALUE, 0)
+                CompositionLocalProvider(LocalGridDrag provides gridDrag.takeIf { editing != null || arranging != null }) {
+                    drawItems(0, Int.MAX_VALUE, 0)
+                }
                 if (desktopLayer != null) for (p in 0 until layout.pages) {
                     Box(Modifier.offset(y = cellH * layout.gridRows * p).fillMaxWidth().height(cellH * layout.gridRows)) { desktopLayer(p) }
                 }
             }
+        }
         }
         if (editing != null) PullToExtendIndicator(extend.progress, extend.pull, extend.settle.value,
             Modifier.align(Alignment.BottomCenter).padding(bottom = Spacing.s))
@@ -559,11 +587,14 @@ private fun PlacedItem(
     val currentM by rememberUpdatedState(m)
     val currentLayout by rememberUpdatedState(config.home)
     val currentSpec by rememberUpdatedState(spec)
+    // Held while the screens scroll under it (another finger, or the item at the grid's edge): it stays under its finger.
+    val gridDrag = LocalGridDrag.current
+    val scrolledPx: () -> Float = { gridDrag?.scrolled?.toFloat() ?: 0f }
     val candidate = when {
-        moving -> m.rect.copy(col = (m.col + moveBy.x / cellWpx).roundToInt(), row = (m.row + moveBy.y / cellHpx).roundToInt())
+        moving -> m.rect.copy(col = (m.col + moveBy.x / cellWpx).roundToInt(), row = (m.row + (moveBy.y + scrolledPx()) / cellHpx).roundToInt())
         resizing -> m.rect.copy(
             colSpan = (m.colSpan + resizeBy.x / cellWpx).roundToInt().coerceIn(spec.minCols, spec.maxCols),
-            rowSpan = (m.rowSpan + resizeBy.y / cellHpx).roundToInt().coerceIn(spec.minRows, spec.maxRows),
+            rowSpan = (m.rowSpan + (resizeBy.y + scrolledPx()) / cellHpx).roundToInt().coerceIn(spec.minRows, spec.maxRows),
         )
         else -> m.rect
     }
@@ -592,7 +623,7 @@ private fun PlacedItem(
     val roll = LocalRollFrame.current
     Box(
         Modifier
-            .offset { IntOffset((cellWpx * shown.col + if (moving) moveBy.x else 0f).roundToInt(), (cellHpx * (shown.row - shift) + if (moving) moveBy.y else 0f).roundToInt()) }
+            .offset { IntOffset((cellWpx * shown.col + if (moving) moveBy.x else 0f).roundToInt(), (cellHpx * (shown.row - shift) + if (moving) moveBy.y + scrolledPx() else 0f).roundToInt()) }
             .size(size)
             .rollLayer(roll, { cellHpx * (shown.row - shift) }, { cellHpx * shown.rowSpan })
             .graphicsLayer { if (moving) { scaleX = 1.03f; scaleY = 1.03f; alpha = 0.92f } }
@@ -612,12 +643,12 @@ private fun PlacedItem(
                             onDragStart = { moving = true; moveBy = Offset.Zero },
                             onDragEnd = {
                                 val cm = currentM
-                                val target = cm.rect.copy(col = (cm.col + moveBy.x / cellWpx).roundToInt(), row = (cm.row + moveBy.y / cellHpx).roundToInt())
+                                val target = cm.rect.copy(col = (cm.col + moveBy.x / cellWpx).roundToInt(), row = (cm.row + (moveBy.y + scrolledPx()) / cellHpx).roundToInt())
                                 if (target != cm.rect && HomeGrid.canPlace(currentLayout, cm.id, target)) editing.onMove(cm.id, target.col, target.row)
-                                moving = false; moveBy = Offset.Zero
+                                moving = false; moveBy = Offset.Zero; gridDrag?.drop()
                             },
-                            onDragCancel = { moving = false; moveBy = Offset.Zero },
-                        ) { change, amount -> change.consume(); moveBy += amount }
+                            onDragCancel = { moving = false; moveBy = Offset.Zero; gridDrag?.drop() },
+                        ) { change, amount -> change.consume(); gridDrag?.pickUp(change.id); moveBy += amount }
                     }
                     .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { editing.onSelect(section) },
             ),
@@ -645,13 +676,13 @@ private fun PlacedItem(
                                 val s = currentSpec
                                 val target = cm.rect.copy(
                                     colSpan = (cm.colSpan + resizeBy.x / cellWpx).roundToInt().coerceIn(s.minCols, s.maxCols),
-                                    rowSpan = (cm.rowSpan + resizeBy.y / cellHpx).roundToInt().coerceIn(s.minRows, s.maxRows),
+                                    rowSpan = (cm.rowSpan + (resizeBy.y + scrolledPx()) / cellHpx).roundToInt().coerceIn(s.minRows, s.maxRows),
                                 )
                                 if (target != cm.rect && HomeGrid.canPlace(currentLayout, cm.id, target)) editing.onResize(cm.id, target.colSpan, target.rowSpan)
-                                resizing = false; resizeBy = Offset.Zero
+                                resizing = false; resizeBy = Offset.Zero; gridDrag?.drop()
                             },
-                            onDragCancel = { resizing = false; resizeBy = Offset.Zero },
-                        ) { change, amount -> change.consume(); resizeBy += amount }
+                            onDragCancel = { resizing = false; resizeBy = Offset.Zero; gridDrag?.drop() },
+                        ) { change, amount -> change.consume(); gridDrag?.pickUp(change.id); resizeBy += amount }
                     },
                 contentAlignment = Alignment.Center,
             ) {

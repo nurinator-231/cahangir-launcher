@@ -436,7 +436,30 @@ class LauncherViewModel(
     val widgetStep: StateFlow<WidgetStep?> = _widgetStep.asStateFlow()
     private var pendingWidget: Pair<Int, String>? = null
 
-    fun openWidgets() { _hubStack.value = HubStack.push(_hubStack.value, Hub.Widgets) }
+    fun openWidgets() { widgetSpot = null; _hubStack.value = HubStack.push(_hubStack.value, Hub.Widgets) }
+
+    /** Where the next widget goes: the home cell of the long press that opened New › Widget (null = first free space). */
+    private var widgetSpot: com.cahangir.launcher.core.config.HomeSpot? = null
+
+    /** New › Widget on the home: the widget list, and the picked widget lands at [at]. */
+    fun openWidgetsAt(at: com.cahangir.launcher.core.config.HomeSpot?) {
+        openWidgets()
+        widgetSpot = at
+    }
+
+    /** New › Section on the home: a new, empty screen right after screen [afterPage] (saved at once). */
+    fun insertHomeSection(afterPage: Int) {
+        if (lockedNow(savedConfig.value)) return
+        viewModelScope.launch {
+            var added = false
+            configRepository.update { c ->
+                val next = HomeGrid.insertPage(c.home, afterPage)
+                added = next.pages > c.home.pages
+                c.copy(home = next)
+            }
+            _messages.tryEmit(UiMessage(if (added) R.string.message_section_added else R.string.message_sections_full))
+        }
+    }
 
     fun addWidget(info: android.appwidget.AppWidgetProviderInfo) {
         val w = widgets
@@ -466,6 +489,8 @@ class LauncherViewModel(
     private fun commitWidget() {
         val (id, provider) = pendingWidget ?: return
         pendingWidget = null
+        val spot = widgetSpot
+        widgetSpot = null
         val info = widgets.info(id)
         viewModelScope.launch {
             var placed = true
@@ -476,7 +501,14 @@ class LauncherViewModel(
                 val w = com.cahangir.launcher.core.config.HomeWidget(id, provider,
                     minCols = s?.minCols ?: 0, minRows = s?.minRows ?: 0, maxCols = s?.maxCols ?: 0, maxRows = s?.maxRows ?: 0,
                     defCols = s?.defCols ?: 0, defRows = s?.defRows ?: 0)
-                var home = HomeGrid.place(c.home.copy(widgets = c.home.widgets + w))
+                // New › Widget from a long press: the pressed cell, or the free space nearest to it.
+                val at = spot?.let { sp ->
+                    val ws = w.spec(c.home.gridColumns, c.home.gridRows)
+                    HomeGrid.findFreeNear(c.home, null, ws.defCols, ws.defRows, sp.col, sp.gridRow(c.home.gridRows).coerceAtMost(c.home.totalRows - 1))
+                        ?: HomeGrid.findFreeNear(c.home, null, ws.minCols, ws.minRows, sp.col, sp.gridRow(c.home.gridRows).coerceAtMost(c.home.totalRows - 1))
+                }
+                val placedW = if (at == null) w else w.copy(col = at.col, row = at.row, colSpan = at.colSpan, rowSpan = at.rowSpan)
+                var home = HomeGrid.place(c.home.copy(widgets = c.home.widgets + placedW))
                 while (home.widgets.first { it.id == id }.col < 0 && home.pages < HomeGrid.MAX_PAGES) home = HomeGrid.place(home.copy(pages = home.pages + 1))
                 placed = home.widgets.first { it.id == id }.col >= 0
                 c.copy(home = home)
@@ -797,20 +829,23 @@ class LauncherViewModel(
     fun moveDesktopIcons(ids: Set<String>, dx: Float, dy: Float) =
         updateDesktop { c, icons -> com.cahangir.launcher.core.config.Desktop.moved(icons, ids, dx, dy, true, cells(c), blocked(c)) }
 
-    fun addDesktopFile(uri: String, name: String, mime: String?) = updateDesktop { c, icons ->
+    /** A file on the desktop: at [at] (the cell of the long press that asked for it) or the nearest free cell. */
+    fun addDesktopFile(uri: String, name: String, mime: String?, at: com.cahangir.launcher.core.config.HomeSpot? = null) = updateDesktop { c, icons ->
         com.cahangir.launcher.core.config.Desktop.added(icons,
-            com.cahangir.launcher.core.config.DesktopIcon(newDesktopId(), com.cahangir.launcher.core.config.Desktop.FILE, uri = uri, name = name, mime = mime), 0, c.home.pages, cells(c), blocked(c))
+            com.cahangir.launcher.core.config.DesktopIcon(newDesktopId(), com.cahangir.launcher.core.config.Desktop.FILE, uri = uri, name = name, mime = mime),
+            at?.page?.coerceIn(0, c.home.pages - 1) ?: 0, c.home.pages, cells(c), blocked(c), at?.let { it.col to it.row })
     }
 
-    /** A new, empty folder on the desktop (an All apps folder; drop apps on it to fill it). */
-    fun newDesktopFolder(name: String) {
+    /** A new, empty folder on the desktop (an All apps folder; drop apps on it to fill it), at [at] when known. */
+    fun newDesktopFolder(name: String, at: com.cahangir.launcher.core.config.HomeSpot? = null) {
         val id = "f" + System.currentTimeMillis().toString(36)
         viewModelScope.launch {
             var full = false
             configRepository.update { c ->
                 val folders = c.applications.folders + com.cahangir.launcher.core.config.AppFolder(id, name)
                 val icon = com.cahangir.launcher.core.config.DesktopIcon(newDesktopId(), com.cahangir.launcher.core.config.Desktop.FOLDER, HomeFolders.key(id), name = name)
-                val icons = com.cahangir.launcher.core.config.Desktop.added(c.home.desktop, icon, 0, c.home.pages, cells(c), blocked(c))
+                val icons = com.cahangir.launcher.core.config.Desktop.added(c.home.desktop, icon, at?.page?.coerceIn(0, c.home.pages - 1) ?: 0,
+                    c.home.pages, cells(c), blocked(c), at?.let { it.col to it.row })
                 if (icons == null) { full = true; c }
                 else c.copy(applications = c.applications.copy(folders = folders), home = c.home.copy(desktop = icons))
             }

@@ -573,6 +573,19 @@ https://claude.ai/artifact/EGtJeCT6jCVX7yE1Pvhk9Y. Code: `designsystem/LiquidGla
 - Keep the number of glass surfaces on one screen modest and never animate glass continuously. On memory pressure the icon
   cache shrinks (`CahangirApplication.onTrimMemory`).
 
+### Home: moving items, New at the press, own wallpaper placement (2026-12-20, user's asks)
+- Holding a module or widget (edit mode or Arrange): every other finger on the grid scrolls the screens (`GridDragScroll`,
+  an Initial-pass handler on the grid column), and the held item near the top or bottom edge scrolls them too. The item
+  is drawn and dropped with the scroll added, so it stays under its finger. Other fingers never press anything while an
+  item is held. Such a scroll settles at a screen's start.
+- Long press on empty home space › New (folder, text, Word, Widget, Section) and Add file put the new thing at the
+  pressed cell (`HomeSpots` → `HomeSpot`; `HomeGrid.findFreeNear`, `Desktop.added(near = …)`). Section inserts a new,
+  empty screen right after the pressed one (`HomeGrid.insertPage`), at most 3 screens.
+- Theme › Liquid glass › Position and size: the own wallpaper is placed like a phone's wallpaper picker (`WallpaperFrame`,
+  `WallpaperPlacer`): drag, pinch, Size slider, double tap; below "fill" the rest of the screen is a soft, darker copy.
+  The picked picture is kept (≤3072 px) and only the screen-sized cut is loaded by the home (`OwnWallpaper.render`
+  decodes just the visible region), so RAM stays as before.
+
 ## 7. Android limitations (be honest)
 
 - **Focus blocking (changed 2026-12-19 at the user's request: "once Focus is on it must not close until the time is up",

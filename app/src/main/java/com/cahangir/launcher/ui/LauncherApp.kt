@@ -493,10 +493,10 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
                 },
                 openFile = { icon -> vm.openDesktopFile(icon) { uri, mime -> com.cahangir.launcher.data.apps.DesktopFiles.openElsewhere(context, uri, mime) } },
                 isOwnFile = { uri -> com.cahangir.launcher.data.apps.DesktopFiles.isOwn(context, uri) },
-                newFile = { kind ->
+                newFile = { kind, at ->
                     val base = context.getString(if (kind == com.cahangir.launcher.core.model.NewFiles.DOCX) R.string.desktop_new_docx_name else R.string.desktop_new_txt_name)
                     val made = com.cahangir.launcher.data.apps.DesktopFiles.create(context, kind, base)
-                    if (made != null) vm.addDesktopFile(made.first, made.second, com.cahangir.launcher.core.model.NewFiles.mime(kind))
+                    if (made != null) vm.addDesktopFile(made.first, made.second, com.cahangir.launcher.core.model.NewFiles.mime(kind), at)
                 },
                 rename = { icon, typed ->
                     val uri = icon.uri
@@ -506,7 +506,9 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
                 },
                 dropOnFolder = vm::dropDesktopOnFolder,
                 addFile = vm::addDesktopFile,
-                newFolder = { vm.newDesktopFolder(context.getString(R.string.folder_new_inside_name)) },
+                newFolder = { at -> vm.newDesktopFolder(context.getString(R.string.folder_new_inside_name), at) },
+                newWidget = vm::openWidgetsAt,
+                newSection = vm::insertHomeSection,
                 tidy = vm::tidyDesktop,
                 setSnap = vm::setDesktopSnap,
                 wallpaper = vm::openWallpaperPicker,
