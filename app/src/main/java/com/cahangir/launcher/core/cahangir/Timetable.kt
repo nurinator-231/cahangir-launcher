@@ -35,7 +35,73 @@ object Timetable {
 
     private val TIME_RANGE = Regex("""(\d{1,2})[:.](\d{2})\s*[-–—]\s*(\d{1,2})[:.](\d{2})""")
     private val ROOM = Regex("""\b(\d{1,2}-k?\d{3})\b""", RegexOption.IGNORE_CASE)
-    private val KIND = Regex("""(?:^|\s)([MSL])$""")
+    /** A lesson type written at the end of the name: "S", "(S)", "seminar", "mühazirə", "laboratoriya", "lab"... */
+    private val KIND_TAIL = Regex("""(?:^|[\s,;·-])\(?(m|s|l|mühazirə|muhazire|mühazire|muhazirə|lecture|seminar|məşğələ|mesgele|məşgələ|laboratoriya|laboratoriya işi|lab)\)?\.?$""", RegexOption.IGNORE_CASE)
+    private val SURNAME = Regex("""^\p{Lu}\p{L}*(ov|ova|ev|eva|yev|yeva|zadə|zade|li|lı|lu|lü|bəyli|beyli)$""")
+
+    private fun kindLetter(word: String): String? = when (fold(word).trim('(', ')', '.')) {
+        "m", "muhazire", "lecture" -> "M"
+        "s", "seminar", "mesgele" -> "S"
+        "l", "lab", "laboratoriya", "laboratoriya isi" -> "L"
+        else -> null
+    }
+
+    /**
+     * The lesson type written into the name ("Xarici dil S", "Fizika (M)", "Fizika seminar") becomes the lesson's type
+     * and leaves the name. A lesson that already has a type is returned as it is.
+     */
+    fun withKind(l: Lesson): Lesson {
+        if (l.kind != null) return l
+        val m = KIND_TAIL.find(l.title.trim()) ?: return l
+        val k = kindLetter(m.groupValues[1]) ?: return l
+        val rest = l.title.trim().substring(0, m.range.first).trim().trimEnd(',', ';', '·', '-').trim()
+        return if (rest.isEmpty()) l else l.copy(title = rest, kind = k)
+    }
+
+    /**
+     * Tidies a name read from a photo: the type words and stray numbers leave it, a teacher's name that slipped into it
+     * ("Məmmədov Xanlar", even split as "Məmm Ədov Xanlar") becomes the teacher, and words or names printed twice are
+     * kept once. Returns the name, the type (or null) and the teacher (or null).
+     */
+    fun tidyName(raw: String, teacherIn: String?): Triple<String, String?, String?> {
+        var kind: String? = null
+        var teacher = teacherIn
+        val words = raw.split(Regex("""\s+""")).filter { it.isNotBlank() }.toMutableList()
+        // Type words anywhere ("5 seminar"), single letters only at the end.
+        val kept = mutableListOf<String>()
+        words.forEachIndexed { i, w ->
+            val k = kindLetter(w)
+            val single = fold(w).trim('(', ')', '.').length == 1
+            when {
+                k != null && (!single || i == words.lastIndex) -> { if (kind == null) kind = k }
+                w.all { it.isDigit() } -> Unit
+                else -> kept += w
+            }
+        }
+        // A run of 2-4 capitalized words that holds a surname (also one split in two by the OCR) is a person.
+        fun isCap(w: String) = w.firstOrNull()?.isUpperCase() == true
+        fun hasSurname(run: List<String>) = run.any { SURNAME.matches(it) } ||
+            run.zipWithNext().any { (a, b) -> SURNAME.matches(a + b.lowercase()) }
+        val runs = mutableListOf<Pair<List<String>, Boolean>>() // words, is a person
+        var i = 0
+        while (i < kept.size) {
+            var j = i
+            while (j < kept.size && isCap(kept[j]) && j - i < 4) j++
+            if (j - i >= 2 && hasSurname(kept.subList(i, j))) { runs += kept.subList(i, j).toList() to true; i = j }
+            else { runs += listOf(kept[i]) to false; i++ }
+        }
+        val out = if (runs.any { !it.second }) {
+            runs.firstOrNull { it.second }?.let { if (teacher == null) teacher = it.first.joinToString(" ") }
+            runs.filter { !it.second }.flatMap { it.first }
+        } else kept
+        // Words printed twice in a row ("Fizika Fizika", "Xarici dil Xarici dil") once.
+        val dedup = mutableListOf<String>()
+        for (w in out) if (dedup.isEmpty() || fold(dedup.last()) != fold(w)) dedup += w
+        val half = dedup.size / 2
+        val name = if (dedup.size >= 2 && dedup.size % 2 == 0 && dedup.subList(0, half).map(::fold) == dedup.subList(half, dedup.size).map(::fold))
+            dedup.subList(0, half).joinToString(" ") else dedup.joinToString(" ")
+        return Triple(name.ifBlank { raw.trim() }, kind, teacher)
+    }
     private val PERSON = Regex("""^[\p{Lu}?][\p{L}?]+\s+[\p{Lu}?][\p{L}?]+$""")
 
     /** Lower-case, Azerbaijani letters and their ASCII spellings folded (ç/ch→c, ş/sh→s, x/kh→x), '?' removed. */
@@ -123,9 +189,8 @@ object Timetable {
             if (teacher == null && PERSON.matches(t) && words.isEmpty() && entry.size > 1) { teacher = t; continue }
             words += t
         }
-        var title = words.joinToString(" ").replace(Regex("""\s+"""), " ").trim()
-        val kind = KIND.find(title)?.groupValues?.get(1)
-        if (kind != null) title = title.removeSuffix(kind).trim()
+        val (title, kind, found) = tidyName(words.joinToString(" ").replace(Regex("""\s+"""), " ").trim(), teacher)
+        teacher = found
         // The Latin OCR model has no "ə" and drops ş/ı/ğ/ç/ö/ü: put them back where it is certain (see AzText).
         return Lesson(day, col.start, col.end, AzText.repair(title), kind, room, teacher?.let(AzText::repair))
     }
@@ -224,9 +289,10 @@ object Timetable {
         val start = java.time.Instant.ofEpochMilli(e.long("start_at") ?: return null).atZone(zone)
         val end = java.time.Instant.ofEpochMilli(e.long("end_at") ?: return null).atZone(zone)
         val notes = e.str("notes").orEmpty().lines()
-        return Lesson(start.dayOfWeek.value, start.hour * 60 + start.minute, end.hour * 60 + end.minute, e.str("title").orEmpty(),
+        // withKind: a type left in the name by an older import ("Xarici dil S") shows as the type.
+        return withKind(Lesson(start.dayOfWeek.value, start.hour * 60 + start.minute, end.hour * 60 + end.minute, e.str("title").orEmpty(),
             notes.firstOrNull { it.startsWith("kind:") }?.removePrefix("kind:"), e.str("location")?.takeIf { it.isNotBlank() },
             notes.firstOrNull { it.startsWith("teacher:") }?.removePrefix("teacher:"),
-            notes.firstOrNull { it.startsWith("week:") }?.removePrefix("week:")?.takeIf { it == WEEK_UPPER || it == WEEK_LOWER })
+            notes.firstOrNull { it.startsWith("week:") }?.removePrefix("week:")?.takeIf { it == WEEK_UPPER || it == WEEK_LOWER }))
     }
 }

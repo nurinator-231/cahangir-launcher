@@ -73,6 +73,7 @@ import com.cahangir.launcher.feature.hub.HubActions
 import com.cahangir.launcher.feature.hub.SettingsPage
 import com.cahangir.launcher.feature.hub.ToolsSheet
 import com.cahangir.launcher.core.system.SystemActions
+import kotlinx.coroutines.sync.withLock
 
 /** Hub pages that cover home completely (home content fades out under them). */
 private val FULL_PAGES = setOf(Hub.Widgets, Hub.Workspace, Hub.Settings, Hub.CahangirInfo, Hub.Tasks, Hub.Devices, Hub.Status, Hub.Memory, Hub.Plan, Hub.Alarms, Hub.Timetable, Hub.Flight, Hub.WakeVoice)
@@ -135,18 +136,17 @@ internal fun LiquidFrame(themeConfig: ThemeConfig, wallpaperPrimary: Int?, wallp
     val appContext = LocalContext.current.applicationContext
     val liquidBackdrop = remember { com.cahangir.launcher.designsystem.LiquidBackdrop() }
     val ownWallpaper by androidx.compose.runtime.produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, liquidCfg.ownWallpaper, liquidCfg.wallpaperStamp) {
-        value = if (liquidCfg.ownWallpaper) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-            com.cahangir.launcher.data.wallpaper.OwnWallpaper.load(appContext)
-        } else null
+        value = if (liquidCfg.ownWallpaper) WallpaperShare.picture(appContext, liquidCfg.wallpaperStamp) else null
     }
-    // Blurred copies are made once per picture / frost value, off the main thread, and shared by every glass surface.
+    // Blurred copies are made once per picture / frost value, off the main thread, and shared by every glass surface
+    // (and by home and the Cahangir pages, which are two windows: one copy in memory, not two).
     LaunchedEffect(ownWallpaper, liquidCfg.frost) {
         val bmp = ownWallpaper
         liquidBackdrop.sharp = bmp
         if (bmp == null) { liquidBackdrop.blurs = emptyList(); return@LaunchedEffect }
         val dm = appContext.resources.displayMetrics
         val radiiPx = com.cahangir.launcher.designsystem.liquidBlurRadiiDp(liquidCfg).map { it * dm.density }
-        liquidBackdrop.blurs = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+        liquidBackdrop.blurs = WallpaperShare.blurs(bmp, radiiPx) {
             com.cahangir.launcher.designsystem.buildBlurs(bmp.asAndroidBitmap(), maxOf(dm.widthPixels, dm.heightPixels), radiiPx)
         }
     }
@@ -740,3 +740,33 @@ private object GlanceRefresh { @Volatile var lastAt = 0L }
 
 /** A deep amber: over the screen it both dims and warms (less blue light from this launcher in the evening). */
 private val EVENING_DIM_COLOR = androidx.compose.ui.graphics.Color(0xFF2A1300)
+
+/**
+ * The launcher's own wallpaper and its blurred copies, shared by every window of the app (home and the Cahangir pages),
+ * so the picture is decoded and blurred once. Keyed by the wallpaper's stamp and the blur radii.
+ */
+internal object WallpaperShare {
+    private val lock = kotlinx.coroutines.sync.Mutex()
+    private var stamp: Long? = null
+    private var picture: androidx.compose.ui.graphics.ImageBitmap? = null
+    private var blurKey: Pair<androidx.compose.ui.graphics.ImageBitmap, List<Float>>? = null
+    private var blurs: List<Pair<Float, androidx.compose.ui.graphics.ImageBitmap>> = emptyList()
+
+    suspend fun picture(context: android.content.Context, wallpaperStamp: Long): androidx.compose.ui.graphics.ImageBitmap? = lock.withLock {
+        if (stamp == wallpaperStamp && picture != null) return@withLock picture
+        val loaded = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { com.cahangir.launcher.data.wallpaper.OwnWallpaper.load(context) }
+        stamp = wallpaperStamp; picture = loaded; blurKey = null; blurs = emptyList()
+        loaded
+    }
+
+    suspend fun blurs(
+        picture: androidx.compose.ui.graphics.ImageBitmap, radiiPx: List<Float>,
+        build: () -> List<Pair<Float, androidx.compose.ui.graphics.ImageBitmap>>,
+    ): List<Pair<Float, androidx.compose.ui.graphics.ImageBitmap>> = lock.withLock {
+        val key = picture to radiiPx
+        if (blurKey == key) return@withLock blurs
+        val made = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { build() }
+        blurKey = key; blurs = made
+        made
+    }
+}

@@ -31,6 +31,7 @@ import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -108,13 +109,13 @@ internal fun DayTimeModule(
                             SpanPeek(picked, glance.nowMin, Modifier.weight(1f), startFor(picked)?.let { start -> { pick = null; start() } })
                         } else Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(stringResource(R.string.glance_today).uppercase(), style = CahangirType.eyebrow, color = CahangirColors.Accent, maxLines = 1)
-                            Text(
+                            FitText(
                                 if (glance.leftMin > 0) stringResource(R.string.glance_left, durationText(glance.leftMin)) else stringResource(R.string.glance_day_done),
-                                style = MaterialTheme.typography.titleMedium, color = CahangirColors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                MaterialTheme.typography.titleMedium, CahangirColors.TextPrimary,
                             )
-                            if (glance.leftMin > 0) Text(
+                            if (glance.leftMin > 0) FitText(
                                 stringResource(R.string.glance_free, durationText(glance.freeLeftMin)),
-                                style = MaterialTheme.typography.bodyMedium, color = CahangirColors.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                MaterialTheme.typography.bodyMedium, CahangirColors.TextSecondary,
                             )
                         }
                     }
@@ -288,6 +289,25 @@ private fun SpanLine(eyebrow: String, span: DayRibbon.Span, detail: String, narr
             StartBlockPill(onStart)
         }
     }
+}
+
+/**
+ * One line that always shows in full: in a narrow widget the text gets smaller (down to [minScale] of its size) instead
+ * of ending in "…", so figures like "6 h 12 min left" are never cut.
+ */
+@Composable
+internal fun FitText(text: String, style: androidx.compose.ui.text.TextStyle, color: Color, modifier: Modifier = Modifier, minScale: Float = 0.7f) {
+    var scale by remember(text, style) { mutableStateOf(1f) }
+    // Drawn once it fits (the shrinking steps happen before the first frame shows, so nothing flickers).
+    var ready by remember(text, style) { mutableStateOf(false) }
+    Text(
+        text, style = style.copy(fontSize = style.fontSize * scale), color = color, maxLines = 1, softWrap = false,
+        overflow = TextOverflow.Ellipsis,
+        modifier = modifier.then(Modifier.drawWithContent { if (ready) drawContent() }),
+        onTextLayout = { r ->
+            if (r.hasVisualOverflow && scale > minScale) scale = (scale - 0.06f).coerceAtLeast(minScale) else ready = true
+        },
+    )
 }
 
 @Composable

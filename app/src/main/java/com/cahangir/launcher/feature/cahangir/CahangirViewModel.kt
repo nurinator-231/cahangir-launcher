@@ -994,7 +994,7 @@ class CahangirViewModel(private val repo: CahangirRepository) : ViewModel() {
     }
 
     private fun importLesson(e: com.cahangir.launcher.core.cahangir.ImportFormat.Entry) =
-        com.cahangir.launcher.core.cahangir.Timetable.Lesson(e.weekday ?: 0, e.start ?: 0, e.endMinute ?: 0, e.title, room = e.place, week = e.week)
+        com.cahangir.launcher.core.cahangir.Timetable.withKind(com.cahangir.launcher.core.cahangir.Timetable.Lesson(e.weekday ?: 0, e.start ?: 0, e.endMinute ?: 0, e.title, room = e.place, week = e.week))
     fun clearImport() { _import.value = ImportUi() }
     /** The list's lessons become the whole timetable (on) or join the current one (off). Lesson clashes are read again. */
     fun setImportNewTimetable(on: Boolean) {

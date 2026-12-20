@@ -916,17 +916,22 @@ private fun FolderTile(
 /** Up to four apps in a raised glass square: the face of a folder or the Games tile (also while dragged). */
 @Composable
 internal fun MiniGrid(apps: List<AppEntry>, iconSize: Dp, tint: Color? = null) {
-    val shape = RoundedCornerShape(iconSize * 0.28f)
-    Box(
-        Modifier.size(iconSize).glass(shape, level = GlassLevel.Raised).clip(shape)
-            .then(if (tint != null) Modifier.background(tint) else Modifier).padding(iconSize * 0.12f),
-    ) {
-        val mini = iconSize * 0.34f
-        Column(verticalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxSize()) {
-            apps.take(4).chunked(2).forEach { pair ->
-                Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                    pair.forEach { key(it.key) { AppIcon(it, mini) } }
-                    if (pair.size == 1) Spacer(Modifier.size(mini))
+    // Always a square: where the cell gives less height than the icon size (a short panel row, a busy home screen) the
+    // whole face shrinks evenly instead of squashing, so all four apps stay visible.
+    androidx.compose.foundation.layout.BoxWithConstraints(contentAlignment = Alignment.Center) {
+        val side = minOf(iconSize, maxWidth, maxHeight)
+        val shape = RoundedCornerShape(side * 0.28f)
+        Box(
+            Modifier.size(side).glass(shape, level = GlassLevel.Raised).clip(shape)
+                .then(if (tint != null) Modifier.background(tint) else Modifier).padding(side * 0.12f),
+        ) {
+            val mini = side * 0.34f
+            Column(verticalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxSize()) {
+                apps.take(4).chunked(2).forEach { pair ->
+                    Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                        pair.forEach { key(it.key) { AppIcon(it, mini) } }
+                        if (pair.size == 1) Spacer(Modifier.size(mini))
+                    }
                 }
             }
         }

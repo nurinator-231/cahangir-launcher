@@ -1234,7 +1234,7 @@ class CahangirRepository(private val context: Context, private val scope: Corout
                         val day = e.weekday ?: continue
                         val start = e.start ?: continue
                         val end = e.endMinute ?: continue
-                        lessons += Timetable.Lesson(day, start, end, e.title, room = e.place, week = e.week)
+                        lessons += Timetable.withKind(Timetable.Lesson(day, start, end, e.title, room = e.place, week = e.week))
                         // A dated upper/lower-week lesson says which kind of week that date is in.
                         if (e.week != null) e.date?.let { d -> TimetableWeeks.learnFrom(context, d, e.week == Timetable.WEEK_UPPER) }
                     }

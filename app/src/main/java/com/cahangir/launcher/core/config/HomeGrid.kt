@@ -136,6 +136,36 @@ object HomeGrid {
         return current
     }
 
+    /**
+     * Tools / the widget picker → add [type] to home: the first screen with room (default size, then smaller down to the
+     * minimum), else a new screen at the end when there is room for one. The screen it lands on is opened (not folded) so
+     * it can be seen. Returns the new layout and the screen (0-based), or null when no screen has room and no screen can
+     * be added.
+     */
+    fun addModule(layout: HomeLayout, type: ModuleType): Pair<HomeLayout, Int>? {
+        val existing = layout.modules.firstOrNull { it.type == type.key }
+        val base = if (existing != null) layout.update(existing.id) { it.copy(visible = true, col = -1, row = -1) }
+            else layout.copy(modules = layout.modules + ModuleInstance(id = type.key, type = type.key))
+        val id = existing?.id ?: type.key
+        val s = spec(type, base.gridColumns, base.gridRows)
+        val sizes = sequence { for (h in s.defRows downTo s.minRows) for (w in s.defCols downTo s.minCols) yield(w to h) }.toList()
+        fun onPage(l: HomeLayout, page: Int): GridRect? {
+            val rows = l.gridRows
+            for ((w, h) in sizes) for (r in page * rows..(page + 1) * rows - h) for (c in 0..l.gridColumns - w) {
+                val rect = GridRect(c, r, w, h)
+                if (canPlace(l, id, rect)) return rect
+            }
+            return null
+        }
+        fun put(l: HomeLayout, page: Int, rect: GridRect): Pair<HomeLayout, Int> =
+            l.update(id) { it.copy(col = rect.col, row = rect.row, colSpan = rect.colSpan, rowSpan = rect.rowSpan) }
+                .let { it.copy(collapsedSections = it.collapsedSections - page) } to page
+        for (p in 0 until base.pages) onPage(base, p)?.let { return put(base, p, it) }
+        if (base.pages >= MAX_PAGES) return null
+        val grown = insertPage(base, base.pages - 1)
+        return onPage(grown, grown.pages - 1)?.let { put(grown, grown.pages - 1, it) }
+    }
+
     /** Moves item [id] (module or widget) to ([col], [row]) if that is valid; otherwise returns the layout unchanged. */
     fun move(layout: HomeLayout, id: String, col: Int, row: Int): HomeLayout {
         val r = rectOf(layout, id) ?: return layout

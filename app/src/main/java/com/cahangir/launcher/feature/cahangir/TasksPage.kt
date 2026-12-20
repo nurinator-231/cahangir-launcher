@@ -31,6 +31,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.liveRegion
+import com.cahangir.launcher.designsystem.glass
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.cahangir.launcher.R
@@ -57,8 +59,28 @@ import java.util.Calendar
 @Composable
 fun TasksPage(vm: CahangirViewModel, onBack: () -> Unit, onOpenPlan: () -> Unit = {}, onOpenAlarms: () -> Unit = {}, onOpenTimetable: () -> Unit = {}) {
     LaunchedEffect(Unit) { vm.onPageOpened() }
-    val tasks by vm.tasks.collectAsStateWithLifecycle()
-    val reminders by vm.reminders.collectAsStateWithLifecycle()
+    val allTasks by vm.tasks.collectAsStateWithLifecycle()
+    val allReminders by vm.reminders.collectAsStateWithLifecycle()
+    // A deleted row hides at once and is really deleted a few seconds later, so Undo can bring it back untouched
+    // (nothing reaches the server until then). Leaving the page deletes it right away.
+    var pendingDelete by remember { mutableStateOf<Pair<Boolean, String>?>(null) } // (is a reminder, id)
+    val commitDelete: (Pair<Boolean, String>) -> Unit = { (reminder, id) ->
+        if (reminder) vm.deleteReminder(id) else { vm.deleteTask(id); vm.setItemAlert("tasks:$id", null); vm.setTaskRemindAt(id, null) }
+    }
+    val latestPending by androidx.compose.runtime.rememberUpdatedState(pendingDelete)
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { latestPending?.let(commitDelete) } }
+    LaunchedEffect(pendingDelete) {
+        val p = pendingDelete ?: return@LaunchedEffect
+        kotlinx.coroutines.delay(UNDO_MS)
+        commitDelete(p); pendingDelete = null
+    }
+    val deleteLater: (Boolean, String) -> Unit = { reminder, id -> pendingDelete?.let(commitDelete); pendingDelete = reminder to id }
+    // Open ones first, soonest (overdue at the top) first; done ones last.
+    val reminders = remember(allReminders, pendingDelete) {
+        allReminders.filter { !(pendingDelete?.first == true && pendingDelete?.second == it.id) }
+            .let { list -> list.filter { !it.done }.sortedBy { it.due ?: Long.MAX_VALUE } + list.filter { it.done }.sortedByDescending { it.due ?: 0L } }
+    }
+    val tasks = remember(allTasks, pendingDelete) { allTasks.filter { !(pendingDelete?.first == false && pendingDelete?.second == it.id) } }
     val proposal by vm.proposal.collectAsStateWithLifecycle()
     val connection by vm.connection.collectAsStateWithLifecycle()
     val sync by vm.sync.collectAsStateWithLifecycle()
@@ -143,18 +165,21 @@ fun TasksPage(vm: CahangirViewModel, onBack: () -> Unit, onOpenPlan: () -> Unit 
                 }
             }
             if (reminders.isEmpty()) item { EmptyState(CahangirIcons.Timer, stringResource(R.string.reminders_empty), null) }
+            val firstDone = reminders.indexOfFirst { it.done }
             items(reminders, key = { "r" + it.id }) { r ->
+                // The done ones (rung, or ticked) under their own label, the latest first, apart from what is still ahead.
+                if (firstDone > 0 && reminders.getOrNull(firstDone)?.id == r.id) SectionLabel(stringResource(R.string.reminders_done_section), Modifier.padding(top = Spacing.s))
                 ReminderRow(r, styles[r.id] ?: ReminderStyle.DEFAULT, alarmSettings.defaultAlarm, onStyle = { vm.setReminderStyle(r.id, it) }, onNotify = { on -> if (on) gate { allowed -> if (allowed) vm.setNotifyHere(r.id, true) else Toast.makeText(context, blockedMsg, Toast.LENGTH_LONG).show() } else vm.setNotifyHere(r.id, false) },
-                    onDone = { vm.completeReminder(r.id) }, onDelete = { vm.deleteReminder(r.id) }, onEdit = { editReminder = r.id })
+                    onDone = { vm.completeReminder(r.id) }, onDelete = { deleteLater(true, r.id) }, onEdit = { editReminder = r.id })
             }
             item { SectionLabel(stringResource(R.string.tasks_section), Modifier.padding(top = Spacing.m)) }
             if (tasks.isEmpty()) item { EmptyState(CahangirIcons.Checklist, stringResource(R.string.tasks_empty), null) }
-            items(tasks, key = { "t" + it.id }) { t -> TaskRow(t, onToggle = { vm.setTaskDone(t.id, !t.done) }, onDelete = { vm.deleteTask(t.id) }, onEdit = { editTask = t.id }) }
+            items(tasks, key = { "t" + it.id }) { t -> TaskRow(t, onToggle = { vm.setTaskDone(t.id, !t.done) }, onDelete = { deleteLater(false, t.id) }, onEdit = { editTask = t.id }) }
         }
     }
     editTask?.let { id -> tasks.firstOrNull { it.id == id } }?.let { t ->
         TaskEditDialog(t, onSave = { title, deadline, priority, minutes -> vm.updateTask(t.id, title, deadline, priority, minutes); editTask = null },
-            onDelete = { vm.deleteTask(t.id); vm.setItemAlert("tasks:${t.id}", null); vm.setTaskRemindAt(t.id, null); editTask = null }, onDismiss = { editTask = null },
+            onDelete = { deleteLater(false, t.id); editTask = null }, onDismiss = { editTask = null },
             alert = alertOverrides["tasks:${t.id}"],
             alertDefault = alertDefaults[com.cahangir.launcher.core.cahangir.ItemAlerts.Kind.DEADLINE] ?: com.cahangir.launcher.core.cahangir.ItemAlerts.DEFAULTS.getValue(com.cahangir.launcher.core.cahangir.ItemAlerts.Kind.DEADLINE),
             onAlert = { vm.setItemAlert("tasks:${t.id}", it) },
@@ -162,6 +187,34 @@ fun TasksPage(vm: CahangirViewModel, onBack: () -> Unit, onOpenPlan: () -> Unit 
     }
     editReminder?.let { id -> reminders.firstOrNull { it.id == id } }?.let { r ->
         ReminderEditDialog(r, onSave = { text, due -> vm.updateReminder(r.id, text, due); editReminder = null }, onDismiss = { editReminder = null })
+    }
+    pendingDelete?.let { (reminder, id) ->
+        val name = if (reminder) allReminders.firstOrNull { it.id == id }?.text else allTasks.firstOrNull { it.id == id }?.title
+        UndoBar(stringResource(R.string.undo_deleted, name.orEmpty())) { pendingDelete = null }
+    }
+}
+
+/** How long a deleted reminder or task can still be brought back. */
+private const val UNDO_MS = 5_000L
+
+/** "Deleted «…» · Undo": a glass bar over the bottom of the page while the delete can still be undone. */
+@Composable
+private fun UndoBar(text: String, onUndo: () -> Unit) {
+    androidx.compose.ui.window.Popup(alignment = Alignment.BottomCenter) {
+        val shape = androidx.compose.foundation.shape.RoundedCornerShape(com.cahangir.launcher.designsystem.Radii.card)
+        Row(
+            Modifier.navigationBarsPadding().padding(Spacing.l).fillMaxWidth()
+                .glass(shape, level = com.cahangir.launcher.designsystem.GlassLevel.Solid)
+                .padding(start = Spacing.l, end = Spacing.s, top = Spacing.xs, bottom = Spacing.xs)
+                .semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(text, style = MaterialTheme.typography.bodyMedium, color = CahangirColors.TextPrimary, maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            androidx.compose.material3.TextButton(onClick = onUndo) {
+                Text(stringResource(R.string.undo_action), style = MaterialTheme.typography.labelLarge, color = CahangirColors.Accent)
+            }
+        }
     }
 }
 

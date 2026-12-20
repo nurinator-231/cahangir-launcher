@@ -254,7 +254,12 @@ private fun GlassCard(title: String, shape: RoundedCornerShape, content: @Compos
             .padding(horizontal = Spacing.xl, vertical = Spacing.xl),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        content(accent, companion)
+        // Inside a popup, keys and chips stand on the card, not on the wallpaper: they get the solid 3D slab, so none of
+        // them shows a piece of the wallpaper through the card.
+        val env = com.cahangir.launcher.designsystem.LocalLiquid.current
+        androidx.compose.runtime.CompositionLocalProvider(
+            com.cahangir.launcher.designsystem.LocalLiquid provides env.copy(backdrop = null),
+        ) { content(accent, companion) }
     }
 }
 

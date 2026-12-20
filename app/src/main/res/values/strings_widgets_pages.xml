@@ -47,4 +47,11 @@
     <string name="widget_desc_next_lesson">Your next class, its room and when it starts</string>
     <string name="widget_desc_tasks">Open tasks, the most urgent first</string>
     <string name="widget_desc_occasions">Birthdays and holidays coming up</string>
+
+    <!-- Home: where an added widget went. -->
+    <string name="message_added_to_screen">Added to home, on screen %1$s</string>
+    <!-- Tasks & reminders: a delete that can still be undone. -->
+    <string name="undo_deleted">Deleted “%1$s”</string>
+    <string name="undo_action">Undo</string>
+    <string name="reminders_done_section">Done</string>
 </resources>

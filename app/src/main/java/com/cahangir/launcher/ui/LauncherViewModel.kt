@@ -587,18 +587,19 @@ class LauncherViewModel(
         if (entry == null) _messages.tryEmit(UiMessage(R.string.gesture_app_missing)) else requestLaunch(entry)
     }
 
-    /** Tools → "Add to home": shows [type] in the first free grid space (persisted directly). */
+    /**
+     * Tools / the widget picker → "Add to home": [type] goes to the first screen with room, or a new screen when every
+     * screen is full (persisted directly). The message says which screen when it is not the first.
+     */
     fun addModuleToHome(type: ModuleType) {
         val c = savedConfig.value ?: return
-        val existing = c.home.modules.firstOrNull { it.type == type.key }
-        val next = if (existing != null) HomeGrid.place(c.home.update(existing.id) { it.copy(visible = true, col = -1, row = -1) }) else c.home.add(type)
-        val placed = next.modules.firstOrNull { it.type == type.key }?.isPlaced == true
-        if (!placed) {
+        val (next, page) = HomeGrid.addModule(c.home, type) ?: run {
             _messages.tryEmit(UiMessage(R.string.message_no_space))
             return
         }
         viewModelScope.launch { configRepository.update { it.copy(home = next) } }
-        _messages.tryEmit(UiMessage(R.string.message_added_to_home))
+        if (page == 0) _messages.tryEmit(UiMessage(R.string.message_added_to_home))
+        else _messages.tryEmit(UiMessage(R.string.message_added_to_screen, (page + 1).toString()))
     }
 
     fun removeModuleFromHome(type: ModuleType) {
