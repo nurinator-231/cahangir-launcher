@@ -27,7 +27,7 @@ class PhoneTestFixesTest {
     @Test fun photoNameLosesTeacherNumbersAndRepeats() {
         val (name, kind, teacher) = Timetable.tidyName("Fizika 5 seminar Məmmədov Xanlar", null)
         assertEquals("Fizika", name); assertEquals("S", kind); assertEquals("Məmmədov Xanlar", teacher)
-        val split = Timetable.tidyName("Fizika Məmm ədov Xanlar", null)
+        val split = Timetable.tidyName("Fizika Məmm Ədov Xanlar", null)
         assertEquals("Fizika", split.first)
         assertEquals("Xarici dil", Timetable.tidyName("Xarici dil Xarici dil", null).first)
         // A name with no subject left is kept as it was.

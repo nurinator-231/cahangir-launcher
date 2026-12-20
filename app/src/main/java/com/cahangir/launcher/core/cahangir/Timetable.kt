@@ -78,22 +78,26 @@ object Timetable {
                 else -> kept += w
             }
         }
-        // A run of 2-4 capitalized words that holds a surname (also one split in two by the OCR) is a person.
+        // A person: a surname (also one the OCR split in two: "Məmm Ədov") with the capitalized name beside it.
         fun isCap(w: String) = w.firstOrNull()?.isUpperCase() == true
-        fun hasSurname(run: List<String>) = run.any { SURNAME.matches(it) } ||
-            run.zipWithNext().any { (a, b) -> SURNAME.matches(a + b.lowercase()) }
-        val runs = mutableListOf<Pair<List<String>, Boolean>>() // words, is a person
-        var i = 0
-        while (i < kept.size) {
-            var j = i
-            while (j < kept.size && isCap(kept[j]) && j - i < 4) j++
-            if (j - i >= 2 && hasSurname(kept.subList(i, j))) { runs += kept.subList(i, j).toList() to true; i = j }
-            else { runs += listOf(kept[i]) to false; i++ }
+        val person = BooleanArray(kept.size)
+        var k = 0
+        while (k < kept.size) {
+            val w = kept[k]
+            val split = k + 1 < kept.size && isCap(w) && SURNAME.matches(w + kept[k + 1].lowercase())
+            val sur = isCap(w) && SURNAME.matches(w)
+            if (!split && !sur) { k++; continue }
+            val last = if (split) k + 1 else k
+            val from = if (last + 1 < kept.size && isCap(kept[last + 1])) k else if (k > 0 && isCap(kept[k - 1]) && !person[k - 1]) k - 1 else k
+            val to = if (last + 1 < kept.size && isCap(kept[last + 1])) last + 1 else last
+            if (to > from || split) {
+                for (x in from..to) person[x] = true
+                if (teacher == null) teacher = kept.subList(from, to + 1).joinToString(" ")
+            }
+            k = to + 1
         }
-        val out = if (runs.any { !it.second }) {
-            runs.firstOrNull { it.second }?.let { if (teacher == null) teacher = it.first.joinToString(" ") }
-            runs.filter { !it.second }.flatMap { it.first }
-        } else kept
+        val out = kept.filterIndexed { x, _ -> !person[x] }.ifEmpty { kept }
+        if (out === kept && person.any { it }) teacher = teacherIn
         // Words printed twice in a row ("Fizika Fizika", "Xarici dil Xarici dil") once.
         val dedup = mutableListOf<String>()
         for (w in out) if (dedup.isEmpty() || fold(dedup.last()) != fold(w)) dedup += w
