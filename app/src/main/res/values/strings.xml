@@ -40,6 +40,10 @@
     <string name="desktop_new_close">New (close)</string>
     <string name="desktop_new_txt">Text document</string>
     <string name="desktop_new_docx">Word document</string>
+    <string name="desktop_new_widget">Widget</string>
+    <string name="desktop_new_section">Section (a new screen after this one)</string>
+    <string name="message_section_added">New section added</string>
+    <string name="message_sections_full">The home already has 3 screens</string>
     <string name="desktop_new_txt_name">New text document</string>
     <string name="desktop_new_docx_name">New document</string>
     <string name="desktop_open_with">Open with…</string>
@@ -529,6 +533,14 @@
     <string name="liquid_frost">Frost</string>
     <string name="liquid_dispersion">Colour split</string>
     <string name="liquid_elevation">Height (shadow)</string>
+    <string name="liquid_place_wallpaper">Position and size</string>
+    <string name="liquid_place_title">Place your wallpaper</string>
+    <string name="liquid_place_hint">Drag to move it. Pinch, or use Size, to make it bigger or smaller. Double tap to zoom.</string>
+    <string name="liquid_place_size">Size</string>
+    <string name="liquid_place_reset">Reset</string>
+    <string name="liquid_place_set">Set wallpaper</string>
+    <string name="liquid_place_saving">Setting…</string>
+    <string name="liquid_place_failed">The wallpaper could not be placed. Try again.</string>
     <string name="liquid_reset">Reset glass to my defaults</string>
     <string name="theme_glass_depth">Glass depth (3D)</string>
     <string name="theme_glass_depth_hint">Reflection, bevelled edges and the soft shadow under glass surfaces. 0% is flat.</string>

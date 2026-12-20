@@ -36,13 +36,37 @@ fun LiquidGlassGroup(liquid: LiquidConfig, edit: (String?, (LiquidConfig) -> Liq
     val scope = rememberCoroutineScope()
     val currentEdit by rememberUpdatedState(edit)
     var failed by remember { mutableStateOf(false) }
+    // Position and size (like a phone's wallpaper picker); it opens by itself after a new picture is picked.
+    var placing by remember { mutableStateOf(false) }
+    var saving by remember { mutableStateOf(false) }
+    var placeFailed by remember { mutableStateOf(false) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) scope.launch {
             val ok = withContext(Dispatchers.IO) { OwnWallpaper.save(context, uri) }
             failed = !ok
-            if (ok) currentEdit(null) { it.copy(ownWallpaper = true, wallpaperStamp = System.currentTimeMillis()) }
+            if (ok) {
+                currentEdit(null) { it.copy(ownWallpaper = true, wallpaperStamp = System.currentTimeMillis(), wallpaperZoom = 1f, wallpaperX = 0.5f, wallpaperY = 0.5f) }
+                placeFailed = false
+                placing = true
+            }
         }
     }
+    if (placing) WallpaperPlacer(
+        zoom = liquid.wallpaperZoom, x = liquid.wallpaperX, y = liquid.wallpaperY, saving = saving, failed = placeFailed,
+        onSet = { z, x, y ->
+            saving = true
+            scope.launch {
+                val ok = withContext(Dispatchers.IO) { OwnWallpaper.render(context, z, x, y) }
+                saving = false
+                placeFailed = !ok
+                if (ok) {
+                    currentEdit(null) { it.copy(wallpaperZoom = z, wallpaperX = x, wallpaperY = y, wallpaperStamp = System.currentTimeMillis()) }
+                    placing = false
+                }
+            }
+        },
+        onDismiss = { placing = false },
+    )
     EditorGroup(stringResource(R.string.liquid_title)) {
         ChoiceRow(stringResource(R.string.liquid_mode), GlassMode.entries, liquid.mode, {
             stringResource(when (it) { GlassMode.REGULAR -> R.string.liquid_mode_regular; GlassMode.CLEAR -> R.string.liquid_mode_clear; GlassMode.SOLID -> R.string.liquid_mode_solid })
@@ -60,7 +84,10 @@ fun LiquidGlassGroup(liquid: LiquidConfig, edit: (String?, (LiquidConfig) -> Liq
                 stringResource(if (liquid.ownWallpaper) R.string.liquid_change_wallpaper else R.string.liquid_pick_wallpaper),
                 { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
             )
-            if (liquid.ownWallpaper) PillButton(stringResource(R.string.liquid_use_system_wallpaper), {
+            if (liquid.ownWallpaper) PillButton(stringResource(R.string.liquid_place_wallpaper), { placeFailed = false; placing = true }, primary = false)
+        }
+        if (liquid.ownWallpaper) Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+            PillButton(stringResource(R.string.liquid_use_system_wallpaper), {
                 edit(null) { it.copy(ownWallpaper = false) }
                 scope.launch(Dispatchers.IO) { OwnWallpaper.clear(context) }
             }, primary = false)

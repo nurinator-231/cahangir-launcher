@@ -57,6 +57,7 @@ import com.cahangir.launcher.core.config.HomeLayout
 import com.cahangir.launcher.feature.cahangir.GlassDialogHeading
 import com.cahangir.launcher.core.model.AppKey
 import com.cahangir.launcher.core.model.HomeFolders
+import com.cahangir.launcher.core.config.HomeSpot
 import com.cahangir.launcher.data.apps.AppEntry
 import com.cahangir.launcher.designsystem.CahangirColors
 import com.cahangir.launcher.designsystem.CahangirIcons
@@ -79,13 +80,17 @@ class DesktopActions(
     val openFile: (DesktopIcon) -> Unit,
     /** True for a file this desktop made (New › …): it can be renamed on disk, edited here, and is deleted with its icon. */
     val isOwnFile: (String) -> Boolean = { false },
-    /** New › Text document ("txt") / Word document ("docx"). */
-    val newFile: (kind: String) -> Unit = {},
+    /** New › Text document ("txt") / Word document ("docx"), at the pressed cell when known. */
+    val newFile: (kind: String, at: HomeSpot?) -> Unit = { _, _ -> },
     val rename: (DesktopIcon, String) -> Unit = { _, _ -> },
     /** An app icon dropped on a folder icon: the app goes into that folder (and leaves the desktop). */
     val dropOnFolder: (iconId: String, folderId: String) -> Unit,
-    val addFile: (uri: String, name: String, mime: String?) -> Unit,
-    val newFolder: () -> Unit,
+    val addFile: (uri: String, name: String, mime: String?, at: HomeSpot?) -> Unit,
+    val newFolder: (at: HomeSpot?) -> Unit,
+    /** New › Widget: the widget list; the picked widget goes to the pressed cell. */
+    val newWidget: (at: HomeSpot?) -> Unit = {},
+    /** New › Section: a new, empty home screen right after the pressed one. */
+    val newSection: (afterPage: Int) -> Unit = {},
     val tidy: () -> Unit,
     val setSnap: (Boolean) -> Unit,
     val wallpaper: () -> Unit,
@@ -401,12 +406,18 @@ internal fun DesktopMenu(
     visible: Boolean,
     snap: Boolean,
     desktop: DesktopActions,
+    /** The cell the long press was on (null: not on a home screen). */
+    at: HomeSpot?,
+    /** A new section can be added (fewer than the most screens). */
+    canAddSection: Boolean,
     onDismiss: () -> Unit,
     onSelect: () -> Unit,
     onEditHome: () -> Unit,
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val latest by rememberUpdatedState(desktop)
+    // The picked file comes back later: it goes where the press was when the picker opened.
+    var fileSpot by remember { mutableStateOf<HomeSpot?>(null) }
     // Android's own file picker: the file stays where it is; Cahangir keeps a lasting right to open it.
     val pickFile = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
@@ -415,7 +426,7 @@ internal fun DesktopMenu(
             val name = runCatching {
                 cr.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
             }.getOrNull() ?: uri.lastPathSegment.orEmpty()
-            latest.addFile(uri.toString(), name, runCatching { cr.getType(uri) }.getOrNull())
+            latest.addFile(uri.toString(), name, runCatching { cr.getType(uri) }.getOrNull(), fileSpot)
         }
     }
     val title = stringResource(R.string.desktop_menu_title)
@@ -432,13 +443,15 @@ internal fun DesktopMenu(
             val well = RoundedCornerShape(22.dp)
             Column(Modifier.fillMaxWidth().padding(vertical = 3.dp).clip(well)
                 .background(CahangirColors.OverlayBottom.copy(alpha = 0.45f)).border(1.dp, CahangirColors.Hairline, well).padding(6.dp)) {
-                row(CahangirIcons.Folder, R.string.desktop_new_folder) { onDismiss(); latest.newFolder() }
-                row(CahangirIcons.TextNote, R.string.desktop_new_txt) { onDismiss(); latest.newFile(com.cahangir.launcher.core.model.NewFiles.TXT) }
-                row(CahangirIcons.File, R.string.desktop_new_docx) { onDismiss(); latest.newFile(com.cahangir.launcher.core.model.NewFiles.DOCX) }
+                row(CahangirIcons.Folder, R.string.desktop_new_folder) { onDismiss(); latest.newFolder(at) }
+                row(CahangirIcons.TextNote, R.string.desktop_new_txt) { onDismiss(); latest.newFile(com.cahangir.launcher.core.model.NewFiles.TXT, at) }
+                row(CahangirIcons.File, R.string.desktop_new_docx) { onDismiss(); latest.newFile(com.cahangir.launcher.core.model.NewFiles.DOCX, at) }
+                row(CahangirIcons.Apps, R.string.desktop_new_widget) { onDismiss(); latest.newWidget(at) }
+                if (canAddSection) row(CahangirIcons.Expand, R.string.desktop_new_section) { onDismiss(); latest.newSection(at?.page ?: 0) }
             }
         }
         row(CahangirIcons.Select, R.string.desktop_select, onSelect)
-        row(CahangirIcons.Scan, R.string.desktop_add_file) { onDismiss(); pickFile.launch(arrayOf("*/*")) }
+        row(CahangirIcons.Scan, R.string.desktop_add_file) { onDismiss(); fileSpot = at; pickFile.launch(arrayOf("*/*")) }
         row(CahangirIcons.Sort, R.string.desktop_tidy) { onDismiss(); latest.tidy() }
         row(CahangirIcons.Desktop, R.string.desktop_wallpaper) { onDismiss(); latest.wallpaper() }
         Spacer(Modifier.height(8.dp))
