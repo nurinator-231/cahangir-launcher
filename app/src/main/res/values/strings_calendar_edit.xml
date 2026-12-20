@@ -17,7 +17,6 @@
     <string name="holiday_every_year">Every year</string>
     <string name="holiday_one_day">One day</string>
     <string name="delete_named">Delete %1$s?</string>
-    <string name="delete_scope_body">It repeats. Delete only this day, or every time?</string>
 
     <!-- Lesson editor -->
     <string name="lesson_add">Add lesson</string>

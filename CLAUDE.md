@@ -204,6 +204,19 @@ UI redesign/customization → widgets → Daily Briefing → Knowledge Base → 
   recent strip closes without overshoot and opens with a right swipe on the dock; search result cards regrouped.
   Rule learned: Compose `AppWidgetHostView` update blocks run on every recomposition, so never call
   `updateAppWidgetSize` there without checking the size changed.
+  **2026-12-20 (branch `claude/calendar-full-edit`, on top of `claude/liquid-glass`; NOT tested on a device):** the user
+  asked for full hand editing and a smart calendar. Everything in the calendar opens, edits and deletes by hand: "+" adds
+  events, tasks, reminders, **lessons, birthdays, holidays**; birthdays/holidays show in the Plan agenda (Kotlin adds them,
+  `withInfo`, planner.js unchanged) and open their editors (`InfoEditors.kt`); a long press on an agenda item opens
+  `ItemMenu` (edit, next free time, open the day, delete). Timetable: add/edit lesson (`LessonDialog`, upper/lower week),
+  clear all (history, restorable), paste a new timetable. **Imports merge, never rebuild** (`ImportMerge`: same = skipped,
+  changed = updated), new kinds `ad günü` / `bayram`, birthdays/holidays written as other kinds are recognised
+  (`SmartKinds`), `# yeni cədvəl` = whole new timetable; `misfiled()` finds old ones. **No overlaps:** drags and edits go
+  through `saveIfFree` → `timeClashes` (events + sessions) with "Next free time" (`FreeSlot`), sessions on fixed time move
+  by themselves (`moveSessionsOffFixedNow`), the Plan page lists a day's overlaps with Fix. **"Update plan"** shows only when
+  a planner dry run (`planNeed`) finds a change, with the reason. **Voice** listens in the panel (`SpeechRecognizer`), ends
+  on silence or as soon as "…-ı aç" is heard (`CommandEnd`), falls back to RecognizerIntent. Tests: `SmartCalendarTest`.
+  Server side on CahangirAI `claude/calendar-smart` (holiday names, weekly clash check), not deployed.
   **2026-12-01 (Flight Mode, branch `claude/cahangir-flight-desktop-qeae2y`, never merged; restored on 2026-12-13 in `claude/premium-calendar-hub`, not yet tested on a device):**
   - Cahangir menu › **Flight Mode** is real: radar-first vertical panels (radar, scanner connection, telemetry,
     measurements, SIMULATED flight, events, diagnostics), navigation drawer (≡ or left-edge swipe past the
