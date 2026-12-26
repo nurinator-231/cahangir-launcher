@@ -390,8 +390,10 @@ private suspend fun AwaitPointerEventScope.stageGesture(down: PointerInputChange
         if (!c.previousPressed) continue
         if (!c.pressed) {
             // So quick that nothing arrived between the press and the end: still a swipe.
-            if (!mine && !c.isConsumed && !drag.active) {
-                total = c.position - down.position
+            // Measured by steps, not from the press: a long press may have opened the editor, and then the stage under
+            // the finger is smaller and the same place on the glass is another one here.
+            if (!mine && !c.isConsumed && !drag.active && c.uptimeMillis - down.uptimeMillis <= LineIntent.STROKE_MS) {
+                total += c.positionChange()
                 if (total.getDistance() > slop) { drag.begin(total.vertical); drag.move(past(if (total.vertical) total.y else total.x, slop)); mine = true }
             }
             if (mine) { drag.release(tracker.leaving(down, c, total.vertical)); c.consume() }
