@@ -172,6 +172,10 @@ class LineTouchTest {
         assertTrue(LineIntent.turnsPage(Offset(-24f, 4f), n, 16, onPurpose = false, mark = false, quick = true))
     }
 
+    @Test fun aQuickFingerLosesOnlyTheSlop() {
+        assertEquals(-180f, past(-200f, 20f)); assertEquals(5f, past(25f, 20f)); assertEquals(0f, past(12f, 20f))
+    }
+
     @Test fun thePlaceOnALineIsExact() {
         val b = Bend(500f, 900f, 0f, 1200f, 1f / 590f)
         for (u in listOf(0f, 0.013f, 0.5f, 0.777f, 1f)) { val p = LineGeometry.at(b, u); assertEquals(u, LineGeometry.along(b, p.x + p.nx * 30, p.y + p.ny * 30), 1e-3f) }

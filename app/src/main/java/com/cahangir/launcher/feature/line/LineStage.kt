@@ -375,7 +375,7 @@ private suspend fun AwaitPointerEventScope.stageGesture(down: PointerInputChange
             down.consume()
             // On the line the finger may mean the instrument or the page: see LineScrub.turnsPage.
             val across = scrubLoop(down, scrub, slop) ?: return
-            pageLoop(across, (across.position - down.position).vertical, drag)
+            pageLoop(down, across, (across.position - down.position).vertical, drag, slop)
             return
         }
     }
@@ -399,6 +399,7 @@ private suspend fun AwaitPointerEventScope.stageGesture(down: PointerInputChange
             tracker.addPosition(c.uptimeMillis, c.position)
             if (total.getDistance() > slop) {
                 drag.begin(total.vertical)
+                drag.move(past(if (total.vertical) total.y else total.x, slop))
                 mine = true
                 c.consume()
             }
@@ -411,6 +412,9 @@ private suspend fun AwaitPointerEventScope.stageGesture(down: PointerInputChange
     }
     if (mine) drag.release(0f)
 }
+
+/** What a first movement went beyond the slop: a quick finger is already far when it is recognised, and none of that is lost. */
+internal fun past(d: Float, slop: Float): Float = if (abs(d) <= slop) 0f else d - slop * kotlin.math.sign(d)
 
 private val Offset.vertical: Boolean get() = abs(y) > abs(x)
 
@@ -448,10 +452,12 @@ private suspend fun AwaitPointerEventScope.scrubLoop(down: PointerInputChange, s
 }
 
 /** A page or side drag that began on the line: every later movement is ours. */
-private suspend fun AwaitPointerEventScope.pageLoop(start: PointerInputChange, vertical: Boolean, drag: LineDrag) {
+private suspend fun AwaitPointerEventScope.pageLoop(down: PointerInputChange, start: PointerInputChange, vertical: Boolean, drag: LineDrag, slop: Float) {
     val tracker = VelocityTracker()
+    tracker.addPosition(down.uptimeMillis, down.position)
     tracker.addPosition(start.uptimeMillis, start.position)
     drag.begin(vertical)
+    (start.position - down.position).let { drag.move(past(if (vertical) it.y else it.x, slop)) }
     while (true) {
         val c = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == start.id } ?: break
         tracker.addPosition(c.uptimeMillis, c.position)
