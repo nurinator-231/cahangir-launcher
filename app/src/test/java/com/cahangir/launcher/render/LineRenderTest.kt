@@ -38,6 +38,7 @@ import com.cahangir.launcher.ui.Hub
 import com.cahangir.launcher.ui.LauncherViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -136,7 +137,7 @@ class LineRenderTest {
             }
         }
 
-        private fun root() = compose.onAllNodes(isRoot()).onFirst()
+        fun root() = compose.onAllNodes(isRoot()).onFirst()
 
         fun swipe(from: Offset, to: Offset) {
             root().performTouchInput {
@@ -179,6 +180,18 @@ class LineRenderTest {
         p.color = android.graphics.Color.WHITE; p.textSize = 78f; p.textAlign = Paint.Align.CENTER
         c.drawText(label.take(1), 79f, 106f, p)
         return b.asImageBitmap()
+    }
+
+    /** Holding an app opens its own menu; holding an empty place opens Customise. */
+    @Test fun holding() = walk(setup()) {
+        root().performTouchInput { down(Offset(width * 0.5f, height * 0.5f)) }
+        rest(900)
+        root().performTouchInput { up() }
+        rest(600)
+        assertEquals(EditorSection.LINE, vm.editor.value?.section)
+        closeEditor()
+        hold("Bolt")
+        assertEquals(null, vm.editor.value)
     }
 
     /** Swiping past the first or last page of apps opens what lies beside them. */
@@ -239,7 +252,6 @@ class LineRenderTest {
         go { openVoice() }; shot("26-voice"); go { closeVoice() }
         go { openCahangirMenu() }; shot("27-menu"); go { closeHub() }
         go { openWidgets() }; shot("28-widgets"); go { closeHub() }
-        hold("Bolt"); shot("29-app-menu")
     }
 
     @Test fun paper() = walk(setup().let { it.copy(line = it.line.copy(palette = LinePalette.PAPER, dial = LineDial.RING)) }) {

@@ -169,16 +169,17 @@ fun LineStage(
                     val side = state.side(p.id)
                     val onTop by remember(i) { derivedStateOf { abs(state.page.value - i) < 0.5f } }
                     Slot(state, i, p.id, 0, space) {
-                        Box(
-                            Modifier.fillMaxSize().then(
-                                if (!enabled || editing) Modifier else Modifier.pointerInput(Unit) {
+                        Box(Modifier.fillMaxSize()) {
+                            // Behind the content, not around it: only a press on an empty place reaches it, so holding an
+                            // app opens that app's own menu and nothing else.
+                            if (enabled && !editing) Box(
+                                Modifier.fillMaxSize().pointerInput(Unit) {
                                     detectTapGestures(
                                         onDoubleTap = { eventsNow.doubleTap() },
                                         onLongPress = { tick(HapticFeedbackType.LongPress); eventsNow.hold() },
                                     )
                                 },
-                            ),
-                        ) {
+                            )
                             val resting by remember { derivedStateOf { abs(side.value) < 0.5f } }
                             content(p, p.centre, 0, onTop && resting && enabled && !editing, space)
                         }
