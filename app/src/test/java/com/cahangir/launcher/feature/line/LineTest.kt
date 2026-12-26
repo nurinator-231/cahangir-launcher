@@ -172,6 +172,14 @@ class LineTouchTest {
         assertTrue(LineIntent.turnsPage(Offset(-24f, 4f), n, 16, onPurpose = false, mark = false, quick = true))
     }
 
+    @Test fun aShortStrokeIsNeverAStop() {
+        assertEquals(-3000f, LineIntent.speed(0f, -600f, 200), 0.1f)
+        assertEquals(-5000f, LineIntent.speed(-5000f, -600f, 200)) // measured faster: that counts
+        assertEquals(400f, LineIntent.speed(400f, -600f, 200)) // turned back at the end: no page
+        assertEquals(0f, LineIntent.speed(0f, -600f, 900)) // a slow drag that stopped stays a stop
+        assertTrue(LineIntent.neverRested(40, 190)); assertFalse(LineIntent.neverRested(300, 190))
+    }
+
     @Test fun aQuickFingerLosesOnlyTheSlop() {
         assertEquals(-180f, past(-200f, 20f)); assertEquals(5f, past(25f, 20f)); assertEquals(0f, past(12f, 20f))
     }

@@ -389,7 +389,7 @@ private suspend fun AwaitPointerEventScope.stageGesture(down: PointerInputChange
         // The press itself: whoever lies under the finger may take it (a button, a long press), a drag is still ours.
         if (!c.previousPressed) continue
         if (!c.pressed) {
-            if (mine) { val v = tracker.calculateVelocity(); drag.release(if (total.vertical) v.y else v.x); c.consume() }
+            if (mine) { drag.release(tracker.leaving(down, c, total.vertical)); c.consume() }
             return
         }
         if (!mine) {
@@ -420,6 +420,13 @@ internal fun past(d: Float, slop: Float): Float = if (abs(d) <= slop) 0f else d 
 private fun VelocityTracker.add(c: PointerInputChange) {
     c.historical.forEach { addPosition(it.uptimeMillis, it.position) }
     addPosition(c.uptimeMillis, c.position)
+}
+
+/** The speed at which the finger left, in px/s along the axis. */
+private fun VelocityTracker.leaving(down: PointerInputChange, up: PointerInputChange, vertical: Boolean): Float {
+    val v = calculateVelocity().let { if (vertical) it.y else it.x }
+    val d = (up.position - down.position).let { if (vertical) it.y else it.x }
+    return LineIntent.speed(v, d, up.uptimeMillis - down.uptimeMillis)
 }
 
 private val Offset.vertical: Boolean get() = abs(y) > abs(x)
@@ -483,7 +490,7 @@ private suspend fun AwaitPointerEventScope.pageLoop(down: PointerInputChange, st
         tracker.add(c)
         val d = c.positionChange()
         c.consume()
-        if (!c.pressed) { val v = tracker.calculateVelocity(); drag.release(if (vertical) v.y else v.x); return }
+        if (!c.pressed) { drag.release(tracker.leaving(down, c, vertical)); return }
         if (drag.active) drag.move(if (vertical) d.y else d.x)
     }
     drag.release(0f)
@@ -496,6 +503,19 @@ internal object LineIntent {
     const val HOLD_MS = 190L
     /** Leaving the place this fast is a swipe, not a grip. */
     const val FLICK_MS = 45L
+
+    /** A touch as short as this is one stroke. */
+    const val STROKE_MS = 260L
+
+    /**
+     * The measured speed [v] reads as "stopped" when a busy phone delivered too few places in between. A short stroke
+     * ([d] px in [ms]) was never a stop: it left at least as fast as it went on average.
+     */
+    fun speed(v: Float, d: Float, ms: Long): Float {
+        if (ms !in 1..STROKE_MS || (v != 0f && v * d < 0f)) return v
+        val mean = d / ms * 1000f
+        return if (abs(mean) > abs(v)) mean else v
+    }
 
     /** The finger had left its place after [ms], sooner than the [hold] that takes an instrument. */
     fun neverRested(ms: Long, hold: Long): Boolean = ms < hold
