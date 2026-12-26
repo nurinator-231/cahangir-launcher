@@ -64,10 +64,12 @@ android {
         minSdk = 29
         targetSdk = 37
         versionCode = 1
-        versionName = "0.1.0"
+        // The number of the CI build, so a report copied from the phone names the exact APK it came from.
+        versionName = "0.1.0" + (providers.environmentVariable("GITHUB_RUN_NUMBER").orNull?.let { "-$it" } ?: "")
         // The phone is a Galaxy S25 (arm64). Keeping only arm64 native code keeps the voice engine at ~37 MB instead
         // of ~150 MB for all four CPU types.
-        ndk { abiFilters += listOf("arm64-v8a") }
+        // The emulator in CI (device.yml) is x86_64: -Pcahangir.abi=x86_64 builds for that one instead, never for the phone.
+        ndk { abiFilters += listOf(providers.gradleProperty("cahangir.abi").orNull ?: "arm64-v8a") }
     }
 
     sourceSets {
