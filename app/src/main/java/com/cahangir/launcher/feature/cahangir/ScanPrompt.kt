@@ -239,6 +239,7 @@ private fun androidx.compose.foundation.layout.BoxScope.DeckPlate(
 private fun GlassCard(title: String, shape: RoundedCornerShape, content: @Composable ColumnScope.(accent: Color, companion: Color) -> Unit) {
     val accent = CahangirColors.Accent
     val companion = remember(accent) { companionOf(accent) }
+    val flat = CahangirColors.Flat
     Column(
         Modifier
             .fillMaxWidth()
@@ -247,6 +248,7 @@ private fun GlassCard(title: String, shape: RoundedCornerShape, content: @Compos
             .clip(shape)
             // A cool light from the top left (the Cahangir green) and the accent pooling bottom right.
             .drawBehind {
+                if (flat) return@drawBehind
                 drawRect(Brush.radialGradient(listOf(companion.copy(alpha = 0.16f), Color.Transparent), center = Offset(size.width * 0.12f, 0f), radius = size.width * 0.95f))
                 drawRect(Brush.radialGradient(listOf(accent.copy(alpha = 0.10f), Color.Transparent), center = Offset(size.width, size.height), radius = size.width * 0.9f))
             }
@@ -444,12 +446,13 @@ internal fun LitKey(text: String, onClick: () -> Unit, accent: Color, companion:
     val skirt = lerpColor(accent, CahangirColors.Shadow, 0.55f)
     val edge = CahangirColors.EdgeLight
     val onAccent = CahangirColors.OnAccent
+    val flat = CahangirColors.Flat
     Box(
         Modifier
             .fillMaxWidth()
             .heightIn(min = Sizes.touch + 6.dp + travel)
             .drawBehind {
-                drawRoundRect(skirt, topLeft = Offset(0f, travel.toPx()), size = Size(size.width, size.height - travel.toPx()), cornerRadius = CornerRadius(size.height / 2f))
+                if (!flat) drawRoundRect(skirt, topLeft = Offset(0f, travel.toPx()), size = Size(size.width, size.height - travel.toPx()), cornerRadius = CornerRadius(size.height / 2f))
             },
     ) {
         Row(
@@ -458,8 +461,9 @@ internal fun LitKey(text: String, onClick: () -> Unit, accent: Color, companion:
                 .heightIn(min = Sizes.touch + 6.dp)
                 .graphicsLayer { translationY = down * travel.toPx() }
                 .clip(shape)
-                .background(Brush.horizontalGradient(listOf(accent, lerpColor(accent, companion, 0.55f))))
+                .background(Brush.horizontalGradient(listOf(accent, if (flat) accent else lerpColor(accent, companion, 0.55f))))
                 .drawBehind {
+                    if (flat) return@drawBehind
                     // Light on the top half of the cap and a thin bright lip.
                     drawRect(Brush.verticalGradient(0f to Color.White.copy(alpha = 0.22f), 0.5f to Color.Transparent))
                     drawRoundRect(edge.copy(alpha = 0.5f), cornerRadius = CornerRadius(size.height / 2f), style = Stroke(1.dp.toPx()))

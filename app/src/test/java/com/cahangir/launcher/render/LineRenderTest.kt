@@ -13,7 +13,9 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
 import androidx.lifecycle.ViewModelProvider
@@ -145,6 +147,16 @@ class LineRenderTest {
             rest()
         }
 
+        /** The long-press menu of an app on the Apps page (a popup is a root of its own). */
+        fun hold(label: String) {
+            next()
+            compose.onAllNodesWithText(label).onFirst().performTouchInput { down(center.copy(y = center.y - 60f)) }
+            rest(900)
+            compose.onAllNodesWithText(label).onFirst().performTouchInput { up() }
+            rest(500)
+            File("build/renders", "29-app-menu-popup.png").outputStream().use { compose.onAllNodes(isRoot()).onLast().captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+
         fun next() = swipe(Offset(0.5f, 0.46f), Offset(0.5f, 0.06f))
         fun toRight() = swipe(Offset(0.8f, 0.16f), Offset(0.15f, 0.16f))
         fun toLeft() = swipe(Offset(0.2f, 0.16f), Offset(0.85f, 0.16f))
@@ -190,7 +202,7 @@ class LineRenderTest {
         compose.mainClock.autoAdvance = false
         for (page in listOf(Hub.Workspace, Hub.Plan, Hub.Tasks, Hub.Focus, Hub.Flight, Hub.Status, Hub.Chat)) {
             ActivityScenario.launch<CahangirPagesActivity>(CahangirPagesActivity.intentFor(app, page)).use {
-                repeat(20) { compose.mainClock.advanceTimeBy(100); shadowOf(Looper.getMainLooper()).idle(); Thread.sleep(60) }
+                repeat(if (page == Hub.Flight) 60 else 20) { compose.mainClock.advanceTimeBy(100); shadowOf(Looper.getMainLooper()).idle(); Thread.sleep(60) }
                 File("build/renders").mkdirs()
                 File("build/renders", "70-window-${page.name.lowercase()}.png").outputStream().use { o ->
                     compose.onAllNodes(isRoot()).onFirst().captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, o)
@@ -225,6 +237,9 @@ class LineRenderTest {
         go { openSettings() }; shot("24-settings"); go { back() }
         go { openTools() }; shot("25-tools"); go { back() }
         go { openVoice() }; shot("26-voice"); go { closeVoice() }
+        go { openCahangirMenu() }; shot("27-menu"); go { closeHub() }
+        go { openWidgets() }; shot("28-widgets"); go { closeHub() }
+        hold("Bolt"); shot("29-app-menu")
     }
 
     @Test fun paper() = walk(setup().let { it.copy(line = it.line.copy(palette = LinePalette.PAPER, dial = LineDial.RING)) }) {

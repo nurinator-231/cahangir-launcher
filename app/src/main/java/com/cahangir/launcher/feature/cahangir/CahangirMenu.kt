@@ -193,7 +193,7 @@ private fun CalendarCard(glance: CalendarGlance?, modifier: Modifier = Modifier,
             .pressDepth(interaction)
             .glass(shape, level = GlassLevel.Raised)
             .clip(shape)
-            .background(Brush.linearGradient(listOf(accent.copy(alpha = 0.18f), Color.Transparent), end = androidx.compose.ui.geometry.Offset(700f, 500f)))
+            .background(Brush.linearGradient(listOf(accent.copy(alpha = if (CahangirColors.Flat) 0f else 0.18f), Color.Transparent), end = androidx.compose.ui.geometry.Offset(700f, 500f)))
             .clickable(interactionSource = interaction, indication = ripple(), onClick = onClick, role = Role.Button)
             .padding(Spacing.l),
     ) {

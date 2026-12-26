@@ -92,6 +92,8 @@ fun TimeRing(fraction: Float, modifier: Modifier = Modifier, side: Dp = 120.dp, 
     val companion = remember(accent) { companionOf(accent) }
     val shadow = CahangirColors.Shadow
     val edge = CahangirColors.EdgeLight
+    val flat = CahangirColors.Flat
+    val track = CahangirColors.SurfaceMuted
     val shown by animateFloatAsState(fraction.coerceIn(0f, 1f), tween(700), label = "ring")
     Box(modifier.size(side), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
@@ -100,9 +102,11 @@ fun TimeRing(fraction: Float, modifier: Modifier = Modifier, side: Dp = 120.dp, 
             val arcSize = Size(size.width - inset * 2, size.height - inset * 2)
             val tl = Offset(inset, inset)
             // The well: darker inside, a light lip at the bottom edge (light comes from the top left).
+            if (flat) drawArc(track, 0f, 360f, false, tl, arcSize, style = Stroke(stroke)) else {
             drawCircle(shadow.copy(alpha = 0.32f), radius = size.minDimension / 2f)
             drawArc(edge.copy(alpha = 0.35f), 20f, 140f, false, Offset(1f, 1f), Size(size.width - 2f, size.height - 2f), style = Stroke(1.5f))
             drawArc(shadow.copy(alpha = 0.55f), 0f, 360f, false, tl, arcSize, style = Stroke(stroke))
+            }
             if (shown > 0f) {
                 // One solid accent arc: no halo, no colour sweep.
                 drawArc(accent, -90f, 360f * shown, false, tl, arcSize, style = Stroke(stroke, cap = StrokeCap.Round))
@@ -130,6 +134,8 @@ fun EmergencyExit(onTrigger: () -> Unit, modifier: Modifier = Modifier) {
     val shadow = CahangirColors.Shadow
     val edge = CahangirColors.EdgeLight
     val shape = RoundedCornerShape(50)
+    val well = CahangirColors.SurfaceMuted
+    val flat = CahangirColors.Flat
     Box(
         modifier
             .fillMaxWidth()
@@ -138,9 +144,11 @@ fun EmergencyExit(onTrigger: () -> Unit, modifier: Modifier = Modifier) {
             .drawBehind {
                 val r = CornerRadius(size.height / 2f)
                 // Sunk: a dark well with its shadow along the top and a light lip along the bottom.
+                if (flat) drawRoundRect(well, cornerRadius = r) else {
                 drawRoundRect(shadow.copy(alpha = 0.42f), cornerRadius = r)
                 drawRoundRect(Brush.verticalGradient(0f to shadow.copy(alpha = 0.45f), 0.35f to Color.Transparent), cornerRadius = r)
                 drawRoundRect(Brush.verticalGradient(0.7f to Color.Transparent, 1f to edge.copy(alpha = 0.22f)), cornerRadius = r)
+                }
                 if (fill.value > 0f) {
                     drawRoundRect(warm.copy(alpha = 0.45f), size = Size(size.width * fill.value, size.height), cornerRadius = r)
                 }

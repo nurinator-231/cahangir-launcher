@@ -510,10 +510,12 @@ private fun DayCell(day: Long, inMonth: Boolean, selected: Boolean, today: Boole
         verticalArrangement = Arrangement.Center,
     ) {
         val disc = 34.dp
+        val flat = CahangirColors.Flat
         Box(
             Modifier.size(disc)
                 .drawBehind {
-                    if (selected) {
+                    if (selected && flat) drawCircle(accent)
+                    else if (selected) {
                         // A raised disc: soft contact shadow, the lit body, a light top lip.
                         drawCircle(shadow.copy(alpha = 0.45f), size.minDimension / 2f, center.copy(y = center.y + 2.dp.toPx()))
                         drawCircle(Brush.linearGradient(listOf(accent, lerp(accent, companion, 0.55f)), start = Offset.Zero, end = Offset(size.width, size.height)))
@@ -866,14 +868,15 @@ private fun AddKey(accent: Color, companion: Color, onClick: () -> Unit, modifie
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val down by animateFloatAsState(if (pressed) 1f else 0f, tween(Motion.SHORT), label = "add")
+    val flat = CahangirColors.Flat
     val shadow = CahangirColors.Shadow
     Box(
         modifier.size(64.dp)
-            .drawBehind { drawCircle(shadow.copy(alpha = 0.5f), size.minDimension / 2f, center.copy(y = center.y + (5 - 3 * down).dp.toPx())) }
+            .drawBehind { if (!flat) drawCircle(shadow.copy(alpha = 0.5f), size.minDimension / 2f, center.copy(y = center.y + (5 - 3 * down).dp.toPx())) }
             .graphicsLayer { translationY = down * 3.dp.toPx() }
             .clip(CircleShape)
-            .background(Brush.linearGradient(listOf(accent, lerp(accent, companion, 0.6f))))
-            .drawBehind { drawCircle(Brush.verticalGradient(0f to Color.White.copy(alpha = 0.3f), 0.55f to Color.Transparent)) }
+            .background(Brush.linearGradient(listOf(accent, if (flat) accent else lerp(accent, companion, 0.6f))))
+            .drawBehind { if (!flat) drawCircle(Brush.verticalGradient(0f to Color.White.copy(alpha = 0.3f), 0.55f to Color.Transparent)) }
             .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {

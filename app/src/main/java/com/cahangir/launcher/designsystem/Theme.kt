@@ -26,6 +26,8 @@ import androidx.compose.ui.unit.sp
  */
 object CahangirColors {
     private val t: ThemeTokens @Composable @ReadOnlyComposable get() = LocalThemeTokens.current
+    /** The one-line look: plain fills, no gradients, gloss or carved edges. */
+    val Flat: Boolean @Composable @ReadOnlyComposable get() = t.flat
     val Accent: Color @Composable @ReadOnlyComposable get() = t.accent
     val AccentMuted: Color @Composable @ReadOnlyComposable get() = t.accentMuted
     val AccentContainer: Color @Composable @ReadOnlyComposable get() = t.accentContainer

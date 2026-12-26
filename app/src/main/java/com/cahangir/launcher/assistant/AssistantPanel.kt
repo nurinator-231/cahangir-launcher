@@ -128,6 +128,8 @@ fun AssistantPanel(
             else Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(Spacing.m)
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {},
             shape = RoundedCornerShape(28.dp),
+            // As a page of its own the conversation stands on the page's ground, not on a card.
+            opacity = if (asPage && CahangirColors.Flat) 0f else 1f,
             contentPadding = PaddingValues(Spacing.xl),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {

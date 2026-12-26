@@ -76,7 +76,7 @@ internal fun BadgedContent(count: Int, size: Dp, content: @Composable () -> Unit
     Box(Modifier.size(size).semantics { contentDescription = label }) {
         content()
         val accent = CahangirColors.Accent
-        val bead = Brush.radialGradient(listOf(Color.White.copy(alpha = 0.55f).compositeOver(accent), accent), radius = 18f)
+        val bead = Brush.radialGradient(listOf(Color.White.copy(alpha = if (CahangirColors.Flat) 0f else 0.55f).compositeOver(accent), accent), radius = 18f)
         if (text.isEmpty()) {
             val d = (size * 0.24f).coerceIn(8.dp, 14.dp)
             Box(

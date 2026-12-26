@@ -357,6 +357,7 @@ private fun RoundTool(icon: ImageVector, label: String, selected: Boolean, enabl
 @Composable
 private fun ColorDot(color: Color, name: Int, selected: Boolean, enabled: Boolean, onClick: () -> Unit) {
     val label = stringResource(name)
+    val flat = CahangirColors.Flat
     Box(
         Modifier.size(44.dp)
             .semantics { this.selected = selected; role = Role.RadioButton; contentDescription = label }
@@ -367,7 +368,7 @@ private fun ColorDot(color: Color, name: Int, selected: Boolean, enabled: Boolea
             Modifier.size(if (selected) 30.dp else 24.dp)
                 .graphicsLayer { alpha = if (enabled) 1f else 0.35f; shadowElevation = if (selected) 6.dp.toPx() else 0f; shape = CircleShape; clip = true }
                 .background(color)
-                .drawBehind { drawCircle(Brush.verticalGradient(0f to Color.White.copy(alpha = 0.35f), 0.5f to Color.Transparent)) }
+                .drawBehind { if (!flat) drawCircle(Brush.verticalGradient(0f to Color.White.copy(alpha = 0.35f), 0.5f to Color.Transparent)) }
                 .then(if (selected) Modifier.border(2.dp, Color.White.copy(alpha = 0.9f), CircleShape) else Modifier),
         )
     }
