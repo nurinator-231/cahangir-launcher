@@ -177,8 +177,9 @@ class LineRenderTest {
             compose.mainClock.advanceTimeBy(260)
             root().performTouchInput {
                 fun at(f: Float) = Offset(width * (a.x + (b.x - a.x) * f), height * (a.y + (b.y - a.y) * f))
+                // Test events take the clock's time: the finger moved 40, 96 and 156 ms after it came down.
                 updatePointerTo(0, at(1f))
-                moveWithHistory(listOf(-90L, -60L, -30L), listOf(at(0.2f), at(0.45f), at(0.75f)), delayMillis = 130)
+                moveWithHistory(listOf(-236L, -180L, -120L), listOf(at(0.2f), at(0.45f), at(0.75f)), delayMillis = 16)
                 up()
             }
             rest()
