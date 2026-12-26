@@ -56,6 +56,7 @@ import com.cahangir.launcher.designsystem.CahangirTheme
 import com.cahangir.launcher.designsystem.LineTheme
 import com.cahangir.launcher.designsystem.ThemeTokens
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -163,6 +164,15 @@ fun LineStage(
             }
         }
 
+        // The last guard: whatever the reason, pages that stand still between two screens go to the nearest right one.
+        LaunchedEffect(state) {
+            while (true) {
+                snapshotFlow { state.page.value != state.page.target || state.side(state.current(now).id).let { it.value != it.target } }.first { it }
+                delay(STRANDED_MS)
+                if (!state.touched && state.stranded()) state.settle()
+            }
+        }
+
         Box(
             Modifier.fillMaxSize()
                 .graphicsLayer {
@@ -248,6 +258,7 @@ private fun Slot(state: LineState, index: Int, id: String, at: Int, space: LineS
 }
 
 private const val WARM_AFTER_MS = 320L
+private const val STRANDED_MS = 260L
 private const val ARRIVED = 0.06f
 internal const val EDIT_SCALE = 0.38f
 
@@ -264,17 +275,40 @@ internal class LineDrag(
     private var from = 0
     private var page: LinePage? = null
     private var moved = 0f
+    /** What this finger itself added to [moved]. */
+    private var own = 0f
     private var fired = false
+    /** This touch has turned a page through a list: the list must not run on with the speed of it. */
+    private var flung = false
     val active: Boolean get() = axis != 0
+    val vertical: Boolean get() = axis == 1
+
+    /** A finger comes down on resting hands: whatever an earlier touch left undone is over. */
+    fun open() {
+        if (axis != 0) release(0f)
+        fired = false; flung = false; spare = Offset.Zero
+    }
+
+    /**
+     * The last finger is up, or the touch was taken away (the notification shade, a gesture of the system, the phone
+     * turned round, a list that went off the screen under the finger). Nothing may stay between two screens after this:
+     * before 2026-12-26 a turn that began in a list waited for that list to report the end, which it doesn't always do.
+     */
+    fun close() {
+        if (axis != 0) release(0f)
+        spare = Offset.Zero
+        state.settle()
+    }
 
     fun begin(vertical: Boolean) {
+        if (fired) return
         val l = line()
         axis = if (vertical) 1 else 2
         FrameMeter.act = "turn"
         page = state.current(l)
         from = if (vertical) state.index(l) else state.side(page!!.id).target.roundToInt()
         moved = if (vertical) (state.page.value - from) * -space.d(LineState.PAGE_TRAVEL) else (state.side(page!!.id).value - from) * -space.d(LineState.SIDE_TRAVEL)
-        fired = false
+        own = 0f
     }
 
     private fun limits(): Pair<Int, Int> {
@@ -284,6 +318,7 @@ internal class LineDrag(
 
     fun move(delta: Float) {
         moved += delta
+        own += delta
         if (axis == 1) {
             val last = line().shown.size - 1
             var v = from - moved / space.d(LineState.PAGE_TRAVEL)
@@ -310,14 +345,14 @@ internal class LineDrag(
         val l = line()
         if (a == 1) {
             val v = -velocity / space.d(LineState.PAGE_TRAVEL)
-            val goal = LineState.settle(state.page.value, v, from, 0.28f, 0, l.shown.size - 1)
+            val goal = LineState.goal(state.page.value, -own / space.d(LineState.PAGE_TRAVEL), v, from, 0.28f, 0, l.shown.size - 1)
             state.page.to(goal.toFloat(), v.coerceIn(-9f, 9f), stiffness = 150f)
             if (goal != from) { tick(HapticFeedbackType.SegmentTick); events().settled(l.shown[goal], state.side(l.shown[goal].id).target.roundToInt()) }
         } else if (a == 2) {
             val (lo, hi) = limits()
             val v = -velocity / space.d(LineState.SIDE_TRAVEL)
             val g = state.side(p.id)
-            val goal = LineState.settle(g.value, v, from, 0.22f, lo, hi)
+            val goal = LineState.goal(g.value, -own / space.d(LineState.SIDE_TRAVEL), v, from, 0.22f, lo, hi)
             g.to(goal.toFloat(), v.coerceIn(-12f, 12f), stiffness = 190f)
             if (goal != from) { tick(HapticFeedbackType.SegmentTick); events().settled(p, goal) }
             else if (abs(moved) > space.d(72f)) {
@@ -332,18 +367,21 @@ internal class LineDrag(
     private var spare = Offset.Zero
     val nested = object : NestedScrollConnection {
         override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-            if (source != NestedScrollSource.UserInput || axis == 0) return Offset.Zero
+            if (source != NestedScrollSource.UserInput) return Offset.Zero
+            // A list reports a little late: its last movements can come after the finger has left and the page is on its way.
+            if (axis == 0) return if (flung) available else Offset.Zero
             return if (axis == 1) { move(available.y); Offset(0f, available.y) } else { move(available.x); Offset(available.x, 0f) }
         }
 
         override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
-            if (source != NestedScrollSource.UserInput || axis != 0) return Offset.Zero
+            if (source != NestedScrollSource.UserInput || axis != 0 || !state.touched) return Offset.Zero
             // Not `!= Offset.Zero`: a pager at its end reports -0.0, which is a different Offset.
             if (consumed.getDistance() > 0.01f) { spare = Offset.Zero; return Offset.Zero }
             spare += available
             val slack = space.d(18f)
             if (abs(spare.y) > slack || abs(spare.x) > slack) {
                 begin(vertical = abs(spare.y) > abs(spare.x))
+                flung = true
                 spare = Offset.Zero
             }
             return available
@@ -351,9 +389,8 @@ internal class LineDrag(
 
         override suspend fun onPreFling(available: Velocity): Velocity {
             spare = Offset.Zero
-            if (axis == 0) return Velocity.Zero
-            release(if (axis == 1) available.y else available.x)
-            return available
+            // The stage itself follows every finger and has let the page go with the finger's speed (see [follow]).
+            return if (flung) available else Velocity.Zero
         }
     }
 }
@@ -362,8 +399,23 @@ private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.stageGes
     val slop = viewConfiguration.touchSlop
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+        drag.open()
         drag.state.touched = true
-        try { stageGesture(down, drag, slop, enabled, editing) } finally { drag.state.touched = false }
+        try {
+            stageGesture(down, drag, slop, enabled, editing)
+            follow(down, drag)
+        } finally { drag.state.touched = false; drag.close() }
+    }
+}
+
+/** Someone inside has this touch (a list, a button, an icon): it is only watched, so a page it turned is let go with it. */
+private suspend fun AwaitPointerEventScope.follow(down: PointerInputChange, drag: LineDrag) {
+    val tracker = VelocityTracker()
+    tracker.addPosition(down.uptimeMillis, down.position)
+    while (currentEvent.changes.any { it.pressed }) {
+        val c = awaitPointerEvent(PointerEventPass.Final).changes.firstOrNull { it.id == down.id } ?: continue
+        tracker.add(c)
+        if (!c.pressed && drag.active) drag.release(tracker.leaving(down, c, drag.vertical))
     }
 }
 
@@ -396,6 +448,7 @@ private suspend fun AwaitPointerEventScope.stageGesture(down: PointerInputChange
                 total += c.positionChange()
                 if (total.getDistance() > slop) { drag.begin(total.vertical); drag.move(past(if (total.vertical) total.y else total.x, slop)); mine = true }
             }
+            else if (mine && drag.active) drag.move(c.positionChange().let { if (total.vertical) it.y else it.x })
             if (mine) { drag.release(tracker.leaving(down, c, total.vertical)); c.consume() }
             return
         }
@@ -498,8 +551,8 @@ private suspend fun AwaitPointerEventScope.pageLoop(down: PointerInputChange, st
         tracker.add(c)
         val d = c.positionChange()
         c.consume()
-        if (!c.pressed) { drag.release(tracker.leaving(down, c, vertical)); return }
         if (drag.active) drag.move(if (vertical) d.y else d.x)
+        if (!c.pressed) { drag.release(tracker.leaving(down, c, vertical)); return }
     }
     drag.release(0f)
 }

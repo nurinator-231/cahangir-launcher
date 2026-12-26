@@ -190,6 +190,29 @@ class LineRenderTest {
             rest()
         }
 
+        /** One movement of a finger with its own times; [end] = how it ends (up, or taken away by the system). */
+        fun stroke(from: Offset, to: Offset, steps: Int, stepMs: Long, end: Int = android.view.MotionEvent.ACTION_UP, frames: Boolean = true) {
+            var t = android.os.SystemClock.uptimeMillis()
+            val down = t
+            fun send(action: Int, f: Float) = scenario.onActivity {
+                val v = it.window.decorView
+                val e = android.view.MotionEvent.obtain(down, t, action, v.width * (from.x + (to.x - from.x) * f), v.height * (from.y + (to.y - from.y) * f), 0)
+                e.source = android.view.InputDevice.SOURCE_TOUCHSCREEN
+                v.dispatchTouchEvent(e); e.recycle()
+            }
+            send(android.view.MotionEvent.ACTION_DOWN, 0f)
+            for (i in 1..steps) { t += stepMs; if (frames) compose.mainClock.advanceTimeBy(stepMs); send(android.view.MotionEvent.ACTION_MOVE, i / steps.toFloat()) }
+            t += 2; send(end, 1f)
+        }
+
+        /** Where the pages stand: "page 1.0, side 0.0". Whole numbers = at rest on a screen. */
+        fun place(): String {
+            val s = com.cahangir.launcher.feature.line.LineState.last!!.get()!!
+            var id = ""
+            scenario.onActivity { id = vm.config.value!!.line.shown[s.page.target.toInt().coerceIn(0, 4)].id }
+            return "page ${s.page.value}, side ${s.side(id).value}"
+        }
+
         fun next() = swipe(Offset(0.5f, 0.46f), Offset(0.5f, 0.06f))
         fun toRight() = swipe(Offset(0.8f, 0.16f), Offset(0.15f, 0.16f))
         fun toLeft() = swipe(Offset(0.2f, 0.16f), Offset(0.85f, 0.16f))
@@ -336,6 +359,39 @@ class LineRenderTest {
         // Only a press and an end, nothing between: over the ring, and beside it back again.
         late(Offset(0.862f, 0.43f), Offset(0.862f, 0.1f), moves = false); compose.onNodeWithText("Roll").assertIsDisplayed()
         late(Offset(0.5f, 0.2f), Offset(0.5f, 0.6f), moves = false); compose.onNodeWithText("25").assertIsDisplayed()
+    }
+
+    /**
+     * Quick swipes in every direction, one into the other, some of them taken away by the system half way (the user's
+     * phone, 2026-12-26: pages stood still between two screens). Whatever the fingers did, it ends on a whole screen.
+     */
+    @Test fun fastSwipesAlwaysEndOnAScreen() = walk(setup()) {
+        go { stopFocus() }
+        val r = java.util.Random(7)
+        val bad = ArrayList<String>()
+        fun f(a: Float, b: Float) = a + (b - a) * r.nextFloat()
+        repeat(40) { round ->
+            val log = StringBuilder()
+            repeat(2 + r.nextInt(6)) {
+                val from = Offset(f(0.12f, 0.88f), f(0.16f, 0.88f))
+                val far = f(0.12f, 0.6f)
+                val to = when (r.nextInt(5)) {
+                    0 -> from.copy(y = (from.y - far).coerceAtLeast(0.02f)); 1 -> from.copy(y = (from.y + far).coerceAtMost(0.97f))
+                    2 -> from.copy(x = (from.x - far).coerceAtLeast(0.02f)); 3 -> from.copy(x = (from.x + far).coerceAtMost(0.98f))
+                    else -> Offset((from.x + f(-0.5f, 0.5f)).coerceIn(0.02f, 0.98f), (from.y + f(-0.4f, 0.4f)).coerceIn(0.02f, 0.97f))
+                }
+                val end = if (r.nextInt(6) == 0) android.view.MotionEvent.ACTION_CANCEL else android.view.MotionEvent.ACTION_UP
+                log.append("\n  $from -> $to ${if (end == android.view.MotionEvent.ACTION_CANCEL) "cancelled" else ""}")
+                stroke(from, to, 2 + r.nextInt(7), 4L + r.nextInt(12), end, frames = r.nextInt(4) != 0)
+                compose.mainClock.advanceTimeBy(r.nextInt(8) * 16L)
+            }
+            scenario.onActivity { while (vm.hub.value != Hub.None) vm.back(); vm.closeVoice(); if (vm.editor.value != null) vm.cancelEditor() }
+            rest(2600)
+            val p = place()
+            if (!Regex("page -?\\d\\.0, side -?\\d\\.0").matches(p)) { bad += "round $round: $p$log"; shot("99-stuck-$round") }
+        }
+        println("FAST SWIPES: ${bad.size} of 40 rounds stood between screens\n" + bad.joinToString("\n"))
+        assertEquals(bad.joinToString("\n"), 0, bad.size)
     }
 
     /** One's own colours reach every part of a page; both looks can be chosen from Settings, from either side. */

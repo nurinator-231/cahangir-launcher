@@ -169,6 +169,8 @@ internal fun LineHome(
     val homeKey by vm.homeKey.collectAsStateWithLifecycle()
     LaunchedEffect(homeKey) { if (homeKey.count > 0 && data.section == null) home(homeKey.instant) }
     LaunchedEffect(screen, searching) {
+        // Quick swipes: by now the finger may be pages further on, and this must not pull it back.
+        if (state.touched || vm.screen.value != screen) return@LaunchedEffect
         val apps = lineNow.shown.first { it.kind == LinePageKind.APPS }
         when {
             screen == Screen.Apps && searching -> {

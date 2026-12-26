@@ -40,8 +40,9 @@ class Glide(private val scope: CoroutineScope, initial: Float, /** Closer than t
     private var following = false
     /** How far behind the finger it still is, after being taken hold of somewhere else. */
     private var lag = 0f
-    private var job: Job? = null
-    private var running = false
+    /** The frame loop that is under way; a loop that finds another one here ends without touching anything. */
+    private var loop: Any? = null
+    val moving: Boolean get() = loop != null
 
     /** Exactly here, with nothing moving any more. */
     fun set(v: Float) { halt(); speed = 0f; value = v }
@@ -66,18 +67,25 @@ class Glide(private val scope: CoroutineScope, initial: Float, /** Closer than t
         run()
     }
 
-    private fun halt() { job?.cancel(); job = null; running = false; following = false; lag = 0f }
+    /** Nobody holds it and nothing moves it, yet it is not where it should be: it goes there. */
+    fun settle() { if (loop == null && !following && value != target) to(target) }
+
+    private fun halt() { loop = null; following = false; lag = 0f }
 
     private fun run() {
-        if (running) return
-        running = true
-        job = scope.launch {
+        if (loop != null) return
+        val me = Any()
+        loop = me
+        scope.launch {
             var last = 0L
-            while (running) withFrameNanos { t ->
-                val dt = if (last == 0L) FIRST_S else ((t - last) / 1e9f).coerceIn(0f, 0.1f)
-                last = t
-                if (step(dt)) running = false
-            }
+            try {
+                while (loop === me) withFrameNanos { t ->
+                    if (loop !== me) return@withFrameNanos
+                    val dt = if (last == 0L) FIRST_S else ((t - last) / 1e9f).coerceIn(0f, 0.1f)
+                    last = t
+                    if (step(dt)) loop = null
+                }
+            } finally { if (loop === me) loop = null }
         }
     }
 
@@ -234,6 +242,16 @@ class LineState(private val scope: CoroutineScope, line: LineConfig) {
         return !touched && !scrubbing && !picking && abs(page.value - page.target) < 0.02f && abs(s.value - s.target) < 0.02f
     }
 
+    /** No finger is down: every page and side goes to the screen it belongs on, whatever ended the last movement. */
+    fun settle() {
+        if (touched) return
+        page.settle()
+        sides.values.forEach { it.settle() }
+    }
+
+    /** Some page or side stands between two screens with nothing that would bring it to one. */
+    fun stranded(): Boolean = page.value != page.target && !page.moving || sides.values.any { it.value != it.target && !it.moving }
+
     /** After a page was left, it is found on its middle screen again. */
     fun tidy(line: LineConfig) {
         val here = current(line).id
@@ -248,7 +266,12 @@ class LineState(private val scope: CoroutineScope, line: LineConfig) {
         return null
     }
 
+    init { last = java.lang.ref.WeakReference(this) }
+
     companion object {
+        /** The newest one, for tests that check where the pages came to rest. */
+        @androidx.annotation.VisibleForTesting internal var last: java.lang.ref.WeakReference<LineState>? = null
+
         /** Finger travel for a whole page and a whole side screen, in design units. */
         const val PAGE_TRAVEL = 470f
         const val SIDE_TRAVEL = 300f
@@ -256,6 +279,16 @@ class LineState(private val scope: CoroutineScope, line: LineConfig) {
         /** The page a released drag settles on: at most one step from where it started. Pure, unit-tested. */
         fun settle(value: Float, velocity: Float, from: Int, carry: Float, min: Int, max: Int): Int =
             (value + velocity * carry).roundToInt().coerceIn(from - 1, from + 1).coerceIn(min, max)
+
+        /**
+         * The same for a finger that may have caught the pages in the middle of a movement: what counts is what this
+         * finger did. A quick stroke goes on from the page the last one was heading for ([own] = its travel, in pages);
+         * only a slow one, or one that merely stopped the movement, settles where the page is seen ([value]).
+         */
+        fun goal(value: Float, own: Float, velocity: Float, from: Int, carry: Float, min: Int, max: Int): Int =
+            if (abs(velocity * carry) >= STROKE) settle(from + own, velocity, from, carry, min, max) else settle(value, 0f, from, carry, min, max)
+
+        private const val STROKE = 0.18f
     }
 }
 
