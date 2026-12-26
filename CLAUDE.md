@@ -573,7 +573,29 @@ no halos or glows around arcs, keys or fields, no lit edges that mean nothing. C
 drop target) as one solid accent; depth comes from the glass material and plain shadows. Check every new screen for this. Panel transitions are short one-shot fades and slides (≤ 220 ms); the one
 longer transition is the 300 ms Applications expansion (`Motion.EXPAND`).
 
-### Cahangir Liquid (the theme from 2026-12-19; every new screen and feature uses it)
+### One-line home (the default look since 2026-12-26, approved from the prototype; branch `claude/bir-xett`)
+The whole launcher is a column of pages, and **one line** bends into each page's instrument: Home = the day dial, Apps = the
+letters, Focus = the time ring, Flight = the horizon, Cahangir (always meant to be last) = the C of the logo. Swipe up/down =
+pages, left/right = the screens beside a page. `core/config/LineConfig.kt` holds every choice (defaults only, so no schema
+bump; `enabled=false` = the classic home, untouched).
+- `feature/line/`: `LineGeometry` (one bend described by x, y, angle, length, curvature; mixing two bends is the page turn),
+  `LineState` (springs, read in the draw phase only), `LineStage` (slots, gestures), `LinePaint` (all drawing), `DialPage`,
+  `InstrumentPages`, `SidePages`. `ui/LineHome.kt` connects them. The old home grid is the **Board** (left of Home), All apps
+  is the Apps page: the same two composables serve both homes (`board` / `grid` in `LauncherContent`).
+- **Along the line = the instrument, across it = the page turns** (`LineScrub.across`). Lists hand over at their ends through
+  `LineDrag.nested`. Compare consumed scroll with a distance, never `!= Offset.Zero` (a pager at its end reports -0.0).
+- The press detector for empty places lies *behind* a page's content; around it, holding an app also opened Customise.
+- Look: `designsystem/LineTheme.kt` makes all tokens of a page from its ground + accent. `CahangirColors.Flat` = plain fills,
+  no gradients, gloss or carved wells: check it in every custom drawing. Mix colours with `blend` (sRGB); Compose's `lerp`
+  is Oklab and its first steps from black are invisible. Glass is an option (`line.glass`); off = no wallpaper bitmap in memory.
+- Font: Albert Sans (variable, OFL, `assets/licenses`).
+- Customise = `EditorSection.LINE` (`feature/editor/LineSection.kt`), changes the page in front; hold an empty place.
+- `core/system/CrashGuard.kt` + `ui/SafeHome.kt`: two crashes within two minutes start a plain app list instead of home.
+- `render/LineRenderTest.kt` starts the real MainActivity and walks through every page with real swipes. A push to `look/**`
+  puts the pictures on the branch `look/renders` (render.yml): **look at them before calling a design change done.**
+- Not measured on a phone yet: frame rate, RAM, TalkBack order.
+
+### Cahangir Liquid (2026-12-19; the glass option and the classic home use it)
 
 The user approved this theme on 2026-12-19 and asked that all future work keep it. Reference page (owner only):
 https://claude.ai/artifact/EGtJeCT6jCVX7yE1Pvhk9Y. Code: `designsystem/LiquidGlass.kt` (+ `Glass.kt`, `data/wallpaper/OwnWallpaper.kt`,

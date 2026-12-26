@@ -191,6 +191,7 @@ class LineRenderTest {
         assertEquals(EditorSection.LINE, vm.editor.value?.section)
         closeEditor()
         hold("Bolt")
+        assertEquals("the app's menu is open", 2, compose.onAllNodes(isRoot()).fetchSemanticsNodes().size)
         assertEquals(null, vm.editor.value)
     }
 
