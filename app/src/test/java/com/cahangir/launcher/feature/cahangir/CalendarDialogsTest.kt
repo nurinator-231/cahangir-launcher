@@ -24,7 +24,6 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.dp
-import androidx.test.platform.app.InstrumentationRegistry
 import com.cahangir.launcher.core.cahangir.CalendarNote
 import com.cahangir.launcher.core.cahangir.ItemAlerts
 import com.cahangir.launcher.core.cahangir.NoteTarget
@@ -128,19 +127,24 @@ class CalendarDialogsTest {
         compose.onNodeWithText("60 min before").performScrollTo().assertExists()
     }
 
-    /** A phone is always in touch mode. Without it the dialog gives its first text field the focus, whose cursor blinks for ever. */
-    private fun touchMode() = InstrumentationRegistry.getInstrumentation().setInTouchMode(true)
+    /**
+     * Under Robolectric a text field in an AlertDialog asks for frames without end, so the clock is moved by hand here. Measuring
+     * is still waited for: a layout that never settles fails these tests.
+     */
+    private fun hostByHand(content: @Composable () -> Unit) {
+        compose.mainClock.autoAdvance = false
+        host(content)
+        compose.mainClock.advanceTimeBy(1_000)
+    }
 
     @Test fun theEventEditorIsLaidOutWithSoundAndNote() {
-        touchMode()
-        host { EventEditorDialog(null, monday, monday + 3_600_000L, null, KindSounds(ItemAlerts.DEFAULTS), note = { NoteKey("Uyğun deyil") {} }, onSave = {}, onDelete = {}, onDismiss = {}) }
+        hostByHand { EventEditorDialog(null, monday, monday + 3_600_000L, null, KindSounds(ItemAlerts.DEFAULTS), note = { NoteKey("Uyğun deyil") {} }, onSave = {}, onDelete = {}, onDismiss = {}) }
         compose.onNodeWithText("How Cahangir tells you").assertExists()
         compose.onNodeWithText("Your note: Uyğun deyil").assertExists()
     }
 
     @Test fun theLessonEditorIsLaidOutWithItsSound() {
-        touchMode()
-        host { LessonDialog(null, 1, { _, _ -> }, null, {}, sounds = KindSounds(ItemAlerts.DEFAULTS)) }
+        hostByHand { LessonDialog(null, 1, { _, _ -> }, null, {}, sounds = KindSounds(ItemAlerts.DEFAULTS)) }
         compose.onNodeWithText("How Cahangir tells you").assertExists()
     }
 
