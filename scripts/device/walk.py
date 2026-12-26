@@ -170,7 +170,9 @@ def rush():
         if ONLY_RUSH: shot(f"40-rush-{i:02d}-early")
         # The emulator draws about two frames a second and a movement goes on by a tenth of a second in each: it needs its time.
         time.sleep(9); shot(f"40-rush-{i:02d}")
-        expect(pid() == first, f"quick swipes, round {i}: still running")
+        front = sh("dumpsys activity activities | grep -m1 topResumedActivity")
+        expect(pid() == first and PKG in front, f"quick swipes, round {i}: the launcher is in front ({front.split('/')[0][-40:]})")
+        if PKG not in front: sh("input keyevent HOME"); time.sleep(3)
     # On its side, page by page.
     sh("settings put system user_rotation 1"); time.sleep(3); sh("input keyevent HOME"); time.sleep(2); shot("41-side-home")
     flick = lambda: (sh(f"input swipe {H * .4:.0f} {W * .75:.0f} {H * .4:.0f} {W * .25:.0f} 160"), time.sleep(2.5))

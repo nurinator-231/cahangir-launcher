@@ -40,6 +40,7 @@ import com.cahangir.launcher.ui.LauncherViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -300,6 +301,26 @@ class LineRenderTest {
         next(); shot("13-cahangir")
         toLeft(); shot("14-today"); toRight()
         toRight(); shot("15-everything"); toLeft()
+    }
+
+    /** A stroke that arrives as a press and an end only, begun on an app: a swipe, and the app under it stays closed. */
+    @Test fun aStrokeOverAnAppIsNoTap() = walk(setup()) {
+        // During Focus a tap on a held-back app asks first: that question is the sign that it was tapped.
+        go { stopFocus(); toggleDistracting("app.whatsapp"); startFocus(25, false) }
+        val icon = Offset(0.3f, 0.8f)
+        repeat(3) {
+            late(icon, icon.copy(y = 0.45f), moves = false)
+            assertEquals("the app was opened by a swipe", null, vm.pendingLaunch.value)
+            assertTrue("the page turned", place().startsWith("page 1.0"))
+            go { goHome() }
+        }
+        late(icon, icon.copy(x = 0.8f), moves = false)
+        assertEquals("the app was opened by a swipe to the side", null, vm.pendingLaunch.value)
+        go { goHome() }
+        root().performTouchInput { down(Offset(width * icon.x, height * icon.y)); advanceEventTime(60); up() }
+        rest(600)
+        assertEquals("a tap still opens it", "app.whatsapp", vm.pendingLaunch.value?.entry?.key?.packageName)
+        go { dismissPendingLaunch(); toggleDistracting("app.whatsapp"); stopFocus() }
     }
 
     /** Held at the end of the dial the day goes on into tomorrow; let go, it comes back. And the line: swinging, and back after a while. */

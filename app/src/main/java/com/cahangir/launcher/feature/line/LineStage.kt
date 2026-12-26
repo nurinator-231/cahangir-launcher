@@ -38,6 +38,7 @@ import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.input.pointer.positionChangeIgnoreConsumed
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
@@ -465,7 +466,13 @@ private suspend fun AwaitPointerEventScope.stageGesture(down: PointerInputChange
     tracker.addPosition(down.uptimeMillis, down.position)
     var total = Offset.Zero
     var mine = false
+    var stroke = false
     while (true) {
+        // The end of a stroke with nothing between it and the press: an icon under the finger would take that for a tap and
+        // open its app (seen on a slow emulator, 2026-12-26), because it asks only where nobody moved. So it is taken first.
+        val end = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id }
+        if (end != null && !mine && !drag.active && end.previousPressed && !end.pressed && !end.isConsumed &&
+            end.uptimeMillis - down.uptimeMillis <= LineIntent.STROKE_MS && end.positionChange().getDistance() > slop) { end.consume(); stroke = true }
         val event = awaitPointerEvent(PointerEventPass.Main)
         val c = event.changes.firstOrNull { it.id == down.id } ?: break
         // The press itself: whoever lies under the finger may take it (a button, a long press), a drag is still ours.
@@ -474,8 +481,8 @@ private suspend fun AwaitPointerEventScope.stageGesture(down: PointerInputChange
             // So quick that nothing arrived between the press and the end: still a swipe.
             // Measured by steps, not from the press: a long press may have opened the editor, and then the stage under
             // the finger is smaller and the same place on the glass is another one here.
-            if (!mine && !c.isConsumed && !drag.active && c.uptimeMillis - down.uptimeMillis <= LineIntent.STROKE_MS) {
-                total += c.positionChange()
+            if (!mine && (stroke || !c.isConsumed) && !drag.active && c.uptimeMillis - down.uptimeMillis <= LineIntent.STROKE_MS) {
+                total += c.positionChangeIgnoreConsumed()
                 if (total.getDistance() > slop) { drag.begin(total.vertical); drag.move(past(if (total.vertical) total.y else total.x, slop)); mine = true }
             }
             else if (mine && drag.active) drag.move(c.positionChange().let { if (total.vertical) it.y else it.x })
