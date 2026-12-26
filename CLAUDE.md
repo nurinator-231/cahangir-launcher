@@ -608,6 +608,21 @@ bump; `enabled=false` = the classic home, untouched).
   an emulator (`scripts/device/walk.py`; pictures and log on `look/device-<name>`). Its frame times mean nothing (software GPU).
 - `render/LineRenderTest.kt` starts the real MainActivity and walks through every page with real swipes. A push to `look/**`
   puts the pictures on the branch `look/renders` (render.yml): **look at them before calling a design change done.**
+- **A touch is followed to its end (`LineDrag.open/close`, `follow`).** In APK #134 a page turned from inside a list waited for
+  that list to say it was over, which never came when the next swipe began or the phone turned: the page stood half way and
+  took no touches. `LineState.settle()` runs when the last finger leaves, `STRANDED_MS` is the last guard. The test
+  `fastSwipesAlwaysEndOnAScreen` (seeded random swipes, some cancelled; upright and on its side) must stay at 0.
+- **On its side** (`LineSpace.wide`, w > 1.12 h) the instrument stands right and the words left. A page asks `LineSpace` for
+  its places by name (`wordsX`, `arcY`, `ringX`, `keysY`...), never for design numbers, so it doesn't know how the phone is
+  held. `Modifier.sidesPadding()` keeps clear of the camera and the keys; `OverlaySurface` has it already. The Board scrolls there.
+- **Tomorrow on the dial:** the hand held at the end of the day (`LineState.atEdge`, 480 ms) opens tomorrow (`ahead`), at its
+  beginning today again. **Living line** (`LineConfig.alive`): `strum` swings the line when a page lands, `returned` lets the
+  hand draw the time the user was away. Both read while drawing.
+- **Focus from the calendar** (`core/cahangir/FocusMarks`, `data/cahangir/FocusAlarms`, `ItemAlerts.Rule.focus`): `fokus` on a
+  line of a `#cahangir v1` list or the switch in an item's editor. Kept on this phone only, one alarm for the next start, each
+  item begins once (an emergency exit stays an exit), a running session is only ever made longer.
+- **Memory:** the speaker model of "Hey Cahangir" is read only after the words matched and let go after 20 s, the voice
+  detector 45 s after listening ends; icons are HARDWARE bitmaps (no second copy). Never read pixels from a cached icon.
 - Not measured on a phone yet: TalkBack order; frame rate and RAM since #128 (see FrameMeter).
 
 ### Cahangir Liquid (2026-12-19; the glass option and the classic home use it)
