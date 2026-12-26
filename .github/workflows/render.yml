@@ -38,6 +38,7 @@ jobs:
             app/build/reports/tests/
           retention-days: 7
       - name: Put the pictures on look/renders
+        if: always()
         run: |
           mkdir out && cp app/build/renders/*.png out/ && cd out
           git init -q -b look/renders && git add . 

@@ -13,6 +13,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
@@ -285,6 +286,7 @@ class LineRenderTest {
 
     /** The hand, the letters and the ring under a finger; what the hand offers when it is let go; a swipe over the ring. */
     @Test fun underTheFinger() = walk(setup()) {
+        go { stopFocus() } // another test's session outlives it in this process
         held(Offset(0.5f, 0.69f), Offset(0.79f, 0.735f), "80-dial-held")
         rest(300); shot("81-dial-left")
         val add = compose.onAllNodesWithText("Add at", substring = true)
@@ -294,8 +296,8 @@ class LineRenderTest {
         next()
         // Up along the right side of the ring, not on its knob: the next page, and the time stays.
         swipe(Offset(0.862f, 0.43f), Offset(0.862f, 0.1f)); shot("85-after-ring-swipe")
-        compose.onNodeWithText("Roll").assertExists()
-        swipe(Offset(0.5f, 0.2f), Offset(0.5f, 0.6f)); compose.onNodeWithText("25").assertExists()
+        compose.onNodeWithText("Roll").assertIsDisplayed()
+        swipe(Offset(0.5f, 0.2f), Offset(0.5f, 0.6f)); compose.onNodeWithText("25").assertIsDisplayed()
         held(Offset(0.852f, 0.382f), Offset(0.8f, 0.55f), "86-ring-held"); rest(900); shot("87-ring-left")
     }
 

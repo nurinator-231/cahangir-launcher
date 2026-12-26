@@ -220,7 +220,7 @@ fun WakeSetupPage(onBack: () -> Unit) {
                         Spacer(Modifier.height(Spacing.s))
                         OutlinePill(stringResource(R.string.wake_overlay_open), onClick = {
                             runCatching {
-                                context.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + context.packageName)))
+                                runCatching { context.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + context.packageName))) } // not every phone has this settings page
                             }
                         })
                     }
@@ -375,7 +375,7 @@ fun WakeSetupPage(onBack: () -> Unit) {
                         Spacer(Modifier.height(Spacing.s))
                         OutlinePill(stringResource(R.string.wake_full_screen_open), onClick = {
                             runCatching {
-                                context.startActivity(Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, Uri.parse("package:" + context.packageName)))
+                                runCatching { context.startActivity(Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, Uri.parse("package:" + context.packageName))) } // not every phone has this settings page
                             }
                         })
                     }
