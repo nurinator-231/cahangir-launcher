@@ -75,7 +75,7 @@ class LineEvents(
 )
 
 /** What the instruments show; all of it is read while drawing. */
-class LineLive(
+data class LineLive(
     val day: LineDay,
     /** Minutes of the day now. */
     val now: Int,

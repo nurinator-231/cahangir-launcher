@@ -368,6 +368,8 @@ internal fun whatText(day: LineDay, t: Int, now: Int, away: Boolean, h24: Boolea
     }
 }
 
+private val LENGTHS = listOf(30 to R.string.line_30, 60 to R.string.line_60, 90 to R.string.line_90, 120 to R.string.line_120)
+
 /** A name and a length, and the time the hand points at is taken. */
 @Composable
 internal fun AddAtPopup(at: Int?, h24: Boolean, freeUntil: Int?, onSave: (title: String, from: Int, minutes: Int) -> Unit, onDismiss: () -> Unit) {
@@ -385,10 +387,10 @@ internal fun AddAtPopup(at: Int?, h24: Boolean, freeUntil: Int?, onSave: (title:
             if (freeUntil != null) stringResource(R.string.line_add_free, timeOf(freeUntil, h24)) else stringResource(R.string.line_free_day),
             style = MaterialTheme.typography.bodyMedium, color = CahangirColors.TextMuted, modifier = Modifier.padding(top = 4.dp, bottom = 18.dp),
         )
-        LineField(name, { name = it }, stringResource(R.string.line_add_what), onGo = ::save, modifier = Modifier.focusRequester(focus), goLabel = stringResource(R.string.line_add_save))
+        LineField(name, { name = it }, stringResource(R.string.line_add_what), onGo = ::save, modifier = Modifier.focusRequester(focus), goLabel = stringResource(R.string.line_add_save), ground = CahangirColors.SurfaceMuted)
         androidx.compose.runtime.LaunchedEffect(at) { if (at != null) { kotlinx.coroutines.delay(260); runCatching { focus.requestFocus() } } }
         Row(Modifier.fillMaxWidth().padding(vertical = 14.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
-            for (m in listOf(30, 60, 90, 120)) com.cahangir.launcher.designsystem.Keycap(durationText(m), { minutes = m }, Modifier.weight(1f), selected = m == minutes, fill = true)
+            for ((m, label) in LENGTHS) com.cahangir.launcher.designsystem.Keycap(stringResource(label), { minutes = m }, Modifier.weight(1f), selected = m == minutes, fill = true)
         }
         com.cahangir.launcher.feature.cahangir.LitKey(stringResource(R.string.line_add_save), ::save, accent, companion, icon = CahangirIcons.Plus)
     }

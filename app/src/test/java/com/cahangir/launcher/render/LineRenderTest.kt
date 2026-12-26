@@ -288,7 +288,7 @@ class LineRenderTest {
         held(Offset(0.5f, 0.69f), Offset(0.79f, 0.735f), "80-dial-held")
         rest(300); shot("81-dial-left")
         val add = compose.onAllNodesWithText("Add at", substring = true)
-        if (add.fetchSemanticsNodes().isNotEmpty()) { add.onFirst().performTouchInput { down(center); up() }; rest(900); shot("82-add-at"); go { back() } }
+        if (add.fetchSemanticsNodes().isNotEmpty()) { add.onFirst().performTouchInput { down(center); up() }; rest(900); shot("82-add-at"); root().performTouchInput { down(Offset(width * 0.5f, height * 0.02f)); up() }; rest(900) }
         rest(3500)
         next(); held(Offset(0.93f, 0.25f), Offset(0.93f, 0.55f), "83-letters-held"); rest(500); shot("84-letters-left"); rest(1500)
         next()

@@ -40,7 +40,7 @@ object LineTheme {
 
     /** Grounds offered in Customise, darkest first. */
     val grounds: List<Long> = listOf(
-        0xFF000000, 0xFF191B20, 0xFF0E2A22, 0xFF0B2B2C, 0xFF0A2C4E, 0xFF121D42, 0xFF1E1B33, 0xFF2A1624, 0xFF311C0B, 0xFF2B2010,
+        0xFF000000, 0xFF191B20, 0xFF0E2A22, 0xFF0B2B2C, 0xFF0A2C4E, 0xFF121D42, 0xFF1E1B33, 0xFF2A1624, 0xFF28170A, 0xFF2B2010,
         0xFFECE8E0, 0xFFCFE0D3, 0xFFC4D8EA, 0xFFD0D7F1, 0xFFEAD3D8, 0xFFF4DCC3, 0xFFFFFFFF,
     )
 
@@ -60,7 +60,7 @@ object LineTheme {
         }
         return Color(
             when (line.palette) {
-                LinePalette.NIGHT -> longArrayOf(0xFF000000, 0xFF191B20, 0xFF121D42, 0xFF0A2C4E, 0xFF311C0B, 0xFF0B2B2C)[i]
+                LinePalette.NIGHT -> longArrayOf(0xFF000000, 0xFF191B20, 0xFF121D42, 0xFF0A2C4E, 0xFF28170A, 0xFF0B2B2C)[i]
                 LinePalette.PAPER -> longArrayOf(0xFFFBF9F4, 0xFFE8E3D8, 0xFFD0D7F1, 0xFFC4DDEA, 0xFFF4DCC3, 0xFFC9E2DD)[i]
                 LinePalette.BLACK -> if (i == 0) 0xFF000000 else 0xFF0D0D0F
             },
@@ -96,6 +96,12 @@ object LineTheme {
             l > 0.16f -> blend(accent, Color.Black, ((l - 0.16f) * 0.9f + 0.18f).coerceAtMost(0.62f))
             else -> accent
         }
+    }
+
+    /** The accent for the line's own marks, which carry no text: it may stay nearer to the colour that was chosen. */
+    fun markOn(accent: Color, ground: Color): Color {
+        val l = accent.luminance()
+        return if (!isLight(ground) || l > 0.85f || l <= 0.16f) accentOn(accent, ground) else blend(accent, Color.Black, (0.08f + (l - 0.16f) * 0.45f).coerceAtMost(0.35f))
     }
 
     /**

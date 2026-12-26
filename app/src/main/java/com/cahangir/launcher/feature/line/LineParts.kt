@@ -144,6 +144,7 @@ internal fun LineButton(text: String, onClick: () -> Unit, modifier: Modifier = 
 internal fun LineField(
     value: String, onValue: (String) -> Unit, placeholder: String, onGo: () -> Unit, modifier: Modifier = Modifier,
     icon: ImageVector? = null, ime: ImeAction = ImeAction.Done, goIcon: ImageVector = CahangirIcons.Plus, goLabel: String = "", clear: (() -> Unit)? = null,
+    ground: Color = CahangirColors.GlassTop,
 ) {
     BasicTextField(
         value = value, onValueChange = onValue, singleLine = true, modifier = modifier.fillMaxWidth(),
@@ -153,7 +154,7 @@ internal fun LineField(
         keyboardActions = KeyboardActions(onAny = { onGo() }),
         decorationBox = { inner ->
             Row(
-                Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(RoundedCornerShape(Radii.small)).background(CahangirColors.GlassTop).padding(start = Spacing.l, end = Spacing.xs),
+                Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(RoundedCornerShape(Radii.small)).background(ground).padding(start = Spacing.l, end = Spacing.xs),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (icon != null) { Icon(icon, null, tint = CahangirColors.TextMuted, modifier = Modifier.size(20.dp)); Spacer(Modifier.width(Spacing.m)) }

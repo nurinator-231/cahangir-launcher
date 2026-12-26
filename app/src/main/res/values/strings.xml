@@ -1951,4 +1951,8 @@
     <string name="line_add_free">Free until %1$s</string>
     <string name="line_add_what">What is it?</string>
     <string name="line_add_save">Add</string>
+    <string name="line_30">30 m</string>
+    <string name="line_60">1 h</string>
+    <string name="line_90">1.5 h</string>
+    <string name="line_120">2 h</string>
 </resources>

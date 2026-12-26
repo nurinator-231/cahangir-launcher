@@ -1,7 +1,10 @@
 package com.cahangir.launcher.feature.line
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -44,11 +47,12 @@ internal fun rememberLinePaint(line: LineConfig, pages: List<LinePage>, space: L
  */
 internal class LinePaint(private val line: LineConfig, pages: List<LinePage>, private val sp: LineSpace, private val measurer: TextMeasurer) {
     lateinit var state: LineState
-    lateinit var live: LineLive
+    /** Read while drawing: a session that starts or a new item of the day is drawn at once, also while nothing moves. */
+    var live by mutableStateOf(LineLive(LineDay(), 0, null, 0))
 
     private val inks = pages.map { p ->
         val g = LineTheme.ground(line, p)
-        PageInk(p, g, LineTheme.accentOn(LineTheme.accent(p), g), LineTheme.ink(g))
+        PageInk(p, g, LineTheme.markOn(LineTheme.accent(p), g), LineTheme.ink(g))
     }
     private val path = Path()
     private val q = LinePoint()

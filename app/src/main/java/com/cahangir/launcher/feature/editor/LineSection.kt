@@ -197,12 +197,12 @@ private fun LookGroup(line: LineConfig, e: (String?, (LineConfig) -> LineConfig)
 /** Every page as its two colours; a tap brings it up above, ready to be changed. */
 @Composable
 private fun PageDots(line: LineConfig, current: String, show: (String) -> Unit) {
-    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
         line.shown.forEach { pg ->
             val on = pg.id == current
             Column(
                 Modifier.clip(MaterialTheme.shapes.medium).then(if (on) Modifier.background(CahangirColors.AccentContainer) else Modifier)
-                    .selectable(selected = on, role = Role.Tab, onClick = { show(pg.id) }).padding(horizontal = Spacing.m, vertical = Spacing.s),
+                    .selectable(selected = on, role = Role.Tab, onClick = { show(pg.id) }).padding(horizontal = 9.dp, vertical = Spacing.s),
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 val ground = LineTheme.ground(line, pg)
