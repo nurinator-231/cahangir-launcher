@@ -12,6 +12,7 @@ import com.cahangir.launcher.core.cahangir.Command
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -29,6 +30,7 @@ class PageWindowsTest(private val page: Hub) {
     }
 
     @get:Rule val compose = createEmptyComposeRule()
+    @Before fun keys() = FakeKeyStore.install()
 
     @Test fun opensHidesAndComesBack() {
         val intent = CahangirPagesActivity.intentFor(ApplicationProvider.getApplicationContext(), page)
@@ -75,6 +77,7 @@ class PageIntentsTest {
 @Config(sdk = [35], qualifiers = "w384dp-h832dp-xxhdpi")
 class HomeStartTest {
     @get:Rule val compose = createEmptyComposeRule()
+    @Before fun keys() = FakeKeyStore.install()
 
     @Test fun homeStarts() {
         ActivityScenario.launch(com.cahangir.launcher.MainActivity::class.java).use {

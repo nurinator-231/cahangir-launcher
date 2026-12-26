@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -23,6 +24,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.dp
+import androidx.test.platform.app.InstrumentationRegistry
 import com.cahangir.launcher.core.cahangir.CalendarNote
 import com.cahangir.launcher.core.cahangir.ItemAlerts
 import com.cahangir.launcher.core.cahangir.NoteTarget
@@ -126,14 +128,33 @@ class CalendarDialogsTest {
         compose.onNodeWithText("60 min before").performScrollTo().assertExists()
     }
 
+    /** A phone is always in touch mode. Without it the dialog gives its first text field the focus, whose cursor blinks for ever. */
+    private fun touchMode() = InstrumentationRegistry.getInstrumentation().setInTouchMode(true)
+
     @Test fun theEventEditorIsLaidOutWithSoundAndNote() {
+        touchMode()
         host { EventEditorDialog(null, monday, monday + 3_600_000L, null, KindSounds(ItemAlerts.DEFAULTS), note = { NoteKey("Uyğun deyil") {} }, onSave = {}, onDelete = {}, onDismiss = {}) }
         compose.onNodeWithText("How Cahangir tells you").assertExists()
         compose.onNodeWithText("Your note: Uyğun deyil").assertExists()
     }
 
     @Test fun theLessonEditorIsLaidOutWithItsSound() {
+        touchMode()
         host { LessonDialog(null, 1, { _, _ -> }, null, {}, sounds = KindSounds(ItemAlerts.DEFAULTS)) }
         compose.onNodeWithText("How Cahangir tells you").assertExists()
+    }
+
+    /** The new parts inside the kind of dialog the editors use, with no text field. */
+    @Test fun theSoundAndTheNoteFitInADialog() {
+        host {
+            AlertDialog(onDismissRequest = {}, confirmButton = {}, text = {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    AlertChooser(null, ItemAlerts.Kind.LESSON, KindSounds(ItemAlerts.DEFAULTS)) {}
+                    NoteKey("Uyğun deyil") {}
+                }
+            })
+        }
+        compose.onNodeWithText("How Cahangir tells you").assertExists()
+        compose.onNodeWithText("Your note: Uyğun deyil").assertExists()
     }
 }

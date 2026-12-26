@@ -83,7 +83,7 @@ class ItemAlertsTest {
     }
 
     @Test fun wakingAndSleepingRingAndTheRestIsSaidOrSilent() {
-        fun event(id: String, title: String, h: Int, place: String = "") = jsonObjectOf("id" to id, "title" to title, "start_at" to at(16, h), "end_at" to at(16, h + 1),
+        fun event(id: String, title: String, h: Int, place: String = "") = jsonObjectOf("id" to id, "title" to title, "start_at" to at(16, h), "end_at" to at(16, h) + 3_600_000L,
             "all_day" to 0, "location" to place, "source" to "import")
         val events = listOf(event("a", "Oyanmaq", 7), event("b", "Nahar", 13), event("c", "Həkim", 16, "Nərimanov"), event("d", "Yatmaq", 23))
         val alerts = ItemAlerts.alerts(ItemAlerts.occurrences(events, emptyList(), emptyList(), at(16, 0), at(17, 0), zone), emptyMap(), ItemAlerts.DEFAULTS)

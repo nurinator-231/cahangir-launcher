@@ -123,6 +123,8 @@ android {
     testOptions {
         unitTests.isIncludeAndroidResources = true
         unitTests.all {
+            // The whole reason of a failure in the build log, not only its line.
+            it.testLogging { exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
             // Live-backend integration test (CahangirAI scripts/integration-test.sh passes these).
             it.systemProperty("cahangir.testServer", (project.findProperty("cahangir.testServer") ?: "").toString())
             it.systemProperty("cahangir.testAdmin", (project.findProperty("cahangir.testAdmin") ?: "").toString())

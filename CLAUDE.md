@@ -276,6 +276,22 @@ UI redesign/customization → widgets → Daily Briefing → Knowledge Base → 
   icon shapes / 3D light / monochrome / icon packs (`IconsConfig`, `IconRenderer`, `IconPacks`), All apps folders on
   the panel and dock (`HomeFolders` sentinel `AppKey`, `HomeFolder.kt`), Settings › Privacy (`PrivacySection`).
 
+- Calendar voices, week clear, notes and page windows (2026-12-26, branch `claude/calendar-voices`, from #120):
+  - **How an item speaks up** (`core/cahangir/AlertKinds`, `ItemAlerts`): alarm, said once, or silent. By kind: waking and
+    going to sleep ring; lessons are said when they start; "go somewhere" items 30 min and events 10 min before;
+    sessions, deadlines and reminders at their time; meals stay silent. The notification stays in every case. Every
+    editor can change it per item. The `#cahangir v1` list takes `alarm` / `səsli` / `səssiz` and `N dəq əvvəl`
+    (`docs/import-format.md`). A choice saved per item before this build is kept.
+  - **Clear this week** (`WeekReset`, `WeekClearDialog`): Plan ⋮, always asks, counts per part, lessons off by default,
+    weekly things skip only that week, finished and repeating ones stay; undo until the next clear.
+  - **Notes on calendar items** (`CalendarNotes`, `NotesUi`): long-press or editor, copied or shared as text. Synced
+    entity `calendar_notes`; it needs server schema 9 (CahangirAI `claude/calendar-notes`, not deployed). Until then notes
+    stay on the phone and are not counted as waiting to sync.
+  - **Pages in Recents** (`CahangirPagesActivity`): one document window per page, Focus and Chat included; the last 4 hidden
+    windows are kept alive. Not there on purpose: home, All apps, Tools, Widgets, Settings.
+  - Fixed on the way: Delete in an item's long-press menu did nothing; "replan" / "open item" asked from home got lost
+    (`ui/PageRequests`).
+
 ### Next tasks (in order)
 0. On the S25: Devices › Add a device: scan Copilot's QR (and a portal-made test request), owner sign-in with 2FA,
    approve/reject, expired code, Back during review, TalkBack on the review screen; Play services scanner download.

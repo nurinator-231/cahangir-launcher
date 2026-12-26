@@ -118,7 +118,7 @@ class PlanScreenTest {
             }
         }
         compose.onNodeWithText("Səhv vaxtdadır").assertExists()
-        compose.onNodeWithText("Undo").performClick()
+        compose.onNodeWithText("UNDO").performClick()
         assertEquals(1, restored)
         compose.onNodeWithContentDescription("Plan options").performClick()
         compose.onNodeWithText("Clear this week…").performClick()
