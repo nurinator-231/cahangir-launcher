@@ -2,15 +2,16 @@ name: Screen renders
 
 on:
   push:
-    branches: ['look/**']
+    branches: ['look/**', '!look/renders']
   workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+# write: the pictures go to the look/renders branch (one commit, replaced each time), where a session can fetch them
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   render:
@@ -36,3 +37,9 @@ jobs:
             app/build/renders/
             app/build/reports/tests/
           retention-days: 7
+      - name: Put the pictures on look/renders
+        run: |
+          mkdir out && cp app/build/renders/*.png out/ && cd out
+          git init -q -b look/renders && git add . 
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "Renders of $GITHUB_SHA"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" look/renders
