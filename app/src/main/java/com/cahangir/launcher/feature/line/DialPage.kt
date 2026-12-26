@@ -298,7 +298,7 @@ private fun DialWords(line: LineConfig, state: LineState, space: LineSpace, day:
         ) {
             val (what, about) = whatText(day, t, nowMin, away, h24)
             if (line.showNext || away) Column(
-                Modifier.padding(horizontal = if (ring) 78.dp else 24.dp).clip(MaterialTheme.shapes.medium)
+                Modifier.padding(horizontal = if (!ring) 24.dp else if (space.wide) 34.dp else 78.dp).clip(MaterialTheme.shapes.medium)
                     .clickable(enabled = interactive, onClickLabel = stringResource(R.string.plan_title)) { act.plan() }.padding(horizontal = 14.dp, vertical = 4.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
