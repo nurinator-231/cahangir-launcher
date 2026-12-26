@@ -46,6 +46,8 @@ data class LauncherConfig(
     val notifications: NotificationsConfig = NotificationsConfig(),
     /** Icon shape, icon pack, monochrome and depth for every app icon. */
     val icons: IconsConfig = IconsConfig(),
+    /** The one-line home: its pages, colours and options ([LineConfig]). */
+    val line: LineConfig = LineConfig(),
 ) {
     /** Clamps every value into its valid range and repairs structural problems. Idempotent. */
     fun sanitized(): LauncherConfig = copy(
@@ -61,6 +63,7 @@ data class LauncherConfig(
         evening = evening.sanitized(),
         notifications = notifications.sanitized(),
         icons = icons.sanitized(),
+        line = line.sanitized(),
     )
 
     /**

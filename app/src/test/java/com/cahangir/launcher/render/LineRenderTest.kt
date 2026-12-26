@@ -1,0 +1,204 @@
+package com.cahangir.launcher.render
+
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.os.Looper
+import android.os.Process
+import android.util.LruCache
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.performTouchInput
+import androidx.lifecycle.ViewModelProvider
+import androidx.test.core.app.ActivityScenario
+import androidx.test.core.app.ApplicationProvider
+import com.cahangir.launcher.CahangirApplication
+import com.cahangir.launcher.MainActivity
+import com.cahangir.launcher.core.config.AppFolder
+import com.cahangir.launcher.core.config.LauncherConfig
+import com.cahangir.launcher.core.config.LineDial
+import com.cahangir.launcher.core.config.LinePalette
+import com.cahangir.launcher.core.model.AppKey
+import com.cahangir.launcher.data.apps.AppEntry
+import com.cahangir.launcher.data.apps.IconStyle
+import com.cahangir.launcher.feature.editor.EditorSection
+import com.cahangir.launcher.ui.FakeKeyStore
+import com.cahangir.launcher.ui.LauncherViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.runBlocking
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+import java.time.LocalDate
+import java.time.ZoneId
+
+/**
+ * The whole launcher, started as on the phone and walked through page by page with real swipes. Every page and side
+ * must draw (a crash at start or on a page fails here), and each one is kept as a picture: app/build/renders.
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35], qualifiers = "w384dp-h832dp-450dpi")
+class LineRenderTest {
+    @get:Rule val compose = createEmptyComposeRule()
+    private val app get() = ApplicationProvider.getApplicationContext<CahangirApplication>()
+    @Before fun keys() = FakeKeyStore.install()
+
+    private val names = listOf(
+        "Bolt", "Brave", "Calendar", "Camera", "Chrome", "Clock", "Codigo", "Contacts", "Discord", "Drive", "Files", "Gallery", "Gmail", "Instagram",
+        "Kindle", "Maps", "Messages", "Music", "Notes", "Phone", "Photos", "Play Store", "Settings", "Spotify", "Steam", "Telegram", "Termux", "WhatsApp", "Yandex Go", "YouTube",
+    )
+    private val entries = names.map { AppEntry(AppKey("app.${it.lowercase().replace(" ", "")}", "Main", 0), it, Process.myUserHandle()) }
+
+    private fun key(name: String) = entries.first { it.label == name }.key
+
+    private fun setup(): LauncherConfig {
+        val d = LauncherConfig()
+        return d.copy(
+            legacyImported = true,
+            dock = d.dock.copy(apps = listOf("Phone", "WhatsApp", "Camera", "Chrome", "Spotify").map(::key), initialized = true),
+            appsPanel = d.appsPanel.copy(apps = listOf("Telegram", "YouTube", "Gmail", "Maps", "Gallery", "Drive", "Notes", "Settings").map(::key), initialized = true),
+            applications = d.applications.copy(folders = listOf(
+                AppFolder("f1", "Study", listOf("Drive", "Codigo", "Notes", "Kindle").map(::key)),
+                AppFolder("f2", "Talk", listOf("WhatsApp", "Telegram", "Discord").map(::key)),
+            )),
+            line = d.line.copy(swiped = true),
+        )
+    }
+
+    private fun walk(config: LauncherConfig, steps: LauncherWalk.() -> Unit) {
+        val c = app.container
+        val zone = ZoneId.systemDefault()
+        val day = LocalDate.now().atStartOfDay(zone).toInstant().toEpochMilli()
+        fun at(h: Int, m: Int = 0) = day + (h * 60 + m) * 60_000L
+        runBlocking {
+            c.configRepository.replace(config)
+            c.cahangir.createEvent("Fizika", at(9), at(10, 30), "", "", false)
+            c.cahangir.createEvent("Xətti cəbr", at(12), at(13, 30), "", "", false)
+            c.cahangir.createEvent("Camal ilə görüş", at(17), at(18), "", "", false)
+            c.cahangir.createEvent("Riyazi analiz", at(24 + 10), at(24 + 11, 30), "", "", false)
+            c.cahangir.createTask("ADIAK slaydlarını bitirmək", at(20), "high", 60)
+            c.cahangir.createTask("Kitabı qaytarmaq", at(24 + 18), "medium", 15)
+            c.cahangir.createTask("F405 kabelini yoxlamaq", null, "low", 20)
+        }
+        compose.mainClock.autoAdvance = false
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            LauncherWalk(scenario).apply { fakeApps(); rest(2500) }.steps()
+        }
+    }
+
+    private inner class LauncherWalk(val scenario: ActivityScenario<MainActivity>) {
+        lateinit var vm: LauncherViewModel
+
+        fun fakeApps() {
+            rest(300)
+            val repo = app.container.appRepository
+            fun <T> field(o: Any, name: String): T { val f = o.javaClass.getDeclaredField(name); f.isAccessible = true; @Suppress("UNCHECKED_CAST") return f.get(o) as T }
+            val cache: LruCache<Pair<AppKey, Any>, ImageBitmap> = field(app.container.iconCache, "cache")
+            entries.forEachIndexed { i, e -> cache.put(e.key to IconStyle().cacheKey, icon(e.label, i)) }
+            field<MutableStateFlow<List<AppEntry>>>(repo, "_apps").value = entries
+            field<MutableStateFlow<Boolean>>(repo, "_loaded").value = true
+            scenario.onActivity { vm = ViewModelProvider(it)[LauncherViewModel::class.java] }
+        }
+
+        /** Lets [ms] pass on the screen, and background work catch up. */
+        fun rest(ms: Long = 1600) {
+            repeat((ms / 100).toInt()) {
+                compose.mainClock.advanceTimeBy(100)
+                shadowOf(Looper.getMainLooper()).idle()
+                Thread.sleep(12)
+            }
+        }
+
+        private fun root() = compose.onAllNodes(isRoot()).onFirst()
+
+        private fun swipe(from: Offset, to: Offset) {
+            root().performTouchInput {
+                down(Offset(width * from.x, height * from.y))
+                for (i in 1..10) moveTo(Offset(width * (from.x + (to.x - from.x) * i / 10f), height * (from.y + (to.y - from.y) * i / 10f)), delayMillis = 14)
+                up()
+            }
+            rest()
+        }
+
+        fun next() = swipe(Offset(0.5f, 0.62f), Offset(0.5f, 0.2f))
+        fun toRight() = swipe(Offset(0.8f, 0.3f), Offset(0.15f, 0.3f))
+        fun toLeft() = swipe(Offset(0.2f, 0.3f), Offset(0.85f, 0.3f))
+
+        fun shot(name: String) {
+            val out = File("build/renders").apply { mkdirs() }
+            File(out, "$name.png").outputStream().use { root().captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+
+        fun edit(section: EditorSection) { scenario.onActivity { vm.openEditor(section) }; rest() }
+        fun closeEditor() { scenario.onActivity { vm.cancelEditor() }; rest() }
+        fun go(block: LauncherViewModel.() -> Unit) { scenario.onActivity { vm.block() }; rest() }
+    }
+
+    private fun icon(label: String, i: Int): ImageBitmap {
+        val b = Bitmap.createBitmap(158, 158, Bitmap.Config.ARGB_8888)
+        val c = Canvas(b); val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        p.color = android.graphics.Color.HSVToColor(floatArrayOf((i * 47f) % 360f, 0.55f, 0.72f))
+        c.drawCircle(79f, 79f, 76f, p)
+        p.color = android.graphics.Color.WHITE; p.textSize = 78f; p.textAlign = Paint.Align.CENTER
+        c.drawText(label.take(1), 79f, 106f, p)
+        return b.asImageBitmap()
+    }
+
+    @Test fun everyPage() = walk(setup()) {
+        shot("01-home")
+        toLeft(); shot("02-board"); toRight()
+        toRight(); shot("03-tasks"); toLeft()
+        next(); shot("04-apps")
+        toLeft(); shot("05-folders"); toRight()
+        toRight(); shot("06-search"); toLeft()
+        next(); shot("07-focus")
+        toLeft(); shot("08-limits"); toRight()
+        toRight(); shot("09-modes"); toLeft()
+        next(); shot("10-flight")
+        toLeft(); shot("11-devices"); toRight()
+        toRight(); shot("12-air"); toLeft()
+        next(); shot("13-cahangir")
+        toLeft(); shot("14-today"); toRight()
+        toRight(); shot("15-everything"); toLeft()
+    }
+
+    @Test fun customise() = walk(setup()) {
+        edit(EditorSection.LINE); shot("20-customise-home"); closeEditor()
+        next(); edit(EditorSection.LINE); shot("21-customise-apps"); closeEditor()
+        edit(EditorSection.MODULES); shot("22-edit-board"); closeEditor()
+        edit(EditorSection.DOCK); shot("23-edit-dock"); closeEditor()
+        go { openSettings() }; shot("24-settings"); go { back() }
+        go { openTools() }; shot("25-tools"); go { back() }
+        go { openVoice() }; shot("26-voice"); go { closeVoice() }
+    }
+
+    @Test fun paper() = walk(setup().let { it.copy(line = it.line.copy(palette = LinePalette.PAPER, dial = LineDial.RING)) }) {
+        shot("30-paper-home")
+        toRight(); shot("31-paper-tasks"); toLeft()
+        next(); shot("32-paper-apps"); next(); shot("33-paper-focus"); next(); shot("34-paper-flight"); next(); shot("35-paper-cahangir")
+        edit(EditorSection.LINE); shot("36-paper-customise")
+    }
+
+    @Test fun blackStraight() = walk(setup().let { it.copy(line = it.line.copy(palette = LinePalette.BLACK, dial = LineDial.LINE, weight = 0)) }) {
+        shot("40-black-home"); next(); next(); shot("41-black-focus")
+    }
+
+    @Test fun freshStartAndClassicHome() = walk(LauncherConfig()) {
+        shot("50-fresh")
+        go { updateLine { it.copy(enabled = false) } }; shot("51-classic")
+        go { updateLine { it.copy(enabled = true) } }; shot("52-back")
+    }
+}

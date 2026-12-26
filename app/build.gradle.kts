@@ -125,6 +125,8 @@ android {
         unitTests.all {
             // The whole reason of a failure in the build log, not only its line.
             it.testLogging { exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
+            // Renders draw text and glass as the phone's GPU path does.
+            it.systemProperty("robolectric.pixelCopyRenderMode", "hardware")
             // Live-backend integration test (CahangirAI scripts/integration-test.sh passes these).
             it.systemProperty("cahangir.testServer", (project.findProperty("cahangir.testServer") ?: "").toString())
             it.systemProperty("cahangir.testAdmin", (project.findProperty("cahangir.testAdmin") ?: "").toString())

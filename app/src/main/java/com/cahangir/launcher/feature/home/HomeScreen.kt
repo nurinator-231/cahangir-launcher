@@ -189,6 +189,8 @@ fun HomeScreen(
     recent: RecentStrip? = null,
     /** Icons lying freely on the home screens, Windows style (null = no desktop). */
     desktop: DesktopActions? = null,
+    /** The Board of the one-line home: the page around it turns pages, draws the ground and leads to All apps. */
+    embedded: Boolean = false,
 ) {
     val interactive = editing == null
     val selection = remember { DesktopSelection() }
@@ -246,7 +248,7 @@ fun HomeScreen(
     val sideways = config.gestures.swipeLeft.active || config.gestures.swipeRight.active
     val sidewaysPx = with(LocalDensity.current) { GesturesConfig.SWIPE_DP.dp.toPx() }
     val gestures = if (!interactive || selection.active) Modifier else Modifier
-        .nestedScroll(swipeUp)
+        .then(if (embedded) Modifier else Modifier.nestedScroll(swipeUp))
         // Long-press empty space → edit the home layout (as on One UI). A press on a home item is the item's own.
         // Double tap (when set) runs its gesture; only then does a single tap wait to tell the two apart.
         .pointerInput(doubleTap) {
@@ -266,7 +268,7 @@ fun HomeScreen(
             )
         }
         .then(
-            if (!sideways) Modifier else Modifier.pointerInput(sidewaysPx) {
+            if (!sideways || embedded) Modifier else Modifier.pointerInput(sidewaysPx) {
                 // Sideways swipes on empty space: measured over the whole drag, fired once on release.
                 var dx = 0f
                 detectHorizontalDragGestures(
@@ -277,7 +279,7 @@ fun HomeScreen(
                 )
             },
         )
-        .draggable(dragState, Orientation.Vertical, onDragStopped = { velocity -> swipe.release(velocity) })
+        .then(if (embedded) Modifier else Modifier.draggable(dragState, Orientation.Vertical, onDragStopped = { velocity -> swipe.release(velocity) }))
 
     // The evening wrap-up: a pill in the top row, its card over home. "Not tonight" hides it until tomorrow.
     val today = remember(nowMillis / 60_000L) {
@@ -293,8 +295,8 @@ fun HomeScreen(
     CompositionLocalProvider(LocalHomeIconDrag provides iconDrag.takeIf { interactive && onDropIcon != null && arranging == null }) {
         // Gentle scrims only where text and the dock sit; the middle stays pure wallpaper.
         val scrim = CahangirColors.Scrim
-        Box(Modifier.fillMaxWidth().height(220.dp).background(Brush.verticalGradient(listOf(scrim, Color.Transparent))))
-        Box(
+        if (!embedded) Box(Modifier.fillMaxWidth().height(220.dp).background(Brush.verticalGradient(listOf(scrim, Color.Transparent))))
+        if (!embedded) Box(
             Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(240.dp)
                 .background(Brush.verticalGradient(listOf(Color.Transparent, scrim))),
         )
@@ -334,12 +336,12 @@ fun HomeScreen(
                 }
             }
             Spacer(Modifier.height(Spacing.s))
-            if (!config.hasVisibleAllAppsEntry()) {
+            if (!embedded && !config.hasVisibleAllAppsEntry()) {
                 // The dock and panel can both be hidden, but All apps must stay reachable by a visible control.
                 FallbackAllApps({ callbacks.openApps(false) }, enabled = interactive)
                 Spacer(Modifier.height(Spacing.m))
             }
-            if (config.dock.visible) {
+            if (config.dock.visible && (!embedded || config.line.boardDock || editing?.selected == EditorSection.DOCK)) {
                 DockEditable(editing) {
                     Column {
                         if (config.home.showSectionLabels) {

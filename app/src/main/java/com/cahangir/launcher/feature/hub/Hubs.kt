@@ -158,7 +158,7 @@ fun ToolsSheet(config: LauncherConfig, actions: HubActions) {
             SectionLabel(stringResource(R.string.tools_quick))
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
                 QuickTile(CahangirIcons.Move, stringResource(R.string.tools_edit_layout), Modifier.weight(1f), actions.editLayout)
-                QuickTile(CahangirIcons.Sparkle, stringResource(R.string.tools_theme), Modifier.weight(1f)) { actions.openSection(EditorSection.THEME) }
+                QuickTile(CahangirIcons.Sparkle, stringResource(R.string.tools_theme), Modifier.weight(1f)) { actions.openSection(if (config.line.enabled) EditorSection.LINE else EditorSection.THEME) }
                 QuickTile(CahangirIcons.Eye, stringResource(R.string.tools_wallpaper), Modifier.weight(1f), actions.openWallpaper)
                 QuickTile(CahangirIcons.Apps, stringResource(R.string.widgets_title), Modifier.weight(1f), actions.openWidgets)
             }
@@ -238,6 +238,7 @@ private fun QuickTile(icon: ImageVector, label: String, modifier: Modifier, high
 private data class SettingsEntry(val section: EditorSection, val icon: ImageVector, val title: Int, val summary: Int)
 
 private val settingsEntries = listOf(
+    SettingsEntry(EditorSection.LINE, CahangirIcons.Tune, R.string.line_customise, R.string.line_settings_sum),
     SettingsEntry(EditorSection.MODULES, CahangirIcons.Move, R.string.settings_cat_layout, R.string.settings_cat_layout_sum),
     SettingsEntry(EditorSection.CLOCK, CahangirIcons.Timer, R.string.settings_cat_clock, R.string.settings_cat_clock_sum),
     SettingsEntry(EditorSection.APPS_PANEL, CahangirIcons.Apps, R.string.settings_cat_panel, R.string.settings_cat_panel_sum),

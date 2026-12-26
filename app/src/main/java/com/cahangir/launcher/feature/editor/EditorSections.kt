@@ -407,8 +407,14 @@ private fun presetLabel(p: ThemePreset) = stringResource(
     },
 )
 
-fun LazyListScope.themeSection(theme: ThemeConfig, wallpaperPrimary: Int?, edit: ConfigEdit) {
+fun LazyListScope.themeSection(theme: ThemeConfig, wallpaperPrimary: Int?, edit: ConfigEdit, classic: Boolean = true) {
     val e: (String?, (ThemeConfig) -> ThemeConfig) -> Unit = { key, f -> edit(key) { it.copy(theme = f(it.theme)) } }
+    if (!classic) {
+        // The one-line home has its own colours; only the glass itself is shared.
+        item { HintText(stringResource(R.string.line_theme_classic)) }
+        item { LiquidGlassGroup(theme.liquid) { key, f -> e(key) { it.copy(liquid = f(it.liquid)) } } }
+        return
+    }
     item {
         EditorGroup(stringResource(R.string.editor_presets)) {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {

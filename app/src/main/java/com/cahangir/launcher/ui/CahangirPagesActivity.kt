@@ -1,5 +1,10 @@
 package com.cahangir.launcher.ui
 
+import com.cahangir.launcher.designsystem.LineTheme
+import com.cahangir.launcher.core.config.LinePageKind
+import com.cahangir.launcher.core.config.LinePage
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.background
 import android.app.ActivityManager
 import android.content.Context
 import android.content.Intent
@@ -150,7 +155,21 @@ class CahangirPagesActivity : ComponentActivity() {
         val wallpaperPrimary by container.wallpaperPalette.primaryColor.collectAsStateWithLifecycle()
         val wallpaperDarkText by container.wallpaperPalette.supportsDarkText.collectAsStateWithLifecycle()
         val panel by assistant.collectAsStateWithLifecycle()
-        LiquidFrame(config?.theme ?: ThemeConfig(), wallpaperPrimary, wallpaperDarkText) {
+        val kind = when (page) {
+            Hub.Focus -> LinePageKind.FOCUS
+            Hub.Flight -> LinePageKind.FLIGHT
+            else -> LinePageKind.CAHANGIR
+        }
+        val line = config?.line?.takeIf { it.enabled }
+        // The page's own ground, as on the one-line home; the clock and signal icons stay readable on a light one.
+        val ground = line?.takeIf { !it.glass }?.let { l -> LineTheme.ground(l, l.pages.firstOrNull { it.kind == kind } ?: LinePage(kind = kind)) }
+        val light = ground != null && LineTheme.isLight(ground)
+        LaunchedEffect(light) {
+            val bars = androidx.core.view.WindowCompat.getInsetsController(window, window.decorView)
+            bars.isAppearanceLightStatusBars = light
+            bars.isAppearanceLightNavigationBars = light
+        }
+        LiquidFrame(config?.theme ?: ThemeConfig(), wallpaperPrimary, wallpaperDarkText, line, kind) {
             // First, so a page's own Back (a dialog, a picker) is asked before this one.
             BackHandler { back() }
             val nav = remember {
@@ -167,7 +186,7 @@ class CahangirPagesActivity : ComponentActivity() {
                 WakeBus.pagesUseMic(listens)
                 onPauseOrDispose { WakeBus.pagesUseMic(false) }
             }
-            Box(Modifier.fillMaxSize()) {
+            Box(Modifier.fillMaxSize().then(if (ground != null) Modifier.background(ground) else Modifier)) {
                 when (page) {
                     Hub.Focus -> FocusPage(launcher, onBack = ::back)
                     Hub.Chat -> AssistantPanel(cahangir, onDismiss = ::back, openApp = ::openAppByWords, asPage = true)

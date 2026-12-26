@@ -128,7 +128,7 @@ private fun ClockContent(config: ClockConfig, minuteMillis: Long, modifier: Modi
         HorizontalAlign.CENTER -> TextAlign.Center
         HorizontalAlign.END -> TextAlign.End
     }
-    val shadow = if (config.shadow) WallpaperTextShadow else null
+    val shadow = if (config.shadow && !com.cahangir.launcher.designsystem.LocalThemeTokens.current.flat) WallpaperTextShadow else null
     val timeStyle = TextStyle(
         fontFamily = config.font.family(),
         fontWeight = FontWeight(config.weight),

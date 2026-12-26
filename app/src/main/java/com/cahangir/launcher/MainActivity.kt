@@ -1,5 +1,6 @@
 package com.cahangir.launcher
 
+import kotlinx.coroutines.launch
 import android.app.KeyguardManager
 import android.content.Intent
 import android.graphics.Color
@@ -36,6 +37,22 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         com.cahangir.launcher.ui.LaunchTrace.created(fresh = savedInstanceState == null)
         if (savedInstanceState == null) { handleWake(intent); handleWords(intent) }
+        // After repeated crashes: a plain list of apps, so the phone is never without a home screen.
+        if (com.cahangir.launcher.core.system.CrashGuard.tripped(this)) {
+            setContent {
+                com.cahangir.launcher.ui.SafeHome(
+                    onRetry = { com.cahangir.launcher.core.system.CrashGuard.clear(this); recreate() },
+                    onClassic = {
+                        lifecycleScope.launch {
+                            container.configRepository.update { it.copy(line = it.line.copy(enabled = false)) }
+                            com.cahangir.launcher.core.system.CrashGuard.clear(this@MainActivity)
+                            recreate()
+                        }
+                    },
+                )
+            }
+            return
+        }
         homeWake = HomeWake(this, lifecycleScope).also { it.attach() }
         setContent {
             CompositionLocalProvider(LocalIconCache provides container.iconCache) {

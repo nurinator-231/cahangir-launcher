@@ -367,7 +367,7 @@ fun FallbackAllApps(onClick: () -> Unit, enabled: Boolean) {
  * outlines the icon the dragged one would take the place of.
  */
 @Composable
-private fun Modifier.dragSlot(drag: HomeIconDrag?, zone: IconZone, entry: AppEntry, target: Pair<IconZone, com.cahangir.launcher.core.model.AppKey?>?): Modifier {
+internal fun Modifier.dragSlot(drag: HomeIconDrag?, zone: IconZone, entry: AppEntry, target: Pair<IconZone, com.cahangir.launcher.core.model.AppKey?>?): Modifier {
     if (drag == null) return this
     DisposableEffect(drag, zone, entry.key) { onDispose { drag.bounds.remove(zone to entry.key) } }
     val lifted = drag.dragged?.let { it.first == zone && it.second.key == entry.key } == true

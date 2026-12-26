@@ -101,6 +101,8 @@ fun HomeEditorPanel(
     wallpaperPrimary: Int?,
     actions: EditorActions,
     preview: EditorPreview,
+    /** The page of the one-line home that is in front (Customise changes this one). */
+    linePage: String = "home",
 ) {
     val context = LocalContext.current
     // Layout editing happens on the home itself: the sheet starts folded so every module is reachable.
@@ -207,7 +209,7 @@ fun HomeEditorPanel(
                     modifier = Modifier.semantics { heading() },
                 )
                 Text(
-                    stringResource(if (section == EditorSection.MODULES) R.string.layout_edit_hint else R.string.editor_tap_hint),
+                    stringResource(when (section) { EditorSection.MODULES -> R.string.layout_edit_hint; EditorSection.LINE -> R.string.line_customise_hint; else -> R.string.editor_tap_hint }),
                     style = MaterialTheme.typography.bodyMedium,
                     color = CahangirColors.TextMuted,
                 )
@@ -230,7 +232,8 @@ fun HomeEditorPanel(
                             searchSection(draft.search, actions.edit)
                         }
                         EditorSection.MODULES -> modulesSection(draft.home, actions.edit)
-                        EditorSection.THEME -> themeSection(draft.theme, wallpaperPrimary, actions.edit)
+                        EditorSection.THEME -> themeSection(draft.theme, wallpaperPrimary, actions.edit, classic = !draft.line.enabled)
+                        EditorSection.LINE -> lineSection(draft, linePage, actions.edit, actions.select)
                         EditorSection.GESTURES -> gesturesSection(
                             draft.gestures, apps,
                             GestureServiceUi(

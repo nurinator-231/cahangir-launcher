@@ -179,6 +179,30 @@ class AppsScreenCallbacks(
     val say: (Int) -> Unit = {},
 )
 
+/** The grid as a page of the one-line home: no surface of its own, letters along the line, folders opened from beside it. */
+@Stable
+class AppsStage {
+    /** First letters of the apps in the grid, in order (the line shows them). */
+    var letters by mutableStateOf<List<String>>(emptyList())
+        internal set
+    /** The letter under the finger: its apps stay lit, the rest step back, and the grid turns to their page. */
+    var letter by mutableStateOf<String?>(null)
+    /** A folder asked for from the Folders screen. */
+    var folder by mutableStateOf<String?>(null)
+    /** Room for the letters at the right edge. */
+    var edge by mutableStateOf(0.dp)
+    /** The Search screen is elsewhere, so the grid needs no field of its own. */
+    var searchElsewhere by mutableStateOf(false)
+
+    companion object {
+        fun letterOf(label: String): String = label.trim().firstOrNull()?.let { if (it.isLetter()) it.uppercase() else "#" } ?: "#"
+
+        /** The letters present, "#" (digits and signs) first. At most [max], so each stays a target of its own. */
+        fun lettersOf(labels: List<String>, max: Int = 30): List<String> =
+            labels.map(::letterOf).distinct().sortedWith(compareBy<String> { it != "#" }.thenBy(java.text.Collator.getInstance()) { it }).take(max)
+    }
+}
+
 /**
  * Full-screen Applications, paged horizontally (swipe left/right), revealed by expanding from the
  * home Applications Panel ([expandingReveal]). Only the visible page is composed, so memory stays
@@ -204,6 +228,8 @@ fun ApplicationsScreen(
     /** What search finds besides apps, and the plan items it looks through. */
     search: com.cahangir.launcher.core.config.SearchConfig = com.cahangir.launcher.core.config.SearchConfig(),
     planItems: List<com.cahangir.launcher.core.search.PlanItem> = emptyList(),
+    /** Set when this is a page of the one-line home. */
+    stage: AppsStage? = null,
 ) {
     val searchFocus = remember { androidx.compose.ui.focus.FocusRequester() }
     var query by rememberSaveable { mutableStateOf("") }
@@ -260,6 +286,14 @@ fun ApplicationsScreen(
         }
     }
     if (openFolder != null && folderCell == null && browsing) openFolder = null // deleted
+    if (stage != null) {
+        LaunchedEffect(cells, browsing) {
+            stage.letters = if (!browsing) emptyList() else AppsStage.lettersOf(cells.flatMap { c ->
+                when (c) { is GridCell.App -> listOf(c.item.label); is GridCell.Folder -> c.apps.map { it.label }; is GridCell.Games -> c.apps.map { it.label } }
+            })
+        }
+        LaunchedEffect(stage.folder) { stage.folder?.let { query = ""; filter = AppFilter.All; openFolder = it; stage.folder = null } }
+    }
 
     // Back from a folder inside another goes up one level.
     BackHandler(enabled = open && openFolder != null) { openFolder = openFolder?.let { config.folder(it)?.parent?.takeIf { p -> config.folder(p) != null } } }
@@ -272,15 +306,16 @@ fun ApplicationsScreen(
     val swipeDown = remember(expansion, closeDistancePx) { SwipeToHome(expansion, closeDistancePx, scope) { close() } }
     val dragDown = rememberDraggableState { delta -> swipeDown.drag(delta) }
 
-    OverlaySurface(
-        Modifier.expandingReveal(expansion, radiusPx)
+    AppsSurface(
+        stage != null,
+        if (stage != null) Modifier else Modifier.expandingReveal(expansion, radiusPx)
             .draggable(dragDown, Orientation.Vertical, enabled = open && openFolder == null && !arranging,
                 onDragStopped = { velocity -> swipeDown.release(velocity) }),
     ) {
       // A Box, not the surface's Column: the folder sheet must OVERLAY the full-size grid. As a second Column child
       // it was laid out below a fillMaxSize sibling, got 0 px height and folders "did not open" (seen on the S25).
       Box(Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize().revealContent(expansion)) {
+        Column(if (stage != null) Modifier.fillMaxSize() else Modifier.fillMaxSize().revealContent(expansion)) {
             // No title and no back arrow: the screen is closed by swiping it down (or Back). The top holds only what
             // narrows the grid (filters) and this screen's own options (⋮).
             if (arranging) {
@@ -371,10 +406,14 @@ fun ApplicationsScreen(
                     onRenameFolder = callbacks.renameFolder,
                     onDeleteFolder = callbacks.deleteFolder,
                     onFolderHome = callbacks.folderHome,
+                    letter = stage?.letter,
+                    endRoom = stage?.edge ?: 0.dp,
                 )
             }
             // Search sits at the bottom, within thumb reach (as on One UI), and rides above the keyboard.
-            if (!arranging) {
+            if (stage?.searchElsewhere == true && query.isEmpty()) {
+                Spacer(Modifier.navigationBarsPadding().height(Spacing.l))
+            } else if (!arranging) {
                 SlimSearch(
                     query = query,
                     onQuery = { query = it },
@@ -399,6 +438,12 @@ fun ApplicationsScreen(
         AppsLayoutSheet(layoutOpen && open, config, callbacks.update, onDismiss = { layoutOpen = false })
       }
     }
+}
+
+/** The classic surface that covers home, or nothing at all when the page itself is the ground. */
+@Composable
+private fun AppsSurface(bare: Boolean, modifier: Modifier, content: @Composable () -> Unit) {
+    if (bare) Box(modifier.fillMaxSize()) { content() } else OverlaySurface(modifier) { content() }
 }
 
 /** The open folder, drawn over the whole Applications screen (call it inside a Box, never a Column). */
@@ -527,6 +572,9 @@ private fun PagedGrid(
     onFolderHome: (folderId: String, IconZone) -> Unit = { _, _ -> },
     /** Drop on the "Home panel" / "Dock" targets; null = no targets. */
     onDropHome: ((AppEntry, IconZone) -> Unit)? = null,
+    /** Only apps with this first letter stay lit, and the grid turns to the first of them. */
+    letter: String? = null,
+    endRoom: Dp = 0.dp,
 ) {
     val density = LocalDensity.current
     val haptics = LocalHapticFeedback.current
@@ -572,12 +620,19 @@ private fun PagedGrid(
         val cellHeight = iconSize + 16.dp + labelHeight + Spacing.s
         val indicatorHeight = 28.dp
         val columns = if (config.columns > 0) config.columns
-        else ((maxWidth - Spacing.l * 2) / (iconSize + 32.dp)).toInt().coerceIn(AppsScreenConfig.MIN_COLUMNS, AppsScreenConfig.MAX_COLUMNS)
+        else ((maxWidth - endRoom - Spacing.l * 2) / (iconSize + 32.dp)).toInt().coerceIn(AppsScreenConfig.MIN_COLUMNS, AppsScreenConfig.MAX_COLUMNS)
         val rows = if (config.rows > 0) config.rows
         else ((maxHeight - indicatorHeight - Spacing.m) / cellHeight).toInt().coerceIn(1, AppsScreenConfig.MAX_ROWS)
         val pages = remember(cells, columns, rows) { AppGrid.pages(cells, columns * rows) }
         val pager = rememberPagerState { pages.size }
         LaunchedEffect(resetKey) { pager.scrollToPage(0) }
+        LaunchedEffect(letter) {
+            if (letter == null) return@LaunchedEffect
+            // An app of its own first; one inside a folder otherwise.
+            val at = cells.indexOfFirst { it is GridCell.App && AppsStage.letterOf(it.item.label) == letter }.takeIf { it >= 0 }
+                ?: cells.indexOfFirst { it.hasLetter(letter) }
+            if (at >= 0) pager.scrollToPage((at / (columns * rows)).coerceIn(0, (pages.size - 1).coerceAtLeast(0)))
+        }
 
         val target = drag.target()
         // Holding a dragged app at the left/right edge turns the page (repeats while held).
@@ -629,7 +684,7 @@ private fun PagedGrid(
                 beyondViewportPageCount = 0, // only the visible page is composed (low memory)
                 userScrollEnabled = drag.dragged == null,
             ) { index ->
-                Column(Modifier.fillMaxSize().padding(horizontal = Spacing.m, vertical = Spacing.s)) {
+                Column(Modifier.fillMaxSize().padding(start = Spacing.m, end = Spacing.m + endRoom, top = Spacing.s, bottom = Spacing.s)) {
                     pages.getOrNull(index).orEmpty().chunked(columns).forEach { row ->
                         Row(Modifier.fillMaxWidth().height(cellHeight)) {
                             // key(): per-cell state (icon, menu, drag gesture) must follow the app, not the grid position.
@@ -637,7 +692,8 @@ private fun PagedGrid(
                                 DisposableEffect(cell.id) { onDispose { drag.bounds.remove(cell.id) } }
                                 Box(
                                     Modifier.weight(1f).height(cellHeight)
-                                        .onGloballyPositioned { drag.bounds[cell.id] = it.boundsInWindow() },
+                                        .onGloballyPositioned { drag.bounds[cell.id] = it.boundsInWindow() }
+                                        .graphicsLayer { alpha = if (letter == null || cell.hasLetter(letter)) 1f else 0.14f },
                                     contentAlignment = Alignment.TopCenter,
                                 ) {
                                     DisposableEffect(cell.id) { onDispose { drag.bounds.remove(cell.id) } }
@@ -709,6 +765,12 @@ private fun PagedGrid(
             }
         }
     }
+}
+
+private fun GridCell<AppEntry>.hasLetter(l: String): Boolean = when (this) {
+    is GridCell.App -> AppsStage.letterOf(item.label) == l
+    is GridCell.Folder -> apps.any { AppsStage.letterOf(it.label) == l }
+    is GridCell.Games -> apps.any { AppsStage.letterOf(it.label) == l }
 }
 
 @Composable

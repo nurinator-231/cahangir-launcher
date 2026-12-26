@@ -22,6 +22,7 @@ class CahangirApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        com.cahangir.launcher.core.system.CrashGuard.install(this)
         container = AppContainer(this)
     }
 

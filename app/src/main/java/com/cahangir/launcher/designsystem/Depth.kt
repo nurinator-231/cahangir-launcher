@@ -84,6 +84,7 @@ fun Keycap(
     val shape = RoundedCornerShape(Radii.small)
     val skirt = CahangirColors.Shadow
     val accent = CahangirColors.Accent
+    val flat = LocalThemeTokens.current.flat
     Box(
         modifier
             .semantics { this.selected = selected }
@@ -91,12 +92,12 @@ fun Keycap(
             .drawBehind {
                 // The skirt: the key's side, visible below the cap while the key is up.
                 val r = CornerRadius(14.dp.toPx())
-                if (enabled) drawRoundRect(skirt.copy(alpha = 0.55f), topLeft = Offset(0f, KEY_TRAVEL.toPx()), size = Size(size.width, size.height - KEY_TRAVEL.toPx()), cornerRadius = r)
+                if (enabled && !flat) drawRoundRect(skirt.copy(alpha = 0.55f), topLeft = Offset(0f, KEY_TRAVEL.toPx()), size = Size(size.width, size.height - KEY_TRAVEL.toPx()), cornerRadius = r)
             },
     ) {
         Box(
             Modifier
-                .graphicsLayer { translationY = down * KEY_TRAVEL.toPx() }
+                .graphicsLayer { translationY = (if (flat) down * 0.4f else down) * KEY_TRAVEL.toPx() }
                 .then(if (fill) Modifier.fillMaxWidth() else Modifier)
                 .heightIn(min = minHeight)
                 .glass(shape, opacity = if (enabled) 1f else 0.5f, level = if (enabled) GlassLevel.Raised else GlassLevel.Card, shadow = false)
@@ -207,7 +208,7 @@ fun TimeRibbon(
         val r = CornerRadius(barH / 2)
         // The bar itself: a recessed channel (dark top edge = it is cut into the surface).
         drawRoundRect(bar.copy(alpha = 0.55f), Offset(0f, barTop), Size(size.width, barH), r)
-        drawRoundRect(Brush.verticalGradient(listOf(shadow.copy(alpha = 0.35f), Color.Transparent), startY = barTop, endY = barTop + barH * 0.6f),
+        if (shadow != Color.Transparent) drawRoundRect(Brush.verticalGradient(listOf(shadow.copy(alpha = 0.35f), Color.Transparent), startY = barTop, endY = barTop + barH * 0.6f),
             Offset(0f, barTop), Size(size.width, barH), r)
         for (s in spans.sortedBy { if (it.kind == "free") 0 else 1 }) {
             val x0 = x(s.startMin)
@@ -239,6 +240,7 @@ fun TimeRibbon(
 
 private fun DrawScope.drawSlab(x: Float, y: Float, w: Float, h: Float, top: Color, bottom: Color, edge: Color, shadow: Color) {
     val r = CornerRadius(5.dp.toPx())
+    if (shadow == Color.Transparent) { drawRoundRect(top, Offset(x, y), Size(w, h), r); return } // flat look
     // contact shadow on the bar, then the slab body, then a lit top edge
     drawRoundRect(shadow.copy(alpha = 0.35f), Offset(x + 1.dp.toPx(), y + 3.dp.toPx()), Size(w, h), r)
     drawRoundRect(Brush.verticalGradient(listOf(top, bottom), startY = y, endY = y + h), Offset(x, y), Size(w, h), r)
@@ -246,6 +248,7 @@ private fun DrawScope.drawSlab(x: Float, y: Float, w: Float, h: Float, top: Colo
 }
 
 private fun DrawScope.drawWell(x: Float, y: Float, w: Float, h: Float, shadow: Color) {
+    if (shadow == Color.Transparent) return
     val r = CornerRadius(h / 2)
     drawRoundRect(Brush.verticalGradient(listOf(shadow.copy(alpha = 0.55f), shadow.copy(alpha = 0.05f)), startY = y, endY = y + h), Offset(x, y), Size(w, h), r)
 }

@@ -56,6 +56,8 @@ data class ThemeTokens(
     val cornerScale: Float,
     val spacingScale: Float,
     val elevation: Dp,
+    /** One plain colour per surface: no gradient, rim, sheen or shadow (the one-line look without glass). */
+    val flat: Boolean = false,
 )
 
 val LocalThemeTokens = staticCompositionLocalOf { ThemeResolver.resolve(ThemeConfig(), null) }

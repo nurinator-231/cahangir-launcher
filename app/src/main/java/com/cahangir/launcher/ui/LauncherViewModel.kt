@@ -666,6 +666,24 @@ class LauncherViewModel(
      */
     @Volatile private var instantClose = false
 
+    /** Every press of the Home key, for the one-line home (its pages are not screens of the back stack). */
+    data class HomeKey(val count: Int = 0, val instant: Boolean = false)
+    private val _homeKey = MutableStateFlow(HomeKey())
+    val homeKey: StateFlow<HomeKey> = _homeKey.asStateFlow()
+
+    /** The one-line home turned to (or away from) its Apps page. */
+    fun onAppsPage(shown: Boolean) {
+        if (shown) navigate(Screen.Apps)
+        else if (backStack.value.last() == Screen.Apps) {
+            _arranging.value = false; _appsInGames.value = false; _appsSearch.value = false
+            backStack.value = listOf(Screen.Home)
+        }
+    }
+
+    fun updateLine(change: (com.cahangir.launcher.core.config.LineConfig) -> com.cahangir.launcher.core.config.LineConfig) {
+        viewModelScope.launch { configRepository.update { it.copy(line = change(it.line)) } }
+    }
+
     /** True once after [goHome] with instant = true closed All apps. */
     fun takeInstantClose(): Boolean = instantClose.also { instantClose = false }
 
@@ -674,6 +692,7 @@ class LauncherViewModel(
      * [instant]: the launcher was not in front (coming back from an app), so nothing animates.
      */
     fun goHome(instant: Boolean = false) {
+        _homeKey.value = HomeKey(_homeKey.value.count + 1, instant)
         instantClose = instant && backStack.value.lastOrNull() == Screen.Apps
         closeHub()
         _appsInGames.value = false
@@ -1281,9 +1300,10 @@ class LauncherViewModel(
     fun passesToday(): Int = guard?.passesToday() ?: 0
     fun hasUsageAccess(): Boolean = guard?.hasUsageAccess() ?: false
 
-    fun refreshUsage() {
+    /** [all]: every app that can be opened, not only the limited ones (the Limits screen shows the most used too). */
+    fun refreshUsage(all: Boolean = false) {
         val g = guard ?: return
-        val pkgs = g.settings.value.limits.keys
+        val pkgs = g.settings.value.limits.keys + if (all) apps.value.mapTo(HashSet()) { it.key.packageName } else emptySet()
         viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) { _usageToday.value = g.usedToday(pkgs) }
     }
 

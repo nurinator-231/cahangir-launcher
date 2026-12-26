@@ -1,0 +1,323 @@
+package com.cahangir.launcher.feature.line
+
+import android.text.format.DateFormat
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.isSpecified
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.dp
+import com.cahangir.launcher.R
+import com.cahangir.launcher.core.config.HourFormat
+import com.cahangir.launcher.core.config.IconZone
+import com.cahangir.launcher.core.config.LineDial
+import com.cahangir.launcher.core.config.LineConfig
+import com.cahangir.launcher.core.model.AppKey
+import com.cahangir.launcher.data.apps.AppEntry
+import com.cahangir.launcher.designsystem.CahangirColors
+import com.cahangir.launcher.designsystem.CahangirIcons
+import com.cahangir.launcher.designsystem.albertFamily
+import com.cahangir.launcher.feature.home.HomeIconDrag
+import com.cahangir.launcher.feature.home.RecentStrip
+import com.cahangir.launcher.feature.home.claimsPress
+import com.cahangir.launcher.feature.home.dragSlot
+import com.cahangir.launcher.feature.home.durationText
+import com.cahangir.launcher.ui.AppActions
+import com.cahangir.launcher.ui.AppIcon
+import com.cahangir.launcher.ui.AppItem
+import com.cahangir.launcher.ui.AppMembership
+import com.cahangir.launcher.ui.LongPressClaim
+import java.text.SimpleDateFormat
+import java.util.Date
+import kotlin.math.abs
+import kotlin.math.roundToInt
+
+class DialActions(
+    val plan: () -> Unit,
+    val calendar: () -> Unit,
+    val alarms: () -> Unit,
+    /** Tap on the C: talk. Held: type. */
+    val talk: () -> Unit,
+    val type: () -> Unit,
+    val tools: () -> Unit,
+    val hint: () -> Unit,
+)
+
+/** Minutes of the day as the user's clock shows them. */
+internal fun clockOf(min: Int, h24: Boolean): String {
+    val h = (min / 60) % 24
+    val m = min % 60
+    return if (h24) "%02d:%02d".format(h, m) else "%d:%02d".format(if (h % 12 == 0) 12 else h % 12, m)
+}
+
+@Composable
+internal fun rememberHour24(format: HourFormat): Boolean {
+    val context = LocalContext.current
+    return when (format) { HourFormat.SYSTEM -> DateFormat.is24HourFormat(context); HourFormat.H12 -> false; HourFormat.H24 -> true }
+}
+
+/** Home: the day on the line, the time, what is on or next, the favourite apps around Cahangir's sign. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+internal fun DialPage(
+    line: LineConfig,
+    state: LineState,
+    space: LineSpace,
+    day: LineDay,
+    nowMillis: Long,
+    nowMin: Int,
+    hourFormat: HourFormat,
+    apps: List<AppEntry>,
+    suggestion: AppEntry?,
+    recent: RecentStrip?,
+    membership: AppMembership,
+    actions: AppActions,
+    onDropIcon: ((from: IconZone, key: AppKey, to: IconZone, target: AppKey?) -> Unit)?,
+    /** One quiet line, only when it matters (charging, an alarm, the evening's summary). */
+    hint: String?,
+    /** What is written on the field below the arc, and the dot of the C. */
+    fieldInk: Color,
+    signDot: Color,
+    interactive: Boolean,
+    act: DialActions,
+) {
+    val density = LocalDensity.current
+    val h24 = rememberHour24(hourFormat)
+    val haptics = LocalHapticFeedback.current
+    // The hand's time in steps of five minutes: the texts change only when it does.
+    val shown by remember(nowMin) { derivedStateOf { if (state.scrubbing) (state.time.value / 5f).roundToInt() * 5 else nowMin } }
+    val away = abs(shown - nowMin) > 2
+    val t = if (away) shown else nowMin
+    fun size(design: Float): TextUnit = with(density) { (design * space.dp(1f)).dp.toSp() }
+    val ring = line.dial == LineDial.RING
+
+    Box(Modifier.fillMaxSize()) {
+        // --- time
+        val clockTop = if (ring) 292f else 84f
+        val clockSize = if (ring) minOf(line.clockSizeSp, 92f) else line.clockSizeSp
+        val family = remember(line.clockWeight) { albertFamily(line.clockWeight) }
+        val quiet = remember { MutableInteractionSource() }
+        Column(
+            Modifier.fillMaxWidth().offset { IntOffset(0, (space.y(if (ring) 268f else 62f)).roundToInt()) }
+                .graphicsLayer { alpha = smooth(0.3f, 0.95f, state.enter.value) },
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            val locale = LocalConfiguration.current.locales[0]
+            val dateText = remember(nowMillis / 3_600_000L, locale) {
+                SimpleDateFormat(DateFormat.getBestDateTimePattern(locale, "EEEdMMMM"), locale).format(Date(nowMillis))
+            }
+            val over = when {
+                away && t > nowMin -> stringResource(R.string.line_in, durationText(t - nowMin))
+                away -> stringResource(R.string.line_ago, durationText(nowMin - t))
+                line.showDate -> dateText
+                else -> ""
+            }
+            Text(over, fontSize = size(17f), style = MaterialTheme.typography.titleMedium, maxLines = 1,
+                color = if (away) CahangirColors.Accent else CahangirColors.TextSecondary,
+                modifier = Modifier.clickable(quiet, null, enabled = interactive, onClickLabel = stringResource(R.string.cahangir_calendar)) { act.calendar() }.padding(horizontal = 16.dp, vertical = 2.dp))
+            Text(
+                clockOf(t, h24),
+                style = TextStyle(fontFamily = family, letterSpacing = size(-3.2f * clockSize / 118f)), fontSize = size(clockSize), lineHeight = size(clockSize * 1.02f),
+                color = CahangirColors.TextPrimary, maxLines = 1, softWrap = false,
+                modifier = Modifier.clickable(quiet, null, enabled = interactive, onClickLabel = stringResource(R.string.alarm_settings_title)) { act.alarms() },
+            )
+        }
+        // --- what is on, or next
+        Column(
+            Modifier.fillMaxWidth().offset { IntOffset(0, space.y(if (ring) clockTop + 100f else 210f + (clockSize - 118f) * 0.9f).roundToInt()) }
+                .graphicsLayer { alpha = smooth(0.35f, 1f, state.enter.value) },
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            val (what, about) = whatText(day, t, nowMin, away, h24)
+            if (line.showNext || away) Column(
+                Modifier.padding(horizontal = if (ring) 78.dp else 24.dp).clip(MaterialTheme.shapes.medium)
+                    .clickable(enabled = interactive, onClickLabel = stringResource(R.string.plan_title)) { act.plan() }.padding(horizontal = 14.dp, vertical = 4.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(what, fontSize = size(if (ring) 20f else 25f), lineHeight = size(if (ring) 24f else 30f), style = MaterialTheme.typography.titleLarge, color = CahangirColors.TextPrimary,
+                    maxLines = if (ring) 1 else 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+                if (about.isNotEmpty()) Text(about, fontSize = size(if (ring) 14f else 17f), style = MaterialTheme.typography.bodyLarge, color = CahangirColors.TextMuted,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+            }
+            if (hint != null && !away && !ring) Text(
+                hint, fontSize = size(15f), style = MaterialTheme.typography.bodyMedium, color = CahangirColors.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = 10.dp).clip(CircleShape).clickable(enabled = interactive) { act.hint() }.padding(horizontal = 14.dp, vertical = 6.dp),
+            )
+        }
+
+        // --- apps around the sign
+        var recentShown by remember { mutableStateOf(false) }
+        androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_STOP) { recentShown = false }
+        androidx.activity.compose.BackHandler(enabled = interactive && recentShown) { recentShown = false }
+        val signY = if (line.dial == LineDial.ARC) 762f else 768f
+        if (line.showApps) {
+            val drop by rememberUpdatedState(onDropIcon)
+            val claim = remember { LongPressClaim() }
+            val drag = remember { HomeIconDrag(claim) { from, key, to, target -> drop?.invoke(from, key, to, target) } }
+            var origin by remember { mutableStateOf(Offset.Zero) }
+            Box(Modifier.fillMaxSize().onGloballyPositioned {
+                origin = it.positionInWindow()
+                drag.zones[IconZone.DOCK] = Rect(origin.x, origin.y + space.y(LineSpace.ARC_R + 380f), origin.x + space.w, origin.y + space.h)
+            }) {
+                AnimatedContent(
+                    targetState = recentShown,
+                    transitionSpec = { (fadeIn(tween(180, 60)) + scaleIn(tween(260), 0.9f)) togetherWith (fadeOut(tween(120)) + scaleOut(tween(160), 0.94f)) },
+                    label = "arc",
+                ) { showRecent ->
+                    val list = if (showRecent) recent?.apps.orEmpty().take(maxOf(apps.size, 5).coerceAtMost(9)) else apps
+                    val smart = suggestion?.takeIf { s -> !showRecent && apps.none { it.key == s.key } && apps.size < 9 }
+                    val all = list + listOfNotNull(smart)
+                    val places = remember(all.size, line.dial) { if (line.dial == LineDial.ARC) LineArc.places(all.size) else emptyList() }
+                    Box(Modifier.fillMaxSize()) {
+                        if (showRecent && list.isEmpty()) Text(
+                            stringResource(R.string.recent_empty), style = MaterialTheme.typography.bodyMedium, color = fieldInk.copy(alpha = 0.7f), textAlign = TextAlign.Center,
+                            modifier = Modifier.centredAt(space.w / 2f, space.y(666f)).padding(horizontal = 90.dp),
+                        )
+                        val target = drag.target()
+                        all.forEachIndexed { i, entry -> key(entry.key) {
+                            val (x, y, z) = if (places.isNotEmpty()) {
+                                val p = places[i]
+                                Triple(space.x(192f) + space.d(p.first), space.y(574f) + space.d(LineSpace.ARC_R + p.second), p.third)
+                            } else grid(i, all.size, space)
+                            val icon = (line.iconSizeDp * space.dp(1f) * z).dp
+                            Box(
+                                Modifier.centredAt(x, y, anchorY = 8.dp + icon / 2).graphicsLayer {
+                                    val e = smooth(0.3f + i * 0.05f, 0.85f + i * 0.03f, state.enter.value)
+                                    alpha = e; translationY = (1f - e) * 40.dp.toPx(); val s = mix(0.7f, 1f, e); scaleX = s; scaleY = s
+                                },
+                                contentAlignment = Alignment.BottomCenter,
+                            ) {
+                                val own = i < list.size && !showRecent && interactive && onDropIcon != null
+                                AppItem(
+                                    entry = entry, iconSize = icon, showLabel = line.iconLabels, membership = membership, actions = actions, enabled = interactive,
+                                    onWallpaper = false, labelColor = fieldInk, drag = if (own) drag.dragFor(IconZone.DOCK, entry, icon) else null,
+                                    modifier = (if (line.iconLabels) Modifier.size(width = icon + 18.dp, height = icon + 38.dp) else Modifier)
+                                        .then(if (own) Modifier.dragSlot(drag, IconZone.DOCK, entry, target).claimsPress(claim) else Modifier),
+                                )
+                                if (i >= list.size) Box(Modifier.size(5.dp).clip(CircleShape).background(CahangirColors.Accent))
+                            }
+                        } }
+                    }
+                }
+                // The icon being moved follows the finger.
+                val lifted = drag.dragged
+                val liftedSize = drag.draggedSize
+                if (lifted != null && liftedSize != null && drag.pointer.isSpecified) {
+                    val half = with(density) { (liftedSize / 2).toPx() }
+                    Box(Modifier.offset {
+                        val p = drag.pointer
+                        if (!p.isSpecified) IntOffset.Zero else IntOffset((p.x - origin.x - half).roundToInt(), (p.y - origin.y - half * 1.4f).roundToInt())
+                    }.graphicsLayer { scaleX = 1.14f; scaleY = 1.14f }) { AppIcon(lifted.second, liftedSize) }
+                }
+            }
+        }
+
+        // --- the sign, today's recent apps, tools
+        val sign = (68f * space.dp(1f)).dp
+        val askLabel = stringResource(R.string.line_talk)
+        val typeLabel = stringResource(R.string.line_type)
+        Box(
+            Modifier.centredAt(space.w / 2f, space.y(signY)).graphicsLayer { alpha = smooth(0.5f, 1f, state.enter.value) }
+                .size(sign).clip(CircleShape)
+                .combinedClickable(enabled = interactive, onClickLabel = askLabel, onLongClickLabel = typeLabel, onClick = act.talk, onLongClick = {
+                    if (line.haptics) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    act.type()
+                })
+                .semantics { contentDescription = askLabel },
+            contentAlignment = Alignment.Center,
+        ) { CahangirSign(sign * 0.76f, fieldInk, signDot) }
+        val keyTint = fieldInk.copy(alpha = 0.62f)
+        if (interactive || state.edit.value > 0f) {
+            if (line.recentKey && recent != null) BareKey(
+                if (recentShown) CahangirIcons.Close else CahangirIcons.History, stringResource(if (recentShown) R.string.recent_close else R.string.recent_open),
+                { if (!recentShown) recent.onOpen(); recentShown = !recentShown },
+                Modifier.centredAt(space.x(192f) - space.d(84f), space.y(signY + 8f)), tint = keyTint,
+            )
+            BareKey(CahangirIcons.Tools, stringResource(R.string.tools_open), act.tools, Modifier.centredAt(space.x(192f) + space.d(84f), space.y(signY + 8f)), tint = keyTint)
+        }
+    }
+}
+
+/** Rows of icons for the dials without an arc below them. */
+private fun grid(i: Int, n: Int, space: LineSpace): Triple<Float, Float, Float> {
+    val cols = if (n <= 5) n else (n + 1) / 2
+    val row = i / cols
+    val inRow = if (row == 0) minOf(cols, n) else n - cols
+    val rows = (n + cols - 1) / cols
+    val step = if (cols > 4) 68f else 78f
+    return Triple(space.x(192f) + space.d((i % cols - (inRow - 1) / 2f) * step), space.y(648f) + space.d((row - (rows - 1) / 2f) * 80f), if (cols > 4) 0.94f else 1f)
+}
+
+/** What the dial says about minute [t]: the main words and the quiet ones under them. */
+@Composable
+internal fun whatText(day: LineDay, t: Int, now: Int, away: Boolean, h24: Boolean): Pair<String, String> {
+    val on = day.at(t)
+    val next = day.after(t)
+    val untitled = stringResource(R.string.glance_untitled)
+    fun title(s: DialSpan) = s.title.ifBlank { untitled }
+    if (on != null) {
+        val until = stringResource(R.string.line_until, clockOf(on.to, h24))
+        return title(on) to listOfNotNull(if (away) until else stringResource(R.string.line_left, durationText((on.to - t).coerceAtLeast(1))), on.room).joinToString(", ")
+    }
+    if (away) {
+        if (next != null) return stringResource(R.string.line_free) to stringResource(R.string.line_until, clockOf(next.from, h24))
+        val f = day.first ?: return stringResource(R.string.line_free) to ""
+        return title(f) to listOfNotNull(stringResource(R.string.line_tomorrow_at, clockOf(f.from, h24)), f.room).joinToString(", ")
+    }
+    if (next != null) return title(next) to listOfNotNull(stringResource(R.string.line_in, durationText(next.from - now)), next.room).joinToString(", ")
+    val f = day.first
+    return when {
+        !day.loaded -> "" to ""
+        f != null && now >= 17 * 60 -> title(f) to listOfNotNull(stringResource(R.string.line_tomorrow_at, clockOf(f.from, h24)), f.room).joinToString(", ")
+        else -> stringResource(R.string.line_free_day) to ""
+    }
+}

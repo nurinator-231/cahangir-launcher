@@ -25,6 +25,9 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -57,6 +60,8 @@ import com.cahangir.launcher.designsystem.CahangirColors
 import com.cahangir.launcher.designsystem.CahangirTheme
 import com.cahangir.launcher.designsystem.ThemeResolver
 import com.cahangir.launcher.feature.apps.AppsExpansion
+import com.cahangir.launcher.core.config.LineConfig
+import com.cahangir.launcher.core.config.LinePageKind
 import com.cahangir.launcher.feature.apps.ApplicationsScreen
 import com.cahangir.launcher.feature.apps.AppsScreenCallbacks
 import com.cahangir.launcher.feature.apps.FolderPromptDialog
@@ -104,7 +109,7 @@ fun LauncherApp(vm: LauncherViewModel, cahangir: CahangirViewModel) {
     val homeFolders by vm.homeFolders.collectAsStateWithLifecycle()
     val swipeShortcuts by vm.swipeShortcuts.collectAsStateWithLifecycle()
     val badges = remember(notifApps, notifCfg) { notifCfg?.let { AppBadges(notifApps, it.dots, it.badgeStyle, it.preview) } ?: AppBadges() }
-    LiquidFrame(config?.theme ?: ThemeConfig(), wallpaperPrimary, wallpaperDarkText) {
+    LiquidFrame(config?.theme ?: ThemeConfig(), wallpaperPrimary, wallpaperDarkText, config?.line) {
         val iconColors = com.cahangir.launcher.core.icons.IconRenderer.Colors(
             accent = CahangirColors.Accent.toArgb(),
             plate = CahangirColors.SurfaceRaised.copy(alpha = 1f).toArgb(),
@@ -129,13 +134,24 @@ fun LauncherApp(vm: LauncherViewModel, cahangir: CahangirViewModel) {
  * task, see CahangirPagesActivity) share it, so both look the same.
  */
 @Composable
-internal fun LiquidFrame(themeConfig: ThemeConfig, wallpaperPrimary: Int?, wallpaperDarkText: Boolean?, content: @Composable () -> Unit) {
-    val tokens = remember(themeConfig, wallpaperPrimary, wallpaperDarkText) { ThemeResolver.resolve(themeConfig, wallpaperPrimary, wallpaperDarkText) }
+internal fun LiquidFrame(
+    themeConfig: ThemeConfig, wallpaperPrimary: Int?, wallpaperDarkText: Boolean?,
+    /** The one-line home's look, when it is on: windows then wear the colours of the page they belong to ([kind]). */
+    lineConfig: LineConfig? = null,
+    kind: LinePageKind = LinePageKind.HOME,
+    content: @Composable () -> Unit,
+) {
+    val line = lineConfig?.takeIf { it.enabled }
+    val tokens = remember(themeConfig, wallpaperPrimary, wallpaperDarkText, line?.palette, line?.glass, line?.pages, kind) {
+        if (line != null) com.cahangir.launcher.designsystem.LineTheme.shell(line, themeConfig, kind)
+        else ThemeResolver.resolve(themeConfig, wallpaperPrimary, wallpaperDarkText)
+    }
     val liquidCfg = themeConfig.liquid
     val appContext = LocalContext.current.applicationContext
     val liquidBackdrop = remember { com.cahangir.launcher.designsystem.LiquidBackdrop() }
-    val ownWallpaper by androidx.compose.runtime.produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, liquidCfg.ownWallpaper, liquidCfg.wallpaperStamp) {
-        value = if (liquidCfg.ownWallpaper) WallpaperShare.picture(appContext, liquidCfg.wallpaperStamp) else null
+    val ownWallpaper by androidx.compose.runtime.produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, liquidCfg.ownWallpaper && (line == null || line.glass), liquidCfg.wallpaperStamp) {
+        // Without glass the pages have their own grounds: no picture and no blurred copies are kept in memory.
+        value = if (liquidCfg.ownWallpaper && (line == null || line.glass)) WallpaperShare.picture(appContext, liquidCfg.wallpaperStamp) else null
     }
     // Blurred copies are made once per picture / frost value, off the main thread, and shared by every glass surface
     // (and by home and the Cahangir pages, which are two windows: one copy in memory, not two).
@@ -239,10 +255,12 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
     val panelApps by vm.panelApps.collectAsStateWithLifecycle()
     val membership by vm.membership.collectAsStateWithLifecycle()
     val expansion = remember { AppsExpansion() }
+    val lineOn = c.line.enabled
     val appsOpen = screen == Screen.Apps
-    LaunchedEffect(appsOpen) {
+    LaunchedEffect(appsOpen, lineOn) {
         if (!appsOpen) vm.clearSearchRequest()
-        if (!appsOpen && vm.takeInstantClose()) expansion.closeNow() else expansion.animateTo(appsOpen)
+        // On the one-line home All apps is a page, not a panel that opens over home.
+        if (lineOn) { vm.takeInstantClose(); expansion.closeNow() } else if (!appsOpen && vm.takeInstantClose()) expansion.closeNow() else expansion.animateTo(appsOpen)
     }
     // Leaving the launcher (an app opened) drops the keyboard focus, e.g. of the All apps search. Otherwise Android
     // gives the focused search field the keyboard again when the launcher window regains focus on the way back home,
@@ -254,6 +272,8 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
     }
     val startWithSearch by vm.appsSearch.collectAsStateWithLifecycle()
 
+    val classic by rememberUpdatedState(!lineOn)
+    val prepareApps = remember(expansion) { { fromPanel: Boolean -> if (classic) expansion.prepare(fromPanel) } }
     val arranging by vm.arranging.collectAsStateWithLifecycle()
     val folderPrompt by vm.folderPrompt.collectAsStateWithLifecycle()
     val appsCallbacks = remember(vm) {
@@ -295,7 +315,7 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
             renameFolder = vm::renameFolder,
             takeOutOfFolder = vm::takeOutOfHomeFolder,
             arrange = {
-                if (!expansion.isVisible) expansion.prepare(false)
+                if (!expansion.isVisible) prepareApps(false)
                 vm.setArranging(true)
             },
             toggleDistracting = { vm.toggleDistracting(it.key.packageName) },
@@ -320,7 +340,7 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
     val homeCallbacks = remember(vm, expansion) {
         HomeCallbacks(
             openApps = { fromPanel ->
-                expansion.prepare(fromPanel)
+                prepareApps(fromPanel)
                 vm.navigate(Screen.Apps)
             },
             openEditor = vm::openEditor,
@@ -341,7 +361,7 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
             chooseMode = vm::chooseMode,
             gesture = { g ->
                 runHomeGesture(gestureConfig.setup(g), gestureContext, vm) {
-                    expansion.prepare(false)
+                    prepareApps(false)
                     vm.navigate(Screen.Apps)
                 }
             },
@@ -373,7 +393,7 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
             openGames = {
                 vm.closeHub()
                 vm.requestGames()
-                expansion.prepare(false)
+                prepareApps(false)
                 vm.navigate(Screen.Apps)
             },
             openFocus = { vm.closeHub(); vm.openFocusPage() },
@@ -401,8 +421,9 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
     // Today's plan on home (the day widgets, day modes and the mindful pause), refreshed while home is in front
     // (and every 15 minutes there). Nothing that needs it on = no plan requests at all.
     val dayWidgets = c.home.modules.any { it.visible && it.moduleType?.cahangir == true }
-    val lessonWidget = c.home.modules.any { it.visible && it.moduleType == ModuleType.NEXT_LESSON }
-    val planAware = dayWidgets || c.modes.enabled || (c.pause.enabled && c.pause.duringBlocks)
+    val lessonWidget = lineOn || c.home.modules.any { it.visible && it.moduleType == ModuleType.NEXT_LESSON }
+    // The dial is the day, so the one-line home always reads the plan.
+    val planAware = lineOn || dayWidgets || c.modes.enabled || (c.pause.enabled && c.pause.duringBlocks)
     val workspace by cahangir.workspace.collectAsStateWithLifecycle()
     // What universal search can find in the plan: this week's blocks and the upcoming items.
     val planItems = remember(workspace) {
@@ -462,7 +483,8 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
             onSettings = { section -> vm.arrangeOnHome(null); vm.openEditor(section) },
         )
     }
-    val editing = editor?.let { e ->
+    // Customise works on the pages; every other section still marks and moves what it edits on the home grid.
+    val editing = editor?.takeIf { it.section != EditorSection.LINE || !lineOn }?.let { e ->
         HomeEditing(selected = e.section, onSelect = vm::selectEditorSection, onMove = vm::moveModule, onResize = vm::resizeModule,
             onAddPage = vm::addHomePage)
     }
@@ -472,13 +494,9 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
     val focusCover by animateFloatAsState(
         if (hub in FULL_PAGES) 1f else 0f, tween(Motion.MEDIUM), label = "focusCover",
     )
-    Box(Modifier.fillMaxSize()) {
-        // Home is gone before the Applications content appears (revealContent), so the two grids never overlap mid-swipe.
-        Box(Modifier.fillMaxSize().graphicsLayer {
-            alpha = 1f - maxOf((expansion.progress.value * 2.5f).coerceAtMost(1f), focusCover)
-            // Applications leaving through the top (an upward swipe home): home rises in after it from just below.
-            if (expansion.exitUp) translationY = expansion.progress.value * size.height * 0.05f
-        }) {
+    // The home grid and All apps, the same two screens for both homes: the classic one stacks them, the one-line home
+    // stands them on its pages.
+    val board: @Composable (active: Boolean) -> Unit = {
         androidx.compose.runtime.CompositionLocalProvider(com.cahangir.launcher.feature.home.LocalCahangirHome provides cahangirHome) {
         HomeScreen(
             config = c,
@@ -491,6 +509,7 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
             actions = actions,
             callbacks = homeCallbacks,
             expansion = expansion,
+            embedded = lineOn,
             editing = editing,
             // The layout lock: no item menus (arrange / remove) and no icon dragging on home.
             itemActions = itemActions.takeIf { !c.lockLayout },
@@ -537,6 +556,60 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
                 onUsageAccess = vm::openUsageSettings,
             ),
         )
+    }
+    }
+    val grid: @Composable (com.cahangir.launcher.feature.apps.AppsStage?, active: Boolean) -> Unit = { stage, active ->
+            ApplicationsScreen(
+                apps = apps,
+                loaded = appsLoaded,
+                config = c.applications,
+                membership = membership,
+                actions = actions,
+                expansion = expansion,
+                open = active,
+                stage = stage,
+                arranging = arranging,
+                callbacks = appsCallbacks,
+                startInGames = startInGames,
+                startWithSearch = startWithSearch,
+                homeDrop = c.applications.dropToHome && !c.lockLayout,
+                search = c.search,
+                planItems = planItems,
+            )
+    }
+    // Which page Customise changes, whether "Hey Cahangir" may listen on the page in front, and a question typed on
+    // Cahangir's page (its answer opens in the panel).
+    var linePage by rememberSaveable { mutableStateOf("home") }
+    var lineListens by remember { mutableStateOf(true) }
+    var asked by rememberSaveable { mutableStateOf(false) }
+
+    Box(Modifier.fillMaxSize()) {
+        if (lineOn) Box(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - focusCover }) {
+            LineHome(
+                vm, cahangir,
+                LineHomeData(
+                    config = c, now = now, focus = shownFocus, apps = apps, dockApps = dockApps, suggestion = dockSuggestion,
+                    membership = membership,
+                    recent = com.cahangir.launcher.feature.home.RecentStrip(
+                        apps = recentApps, usageAccess = remember(recentApps) { vm.hasUsageAccess() },
+                        onOpen = vm::refreshRecent, onUsageAccess = vm::openUsageSettings,
+                    ),
+                    dayMode = dayModeUi, workspace = workspace, planItems = planItems, section = editor?.section,
+                    clear = hub == Hub.None && !voiceOpen && !asked && widgetStep == null && folderPrompt == null,
+                ),
+                actions, homeCallbacks,
+                onAsk = { words -> if (!vm.openAppByWords(words)) { cahangir.send(words); asked = true } },
+                onFront = { linePage = it }, onListening = { lineListens = it },
+                board = board, grid = { stage, active -> grid(stage, active) },
+            )
+        } else {
+        // Home is gone before the Applications content appears (revealContent), so the two grids never overlap mid-swipe.
+        Box(Modifier.fillMaxSize().graphicsLayer {
+            alpha = 1f - maxOf((expansion.progress.value * 2.5f).coerceAtMost(1f), focusCover)
+            // Applications leaving through the top (an upward swipe home): home rises in after it from just below.
+            if (expansion.exitUp) translationY = expansion.progress.value * size.height * 0.05f
+        }) {
+            board(true)
         }
         }
 
@@ -550,6 +623,7 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
                     wallpaperPrimary = wallpaperPrimary,
                     actions = editorActions,
                     preview = EditorPreview(dockApps, panelApps, membership, actions),
+                    linePage = linePage,
                 )
             }
         }
@@ -558,23 +632,8 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
         // on the gesture's first frame cost a 60-90 ms frame on the S25. While hidden it draws nothing (alpha 0) and sits
         // under home (zIndex -1), so it never takes a touch.
         val appsShown = expansion.isVisible || appsOpen
-        if (appsShown || appsLoaded) Box(Modifier.zIndex(if (appsShown) 0f else -1f).graphicsLayer { alpha = if (appsShown) 1f else 0f }) {
-            ApplicationsScreen(
-                apps = apps,
-                loaded = appsLoaded,
-                config = c.applications,
-                membership = membership,
-                actions = actions,
-                expansion = expansion,
-                open = appsOpen,
-                arranging = arranging,
-                callbacks = appsCallbacks,
-                startInGames = startInGames,
-                startWithSearch = startWithSearch,
-                homeDrop = c.applications.dropToHome && !c.lockLayout,
-                search = c.search,
-                planItems = planItems,
-            )
+        if (!lineOn && (appsShown || appsLoaded)) Box(Modifier.zIndex(if (appsShown) 0f else -1f).graphicsLayer { alpha = if (appsShown) 1f else 0f }) {
+            grid(null, appsOpen)
         }
         AnimatedVisibility(visible = hub == Hub.Tools, modifier = Modifier.backPeek(backPeek, Hub.Tools), enter = enterSheet, exit = exitSheet) {
             ToolsSheet(c, hubActions)
@@ -640,12 +699,14 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
         // or the editor stops it. A wake opens the voice panel. (panelUsesMic is for the background groundwork,
         // wake/WakeService.kt, which leaves the microphone to this panel; the pages say so themselves.)
         val homeShown = screen == Screen.Home && hub == Hub.None && !voiceOpen && editor == null &&
-            widgetStep == null
+            widgetStep == null && !asked && (!lineOn || lineListens)
         LaunchedEffect(homeShown) { com.cahangir.launcher.wake.WakeBus.homeShown(homeShown) }
         LaunchedEffect(voiceOpen) { com.cahangir.launcher.wake.WakeBus.panelUsesMic(voiceOpen) }
         LaunchedEffect(Unit) { com.cahangir.launcher.wake.WakeBus.wakes.collect { vm.openVoiceFromWake() } }
         if (voiceOpen) {
             AssistantPanel(cahangir, onDismiss = vm::closeVoice, startWithVoice = true, openApp = vm::openAppByWords)
+        } else if (asked) {
+            AssistantPanel(cahangir, onDismiss = { asked = false }, openApp = vm::openAppByWords)
         }
 
         // The warm evening dim over the launcher (never over other apps): it grows after the evening starts and ends in

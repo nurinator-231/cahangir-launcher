@@ -106,19 +106,26 @@ object Motion {
 val WallpaperTextShadow = Shadow(Color.Black.copy(alpha = 0.35f), Offset(0f, 2f), 10f)
 
 /** Text style for content drawn directly on the wallpaper. */
-val TextStyle.onWallpaper: TextStyle get() = copy(shadow = WallpaperTextShadow)
+val TextStyle.onWallpaper: TextStyle @Composable @ReadOnlyComposable get() = if (LocalThemeTokens.current.flat) this else copy(shadow = WallpaperTextShadow)
 
-private val base = Typography()
+private val base = Typography().let { d ->
+    fun TextStyle.a() = copy(fontFamily = CahangirFont)
+    Typography(
+        d.displayLarge.a(), d.displayMedium.a(), d.displaySmall.a(), d.headlineLarge.a(), d.headlineMedium.a(), d.headlineSmall.a(),
+        d.titleLarge.a(), d.titleMedium.a(), d.titleSmall.a(), d.bodyLarge.a(), d.bodyMedium.a(), d.bodySmall.a(),
+        d.labelLarge.a(), d.labelMedium.a(), d.labelSmall.a(),
+    )
+}
 
 /** Typography roles beyond Material's scale. */
 object CahangirType {
     /** Small uppercase section labels ("YOUR APPLICATIONS"). Apply `.uppercase()` to the text. */
-    val eyebrow = TextStyle(fontWeight = FontWeight.SemiBold, fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 1.2.sp)
+    val eyebrow = TextStyle(fontFamily = CahangirFont, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 1.2.sp)
     /** Numeric readouts (timers): tabular figures so digits don't jump. */
-    val numeric = TextStyle(fontWeight = FontWeight.Medium, fontSize = 20.sp, fontFeatureSettings = "tnum")
+    val numeric = TextStyle(fontFamily = CahangirFont, fontWeight = FontWeight.Medium, fontSize = 20.sp, fontFeatureSettings = "tnum")
 }
 
-val CahangirTypography = Typography(
+val CahangirTypography = base.copy(
     headlineSmall = base.headlineSmall.copy(fontWeight = FontWeight.SemiBold, letterSpacing = (-0.2).sp),
     titleLarge = base.titleLarge.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 0.sp),
     titleMedium = base.titleMedium.copy(fontWeight = FontWeight.Medium),
