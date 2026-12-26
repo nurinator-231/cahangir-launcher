@@ -170,18 +170,23 @@ class LineRenderTest {
             File("build/renders", "29-app-menu-popup.png").outputStream().use { compose.onAllNodes(isRoot()).onLast().captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it) }
         }
 
-        /** A swipe whose movement arrives late and all at once, after the phone was busy. */
-        @OptIn(androidx.compose.ui.test.ExperimentalTestApi::class)
+        /** A swipe whose movement arrives late and all at once, after the phone was busy: every movement carries its own time. */
         fun late(a: Offset, b: Offset) {
-            root().performTouchInput { down(Offset(width * a.x, height * a.y)) }
-            compose.mainClock.advanceTimeBy(260)
-            root().performTouchInput {
-                fun at(f: Float) = Offset(width * (a.x + (b.x - a.x) * f), height * (a.y + (b.y - a.y) * f))
-                // Test events take the clock's time: the finger moved 40, 96 and 156 ms after it came down.
-                updatePointerTo(0, at(1f))
-                moveWithHistory(listOf(-236L, -180L, -120L), listOf(at(0.2f), at(0.45f), at(0.75f)), delayMillis = 16)
-                up()
+            val t = android.os.SystemClock.uptimeMillis()
+            fun send(make: (at: (Float) -> Offset) -> android.view.MotionEvent) = scenario.onActivity {
+                val v = it.window.decorView
+                val e = make { f -> Offset(v.width * (a.x + (b.x - a.x) * f), v.height * (a.y + (b.y - a.y) * f)) }
+                e.source = android.view.InputDevice.SOURCE_TOUCHSCREEN
+                v.dispatchTouchEvent(e); e.recycle()
             }
+            send { at -> android.view.MotionEvent.obtain(t, t, android.view.MotionEvent.ACTION_DOWN, at(0f).x, at(0f).y, 0) }
+            compose.mainClock.advanceTimeBy(260)
+            send { at ->
+                android.view.MotionEvent.obtain(t, t + 40, android.view.MotionEvent.ACTION_MOVE, at(0.2f).x, at(0.2f).y, 0).apply {
+                    addBatch(t + 70, at(0.45f).x, at(0.45f).y, 1f, 1f, 0); addBatch(t + 100, at(0.75f).x, at(0.75f).y, 1f, 1f, 0); addBatch(t + 130, at(1f).x, at(1f).y, 1f, 1f, 0)
+                }
+            }
+            send { at -> android.view.MotionEvent.obtain(t, t + 136, android.view.MotionEvent.ACTION_UP, at(1f).x, at(1f).y, 0) }
             rest()
         }
 
