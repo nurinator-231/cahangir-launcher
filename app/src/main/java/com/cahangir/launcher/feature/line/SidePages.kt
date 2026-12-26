@@ -193,7 +193,7 @@ private fun SpanRow(s: DialSpan, now: Int, h24: Boolean, onOpen: () -> Unit, onS
         s.title.ifBlank { stringResource(R.string.glance_untitled) }, onOpen,
         note = listOfNotNull(if (on) stringResource(R.string.line_left, durationText((s.to - now).coerceAtLeast(1))) else stringResource(R.string.line_until, timeOf(s.to, h24)), s.room).joinToString(", "),
         selected = on,
-        lead = { Text(timeOf(s.from, h24), style = MaterialTheme.typography.titleMedium, color = if (on) CahangirColors.Accent else CahangirColors.TextSecondary, modifier = Modifier.width(58.dp)) },
+        lead = { Text(timeOf(s.from, h24), style = MaterialTheme.typography.titleMedium, color = if (on) CahangirColors.Accent else CahangirColors.TextSecondary, maxLines = 1, softWrap = false, modifier = Modifier.width(if (h24) 58.dp else 76.dp)) },
         end = { if (onStart != null) PillButton(stringResource(R.string.start_block), onStart) },
     )
 }

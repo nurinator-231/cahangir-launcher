@@ -30,7 +30,9 @@ import com.cahangir.launcher.data.apps.AppEntry
 import com.cahangir.launcher.data.apps.IconStyle
 import com.cahangir.launcher.feature.cahangir.CahangirViewModel
 import com.cahangir.launcher.feature.editor.EditorSection
+import com.cahangir.launcher.ui.CahangirPagesActivity
 import com.cahangir.launcher.ui.FakeKeyStore
+import com.cahangir.launcher.ui.Hub
 import com.cahangir.launcher.ui.LauncherViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
@@ -134,7 +136,7 @@ class LineRenderTest {
 
         private fun root() = compose.onAllNodes(isRoot()).onFirst()
 
-        private fun swipe(from: Offset, to: Offset) {
+        fun swipe(from: Offset, to: Offset) {
             root().performTouchInput {
                 down(Offset(width * from.x, height * from.y))
                 for (i in 1..10) moveTo(Offset(width * (from.x + (to.x - from.x) * i / 10f), height * (from.y + (to.y - from.y) * i / 10f)), delayMillis = 14)
@@ -181,6 +183,22 @@ class LineRenderTest {
         next(); next(); shot("63-glass-cahangir")
     }
 
+    /** The Cahangir pages in their own windows wear the colours of the page they belong to. */
+    @Test fun pageWindows() {
+        val c = app.container
+        runBlocking { c.configRepository.replace(setup()) }
+        compose.mainClock.autoAdvance = false
+        for (page in listOf(Hub.Workspace, Hub.Plan, Hub.Tasks, Hub.Focus, Hub.Flight, Hub.Status, Hub.Chat)) {
+            ActivityScenario.launch<CahangirPagesActivity>(CahangirPagesActivity.intentFor(app, page)).use {
+                repeat(20) { compose.mainClock.advanceTimeBy(100); shadowOf(Looper.getMainLooper()).idle(); Thread.sleep(60) }
+                File("build/renders").mkdirs()
+                File("build/renders", "70-window-${page.name.lowercase()}.png").outputStream().use { o ->
+                    compose.onAllNodes(isRoot()).onFirst().captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, o)
+                }
+            }
+        }
+    }
+
     @Test fun everyPage() = walk(setup()) {
         shot("01-home")
         toLeft(); shot("02-board"); toRight()
@@ -198,7 +216,9 @@ class LineRenderTest {
     }
 
     @Test fun customise() = walk(setup()) {
-        edit(EditorSection.LINE); shot("20-customise-home"); closeEditor()
+        edit(EditorSection.LINE); shot("20-customise-home")
+        for (n in 1..5) { swipe(Offset(0.02f, 0.93f), Offset(0.02f, 0.58f)); shot("20-customise-home-$n") }
+        closeEditor()
         next(); edit(EditorSection.LINE); shot("21-customise-apps"); closeEditor()
         edit(EditorSection.MODULES); shot("22-edit-board"); closeEditor()
         edit(EditorSection.DOCK); shot("23-edit-dock"); closeEditor()
