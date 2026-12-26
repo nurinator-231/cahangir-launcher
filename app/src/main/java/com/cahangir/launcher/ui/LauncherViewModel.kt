@@ -174,6 +174,11 @@ class LauncherViewModel(
     private val usage = MutableStateFlow(com.cahangir.launcher.core.model.AppUsage())
     @Volatile private var usageReady = false
 
+    private val _swipeShortcuts = MutableStateFlow<Map<String, String>>(emptyMap())
+    /** App id → the shortcut a swipe up on its icon opens. */
+    val swipeShortcuts: StateFlow<Map<String, String>> = _swipeShortcuts.asStateFlow()
+
+    // Below what it fills: these start on a worker thread at once and could otherwise run before the field exists (crash at start).
     init {
         viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
             runCatching { usageStore() }.getOrNull()?.let { store ->
@@ -185,10 +190,6 @@ class LauncherViewModel(
             runCatching { swipeStore() }.getOrNull()?.map?.collect { _swipeShortcuts.value = it }
         }
     }
-
-    private val _swipeShortcuts = MutableStateFlow<Map<String, String>>(emptyMap())
-    /** App id → the shortcut a swipe up on its icon opens. */
-    val swipeShortcuts: StateFlow<Map<String, String>> = _swipeShortcuts.asStateFlow()
 
     /** What a swipe up on this app's icon does now (null = nothing; the swipe opens All apps). */
     fun swipeActionOf(entry: AppEntry): com.cahangir.launcher.core.model.SwipeAction? =

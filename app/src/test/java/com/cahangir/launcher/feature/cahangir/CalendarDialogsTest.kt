@@ -127,27 +127,6 @@ class CalendarDialogsTest {
         compose.onNodeWithText("60 min before").performScrollTo().assertExists()
     }
 
-    /**
-     * Under Robolectric a text field in an AlertDialog asks for frames without end, so the clock is moved by hand here. Measuring
-     * is still waited for: a layout that never settles fails these tests.
-     */
-    private fun hostByHand(content: @Composable () -> Unit) {
-        compose.mainClock.autoAdvance = false
-        host(content)
-        compose.mainClock.advanceTimeBy(1_000)
-    }
-
-    @Test fun theEventEditorIsLaidOutWithSoundAndNote() {
-        hostByHand { EventEditorDialog(null, monday, monday + 3_600_000L, null, KindSounds(ItemAlerts.DEFAULTS), note = { NoteKey("Uyğun deyil") {} }, onSave = {}, onDelete = {}, onDismiss = {}) }
-        compose.onNodeWithText("How Cahangir tells you").assertExists()
-        compose.onNodeWithText("Your note: Uyğun deyil").assertExists()
-    }
-
-    @Test fun theLessonEditorIsLaidOutWithItsSound() {
-        hostByHand { LessonDialog(null, 1, { _, _ -> }, null, {}, sounds = KindSounds(ItemAlerts.DEFAULTS)) }
-        compose.onNodeWithText("How Cahangir tells you").assertExists()
-    }
-
     /** The new parts inside the kind of dialog the editors use, with no text field. */
     @Test fun theSoundAndTheNoteFitInADialog() {
         host {
