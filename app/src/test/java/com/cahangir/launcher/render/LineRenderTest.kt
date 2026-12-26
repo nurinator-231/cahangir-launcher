@@ -170,6 +170,20 @@ class LineRenderTest {
             File("build/renders", "29-app-menu-popup.png").outputStream().use { compose.onAllNodes(isRoot()).onLast().captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it) }
         }
 
+        /** A swipe whose movement arrives late and all at once, after the phone was busy. */
+        @OptIn(androidx.compose.ui.test.ExperimentalTestApi::class)
+        fun late(a: Offset, b: Offset) {
+            root().performTouchInput { down(Offset(width * a.x, height * a.y)) }
+            compose.mainClock.advanceTimeBy(260)
+            root().performTouchInput {
+                fun at(f: Float) = Offset(width * (a.x + (b.x - a.x) * f), height * (a.y + (b.y - a.y) * f))
+                updatePointerTo(0, at(1f))
+                moveWithHistory(listOf(-90L, -60L, -30L), listOf(at(0.2f), at(0.45f), at(0.75f)), delayMillis = 130)
+                up()
+            }
+            rest()
+        }
+
         fun next() = swipe(Offset(0.5f, 0.46f), Offset(0.5f, 0.06f))
         fun toRight() = swipe(Offset(0.8f, 0.16f), Offset(0.15f, 0.16f))
         fun toLeft() = swipe(Offset(0.2f, 0.16f), Offset(0.85f, 0.16f))
@@ -299,6 +313,20 @@ class LineRenderTest {
         compose.onNodeWithText("Roll").assertIsDisplayed()
         swipe(Offset(0.5f, 0.2f), Offset(0.5f, 0.6f)); compose.onNodeWithText("25").assertIsDisplayed()
         held(Offset(0.852f, 0.382f), Offset(0.8f, 0.55f), "86-ring-held"); rest(900); shot("87-ring-left")
+    }
+
+    /**
+     * The phone is busy for a moment while a swipe starts on an instrument: the wait for a resting finger ends before
+     * its movement arrives. It is still a swipe: the page turns, and neither the hand nor the time was taken.
+     */
+    @Test fun aSwipeOnABusyPhone() = walk(setup()) {
+        go { stopFocus() }
+        late(Offset(0.5f, 0.69f), Offset(0.5f, 0.3f)); shot("88-late-home-swipe")
+        compose.onNodeWithText("Swipe in any direction").assertDoesNotExist()
+        next()
+        late(Offset(0.862f, 0.43f), Offset(0.862f, 0.1f)); shot("89-late-ring-swipe")
+        compose.onNodeWithText("Roll").assertIsDisplayed()
+        swipe(Offset(0.5f, 0.2f), Offset(0.5f, 0.6f)); compose.onNodeWithText("25").assertIsDisplayed()
     }
 
     /** One's own colours reach every part of a page; both looks can be chosen from Settings, from either side. */

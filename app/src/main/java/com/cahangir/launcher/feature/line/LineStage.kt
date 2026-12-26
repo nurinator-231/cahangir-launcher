@@ -396,7 +396,7 @@ private suspend fun AwaitPointerEventScope.stageGesture(down: PointerInputChange
             // Somebody inside took it (a list, a widget, an icon being dragged): it stays theirs.
             if (c.isConsumed || drag.active) return
             total += c.positionChange()
-            tracker.addPosition(c.uptimeMillis, c.position)
+            tracker.add(c)
             if (total.getDistance() > slop) {
                 drag.begin(total.vertical)
                 drag.move(past(if (total.vertical) total.y else total.x, slop))
@@ -404,7 +404,7 @@ private suspend fun AwaitPointerEventScope.stageGesture(down: PointerInputChange
                 c.consume()
             }
         } else {
-            tracker.addPosition(c.uptimeMillis, c.position)
+            tracker.add(c)
             val d = c.positionChange()
             if (drag.active) drag.move(if (total.vertical) d.y else d.x)
             c.consume()
@@ -415,6 +415,12 @@ private suspend fun AwaitPointerEventScope.stageGesture(down: PointerInputChange
 
 /** What a first movement went beyond the slop: a quick finger is already far when it is recognised, and none of that is lost. */
 internal fun past(d: Float, slop: Float): Float = if (abs(d) <= slop) 0f else d - slop * kotlin.math.sign(d)
+
+/** With the movements that arrived together in one frame: a flick keeps its speed when the phone is busy. */
+private fun VelocityTracker.add(c: PointerInputChange) {
+    c.historical.forEach { addPosition(it.uptimeMillis, it.position) }
+    addPosition(c.uptimeMillis, c.position)
+}
 
 private val Offset.vertical: Boolean get() = abs(y) > abs(x)
 
@@ -440,9 +446,23 @@ private suspend fun AwaitPointerEventScope.scrubLoop(down: PointerInputChange, s
         far = true
         scrub.move(early.position)
     }
+    // The wait above is measured by the clock. When the phone was busy it can end although the finger had long moved: its
+    // movement was only not delivered yet. The first one that arrives knows when it happened, and that decides.
+    var late = early == null
     while (true) {
         val c = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == id } ?: break
         c.consume()
+        if (late) {
+            late = false
+            val gone = (c.historical.map { it.uptimeMillis to it.position } + (c.uptimeMillis to c.position))
+                .firstOrNull { (_, at) -> (at - down.position).getDistance() > slop }
+            if (gone != null && LineIntent.neverRested(gone.first - down.uptimeMillis, scrub.holdMs) &&
+                scrub.turnsPage(gone.second - down.position, gone.first - down.uptimeMillis)) {
+                scrub.undo()
+                if (c.pressed) return c
+                return null
+            }
+        }
         if (!far && (c.position - down.position).getDistance() > slop * 0.5f) far = true
         if (!c.pressed) { scrub.end(far); return null }
         if (far) scrub.move(c.position)
@@ -455,12 +475,12 @@ private suspend fun AwaitPointerEventScope.scrubLoop(down: PointerInputChange, s
 private suspend fun AwaitPointerEventScope.pageLoop(down: PointerInputChange, start: PointerInputChange, vertical: Boolean, drag: LineDrag, slop: Float) {
     val tracker = VelocityTracker()
     tracker.addPosition(down.uptimeMillis, down.position)
-    tracker.addPosition(start.uptimeMillis, start.position)
+    tracker.add(start)
     drag.begin(vertical)
     (start.position - down.position).let { drag.move(past(if (vertical) it.y else it.x, slop)) }
     while (true) {
         val c = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == start.id } ?: break
-        tracker.addPosition(c.uptimeMillis, c.position)
+        tracker.add(c)
         val d = c.positionChange()
         c.consume()
         if (!c.pressed) { val v = tracker.calculateVelocity(); drag.release(if (vertical) v.y else v.x); return }
@@ -476,6 +496,9 @@ internal object LineIntent {
     const val HOLD_MS = 190L
     /** Leaving the place this fast is a swipe, not a grip. */
     const val FLICK_MS = 45L
+
+    /** The finger had left its place after [ms], sooner than the [hold] that takes an instrument. */
+    fun neverRested(ms: Long, hold: Long): Boolean = ms < hold
 
     /**
      * [d] = the first movement, [n] = the direction across the line there, [ms] = how long it took. True = the finger
@@ -524,7 +547,24 @@ internal class LineScrub private constructor(private val drag: LineDrag, private
         return LineIntent.turnsPage(d, Offset(p.nx, p.ny), ms, onPurpose, mark, quick = page.kind == LinePageKind.APPS)
     }
 
+    private var minutesBefore = 0f
+
+    /** It was a swipe after all: everything as it stood before the finger came. */
+    fun undo() {
+        FrameMeter.act = ""
+        state.grip.to(0f, stiffness = 300f)
+        when (page.kind) {
+            LinePageKind.HOME -> state.releaseTime(soon = true)
+            LinePageKind.APPS -> { state.picking = false; state.pick.to(0f, stiffness = 420f) }
+            LinePageKind.FOCUS -> state.minutes.to(minutesBefore, stiffness = 520f)
+            LinePageKind.FLIGHT -> { state.steering = false; state.bank.to(0f, stiffness = 120f); state.pitch.to(0f, stiffness = 120f) }
+            LinePageKind.CAHANGIR -> state.choice = -1
+            LinePageKind.PANEL -> Unit
+        }
+    }
+
     fun grab(held: Boolean) {
+        minutesBefore = state.minutes.target
         state.grab()
         FrameMeter.act = when (page.kind) { LinePageKind.HOME -> "dial"; LinePageKind.APPS -> "letters"; LinePageKind.FOCUS -> "ring"; else -> "line" }
         state.grip.to(1f, stiffness = 520f, damping = 0.8f)

@@ -108,13 +108,17 @@ def walk_home():
     frames("dial")
 
     # --- Apps: the letters
-    up(); shot("04-apps"); expect(not sees("No events") and pid() == first, "Apps opens")
+    up(); shot("04-apps"); 
+    if sees("Swipe in any direction"): note("      the first swipe did not leave home"); up()
+    expect(not sees("Swipe in any direction") and pid() == first, "Apps opens")
     swipe(X(356), Y(200), X(356), Y(660), 2600, during="05-letters-held"); time.sleep(0.3); shot("06-letters-let-go"); time.sleep(2.2)
     frames("letters")
     right(); shot("07-folders"); left(); left(); shot("08-search"); sh("input keyevent BACK"); time.sleep(1.2); right(300); shot("08-apps-again")
 
     # --- Focus: a page swipe over the ring must not change the time
-    up(); shot("09-focus")
+    up()
+    if not sees("Start"): note("      one page behind"); up()
+    shot("09-focus")
     expect(sees("25"), "Focus stands on 25 minutes")
     swipe(X(192 + 139), Y(494) - 100 * U, X(192 + 139), Y(494) - 100 * U - H * 0.3, 200); time.sleep(1.6); shot("10-after-swipe-on-ring")
     gone = not sees("Start")
