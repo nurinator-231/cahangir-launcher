@@ -314,6 +314,7 @@ class LineRenderTest {
         rest(1000)
         assertEquals("tomorrow is open", 1, s.ahead)
         for (i in 1..30) to(0.985f - 0.62f * i / 30, 0.845f - 0.14f * i / 30)
+        assertEquals("its events are on the dial, also without the server", listOf("Riyazi analiz"), s.liveNow()!!.day.spans.filter { !it.planned }.map { it.title })
         rest(300); shot("l2-tomorrow")
         root().performTouchInput { up() }
         rest(600); shot("l3-tomorrow-left")

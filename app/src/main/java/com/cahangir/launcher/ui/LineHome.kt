@@ -118,7 +118,7 @@ internal fun lineDay(c: LauncherConfig, ws: WorkspaceUi, lessons: List<com.cahan
     }.sortedBy { it.from }
     val today = ws.today?.takeIf { it.date == date }
     val list = spans(today)
-    val tomorrow = spans(ws.week.firstOrNull { it.date == date.plusDays(1) })
+    val tomorrow = spans(ws.tomorrow?.takeIf { it.date == date.plusDays(1) })
     val nowMin = at.hour * 60 + at.minute
     val (from, to) = LineDay.range(c.line.dialWaking, today?.wakeMin ?: 0, today?.sleepMin ?: 0, list, nowMin)
     return LineDay(from, to, list, tomorrow.firstOrNull(), ws.loaded || today != null) to tomorrow

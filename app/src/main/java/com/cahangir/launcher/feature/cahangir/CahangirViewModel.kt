@@ -57,6 +57,8 @@ data class WorkspaceUi(
     val loaded: Boolean = false,
     val today: DayRibbon? = null,
     val week: List<DayRibbon> = emptyList(),
+    /** Tomorrow, from the server or counted on this phone: [week] is empty without the server. */
+    val tomorrow: DayRibbon? = null,
     val birthdays: List<kotlinx.serialization.json.JsonObject> = emptyList(),
     val holidays: List<kotlinx.serialization.json.JsonObject> = emptyList(),
     val upcoming: List<Upcoming> = emptyList(),
@@ -872,6 +874,12 @@ class CahangirViewModel(private val repo: CahangirRepository) : ViewModel() {
         }
         val serverCurrent = days.isNotEmpty() && !repo.hasPendingChanges()
         val ribbon = if (serverCurrent) days.first() else local ?: days.firstOrNull()
+        val next = today.plusDays(1)
+        val tomorrow = days.firstOrNull { it.date == next }?.takeIf { serverCurrent }
+            ?: repo.agenda(next.atTime(12, 0).atZone(zone).toInstant().toEpochMilli())?.let { a ->
+                val (wake, sleep) = WorkspaceUi.window(_workspace.value.waking, next.dayOfWeek.value)
+                DayRibbon.fromAgenda(a, next, zone, wake, sleep, DayRibbon.localInfo(next, birthdays, holidays))
+            }
         val upcoming = (0L..30L).flatMap { n ->
             val d = today.plusDays(n)
             birthdays.filter { DayRibbon.birthdayOn(it, d) }.map { Upcoming(d, it.str("person") ?: "", "birthday") } +
@@ -903,7 +911,7 @@ class CahangirViewModel(private val repo: CahangirRepository) : ViewModel() {
             dayStart = dayStart, now = System.currentTimeMillis(),
             tomorrowSpans = days.firstOrNull { it.date == today.plusDays(1) }?.spans,
         )
-        _workspace.update { it.copy(today = ribbon, week = days, birthdays = birthdays, holidays = holidays, upcoming = upcoming, stats = stats, wrapUp = wrapUp, loaded = true) }
+        _workspace.update { it.copy(today = ribbon, week = days, tomorrow = tomorrow, birthdays = birthdays, holidays = holidays, upcoming = upcoming, stats = stats, wrapUp = wrapUp, loaded = true) }
     }
 
     fun loadPlanningSettings() = viewModelScope.launch {
