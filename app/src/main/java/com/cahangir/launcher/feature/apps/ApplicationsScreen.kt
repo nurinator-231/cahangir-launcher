@@ -336,7 +336,7 @@ fun ApplicationsScreen(
                     PillButton(stringResource(R.string.apps_arrange_done), { callbacks.setArranging(false) })
                 }
             } else {
-                Row(Modifier.statusBarsPadding().padding(top = Spacing.s, end = Spacing.s), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.statusBarsPadding().padding(top = if (stage != null) 18.dp else Spacing.s, end = if (stage != null) 14.dp else Spacing.s, bottom = if (stage != null) Spacing.s else 0.dp), verticalAlignment = Alignment.CenterVertically) {
                     val filters = (config.separateGames && gameCount > 0) || (config.showCategories && categories.isNotEmpty()) || hidden.isNotEmpty()
                     if (stage != null && !filters) Text(stage.title, style = com.cahangir.launcher.feature.line.LineTitle, color = CahangirColors.TextPrimary, maxLines = 1, modifier = Modifier.weight(1f).padding(start = 26.dp))
                     else Box(Modifier.weight(1f)) {

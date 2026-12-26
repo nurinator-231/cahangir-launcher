@@ -438,7 +438,8 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
         val job = glanceScope.launch {
             val since = android.os.SystemClock.elapsedRealtime() - GlanceRefresh.lastAt
             when {
-                GlanceRefresh.lastAt == 0L -> Unit // first start: show the plan at once
+                // First start, or home was made anew while the app lived on: show the plan at once.
+                GlanceRefresh.lastAt == 0L || !cahangir.workspace.value.loaded -> Unit
                 since < GLANCE_MIN_GAP_MS -> delay(GLANCE_REFRESH_MS - since)
                 else -> delay(GLANCE_RESUME_WAIT_MS)
             }

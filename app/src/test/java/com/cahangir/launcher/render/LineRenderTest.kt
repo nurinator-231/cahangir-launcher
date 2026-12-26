@@ -167,6 +167,7 @@ class LineRenderTest {
     }
 
     @Test fun everyPage() = walk(setup()) {
+        System.setOut(java.io.PrintStream(File("build/renders").apply { mkdirs() }.resolve("zz.png")))
         shot("01-home")
         toLeft(); shot("02-board"); toRight()
         toRight(); shot("03-tasks"); toLeft()
