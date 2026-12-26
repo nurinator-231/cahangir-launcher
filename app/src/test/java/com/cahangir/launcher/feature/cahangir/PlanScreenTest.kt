@@ -106,4 +106,26 @@ class PlanScreenTest {
         compose.onNodeWithText("Undo last change").assertExists()
         compose.onNodeWithText("Timetable").assertExists()
     }
+
+    @Test fun theMenuOffersNotesAndClearingAndANoteShowsOnItsItem() {
+        var asked = 0; var restored = 0; var notes = 0
+        val key = "events:e1:${at(day(12), 9)}"
+        compose.setContent {
+            CahangirTheme(ThemeResolver.resolve(ThemeConfig(), null)) {
+                PlanScreen(ui(), tasks, canUndo = true, stale = false, actions = PlanActions({}, {}, {}, {}, {}, {}, {}, { _, _ -> }, {}, {}, {}, {}, {},
+                    clearWeek = { asked++ }, restoreWeek = { restored++ }, openNotes = { notes++ }), nowMs = now,
+                    notice = "5 items cleared from the week.", noticeUndo = true, canRestoreWeek = true, notes = mapOf(key to "Səhv vaxtdadır"))
+            }
+        }
+        compose.onNodeWithText("Səhv vaxtdadır").assertExists()
+        compose.onNodeWithText("Undo").performClick()
+        assertEquals(1, restored)
+        compose.onNodeWithContentDescription("Plan options").performClick()
+        compose.onNodeWithText("Clear this week…").performClick()
+        assertEquals(1, asked)
+        compose.onNodeWithContentDescription("Plan options").performClick()
+        compose.onNodeWithText("Notes (1)").performClick()
+        assertEquals(1, notes)
+        assertEquals(1, restored)
+    }
 }

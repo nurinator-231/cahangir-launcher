@@ -37,9 +37,9 @@ import androidx.compose.ui.semantics.Role
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.cahangir.launcher.R
 import com.cahangir.launcher.core.cahangir.ItemAlerts
+import com.cahangir.launcher.core.cahangir.NoteTarget
 import com.cahangir.launcher.core.cahangir.PlanCalendar
 import com.cahangir.launcher.core.cahangir.ReminderStyle
-import com.cahangir.launcher.core.cahangir.flag
 import com.cahangir.launcher.core.cahangir.long
 import com.cahangir.launcher.core.cahangir.str
 import com.cahangir.launcher.data.cahangir.ReminderItem
@@ -67,7 +67,7 @@ sealed interface PlanEdit {
     data class NewTask(val day: Long) : PlanEdit
     data class NewReminder(val day: Long) : PlanEdit
     /** The event as shown on the calendar ([shownStart]..[shownEnd]); a weekly event is one week of it. */
-    data class Event(val id: String, val shownStart: Long, val shownEnd: Long) : PlanEdit
+    data class Event(val id: String, val shownStart: Long, val shownEnd: Long, val title: String = "") : PlanEdit
     data class Block(val id: String, val title: String, val start: Long, val end: Long) : PlanEdit
     data class Task(val id: String) : PlanEdit
     data class Reminder(val id: String) : PlanEdit
@@ -84,7 +84,7 @@ internal fun editFor(item: JsonObject): PlanEdit? {
     val start = item.long("start") ?: return null
     val end = item.long("end") ?: start
     return when (item.str("type")) {
-        "event" -> PlanEdit.Event(id, start, end)
+        "event" -> PlanEdit.Event(id, start, end, item.str("title").orEmpty())
         "block" -> PlanEdit.Block(id, item.str("title") ?: "", start, end)
         "deadline" -> PlanEdit.Task(id)
         "reminder" -> PlanEdit.Reminder(id)
@@ -105,9 +105,15 @@ fun PlanEditorHost(vm: CahangirViewModel, edit: PlanEdit?, tasks: List<TaskItem>
     val reminders by vm.reminders.collectAsStateWithLifecycle()
     val styles by vm.reminderStyles.collectAsStateWithLifecycle()
     val close = { onChange(null) }
-    fun def(kind: ItemAlerts.Kind) = defaults[kind] ?: ItemAlerts.DEFAULTS.getValue(kind)
+    // "Wrong time", "not for me": a note on the item itself, for planning the next week.
+    val notes by vm.calendarNotes.collectAsStateWithLifecycle()
+    var noting by remember { mutableStateOf<NoteTarget?>(null) }
+    val noteOn = noteTarget(edit, tasks, reminders)
+    val note: (@Composable () -> Unit)? = noteOn?.let { t -> { NoteKey(notes.firstOrNull { it.key == t.key }?.text) { noting = t } } }
+    val sounds = remember(defaults) { KindSounds(defaults) }
     val clash by vm.clashPrompt.collectAsStateWithLifecycle()
     clash?.let { p -> ClashDialog(p, onReplace = vm::replaceAndSave, onNextFree = vm::moveToFree, onChangeTime = { vm.dismissClash(false) }, onCancel = { vm.dismissClash(true) }) }
+    noting?.let { t -> NoteDialog(t, notes.firstOrNull { it.key == t.key }?.text.orEmpty(), onSave = { vm.saveNote(t, it); noting = null }, onDismiss = { noting = null }) }
     when (edit) {
         is PlanEdit.Choose -> AddChooserDialog(
             onEvent = { onChange(PlanEdit.NewEvent(edit.day)) }, onTask = { onChange(PlanEdit.NewTask(edit.day)) },
@@ -116,7 +122,7 @@ fun PlanEditorHost(vm: CahangirViewModel, edit: PlanEdit?, tasks: List<TaskItem>
             onHoliday = { onChange(PlanEdit.NewHoliday(edit.day)) })
         is PlanEdit.NewEvent -> {
             val start = defaultStart(edit.day)
-            EventEditorDialog(null, start, start + 3_600_000L, alert = null, alertDefault = def(ItemAlerts.Kind.EVENT),
+            EventEditorDialog(null, start, start + 3_600_000L, alert = null, sounds = sounds,
                 onSave = { s -> vm.saveIfFree(s.start, s.end, s.weekly, null, save = { vm.createEvent(s.title, s.start, s.end, s.place, s.notes, s.weekly, s.alert) }, onDone = close,
                     moveTo = { at -> vm.createEvent(s.title, at, at + (s.end - s.start), s.place, s.notes, s.weekly, s.alert) }) },
                 onDelete = { _ -> close() }, onDismiss = close)
@@ -142,8 +148,7 @@ fun PlanEditorHost(vm: CahangirViewModel, edit: PlanEdit?, tasks: List<TaskItem>
             val event by produceState<JsonObject?>(null, edit.id) { value = vm.event(edit.id) }
             val e = event ?: return
             val target = "events:${edit.id}"
-            val kind = if (e.str("source") == com.cahangir.launcher.core.cahangir.Timetable.SOURCE) ItemAlerts.Kind.LESSON else ItemAlerts.Kind.EVENT
-            EventEditorDialog(e, edit.shownStart, edit.shownEnd, alert = overrides[target], alertDefault = def(kind),
+            EventEditorDialog(e, edit.shownStart, edit.shownEnd, alert = overrides[target], sounds = sounds, note = note,
                 onSave = { s ->
                     vm.setItemAlert(target, s.alert)
                     val moved = s.start != edit.shownStart || s.end != edit.shownEnd
@@ -156,7 +161,7 @@ fun PlanEditorHost(vm: CahangirViewModel, edit: PlanEdit?, tasks: List<TaskItem>
         }
         is PlanEdit.Block -> {
             val target = "plan_blocks:${edit.id}"
-            SessionEditorDialog(edit.title, edit.start, edit.end, overrides[target], def(ItemAlerts.Kind.SESSION),
+            SessionEditorDialog(edit.title, edit.start, edit.end, overrides[target], sounds, note = note,
                 onSave = { start, end, rule -> vm.setItemAlert(target, rule); if (start != edit.start || end != edit.end) vm.moveBlockChecked(edit.id, start, end, close) else close() },
                 onDelete = { vm.deleteBlock(edit.id); vm.setItemAlert(target, null); close() }, onDismiss = close)
         }
@@ -168,7 +173,7 @@ fun PlanEditorHost(vm: CahangirViewModel, edit: PlanEdit?, tasks: List<TaskItem>
                 TaskItem("new", "", "medium", PlanCalendar.dayStart(edit.day) + 86_400_000L - 60_000L, done = false, pending = false, error = null),
                 onSave = { title, deadline, priority, minutes -> vm.addTask(title, deadline, priority, minutes, chosen.value, remind.value); close() },
                 onDelete = close, onDismiss = close, isNew = true,
-                alert = null, alertDefault = def(ItemAlerts.Kind.DEADLINE), onAlert = { chosen.value = it },
+                alert = null, sounds = sounds, onAlert = { chosen.value = it },
                 remindAt = null, onRemindAt = { remind.value = it }, dayOnlyMinute = dayOnly)
         }
         is PlanEdit.Task -> {
@@ -176,18 +181,18 @@ fun PlanEditorHost(vm: CahangirViewModel, edit: PlanEdit?, tasks: List<TaskItem>
             val target = "tasks:${t.id}"
             TaskEditDialog(t, onSave = { title, deadline, priority, minutes -> vm.updateTask(t.id, title, deadline, priority, minutes); close() },
                 onDelete = { vm.deleteTask(t.id); vm.setItemAlert(target, null); vm.setTaskRemindAt(t.id, null); close() }, onDismiss = close,
-                alert = overrides[target], alertDefault = def(ItemAlerts.Kind.DEADLINE), onAlert = { vm.setItemAlert(target, it) },
+                alert = overrides[target], sounds = sounds, note = note, onAlert = { vm.setItemAlert(target, it) },
                 remindAt = remindAt[t.id], onRemindAt = { if (it != remindAt[t.id]) vm.setTaskRemindAt(t.id, it) }, dayOnlyMinute = dayOnly)
         }
         is PlanEdit.NewReminder -> {
             var style by remember { mutableStateOf(ReminderStyle.DEFAULT) }
             ReminderEditDialog(ReminderItem("new", "", defaultStart(edit.day), null, done = false, notifyHere = true, otherOwners = 0, pending = false, error = null), onSave = { text, due -> vm.addReminder(text, due, style); close() },
-                onDismiss = close, isNew = true, style = ReminderStyle.DEFAULT, onStyle = { style = it })
+                onDismiss = close, isNew = true, style = ReminderStyle.DEFAULT, sounds = sounds, onStyle = { style = it })
         }
         is PlanEdit.Reminder -> {
             val r = reminders.firstOrNull { it.id == edit.id } ?: return
             ReminderEditDialog(r, onSave = { text, due -> vm.moveReminder(r.id, text, due); close() }, onDismiss = close,
-                style = styles[r.id] ?: ReminderStyle.DEFAULT, onStyle = { vm.setReminderStyle(r.id, it) },
+                style = styles[r.id] ?: ReminderStyle.DEFAULT, sounds = sounds, note = note, onStyle = { vm.setReminderStyle(r.id, it) },
                 onDelete = { vm.deleteReminderNow(r.id); close() })
         }
     }
@@ -241,36 +246,6 @@ private fun ChooserRow(icon: ImageVector, title: String, hint: String, onClick: 
     }
 }
 
-/** The alert of one item: the default (named), off, at the start or N minutes before; then ring or notification. */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-fun AlertChooser(rule: ItemAlerts.Rule?, default: ItemAlerts.Rule?, title: String? = null, onChange: (ItemAlerts.Rule?) -> Unit) {
-    val shown = rule ?: default ?: ItemAlerts.Rule.OFF
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-        Text(title ?: stringResource(R.string.alert_title), style = MaterialTheme.typography.labelMedium, color = CahangirColors.TextSecondary)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.xs), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-            // With no default (the settings page sets the defaults themselves) there is no "Default" chip.
-            if (default != null) ChoiceChip(stringResource(R.string.alert_default, ruleText(default)), rule == null, { onChange(null) })
-            ChoiceChip(stringResource(R.string.alert_off), rule == ItemAlerts.Rule.OFF, { onChange(ItemAlerts.Rule.OFF) })
-            ItemAlerts.OFFSETS.forEach { m ->
-                ChoiceChip(offsetText(m), rule != null && rule.offsetMinutes == m, { onChange(ItemAlerts.Rule(m, shown.style)) })
-            }
-        }
-        if (shown.on) FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.xs), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-            val base = shown.offsetMinutes
-            ChoiceChip(stringResource(R.string.alert_style_default), shown.style == ReminderStyle.DEFAULT, { onChange(ItemAlerts.Rule(base, ReminderStyle.DEFAULT)) })
-            ChoiceChip(stringResource(R.string.alert_style_ring), shown.style == ReminderStyle.ALARM, { onChange(ItemAlerts.Rule(base, ReminderStyle.ALARM)) })
-            ChoiceChip(stringResource(R.string.alert_style_notify), shown.style == ReminderStyle.NOTIFICATION, { onChange(ItemAlerts.Rule(base, ReminderStyle.NOTIFICATION)) })
-        }
-    }
-}
-
-@Composable
-internal fun ruleText(r: ItemAlerts.Rule): String = r.offsetMinutes?.let { offsetText(it) } ?: stringResource(R.string.alert_off)
-
-@Composable
-private fun offsetText(m: Int): String = if (m == 0) stringResource(R.string.alert_at_start) else stringResource(R.string.alert_before, m)
-
 /** What the event editor saves. [onlyThis]: a weekly event's new time is for the shown week only. */
 class EventSave(val title: String, val place: String, val notes: String, val weekly: Boolean, val start: Long, val end: Long,
                 val onlyThis: Boolean, val alert: ItemAlerts.Rule?)
@@ -281,7 +256,7 @@ class EventSave(val title: String, val place: String, val notes: String, val wee
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun EventEditorDialog(event: JsonObject?, shownStart: Long, shownEnd: Long, alert: ItemAlerts.Rule?, alertDefault: ItemAlerts.Rule,
+internal fun EventEditorDialog(event: JsonObject?, shownStart: Long, shownEnd: Long, alert: ItemAlerts.Rule?, sounds: KindSounds, note: (@Composable () -> Unit)? = null,
                       onSave: (EventSave) -> Unit, onDelete: (onlyThis: Boolean) -> Unit, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val recurring = event != null && ItemAlerts.recurrence(event) != null
@@ -327,7 +302,10 @@ fun EventEditorDialog(event: JsonObject?, shownStart: Long, shownEnd: Long, aler
                         ChoiceChip(stringResource(R.string.event_scope_all), !onlyThis, { onlyThis = false })
                     }
                 }
-                AlertChooser(rule, alertDefault) { rule = it }
+                // Read again as the user types: "Yatmaq" becomes going to bed, a place makes it somewhere to be.
+                val lesson = event?.str("source") == com.cahangir.launcher.core.cahangir.Timetable.SOURCE
+                AlertChooser(rule, sounds.kind(if (lesson) ItemAlerts.Kind.LESSON else ItemAlerts.Kind.EVENT, title, place), sounds) { rule = it }
+                note?.invoke()
             }
         },
         confirmButton = {
@@ -350,7 +328,7 @@ fun EventEditorDialog(event: JsonObject?, shownStart: Long, shownEnd: Long, aler
 /** A study session: its time, length and alert. A session moved by hand is pinned so the next plan keeps it. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun SessionEditorDialog(title: String, shownStart: Long, shownEnd: Long, alert: ItemAlerts.Rule?, alertDefault: ItemAlerts.Rule,
+internal fun SessionEditorDialog(title: String, shownStart: Long, shownEnd: Long, alert: ItemAlerts.Rule?, sounds: KindSounds, note: (@Composable () -> Unit)? = null,
                         onSave: (start: Long, end: Long, alert: ItemAlerts.Rule?) -> Unit, onDelete: () -> Unit, onDismiss: () -> Unit) {
     val context = LocalContext.current
     var start by remember { mutableStateOf(shownStart) }
@@ -375,7 +353,8 @@ fun SessionEditorDialog(title: String, shownStart: Long, shownEnd: Long, alert: 
                     }
                 }
                 Text(stringResource(R.string.session_pinned_note), style = MaterialTheme.typography.bodySmall, color = CahangirColors.TextMuted)
-                AlertChooser(rule, alertDefault) { rule = it }
+                AlertChooser(rule, sounds.kind(ItemAlerts.Kind.SESSION, title), sounds) { rule = it }
+                note?.invoke()
             }
         },
         confirmButton = { TextButton(onClick = { onSave(start, start + minutes * 60_000L, rule) }) { Text(stringResource(R.string.save)) } },

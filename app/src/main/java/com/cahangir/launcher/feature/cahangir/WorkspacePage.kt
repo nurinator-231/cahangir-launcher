@@ -512,6 +512,8 @@ private fun importMeta(e: ImportFormat.Entry): String {
     if (e.optional) parts += stringResource(R.string.item_optional)
     else e.priority?.let { parts += it }
     e.place?.let { parts += it }
+    e.sound?.let { parts += stringResource(Sound.of(it).label) }
+    e.before?.let { parts += offsetText(it) }
     return parts.joinToString(" · ")
 }
 

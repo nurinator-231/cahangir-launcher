@@ -43,14 +43,17 @@ class LocalStore(private val dao: RowDao, private val clock: () -> Long = System
         /** Synced both ways. events (fixed commitments, the university timetable) and plan_blocks (planned work
          *  sessions) feed the schedule engine; the server has always stored them. birthdays, holidays and schedules
          *  (timetable versions) exist from server schema 6; a schema-5 server ignores them, so such rows stay
-         *  pending ("waiting to sync") until the server is upgraded: nothing is lost. */
-        val SYNCED = listOf("tasks", "reminders", "events", "plan_blocks", "birthdays", "holidays", "schedules", "goals")
+         *  pending ("waiting to sync") until the server is upgraded: nothing is lost. calendar_notes need schema 9. */
+        val SYNCED = listOf("tasks", "reminders", "events", "plan_blocks", "birthdays", "holidays", "schedules", "goals", CalendarNotes.ENTITY)
+        /** What [pendingCount] counts. Notes change nothing the server counts for the calendar, and a server that does not
+         *  know them yet never acknowledges them: counted, one note would say "waiting to sync" for good. */
+        private val COUNTED = SYNCED - CalendarNotes.ENTITY
         val READ_ONLY = listOf("memories")
         /** Never sent to the server. */
         private val LOCAL_KEYS = setOf("server_rev", "origin_device", "base_rev")
         const val CURSOR = "since_rev"
         val ID_PREFIX = mapOf("tasks" to "tsk", "reminders" to "rem", "events" to "evt", "plan_blocks" to "blk",
-            "birthdays" to "bday", "holidays" to "hol", "schedules" to "sch", "goals" to "gol")
+            "birthdays" to "bday", "holidays" to "hol", "schedules" to "sch", "goals" to "gol", CalendarNotes.ENTITY to "cnt")
         const val ENTITY_SET = "entity_set"
     }
 
@@ -61,7 +64,7 @@ class LocalStore(private val dao: RowDao, private val clock: () -> Long = System
     /** Live (non-deleted) rows. */
     fun list(entity: String): List<StoredRow> = dao.list(entity).filter { !it.data.flag("deleted") }
 
-    fun pendingCount(): Int = SYNCED.sumOf { e -> dao.list(e).count { it.pending } }
+    fun pendingCount(): Int = COUNTED.sumOf { e -> dao.list(e).count { it.pending } }
 
     fun parkedCount(): Int = SYNCED.sumOf { e -> dao.list(e).count { it.pending && it.syncError != null } }
 

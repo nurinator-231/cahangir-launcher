@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
@@ -196,7 +197,7 @@ internal fun GlassPopup(
                     .clickable(remember { MutableInteractionSource() }, indication = null, onClick = onDismiss)
                     .clearAndSetSemantics { }, // the card's own close key is the accessible way out
             )
-            Box(Modifier.fillMaxSize().systemBarsPadding().padding(Spacing.l), contentAlignment = Alignment.Center) {
+            Box(Modifier.fillMaxSize().systemBarsPadding().imePadding().padding(Spacing.l), contentAlignment = Alignment.Center) {
                 Box(
                     Modifier
                         .widthIn(max = 380.dp)

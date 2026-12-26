@@ -40,8 +40,9 @@ class ItemAlertsTest {
 
         val alerts = ItemAlerts.alerts(occ, mapOf("plan_blocks:blk_1" to ItemAlerts.Rule.OFF, "tasks:tsk_1" to ItemAlerts.Rule(30, ReminderStyle.NOTIFICATION)), ItemAlerts.DEFAULTS)
         assertEquals(listOf(at(16, 8, 50), at(16, 9), at(16, 17, 30)), alerts.map { it.trigger })
-        // Deadlines ring as alarms by default; an override can still make one a notification.
-        assertEquals(ReminderStyle.ALARM, alerts[1].rule.style)
+        // A deadline is said once by default (an alarm only wakes or sends to bed); an override can make it silent.
+        assertEquals(ReminderStyle.VOICE, alerts[1].rule.style)
+        assertTrue(alerts[1].occurrence.dayOnly)
         assertEquals(ReminderStyle.NOTIFICATION, alerts[2].rule.style)
         // Turned off on the Alarms page: day-only deadlines stay silent.
         val noDayOnly = ItemAlerts.occurrences(emptyList(), emptyList(), listOf(dayOnly), at(16, 0), at(17, 0), zone, dayOnlyMinute = null)
@@ -61,7 +62,7 @@ class ItemAlertsTest {
             Triple(ItemAlerts.Kind.DEADLINE, "Bərbər", at(18, 7, 30)),
         ), occ.map { Triple(it.kind, it.title, it.start) })
         val alerts = ItemAlerts.alerts(occ, emptyMap(), ItemAlerts.DEFAULTS)
-        assertTrue(alerts.all { it.rule.style == ReminderStyle.ALARM })
+        assertTrue(alerts.all { it.rule.style == ReminderStyle.VOICE })
         // The remind alert and the deadline alert of one task have their own keys and targets.
         assertEquals("task_remind:tsk_2", occ[0].target)
         assertTrue(alerts.map { it.key }.toSet().size == 3)
@@ -79,6 +80,38 @@ class ItemAlertsTest {
         assertTrue(ItemAlerts.due(alerts, emptySet(), at(16, 9, 30)).isEmpty())
         assertNull(ItemAlerts.nextTrigger(alerts, setOf(due.single().key), emptyList(), at(16, 8, 51)))
         assertEquals(at(16, 9, 5), ItemAlerts.nextTrigger(alerts, setOf(due.single().key), listOf(at(16, 9, 5)), at(16, 8, 51)))
+    }
+
+    @Test fun wakingAndSleepingRingAndTheRestIsSaidOrSilent() {
+        fun event(id: String, title: String, h: Int, place: String = "") = jsonObjectOf("id" to id, "title" to title, "start_at" to at(16, h), "end_at" to at(16, h + 1),
+            "all_day" to 0, "location" to place, "source" to "import")
+        val events = listOf(event("a", "Oyanmaq", 7), event("b", "Nahar", 13), event("c", "Həkim", 16, "Nərimanov"), event("d", "Yatmaq", 23))
+        val alerts = ItemAlerts.alerts(ItemAlerts.occurrences(events, emptyList(), emptyList(), at(16, 0), at(17, 0), zone), emptyMap(), ItemAlerts.DEFAULTS)
+        assertEquals(listOf(ReminderStyle.ALARM, ReminderStyle.NOTIFICATION, ReminderStyle.VOICE, ReminderStyle.ALARM), alerts.map { it.rule.style })
+        // Somewhere to be is said half an hour ahead, and says how long is left.
+        assertEquals(at(16, 15, 30), alerts[2].trigger)
+        assertEquals(30, ItemAlerts.minutesLeft(alerts[2], at(16, 15, 30)))
+    }
+
+    @Test fun aChoiceOfTimeOnlyKeepsTheKindsSound() {
+        val kinds = ItemAlerts.DEFAULTS
+        val o = ItemAlerts.Occurrence(ItemAlerts.Kind.EVENT, "events", "e", "Görüş", at(16, 12))
+        assertEquals(ItemAlerts.Rule(5, ReminderStyle.VOICE), ItemAlerts.ruleOf(o, mapOf("events:e" to ItemAlerts.Rule(5)), kinds))
+        // A task's own "remind me" moment follows the sound chosen for the task, at its exact minute.
+        val r = ItemAlerts.Occurrence(ItemAlerts.Kind.REMIND, ItemAlerts.REMIND_ENTITY, "t", "Hesabat", at(16, 12))
+        assertEquals(ItemAlerts.Rule(0, ReminderStyle.ALARM), ItemAlerts.ruleOf(r, mapOf("tasks:t" to ItemAlerts.Rule(30, ReminderStyle.ALARM)), kinds))
+        assertEquals(ItemAlerts.Rule(0, ReminderStyle.VOICE), ItemAlerts.ruleOf(r, mapOf("tasks:t" to ItemAlerts.Rule.OFF), kinds))
+    }
+
+    @Test fun aLinesWishIsStoredOnlyWhenItDiffersFromItsKind() {
+        val event = ItemAlerts.DEFAULTS.getValue(ItemAlerts.Kind.EVENT) // said, 10 minutes before
+        fun wish(sound: ReminderStyle?, before: Int?) = ItemAlerts.ruleFor(sound, before, event, ItemAlerts.Kind.EVENT)
+        assertNull(wish(ReminderStyle.VOICE, null))
+        assertNull(wish(ReminderStyle.VOICE, 10))
+        assertEquals(ItemAlerts.Rule(10, ReminderStyle.ALARM), wish(ReminderStyle.ALARM, null))
+        assertEquals(ItemAlerts.Rule(45), wish(null, 45))
+        // The kind is switched off, the line asks for a sound: this item is told.
+        assertEquals(ItemAlerts.Rule(0, ReminderStyle.VOICE), ItemAlerts.ruleFor(ReminderStyle.VOICE, null, ItemAlerts.Rule.OFF, ItemAlerts.Kind.EVENT))
     }
 
     @Test fun rulesRoundTrip() {

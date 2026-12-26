@@ -21,11 +21,19 @@ import java.time.ZoneId
 object ItemAlerts {
     const val PREFIX = "alert:"
 
-    /** REMIND: a task's own "remind me at" moment (any task, with or without a deadline). */
-    /** LESSON: a timetable lesson (source "timetable"); left on Default it is a short spoken reminder, never an alarm. */
-    enum class Kind(val key: String) { EVENT("event"), SESSION("session"), DEADLINE("deadline"), REMIND("remind"), LESSON("lesson") }
+    /**
+     * What kind of moment it is; each kind has its own sound and time (Alarms page). REMIND: a task's own "remind me at"
+     * moment. LESSON: a timetable lesson. WAKE, SLEEP, MEAL and GO (somewhere to be) are read from the title and place
+     * ([AlertKinds]). REMINDER: a reminder (its own time; only the sound is a setting).
+     */
+    enum class Kind(val key: String) {
+        EVENT("event"), SESSION("session"), DEADLINE("deadline"), REMIND("remind"), LESSON("lesson"),
+        WAKE("wake"), SLEEP("sleep"), MEAL("meal"), GO("go"), REMINDER("reminder");
+        /** Whether "N minutes before" makes sense: the others have an exact moment of their own. */
+        val timed: Boolean get() = this != WAKE && this != SLEEP && this != REMIND && this != REMINDER
+    }
 
-    /** [offsetMinutes] before the start (0 = at the start); null = no alert. [style] decides ring vs notification. */
+    /** [offsetMinutes] before the start (0 = at the start); null = no alert. [style]: how; DEFAULT = as its kind. */
     data class Rule(val offsetMinutes: Int?, val style: ReminderStyle = ReminderStyle.DEFAULT) {
         val on: Boolean get() = offsetMinutes != null
         fun encode(): String = offsetMinutes?.let { "$it|${style.name}" } ?: "off"
@@ -46,12 +54,15 @@ object ItemAlerts {
     /** What the editor offers: at the start, or this many minutes before. */
     val OFFSETS = listOf(0, 5, 10, 15, 30, 60)
 
-    /** Out of the box every kind alerts (asked for: "whatever's time comes, remind me so I don't forget"). */
-    val DEFAULTS: Map<Kind, Rule> = mapOf(Kind.EVENT to Rule(10), Kind.SESSION to Rule(0),
-        // Asked for: tasks wake me with an alarm, not a quiet notification.
-        Kind.DEADLINE to Rule(0, ReminderStyle.ALARM), Kind.REMIND to Rule(0, ReminderStyle.ALARM),
-        // Asked for: when a lesson starts, a short spoken reminder, not an alarm (alarms are for tasks only).
-        Kind.LESSON to Rule(0))
+    /**
+     * Out of the box (the user's rule, 2026-12-26): an alarm rings only to wake up and to go to bed; everything else is
+     * said once and its notification stays; meals and breaks make no sound. Somewhere to be is said ahead of time.
+     */
+    val DEFAULTS: Map<Kind, Rule> = mapOf(
+        Kind.WAKE to Rule(0, ReminderStyle.ALARM), Kind.SLEEP to Rule(0, ReminderStyle.ALARM),
+        Kind.LESSON to Rule(0, ReminderStyle.VOICE), Kind.GO to Rule(30, ReminderStyle.VOICE), Kind.EVENT to Rule(10, ReminderStyle.VOICE),
+        Kind.SESSION to Rule(0, ReminderStyle.VOICE), Kind.DEADLINE to Rule(0, ReminderStyle.VOICE), Kind.REMIND to Rule(0, ReminderStyle.VOICE),
+        Kind.REMINDER to Rule(0, ReminderStyle.VOICE), Kind.MEAL to Rule(0, ReminderStyle.NOTIFICATION))
 
     /** A deadline given only as a day ("by Friday") rings that morning at this minute of the day, unless changed. */
     const val DAY_ONLY_DEFAULT_MINUTE = 9 * 60
@@ -65,7 +76,8 @@ object ItemAlerts {
     /** Older than this when it fires → shown as a missed notification, never rung. */
     const val MISSED_AFTER_MS = 10 * 60_000L
 
-    data class Occurrence(val kind: Kind, val entity: String, val id: String, val title: String, val start: Long, val place: String = "") {
+    data class Occurrence(val kind: Kind, val entity: String, val id: String, val title: String, val start: Long, val place: String = "",
+                          /** A deadline with no hour: [start] is only the minute the day's tasks are said. */ val dayOnly: Boolean = false) {
         val target: String get() = target(entity, id)
     }
 
@@ -90,25 +102,29 @@ object ItemAlerts {
             if (e.flag("deleted") || e.flag("all_day")) continue
             val id = e.str("id") ?: continue
             val title = e.str("title").orEmpty()
-            val kind = if (e.str("source") == Timetable.SOURCE) Kind.LESSON else Kind.EVENT
             val place = e.str("location").orEmpty()
+            val kind = AlertKinds.of(if (e.str("source") == Timetable.SOURCE) Kind.LESSON else Kind.EVENT, title, place)
             eventStarts(e, from, to, zone).forEach { out += Occurrence(kind, "events", id, title, it, place) }
         }
         for (b in blocks) {
             if (b.flag("deleted") || b.str("status") == "done" || b.str("status") == "skipped") continue
             val id = b.str("id") ?: continue
             val start = b.long("start_at") ?: continue
-            if (start in from until to) out += Occurrence(Kind.SESSION, "plan_blocks", id, taskTitles[b.str("task_id")].orEmpty().ifBlank { b.str("title").orEmpty() }, start)
+            val title = taskTitles[b.str("task_id")].orEmpty().ifBlank { b.str("title").orEmpty() }
+            if (start in from until to) out += Occurrence(AlertKinds.of(Kind.SESSION, title), "plan_blocks", id, title, start)
         }
         for (t in tasks) {
             if (t.flag("deleted") || t.str("status") == "done") continue
             val id = t.str("id") ?: continue
             val title = t.str("title").orEmpty()
-            remindAt[id]?.let { at -> if (at in from until to) out += Occurrence(Kind.REMIND, REMIND_ENTITY, id, title, at) }
+            remindAt[id]?.let { at -> if (at in from until to) out += Occurrence(AlertKinds.of(Kind.REMIND, title), REMIND_ENTITY, id, title, at) }
             val deadline = t.long("deadline") ?: continue
-            val moment = if (!PlanCalendar.isDayOnly(deadline, java.util.TimeZone.getTimeZone(zone))) deadline
+            val dayOnly = PlanCalendar.isDayOnly(deadline, java.util.TimeZone.getTimeZone(zone))
+            val moment = if (!dayOnly) deadline
                 else dayOnlyMinute?.let { dayOnlyMoment(deadline, it, zone) } ?: continue
-            if (moment in from until to) out += Occurrence(Kind.DEADLINE, "tasks", id, title, moment)
+            // "By Friday" is never a time to wake up or to leave: a day-only deadline stays a deadline.
+            val kind = if (dayOnly) Kind.DEADLINE else AlertKinds.of(Kind.DEADLINE, title)
+            if (moment in from until to) out += Occurrence(kind, "tasks", id, title, moment, dayOnly = dayOnly)
         }
         return out.sortedBy { it.start }
     }
@@ -187,15 +203,46 @@ object ItemAlerts {
     /** The series' own start for an occurrence shown at [shownStart] (undoes a move). */
     fun scheduledStart(exc: Exceptions, shownStart: Long): Long = exc.moved.firstOrNull { it.start == shownStart }?.from ?: shownStart
 
-    /** Each occurrence with its rule: the item's own override, else the kind's default. Items whose rule is off drop out. */
+    /**
+     * The rule of [o]: the item's own choice, else its kind's; a choice that left the sound "as its kind" gets the kind's
+     * sound. A task's "remind me at" follows the sound chosen for the task (never its "off" or its minutes before).
+     */
+    fun ruleOf(o: Occurrence, overrides: Map<String, Rule>, defaults: Map<Kind, Rule>): Rule {
+        val kind = defaults[o.kind] ?: DEFAULTS.getValue(o.kind)
+        val own = overrides[o.target]
+            ?: if (o.entity == REMIND_ENTITY) overrides[target("tasks", o.id)]?.takeIf { it.on }?.copy(offsetMinutes = 0) else null
+        return withKindStyle(own ?: kind, kind, o.kind)
+    }
+
+    /** [rule] with its sound filled in: DEFAULT means the kind's own ([kindRule]). */
+    fun withKindStyle(rule: Rule, kindRule: Rule, kind: Kind): Rule = when {
+        rule.style != ReminderStyle.DEFAULT -> rule
+        kindRule.style != ReminderStyle.DEFAULT -> rule.copy(style = kindRule.style)
+        else -> rule.copy(style = DEFAULTS.getValue(kind).style)
+    }
+
+    /** Each occurrence with its rule ([ruleOf]). Items whose rule is off drop out. */
     fun alerts(occurrences: List<Occurrence>, overrides: Map<String, Rule>, defaults: Map<Kind, Rule>): List<Alert> = occurrences.mapNotNull { o ->
-        val rule = overrides[o.target] ?: defaults[o.kind] ?: DEFAULTS.getValue(o.kind)
+        val rule = ruleOf(o, overrides, defaults)
         val offset = rule.offsetMinutes ?: return@mapNotNull null
         Alert(key(o), o, o.start - offset * 60_000L, rule)
     }
 
-    /** A lesson left on Default is spoken (a short voice reminder), not rung or shown as a loud notification. */
-    fun isSpoken(a: Alert): Boolean = a.occurrence.kind == Kind.LESSON && a.rule.style == ReminderStyle.DEFAULT
+    /**
+     * The item's own rule for what a pasted line asks ([sound], minutes [before]; null = not said), or null when that is
+     * what its kind does anyway: then the item keeps following its kind.
+     */
+    fun ruleFor(sound: ReminderStyle?, before: Int?, kindRule: Rule, kind: Kind): Rule? {
+        val asKind = withKindStyle(kindRule, kindRule, kind)
+        val wish = Rule((before ?: asKind.offsetMinutes ?: 0).coerceIn(0, 24 * 60), sound ?: ReminderStyle.DEFAULT)
+        return wish.takeIf { !asKind.on || wish.offsetMinutes != asKind.offsetMinutes || (sound != null && sound != asKind.style) }
+    }
+
+    /** Said once by Cahangir (its notification stays), not rung. */
+    fun isSpoken(a: Alert): Boolean = a.rule.style == ReminderStyle.VOICE
+
+    /** Whole minutes from [now] to the item's start, never negative: what "N minutes" says when the alert came late. */
+    fun minutesLeft(a: Alert, now: Long): Int = ((a.occurrence.start - now + 30_000L) / 60_000L).toInt().coerceAtLeast(0)
 
     /** Alerts to fire now: their time has come, they have not fired yet, and their item has not long started. */
     fun due(alerts: List<Alert>, fired: Set<String>, now: Long): List<Alert> =

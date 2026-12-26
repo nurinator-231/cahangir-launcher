@@ -13,6 +13,7 @@ import com.cahangir.launcher.MainActivity
 import com.cahangir.launcher.core.cahangir.AlarmPolicy
 import com.cahangir.launcher.core.cahangir.ItemAlerts
 import com.cahangir.launcher.core.cahangir.ReminderStyle
+import com.cahangir.launcher.core.cahangir.SpokenAlert
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -26,7 +27,7 @@ import java.util.Date
  * from receivers.
  */
 class ItemAlertPrefs private constructor(context: Context) {
-    private val prefs = context.applicationContext.getSharedPreferences("cahangir_item_alerts", Context.MODE_PRIVATE)
+    private val prefs = context.applicationContext.getSharedPreferences("cahangir_item_alerts", Context.MODE_PRIVATE).also(::toKindSounds)
     private val _defaults = MutableStateFlow(readDefaults())
     val defaults: StateFlow<Map<ItemAlerts.Kind, ItemAlerts.Rule>> = _defaults.asStateFlow()
     private val _overrides = MutableStateFlow(readOverrides())
@@ -39,6 +40,22 @@ class ItemAlertPrefs private constructor(context: Context) {
     private val _remindAt = MutableStateFlow(decodeMap(prefs.getString(REMIND_AT, null)))
     /** task id → its own "remind me at" moment (local to this phone, like the rest of these choices). */
     val remindAt: StateFlow<Map<String, Long>> = _remindAt.asStateFlow()
+
+    /**
+     * Once (2026-12-26): the sounds saved per kind before "alarms only to wake up and to sleep" give way to the new
+     * ones. Minutes before and "off" stay as the user set them, and so does every choice made on a single item.
+     */
+    private fun toKindSounds(p: android.content.SharedPreferences) {
+        if (p.getInt(SOUNDS, 1) >= 2) return
+        p.edit().apply {
+            ItemAlerts.Kind.entries.forEach { k ->
+                ItemAlerts.Rule.decode(p.getString(DEFAULT + k.key, null))?.takeIf { it.on }?.let {
+                    putString(DEFAULT + k.key, it.copy(style = ItemAlerts.DEFAULTS.getValue(k).style).encode())
+                }
+            }
+            putInt(SOUNDS, 2)
+        }.apply()
+    }
 
     private fun readDayOnly(): Int? = prefs.getInt(DAY_ONLY, ItemAlerts.DAY_ONLY_DEFAULT_MINUTE).takeIf { it >= 0 }
 
@@ -122,6 +139,7 @@ class ItemAlertPrefs private constructor(context: Context) {
     companion object {
         private const val DEFAULT = "default."
         private const val RULE = "rule."
+        private const val SOUNDS = "sounds_version"
         private const val FIRED = "fired"
         private const val SNOOZED_AT = "snoozed_at"
         private const val SNOOZED_TEXT = "snoozed_text"
@@ -164,8 +182,10 @@ object ItemAlarms {
         val alerts = current(context, now)
         val next = ItemAlerts.nextTrigger(alerts, prefs.fired(now).keys, prefs.snoozed().values.map { it.first }, now)
         if (next == null) { am.cancel(firePending(context)); return }
-        val nextAlert = alerts.filter { it.trigger <= next + 1000 }.minByOrNull { it.trigger }
-        val rings = nextAlert == null || !ItemAlerts.isSpoken(nextAlert) && AlarmPolicy.ringsAsAlarm(nextAlert.rule.style, AlarmPrefs.get(context).settings.value, minuteOfDay(next), missed = false)
+        // Only a real alarm shows as the phone's next alarm; with none due at that minute it is a snoozed one, which rings.
+        val fired = prefs.fired(now).keys
+        val atNext = alerts.filter { it.trigger in (next - ItemAlerts.LATE_LIMIT_MS)..(next + 1000) && it.key !in fired }
+        val rings = atNext.isEmpty() || atNext.any { present(context, it.rule.style, next, missed = false) == AlarmPolicy.Presentation.RING }
         try {
             when {
                 AlarmPolicy.useAlarmClock(rings, ReminderAlarms.canExact(context)) ->
@@ -184,22 +204,40 @@ object ItemAlarms {
         if (repo.isAuthLost()) return
         val now = System.currentTimeMillis()
         val prefs = ItemAlertPrefs.get(context)
-        val settings = AlarmPrefs.get(context).settings.value
-        val due = ItemAlerts.due(current(context, now), prefs.fired(now).keys, now)
+        val all = current(context, now)
+        val due = ItemAlerts.due(all, prefs.fired(now).keys, now)
+        val say = ArrayList<String>()
+        val dayTasks = ArrayList<String>()
         for (a in due) {
-            if (ItemAlerts.isSpoken(a)) {
-                if (!ItemAlerts.missed(a, now)) { LessonVoice.announce(context, a.key, a.occurrence.title, a.occurrence.place); continue }
+            val missed = ItemAlerts.missed(a, now)
+            val o = a.occurrence
+            when (present(context, a.rule.style, now, missed)) {
+                AlarmPolicy.Presentation.RING -> if (!AlarmService.ring(context, a.key, text(context, a))) ReminderAlarms.postNotification(context, a.key, text(context, a), missed = false)
+                AlarmPolicy.Presentation.SPEAK -> {
+                    if (o.dayOnly) dayTasks += o.title
+                    else say += SpokenAlert.sentence(o.kind, o.title, o.place, ItemAlerts.minutesLeft(a, now))
+                    ReminderAlarms.postNotification(context, a.key, text(context, a), missed = false, ReminderAlarms.Tone.SPOKEN)
+                }
+                AlarmPolicy.Presentation.QUIET -> ReminderAlarms.postNotification(context, a.key, text(context, a), missed,
+                    if (missed) ReminderAlarms.Tone.LOUD else ReminderAlarms.Tone.SILENT)
             }
-            val text = text(context, a)
-            val ring = AlarmPolicy.ringsAsAlarm(a.rule.style, settings, minuteOfDay(now), ItemAlerts.missed(a, now))
-            if (!ring || !AlarmService.ring(context, a.key, text)) ReminderAlarms.postNotification(context, a.key, text, ItemAlerts.missed(a, now))
         }
+        if (dayTasks.isNotEmpty()) say += SpokenAlert.dayTasks(dayTasks)
         prefs.markFired(due.map { it.key }, now)
         val snoozedDue = prefs.snoozed().filterValues { it.first <= now }
         for ((key, v) in snoozedDue) {
-            val ring = AlarmPolicy.ringsAsAlarm(ReminderStyle.DEFAULT, settings, minuteOfDay(now), missed = now - v.first > ItemAlerts.MISSED_AFTER_MS)
-            if (!ring || !AlarmService.ring(context, key, v.second)) ReminderAlarms.postNotification(context, key, v.second, missed = false)
+            // Again the way it came the first time (an item changed or gone meanwhile rings: it was asked to come back).
+            val style = all.firstOrNull { it.key == key }?.rule?.style ?: ReminderStyle.ALARM
+            when (present(context, style, now, missed = now - v.first > ItemAlerts.MISSED_AFTER_MS)) {
+                AlarmPolicy.Presentation.RING -> if (!AlarmService.ring(context, key, v.second)) ReminderAlarms.postNotification(context, key, v.second, missed = false)
+                AlarmPolicy.Presentation.SPEAK -> {
+                    say += SpokenAlert.sentence(ItemAlerts.Kind.REMINDER, v.second.substringBeforeLast(" · "), "", 0)
+                    ReminderAlarms.postNotification(context, key, v.second, missed = false, ReminderAlarms.Tone.SPOKEN)
+                }
+                AlarmPolicy.Presentation.QUIET -> ReminderAlarms.postNotification(context, key, v.second, missed = false)
+            }
         }
+        VoiceAlerts.say(context, say)
         prefs.clearSnooze(snoozedDue.keys)
         reschedule(context)
     }
@@ -223,6 +261,9 @@ object ItemAlarms {
         val time = DateFormat.getTimeFormat(context).format(Date(a.occurrence.start))
         return a.occurrence.title.ifBlank { "…" } + " · " + time
     }
+
+    private fun present(context: Context, style: ReminderStyle, at: Long, missed: Boolean) =
+        AlarmPolicy.present(style, AlarmPrefs.get(context).settings.value, minuteOfDay(at), missed)
 
     private fun minuteOfDay(ms: Long): Int = java.time.Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault()).let { it.hour * 60 + it.minute }
 

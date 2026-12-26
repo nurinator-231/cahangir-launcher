@@ -8,7 +8,16 @@ package com.cahangir.launcher.core.cahangir
  * presents it (ringing alarm or notification) is a per-device choice kept locally, because each device
  * the user owns may want a different style.
  */
-enum class ReminderStyle { DEFAULT, ALARM, NOTIFICATION }
+enum class ReminderStyle {
+    /** As its kind (Alarms page, [ItemAlerts.Kind]). */
+    DEFAULT,
+    /** Rings until Stop or Snooze. */
+    ALARM,
+    /** Shown as "Silent": only a quiet notification. */
+    NOTIFICATION,
+    /** Cahangir says it once; the notification stays. */
+    VOICE,
+}
 
 /** Minutes of the day [startMinute, endMinute); may span midnight (22:00 → 07:00). Equal = empty. */
 data class QuietHours(val startMinute: Int, val endMinute: Int) {
@@ -20,15 +29,13 @@ data class QuietHours(val startMinute: Int, val endMinute: Int) {
 }
 
 data class AlarmSettings(
-    /** What reminders left on "Default" do: ring as an alarm (true) or only notify. */
-    val defaultAlarm: Boolean = true,
     val snoozeMinutes: Int = 10,
     val vibrate: Boolean = true,
     /** A content:// alarm sound chosen by the user; null = the phone's default alarm sound. */
     val soundUri: String? = null,
     /** Stop ringing after this many minutes (0 = never: rings until Stop, as requested). */
     val autoSilenceMinutes: Int = 0,
-    /** Only "Default" reminders become plain notifications inside quiet hours; explicit Alarm ones still ring. */
+    /** Nothing is said aloud inside quiet hours (only the notification comes); alarms still ring. */
     val quietHours: QuietHours? = null,
 ) {
     fun sanitized(): AlarmSettings = copy(
@@ -42,16 +49,19 @@ object AlarmPolicy {
     val SNOOZE_CHOICES = listOf(5, 10, 15, 30, 60)
     val AUTO_SILENCE_CHOICES = listOf(0, 5, 10, 30)
 
+    enum class Presentation { RING, SPEAK, QUIET }
+
     /**
-     * Whether a due reminder rings as an alarm. A per-reminder choice always wins; a global setting
-     * (default style, quiet hours) only decides for reminders left on Default. Missed reminders (the
-     * phone was off or the alarm came late beyond the grace period) are never rung, only notified.
+     * How a due item is presented. An alarm always rings, also in quiet hours (it is only there to wake the user or
+     * because the user asked for it). Voice keeps quiet inside quiet hours. Missed ones (the phone was off or the alarm
+     * came too late) are never rung or said, only shown.
      */
-    fun ringsAsAlarm(style: ReminderStyle, settings: AlarmSettings, minuteOfDay: Int, missed: Boolean): Boolean = when {
-        missed -> false
-        style == ReminderStyle.ALARM -> true
-        style == ReminderStyle.NOTIFICATION -> false
-        else -> settings.defaultAlarm && settings.quietHours?.contains(minuteOfDay) != true
+    fun present(style: ReminderStyle, settings: AlarmSettings, minuteOfDay: Int, missed: Boolean): Presentation = when {
+        missed -> Presentation.QUIET
+        style == ReminderStyle.ALARM -> Presentation.RING
+        style == ReminderStyle.NOTIFICATION -> Presentation.QUIET
+        settings.quietHours?.contains(minuteOfDay) == true -> Presentation.QUIET
+        else -> Presentation.SPEAK
     }
 
     /**

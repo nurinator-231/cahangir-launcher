@@ -10,7 +10,11 @@ The parser is `core/cahangir/ImportFormat.kt` and its tests are in `ImportFormat
 tapşırıq | Fizika: 3-cü fəsil məsələləri | 2026-12-14 | 90 dəq | yüksək
 tapşırıq | Cahangir-i inkişaf etdirmək | vaxt qalsa | 60 dəq
 görüş | Nigarla görüş | 2026-12-15 10:00-11:00 | yer: Gənclik
+görüş | Həkim | 2026-12-15 16:00-16:30 | yer: Nərimanov | 1 saat əvvəl
+görüş | Nahar | 2026-12-15 13:00-13:40
 xatırlat | Kitabı qaytarmaq | 2026-12-16 09:00
+xatırlat | Oyanmaq | 2026-12-16 07:00
+xatırlat | Dərmanı götür | 2026-12-16 08:30 | alarm
 dərs | Fizika (mühazirə) | bazar ertəsi 09:00-10:30 | otaq 3-205
 dərs | Riyazi analiz S | B.e. 09:00-10:20 | üst həftə | yer: 2-504
 dərs | Xətti cəbr M | 2026-12-28 | 09:00-10:20 | alt həftə | yer: 5-k408
@@ -57,6 +61,12 @@ bayram | Yeni il | 1 yanvar | hər il
   - `iş` → work
   - `sağlamlıq` → health
   - `kateqoriya: …` also works.
+- **How it is told** (tasks, meetings, reminders and lessons). Leave it out and the item sounds as its kind does (next section):
+  - `alarm` (also `budilnik`, `zəngli saat`) → rings until it is stopped
+  - `səs` (also `səsli`, `səsləndir`, `voice`) → Cahangir says it once; the notification stays
+  - `səssiz` (also `sakit`, `heç biri`, `silent`) → only a quiet notification
+  - `30 dəq əvvəl`, `1 saat əvvəl`, `10 min before` → that long before the start; `vaxtında` → at the start. A reminder has its own exact time, so it takes no "əvvəl".
+  - Both in one field also work: `bildiriş: alarm, 10 dəq əvvəl`.
 - **Place and note:** `yer: …`, `otaq …`, `qeyd: …`.
 
 ## Merged, never rebuilt
@@ -64,7 +74,7 @@ bayram | Yeni il | 1 yanvar | hər il
 A list is compared with what is already saved before anything is kept:
 
 - **Already saved** (same title, same day and time, or the same person / holiday): marked "Already in Cahangir" and starts skipped, so nothing is doubled. Keeping it anyway adds a copy.
-- **Same item, new details** (a task with a new deadline or priority, a meeting at a new time that day, a reminder at a new time, a goal with new weekly minutes, a birthday on another day): the saved item is **updated**; no copy is made.
+- **Same item, new details** (an item that now asks for another sound, a task with a new deadline or priority, a meeting at a new time that day, a reminder at a new time, a goal with new weekly minutes, a birthday on another day): the saved item is **updated**; no copy is made.
 - **Everything else** is added.
 - A meeting whose time already has a fixed event is marked; keeping it replaces that event (a weekly one only loses that day). Two meetings of the same list at one time: the later one starts skipped.
 - Study sessions that now sit on fixed time move to the next free time by themselves.
@@ -81,9 +91,23 @@ Normally lessons join the current timetable. A comment line `# yeni cədvəl` (o
 
 Before saving, lessons that overlap a saved lesson on the same day (and in a week where both happen) are marked. Keeping such a line **replaces** the older lesson; skipping it keeps the old one. "Replace all" and "Skip all clashing" set every marked line at once. A line that clashes with an earlier line of the same list starts skipped. Timetable shows a clean-up when saved lessons overlap: it lists the older one of each overlap and removes them together after a confirmation.
 
-## Lesson reminders
+## Which sound an item gets by itself
 
-A lesson left on "As set" in Alarms gets a short spoken reminder when it starts ("Riyazi analiz S dərsi başlayır, otaq 2-504") and a quiet notification. It never rings like an alarm. With the phone on Vibrate it only buzzes once; on Silent it only shows the notification.
+The phone reads the kind of moment from the line's kind, its title and its place (`core/cahangir/AlertKinds.kt`). The user's rule (2026-12-26): an alarm is only for waking up and going to bed, or where it is asked for on that item.
+
+| Moment | How it is recognised | By itself |
+|---|---|---|
+| Waking up | the title says only that: `Oyanmaq`, `Yuxudan durmaq`, `Səhər oyanmaq` | **alarm** |
+| Going to bed | the title says only that: `Yatmaq`, `Yatmaq vaxtı` | **alarm** |
+| Lesson | `dərs` | said once, at the start, with the room |
+| Somewhere to be | a `görüş` with `yer:`, or a title with `getmək`, `yola çıxmaq`, `gediş` | said once, 30 min before |
+| Other meetings | `görüş` without a place | said once, 10 min before |
+| Study session, deadline, reminder | | said once, at its time |
+| Meal or break | the title says only that: `Nahar`, `Şam yeməyi`, `Fasilə` | quiet notification |
+
+`Nigarla nahar` is a meeting and `Yatmazdan əvvəl kitab oxumaq` is a task: a title counts only when it says nothing else. Every kind's sound and time can be changed in Alarms, and every item's in its own editor (Alarm, Voice, Silent or off). A line that is already saved but asks for another sound or time updates only that.
+
+With the phone on Vibrate a spoken item only buzzes; on Silent, and in quiet hours, it only shows the notification. Waking up and going to bed are best written as `xatırlat` lines: they take no time in the calendar.
 
 ## Limits
 

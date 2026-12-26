@@ -10,23 +10,26 @@ class AlarmPolicyTest {
     private val noon = 12 * 60
     private val night = QuietHours(22 * 60, 7 * 60)
 
-    @Test fun perReminderChoiceAlwaysWins() {
-        val quiet = AlarmSettings(defaultAlarm = false, quietHours = night)
-        assertTrue(AlarmPolicy.ringsAsAlarm(ReminderStyle.ALARM, quiet, 23 * 60, missed = false))
-        assertFalse(AlarmPolicy.ringsAsAlarm(ReminderStyle.NOTIFICATION, AlarmSettings(defaultAlarm = true), noon, missed = false))
+    private fun present(style: ReminderStyle, minute: Int = noon, settings: AlarmSettings = AlarmSettings(), missed: Boolean = false) =
+        AlarmPolicy.present(style, settings, minute, missed)
+
+    @Test fun eachStyleIsPresentedItsOwnWay() {
+        assertEquals(AlarmPolicy.Presentation.RING, present(ReminderStyle.ALARM))
+        assertEquals(AlarmPolicy.Presentation.SPEAK, present(ReminderStyle.VOICE))
+        assertEquals(AlarmPolicy.Presentation.QUIET, present(ReminderStyle.NOTIFICATION))
     }
 
-    @Test fun defaultFollowsGlobalSettingAndQuietHours() {
-        assertTrue(AlarmPolicy.ringsAsAlarm(ReminderStyle.DEFAULT, AlarmSettings(), noon, false))
-        assertFalse(AlarmPolicy.ringsAsAlarm(ReminderStyle.DEFAULT, AlarmSettings(defaultAlarm = false), noon, false))
+    @Test fun quietHoursSilenceTheVoiceNeverTheAlarm() {
         val s = AlarmSettings(quietHours = night)
-        assertFalse(AlarmPolicy.ringsAsAlarm(ReminderStyle.DEFAULT, s, 23 * 60, false))
-        assertFalse(AlarmPolicy.ringsAsAlarm(ReminderStyle.DEFAULT, s, 6 * 60 + 59, false))
-        assertTrue(AlarmPolicy.ringsAsAlarm(ReminderStyle.DEFAULT, s, 7 * 60, false))
+        assertEquals(AlarmPolicy.Presentation.QUIET, present(ReminderStyle.VOICE, 23 * 60, s))
+        assertEquals(AlarmPolicy.Presentation.QUIET, present(ReminderStyle.VOICE, 6 * 60 + 59, s))
+        assertEquals(AlarmPolicy.Presentation.SPEAK, present(ReminderStyle.VOICE, 7 * 60, s))
+        // Waking up at 06:30 is inside quiet hours and must still ring.
+        assertEquals(AlarmPolicy.Presentation.RING, present(ReminderStyle.ALARM, 6 * 60 + 30, s))
     }
 
-    @Test fun missedRemindersNeverRing() {
-        assertFalse(AlarmPolicy.ringsAsAlarm(ReminderStyle.ALARM, AlarmSettings(), noon, missed = true))
+    @Test fun missedItemsAreOnlyShown() {
+        ReminderStyle.entries.forEach { assertEquals(AlarmPolicy.Presentation.QUIET, present(it, missed = true)) }
     }
 
     @Test fun quietHoursWithinOneDayAndEmpty() {

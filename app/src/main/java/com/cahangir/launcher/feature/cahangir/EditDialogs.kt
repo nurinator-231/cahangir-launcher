@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
@@ -68,12 +69,12 @@ private val ESTIMATES = listOf(15, 30, 45, 60, 90, 120, 180)
 /** Title, deadline, priority and estimate of one task. Saving changes nothing in the plan until the user re-plans. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun TaskEditDialog(
+internal fun TaskEditDialog(
     task: TaskItem, onSave: (title: String, deadline: Long?, priority: String, minutes: Int?) -> Unit, onDelete: () -> Unit, onDismiss: () -> Unit,
     isNew: Boolean = false,
-    /** When set, the deadline's alert can be chosen here; [onAlert] gets it on Save (null = follow the default). */
-    alert: ItemAlerts.Rule? = null, alertDefault: ItemAlerts.Rule? = null, onAlert: ((ItemAlerts.Rule?) -> Unit)? = null,
-    /** When set, a "Remind me at" moment of its own (rings like an alarm, with or without a deadline); given on Save. */
+    /** When set, the task's sound and time can be chosen here; [onAlert] gets it on Save (null = as its kind). */
+    alert: ItemAlerts.Rule? = null, sounds: KindSounds? = null, note: (@Composable () -> Unit)? = null, onAlert: ((ItemAlerts.Rule?) -> Unit)? = null,
+    /** When set, a "Remind me at" moment of its own (with or without a deadline); given on Save. */
     remindAt: Long? = null, onRemindAt: ((Long?) -> Unit)? = null, dayOnlyMinute: Int? = ItemAlerts.DAY_ONLY_DEFAULT_MINUTE,
 ) {
     val context = LocalContext.current
@@ -116,13 +117,16 @@ fun TaskEditDialog(
                     if (remind != null && remind!! <= System.currentTimeMillis()) Text(stringResource(R.string.reminder_edit_past), style = MaterialTheme.typography.bodySmall, color = CahangirColors.Danger)
                     else Text(stringResource(R.string.task_remind_note), style = MaterialTheme.typography.bodySmall, color = CahangirColors.TextMuted)
                 }
-                if (onAlert != null && alertDefault != null && deadline != null) {
-                    val dayOnly = com.cahangir.launcher.core.cahangir.PlanCalendar.isDayOnly(deadline!!)
-                    if (!dayOnly || dayOnlyMinute != null) {
-                        AlertChooser(rule, alertDefault, title = stringResource(R.string.task_deadline_alert)) { rule = it }
-                        if (dayOnly) Text(stringResource(R.string.alert_day_only_at, minuteText(context, dayOnlyMinute!!)), style = MaterialTheme.typography.bodySmall, color = CahangirColors.TextMuted)
+                if (onAlert != null && sounds != null && (deadline != null || remind != null)) {
+                    val dayOnly = deadline?.let { com.cahangir.launcher.core.cahangir.PlanCalendar.isDayOnly(it) } == true
+                    // One sound for the task: its deadline and its "remind me at". "By Friday" has no hour, so it stays a plain deadline.
+                    val base = if (deadline != null) ItemAlerts.Kind.DEADLINE else ItemAlerts.Kind.REMIND
+                    if (!dayOnly || dayOnlyMinute != null || remind != null) {
+                        AlertChooser(rule, if (dayOnly) base else sounds.kind(base, title), sounds) { rule = it }
+                        if (dayOnly && dayOnlyMinute != null) Text(stringResource(R.string.alert_day_only_at, minuteText(context, dayOnlyMinute)), style = MaterialTheme.typography.bodySmall, color = CahangirColors.TextMuted)
                     } else Text(stringResource(R.string.alert_day_only_off), style = MaterialTheme.typography.bodySmall, color = CahangirColors.TextMuted)
                 }
+                note?.invoke()
             }
         },
         confirmButton = { TextButton(onClick = {
@@ -140,11 +144,11 @@ fun TaskEditDialog(
 /** Text and time of one reminder. Saving re-arms its alarm for the new time (and clears a snooze). */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun ReminderEditDialog(
+internal fun ReminderEditDialog(
     reminder: ReminderItem, onSave: (text: String, due: Long) -> Unit, onDismiss: () -> Unit,
     isNew: Boolean = false,
-    /** When set: how this phone presents it (ring or notification) and a Delete key. */
-    style: ReminderStyle? = null, onStyle: ((ReminderStyle) -> Unit)? = null, onDelete: (() -> Unit)? = null,
+    /** When set: how this phone presents it (alarm, voice or silent) and a Delete key. */
+    style: ReminderStyle? = null, sounds: KindSounds? = null, note: (@Composable () -> Unit)? = null, onStyle: ((ReminderStyle) -> Unit)? = null, onDelete: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     var text by rememberSaveable(reminder.id) { mutableStateOf(reminder.text) }
@@ -159,14 +163,17 @@ fun ReminderEditDialog(
                 CahangirField(text, { text = it }, stringResource(R.string.reminders_add_hint))
                 OutlinePill(whenText(context, due), { pickDateTime(context, due) { due = it } }, modifier = Modifier.padding(top = Spacing.xs))
                 if (due <= System.currentTimeMillis()) Text(stringResource(R.string.reminder_edit_past), style = MaterialTheme.typography.bodySmall, color = CahangirColors.Danger)
-                if (onStyle != null) {
-                    Text(stringResource(R.string.alert_title), style = MaterialTheme.typography.labelMedium, color = CahangirColors.TextSecondary)
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.xs), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-                        ChoiceChip(stringResource(R.string.alert_style_default), chosen == ReminderStyle.DEFAULT, { chosen = ReminderStyle.DEFAULT })
-                        ChoiceChip(stringResource(R.string.alert_style_ring), chosen == ReminderStyle.ALARM, { chosen = ReminderStyle.ALARM })
-                        ChoiceChip(stringResource(R.string.alert_style_notify), chosen == ReminderStyle.NOTIFICATION, { chosen = ReminderStyle.NOTIFICATION })
-                    }
+                if (onStyle != null && sounds != null) {
+                    val kind = sounds.kind(ItemAlerts.Kind.REMINDER, text)
+                    val own = Sound.of(sounds.rule(kind).style)
+                    val sound = if (chosen == ReminderStyle.DEFAULT) own else Sound.of(chosen)
+                    Text(stringResource(R.string.sound_title), style = MaterialTheme.typography.labelMedium, color = CahangirColors.TextSecondary)
+                    SoundPicker(sound, { chosen = it.style }, Modifier.fillMaxWidth())
+                    Text(stringResource(sound.hint), style = MaterialTheme.typography.bodySmall, color = CahangirColors.TextMuted)
+                    ChoiceChip(stringResource(R.string.sound_as_kind, stringResource(kindLabel(kind)), stringResource(own.label)),
+                        chosen == ReminderStyle.DEFAULT, { chosen = ReminderStyle.DEFAULT })
                 }
+                note?.invoke()
             }
         },
         confirmButton = {

@@ -34,7 +34,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.cahangir.launcher.R
 import com.cahangir.launcher.core.cahangir.AlarmPolicy
 import com.cahangir.launcher.core.cahangir.ItemAlerts
-import com.cahangir.launcher.feature.cahangir.AlertChooser
+import com.cahangir.launcher.feature.cahangir.KindSoundRow
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import com.cahangir.launcher.core.cahangir.QuietHours
@@ -133,8 +133,6 @@ fun AlarmSettingsPage(vm: CahangirViewModel, onBack: () -> Unit) {
             item { SectionLabel(stringResource(R.string.alarm_defaults_section), Modifier.padding(top = Spacing.m)) }
             item {
                 GlassCard(contentPadding = PaddingValues(Spacing.m)) {
-                    SwitchRow(stringResource(R.string.alarm_default_ring), settings.defaultAlarm, { on -> vm.updateAlarmSettings { it.copy(defaultAlarm = on) } },
-                        description = stringResource(R.string.alarm_default_ring_sub))
                     SwitchRow(stringResource(R.string.alarm_vibrate), settings.vibrate, { on -> vm.updateAlarmSettings { it.copy(vibrate = on) } })
                     MenuRow(CahangirIcons.Play, stringResource(R.string.alarm_sound), {
                         pickSound.launch(Intent(RingtoneManager.ACTION_RINGTONE_PICKER)
@@ -145,16 +143,14 @@ fun AlarmSettingsPage(vm: CahangirViewModel, onBack: () -> Unit) {
                     }, subtitle = soundTitle)
                 }
             }
-            // Calendar items (events and lessons, study sessions, timed deadlines): what alerts when their time comes.
+            // Every kind of moment: alarm, voice or silent, and how long before (alarms only to wake up and to sleep, unless changed).
             item { SectionLabel(stringResource(R.string.alert_defaults_title), Modifier.padding(top = Spacing.s)) }
             item {
                 GlassCard(contentPadding = PaddingValues(Spacing.m)) {
                     Text(stringResource(R.string.alert_defaults_body), style = MaterialTheme.typography.bodySmall, color = CahangirColors.TextSecondary)
-                    listOf(ItemAlerts.Kind.EVENT to R.string.alert_kind_event, ItemAlerts.Kind.SESSION to R.string.alert_kind_session,
-                        ItemAlerts.Kind.DEADLINE to R.string.alert_kind_deadline, ItemAlerts.Kind.REMIND to R.string.alert_kind_remind, ItemAlerts.Kind.LESSON to R.string.alert_kind_lesson).forEach { (kind, label) ->
-                        Spacer(Modifier.height(Spacing.m))
-                        AlertChooser(itemDefaults[kind] ?: ItemAlerts.DEFAULTS.getValue(kind), default = null,
-                            onChange = { r -> vm.setItemAlertDefault(kind, r ?: ItemAlerts.Rule.OFF) }, title = stringResource(label))
+                    Spacer(Modifier.height(Spacing.s))
+                    KIND_ORDER.forEach { kind ->
+                        KindSoundRow(kind, itemDefaults[kind] ?: ItemAlerts.DEFAULTS.getValue(kind)) { r -> vm.setItemAlertDefault(kind, r) }
                     }
                     // "By Friday" has no hour of its own: the morning it rings on that day.
                     Spacer(Modifier.height(Spacing.m))
@@ -208,5 +204,9 @@ fun AlarmSettingsPage(vm: CahangirViewModel, onBack: () -> Unit) {
         }
     }
 }
+
+/** The two that ring first, then the day as it goes, the quiet ones last. */
+private val KIND_ORDER = listOf(ItemAlerts.Kind.WAKE, ItemAlerts.Kind.SLEEP, ItemAlerts.Kind.LESSON, ItemAlerts.Kind.GO, ItemAlerts.Kind.EVENT,
+    ItemAlerts.Kind.SESSION, ItemAlerts.Kind.DEADLINE, ItemAlerts.Kind.REMIND, ItemAlerts.Kind.REMINDER, ItemAlerts.Kind.MEAL)
 
 private fun hm(minute: Int) = "%02d:%02d".format(minute / 60, minute % 60)

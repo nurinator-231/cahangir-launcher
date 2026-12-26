@@ -235,6 +235,35 @@ object CahangirIcons {
             moveTo(12f, 3f); lineTo(12f, 5f); moveTo(10f, 20.5f); quadTo(12f, 22f, 14f, 20.5f)
         }
     }
+    val Note by lazy {
+        icon("note") {
+            // A page with a turned corner and two lines written on it.
+            moveTo(5f, 4f); lineTo(19f, 4f); lineTo(19f, 14f); lineTo(13f, 20f); lineTo(5f, 20f); close()
+            moveTo(19f, 14f); lineTo(13f, 14f); lineTo(13f, 20f); moveTo(8.5f, 8.5f); lineTo(15.5f, 8.5f); moveTo(8.5f, 12f); lineTo(11f, 12f)
+        }
+    }
+    val Copy by lazy {
+        icon("copy") {
+            // One sheet in front of another.
+            moveTo(9f, 8f); lineTo(19f, 8f); lineTo(19f, 20f); lineTo(9f, 20f); close()
+            moveTo(15f, 8f); lineTo(15f, 4f); lineTo(5f, 4f); lineTo(5f, 16f); lineTo(9f, 16f)
+        }
+    }
+    val Share by lazy {
+        icon("share") {
+            // An arrow leaving a tray.
+            moveTo(12f, 15f); lineTo(12f, 3.5f); moveTo(8f, 7.5f); lineTo(12f, 3.5f); lineTo(16f, 7.5f)
+            moveTo(5f, 12f); lineTo(5f, 20f); lineTo(19f, 20f); lineTo(19f, 12f)
+        }
+    }
+    val CalendarClear by lazy {
+        icon("calendarclear") {
+            // A calendar page with nothing left on it but a cross.
+            moveTo(4f, 6f); lineTo(20f, 6f); lineTo(20f, 20f); lineTo(4f, 20f); close()
+            moveTo(4f, 10f); lineTo(20f, 10f); moveTo(8f, 3.5f); lineTo(8f, 6f); moveTo(16f, 3.5f); lineTo(16f, 6f)
+            moveTo(9.8f, 12.8f); lineTo(14.2f, 17.2f); moveTo(14.2f, 12.8f); lineTo(9.8f, 17.2f)
+        }
+    }
     val Shield by lazy {
         icon("shield") {
             // A shield with a check: privacy.

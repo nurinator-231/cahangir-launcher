@@ -25,7 +25,6 @@ class AlarmPrefs private constructor(context: Context) {
     val styles: StateFlow<Map<String, ReminderStyle>> = _styles.asStateFlow()
 
     private fun readSettings() = AlarmSettings(
-        defaultAlarm = prefs.getBoolean("default_alarm", true),
         snoozeMinutes = prefs.getInt("snooze", 10),
         vibrate = prefs.getBoolean("vibrate", true),
         soundUri = prefs.getString("sound", null),
@@ -36,7 +35,7 @@ class AlarmPrefs private constructor(context: Context) {
     fun updateSettings(transform: (AlarmSettings) -> AlarmSettings) {
         val s = transform(_settings.value).sanitized()
         prefs.edit()
-            .putBoolean("default_alarm", s.defaultAlarm).putInt("snooze", s.snoozeMinutes).putBoolean("vibrate", s.vibrate)
+            .putInt("snooze", s.snoozeMinutes).putBoolean("vibrate", s.vibrate)
             .putString("sound", s.soundUri).putInt("auto_silence", s.autoSilenceMinutes)
             .putBoolean("quiet", s.quietHours != null)
             .apply { s.quietHours?.let { putInt("quiet_start", it.startMinute).putInt("quiet_end", it.endMinute) } }

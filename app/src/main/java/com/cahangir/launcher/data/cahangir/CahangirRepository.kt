@@ -11,6 +11,9 @@ import com.cahangir.launcher.core.cahangir.PairingApproval
 import com.cahangir.launcher.core.cahangir.PairingRef
 import com.cahangir.launcher.core.cahangir.CahangirApi
 import com.cahangir.launcher.core.cahangir.Command
+import com.cahangir.launcher.core.cahangir.CalendarNote
+import com.cahangir.launcher.core.cahangir.CalendarNotes
+import com.cahangir.launcher.core.cahangir.NoteTarget
 import com.cahangir.launcher.R
 import com.cahangir.launcher.core.cahangir.LocalStore
 import com.cahangir.launcher.core.cahangir.PlannerEngine
@@ -28,6 +31,7 @@ import com.cahangir.launcher.core.cahangir.StoredRow
 import com.cahangir.launcher.core.cahangir.SyncEngine
 import com.cahangir.launcher.core.cahangir.UrlConnectionTransport
 import com.cahangir.launcher.core.cahangir.flag
+import com.cahangir.launcher.core.cahangir.AlertKinds
 import com.cahangir.launcher.core.cahangir.AzText
 import com.cahangir.launcher.core.cahangir.ItemAlerts
 import com.cahangir.launcher.core.cahangir.jsonObjectOf
@@ -59,6 +63,8 @@ import com.cahangir.launcher.core.cahangir.SmartKinds
 import com.cahangir.launcher.core.flight.ServerView
 import com.cahangir.launcher.core.cahangir.CahangirJson
 import com.cahangir.launcher.core.cahangir.with
+import com.cahangir.launcher.core.cahangir.ReminderStyle
+import com.cahangir.launcher.core.cahangir.WeekReset
 import java.util.UUID
 
 /** Connection to the user's CahangirAI server. */
@@ -121,6 +127,14 @@ class CahangirRepository(private val context: Context, private val scope: Corout
     val reminders: StateFlow<List<ReminderItem>> = _reminders.asStateFlow()
     private val _memories = MutableStateFlow<List<MemoryItem>>(emptyList())
     val memories: StateFlow<List<MemoryItem>> = _memories.asStateFlow()
+    private val _canRestoreWeek = MutableStateFlow(false)
+    /** "Bring back the cleared week" is possible ([restoreWeek]). */
+    val canRestoreWeek: StateFlow<Boolean> = _canRestoreWeek.asStateFlow()
+    private val _notes = MutableStateFlow<List<CalendarNote>>(emptyList())
+    /** Notes on calendar items, and how many of them the server does not have yet ([CalendarNotes]). */
+    val calendarNotes: StateFlow<List<CalendarNote>> = _notes.asStateFlow()
+    private val _notesWaiting = MutableStateFlow(0)
+    val calendarNotesWaiting: StateFlow<Int> = _notesWaiting.asStateFlow()
     private val _capabilities = MutableStateFlow<CahangirApi.Capabilities?>(null)
     val capabilities: StateFlow<CahangirApi.Capabilities?> = _capabilities.asStateFlow()
 
@@ -163,7 +177,12 @@ class CahangirRepository(private val context: Context, private val scope: Corout
     /** Re-arms the reminder alarm after a presentation change (style, settings). Off the main thread. */
     suspend fun rescheduleAlarms() = withContext(Dispatchers.IO) { ReminderAlarms.reschedule(context) }
 
+    private val _revision = MutableStateFlow(0L)
+    /** Changes whenever the saved data may have changed (an edit in any window, a sync): a page coming back looks again. */
+    val revision: StateFlow<Long> = _revision.asStateFlow()
+
     private fun refreshLists() {
+        _revision.update { it + 1 }
         val me = vault.read().deviceId
         _tasks.value = store.list("tasks").map { r ->
             TaskItem(r.id, r.data.str("title") ?: "", r.data.str("priority") ?: "medium", r.data.long("deadline"), r.data.str("status") == "done", r.pending, r.syncError,
@@ -178,6 +197,11 @@ class CahangirRepository(private val context: Context, private val scope: Corout
         }.sortedWith(compareBy<ReminderItem> { it.done }.thenBy { it.due ?: Long.MAX_VALUE })
         _planStale.value = PlanUpkeep.isStale(liveRows("tasks"), liveRows("events"), dao.meta(META_LAST_PLAN)?.toLongOrNull())
         _memories.value = store.list("memories").map { MemoryItem(it.id, it.data.str("category") ?: "general", it.data.str("fact_text") ?: "") }.sortedBy { it.category }
+        // A cleared week can come back until a week after it ended.
+        _canRestoreWeek.value = dao.meta(META_WEEK_CLEARED)?.toLongOrNull()?.let { System.currentTimeMillis() < it + 2 * WEEK_MS } == true
+        val notes = store.list(CalendarNotes.ENTITY)
+        _notes.value = notes.mapNotNull { CalendarNotes.of(it.data.with("id" to it.id)) }.sortedBy { it.target.start }
+        _notesWaiting.value = notes.count { it.pending }
         _sync.update { it.copy(pending = store.pendingCount(), parked = store.parkedCount()) }
     }
 
@@ -456,6 +480,102 @@ class CahangirRepository(private val context: Context, private val scope: Corout
     private fun lessonOf(o: JsonObject): Timetable.Lesson? = Timetable.Lesson(
         (o.long("day") ?: return null).toInt(), (o.long("start") ?: return null).toInt(), (o.long("end") ?: return null).toInt(),
         o.str("title") ?: return null, o.str("kind"), o.str("room"), o.str("teacher"))
+
+    // ---- Clearing a week (the user's question and answer are in the Plan page) ------------------------------------
+
+    /** What "Clear this week" would take from [day]'s week (nothing is changed). */
+    suspend fun weekContents(day: Long): WeekReset.Contents = withContext(io) {
+        WeekReset.contents(day, liveRows("events"), liveRows("plan_blocks"), liveRows("tasks"), liveRows("reminders"), java.time.ZoneId.systemDefault())
+    }
+
+    /**
+     * Clears the chosen parts of [day]'s week in one go: single items are deleted (a deleted task takes its other open
+     * sessions along, like any deleted task), a repeating event or lesson skips only this week. Everything it takes is
+     * kept in [META_WEEK_UNDO], so [restoreWeek] can bring the week back, also after a restart. Returns how many went.
+     */
+    suspend fun clearWeek(day: Long, parts: Set<WeekReset.Part>): Int {
+        var n = 0
+        mutate {
+            store.daoTransaction {
+                // Read again inside the transaction: something may have synced while the question was open.
+                val week = WeekReset.contents(day, liveRows("events"), liveRows("plan_blocks"), liveRows("tasks"), liveRows("reminders"), java.time.ZoneId.systemDefault())
+                val items = week.of(parts)
+                if (items.isEmpty()) return@daoTransaction
+                val single = items.filter { it.scheduled == null }
+                val taskIds = single.filter { it.entity == "tasks" }.map { it.id }.toSet()
+                val before = single.mapNotNull { i -> store.get(i.entity, i.id)?.let { i.entity to it.data.with("id" to i.id) } } +
+                    liveRows("plan_blocks").filter { b -> b.str("task_id") in taskIds && single.none { it.entity == "plan_blocks" && it.id == b.str("id") } }.map { "plan_blocks" to it }
+                val skipped = HashMap<String, ItemAlerts.Exceptions>()
+                for ((id, list) in items.filter { it.scheduled != null }.groupBy { it.id }) {
+                    val e = store.get("events", id)?.data ?: continue
+                    val exc = ItemAlerts.exceptions(e)
+                    skipped[id] = WeekReset.before(exc, list.map { it.scheduled!! })
+                    store.saveLocal("events", id, jsonObjectOf("exceptions" to list.fold(exc) { x, i -> ItemAlerts.withCancelled(x, i.scheduled!!) }.toJson()))
+                }
+                single.filter { it.entity != "tasks" }.forEach { store.deleteLocal(it.entity, it.id) }
+                taskIds.forEach { store.deleteLocal("tasks", it); closeTaskSessions(it, completed = false) }
+                // Only what really went is kept (a finished session of a deleted task stays where it is).
+                val gone = before.filter { (entity, row) -> store.get(entity, row.str("id")!!)?.data?.flag("deleted") != false }
+                val targets = gone.map { (entity, row) -> ItemAlerts.target(entity, row.str("id")!!) }.toSet()
+                val ids = gone.map { (_, row) -> row.str("id")!! }.toSet()
+                dao.setMeta(META_WEEK_UNDO, WeekReset.Undo(week.weekStart, items.size, gone, skipped,
+                    itemAlertPrefs.overrides.value.filterKeys { it in targets }.mapValues { it.value.encode() },
+                    alarmPrefs.styles.value.filterKeys { it in ids }.mapValues { it.value.name },
+                    itemAlertPrefs.remindAt.value.filterKeys { it in ids }).encode())
+                dao.setMeta(META_WEEK_CLEARED, week.weekStart.toString())
+                n = items.size
+            }
+            // The last plan change belongs to the week that was just cleared: undoing it would mix the two.
+            if (n > 0) { lastUndo = null; _canUndoPlan.value = false }
+        }
+        return n
+    }
+
+    /** Brings back what [clearWeek] took (items the server already forgot come back as new ones). Returns how many. */
+    suspend fun restoreWeek(): Int {
+        var n = 0
+        mutate {
+            val u = WeekReset.Undo.decode(dao.meta(META_WEEK_UNDO)) ?: return@mutate
+            store.daoTransaction {
+                val newIds = HashMap<String, String>()
+                // Tasks first: their sessions point at them.
+                for ((entity, row) in u.rows.sortedByDescending { it.first == "tasks" }) {
+                    val old = row.str("id") ?: continue
+                    val id = if (store.get(entity, old) != null) old else newId(entity).also { newIds[old] = it }
+                    val task = row.str("task_id")?.let { newIds[it] ?: it }
+                    val doc = JsonObject(row - "id" - "server_rev" - "origin_device" - "created_at").with("deleted" to 0)
+                    store.saveLocal(entity, id, if (task != null) doc.with("task_id" to task) else doc)
+                }
+                for ((id, before) in u.skipped) {
+                    val e = store.get("events", id)?.data?.takeIf { !it.flag("deleted") } ?: continue
+                    store.saveLocal("events", id, jsonObjectOf("exceptions" to WeekReset.unskip(ItemAlerts.exceptions(e), before).toJson()))
+                }
+                u.sounds.forEach { (target, rule) ->
+                    val id = target.substringAfter(':')
+                    itemAlertPrefs.setOverride(ItemAlerts.target(target.substringBefore(':'), newIds[id] ?: id), ItemAlerts.Rule.decode(rule))
+                }
+                u.styles.forEach { (id, style) -> runCatching { ReminderStyle.valueOf(style) }.getOrNull()?.let { alarmPrefs.setStyle(newIds[id] ?: id, it) } }
+                u.remindAt.forEach { (id, at) -> itemAlertPrefs.setRemindAt(newIds[id] ?: id, at) }
+                dao.setMeta(META_WEEK_UNDO, null)
+                dao.setMeta(META_WEEK_CLEARED, null)
+                n = u.count
+            }
+        }
+        return n
+    }
+
+    // ---- Notes on calendar items ("wrong time", "not for me"), for planning the next week ------------------------
+
+    /** Writes the note on [target] (one per item and day); an empty [text] deletes it. Works without the server. */
+    suspend fun saveNote(target: NoteTarget, text: String) = mutate {
+        val old = store.list(CalendarNotes.ENTITY).filter { CalendarNotes.of(it.data.with("id" to it.id))?.key == target.key }
+        val note = CalendarNotes.clean(text)
+        if (note.isEmpty()) { old.forEach { store.deleteLocal(CalendarNotes.ENTITY, it.id) }; return@mutate }
+        val lesson = target.entity == "events" && store.get("events", target.id)?.data?.str("source") == Timetable.SOURCE
+        store.saveLocal(CalendarNotes.ENTITY, old.firstOrNull()?.id ?: newId(CalendarNotes.ENTITY), CalendarNotes.row(if (lesson) target.copy(kind = "lesson") else target, note))
+    }
+
+    suspend fun deleteNotes(ids: Collection<String>) = mutate { store.daoTransaction { ids.forEach { store.deleteLocal(CalendarNotes.ENTITY, it) } } }
 
     // ---- Reminders -----------------------------------------------------------------------------
 
@@ -1165,6 +1285,7 @@ class CahangirRepository(private val context: Context, private val scope: Corout
 
     /** A counted text in the phone's language (for notes such as "2 study sessions moved"). */
     fun text(res: Int, n: Int): String = context.resources.getQuantityString(res, n, n)
+    fun string(res: Int): String = context.getString(res)
 
     /** What a pasted list is compared with ([ImportMerge]): the live rows of every kind a list can hold. */
     suspend fun importSaved(): ImportMerge.Saved = withContext(io) {
@@ -1187,6 +1308,8 @@ class CahangirRepository(private val context: Context, private val scope: Corout
      */
     suspend fun importEntries(items: List<ImportItem>, notifyHere: Boolean, newTimetable: Boolean = false): ImportResult {
       var result = ImportResult()
+      // Lines that say how they are told ("alarm", "səs", "30 dəq əvvəl"): this phone's choice for the saved item.
+      val told = ArrayList<Triple<String, String, ImportFormat.Entry>>()
       mutate {
         val zone = java.time.ZoneId.systemDefault()
         val me = vault.read().deviceId
@@ -1194,12 +1317,15 @@ class CahangirRepository(private val context: Context, private val scope: Corout
         var added = 0; var updated = 0; var replacedLessons = 0; var replacedEvents = 0
         store.daoTransaction {
             val lessons = ArrayList<Timetable.Lesson>()
+            fun same(l: Timetable.Lesson) = listOf(l.day, l.start, l.title.lowercase(), l.week)
+            val toldLessons = HashMap<List<Any?>, ImportFormat.Entry>()
             for (item in items) {
                 val e = item.entry
                 val action = item.action
                 if (action is ImportMerge.Action.Update && e.kind != ImportFormat.Kind.LESSON) {
                     if (store.get(action.entity, action.id) != null) {
-                        store.saveLocal(action.entity, action.id, jsonObjectOf(*action.patch.map { it.key to it.value }.toTypedArray()))
+                        if (action.patch.isNotEmpty()) store.saveLocal(action.entity, action.id, jsonObjectOf(*action.patch.map { it.key to it.value }.toTypedArray()))
+                        told += Triple(action.entity, action.id, e)
                         updated++
                         continue
                     }
@@ -1208,7 +1334,8 @@ class CahangirRepository(private val context: Context, private val scope: Corout
                     ImportFormat.Kind.TASK -> {
                         val day = e.date ?: if (e.start != null) java.time.LocalDate.now(zone) else null
                         val deadline = if (e.optional) null else day?.let { at(it, e.start ?: (23 * 60 + 59)) }
-                        store.saveLocal("tasks", newId("tasks"), jsonObjectOf("title" to e.title, "deadline" to deadline,
+                        val id = newId("tasks").also { told += Triple("tasks", it, e) }
+                        store.saveLocal("tasks", id, jsonObjectOf("title" to e.title, "deadline" to deadline,
                             "priority" to (if (e.optional) "low" else e.priority?.takeIf { it in PRIORITIES } ?: "medium"),
                             "estimated_minutes" to e.minutes, "status" to "todo", "category" to (e.category ?: "general"), "source" to IMPORT_SOURCE,
                             "description" to listOfNotNull(if (e.optional) "Vaxt qalsa." else null, e.note).joinToString(" ")))
@@ -1218,7 +1345,8 @@ class CahangirRepository(private val context: Context, private val scope: Corout
                         val day = e.date ?: continue
                         val start = e.start ?: continue
                         if (item.replaces.isNotEmpty()) { replaceClashesNow(item.replaces, newWeekly = false); replacedEvents += item.replaces.map { it.id }.distinct().size }
-                        store.saveLocal("events", newId("events"), jsonObjectOf("title" to e.title, "start_at" to at(day, start),
+                        val id = newId("events").also { told += Triple("events", it, e) }
+                        store.saveLocal("events", id, jsonObjectOf("title" to e.title, "start_at" to at(day, start),
                             "end_at" to at(day, e.endMinute ?: (start + 60)), "all_day" to 0, "location" to (e.place ?: ""), "recurrence" to null,
                             "notes" to (e.note ?: ""), "source" to IMPORT_SOURCE, "confirmed" to 1))
                         added++
@@ -1226,7 +1354,8 @@ class CahangirRepository(private val context: Context, private val scope: Corout
                     ImportFormat.Kind.REMINDER -> {
                         val day = e.date ?: continue
                         val start = e.start ?: continue
-                        store.saveLocal("reminders", newId("reminders"), jsonObjectOf("text" to e.title, "due" to at(day, start), "snooze" to null,
+                        val id = newId("reminders").also { told += Triple("reminders", it, e) }
+                        store.saveLocal("reminders", id, jsonObjectOf("text" to e.title, "due" to at(day, start), "snooze" to null,
                             "done" to 0, "timer" to 0, "repeat" to null, "kind" to "custom", "notify_devices" to if (notifyHere) "[\"$me\"]" else null))
                         added++
                     }
@@ -1234,7 +1363,9 @@ class CahangirRepository(private val context: Context, private val scope: Corout
                         val day = e.weekday ?: continue
                         val start = e.start ?: continue
                         val end = e.endMinute ?: continue
-                        lessons += Timetable.withKind(Timetable.Lesson(day, start, end, e.title, room = e.place, week = e.week))
+                        val lesson = Timetable.withKind(Timetable.Lesson(day, start, end, e.title, room = e.place, week = e.week))
+                        lessons += lesson
+                        if (e.hasAlert) toldLessons[same(lesson)] = e
                         // A dated upper/lower-week lesson says which kind of week that date is in.
                         if (e.week != null) e.date?.let { d -> TimetableWeeks.learnFrom(context, d, e.week == Timetable.WEEK_UPPER) }
                     }
@@ -1257,7 +1388,6 @@ class CahangirRepository(private val context: Context, private val scope: Corout
                 }
             }
             if (lessons.isNotEmpty()) {
-                fun same(l: Timetable.Lesson) = listOf(l.day, l.start, l.title.lowercase(), l.week)
                 val monday = java.time.LocalDate.now(zone).with(java.time.DayOfWeek.MONDAY)
                 val upper = TimetableWeeks.upperMonday(context)
                 if (newTimetable) {
@@ -1280,11 +1410,43 @@ class CahangirRepository(private val context: Context, private val scope: Corout
                     added += fresh.size
                 }
             }
+            if (toldLessons.isNotEmpty()) for (row in liveRows("events")) {
+                val l = Timetable.fromEvent(row, zone) ?: continue
+                toldLessons[same(l)]?.let { told += Triple("events", row.str("id") ?: "", it) }
+            }
             val moved = moveSessionsOffFixedNow()
             result = ImportResult(added, updated, replacedLessons, replacedEvents, moved, newTimetable && lessons.isNotEmpty())
         }
       }
+      if (told.count { (entity, id, e) -> tell(entity, id, e) } > 0) rescheduleAlarms()
       return result
+    }
+
+    private fun kindOfLine(entity: String, e: ImportFormat.Entry): ItemAlerts.Kind = AlertKinds.of(when {
+        entity == "tasks" -> ItemAlerts.Kind.DEADLINE
+        entity == "reminders" -> ItemAlerts.Kind.REMINDER
+        e.kind == ImportFormat.Kind.LESSON -> ItemAlerts.Kind.LESSON
+        else -> ItemAlerts.Kind.EVENT
+    }, e.title, e.place.orEmpty())
+
+    /** The rule a line asks for on its item, or null for "as its kind". */
+    private fun wishOf(entity: String, e: ImportFormat.Entry): ItemAlerts.Rule? = kindOfLine(entity, e).let { k ->
+        ItemAlerts.ruleFor(e.sound, e.before, itemAlertPrefs.defaults.value.getValue(k), k)
+    }
+
+    /** Whether a line that is already saved asks for another sound or time than the item has now. */
+    fun tellsDifferently(entity: String, id: String, e: ImportFormat.Entry): Boolean = e.hasAlert && when (entity) {
+        "reminders" -> (wishOf(entity, e)?.style ?: ReminderStyle.DEFAULT) != alarmPrefs.style(id)
+        "events", "tasks" -> wishOf(entity, e) != itemAlertPrefs.overrides.value[ItemAlerts.target(entity, id)]
+        else -> false
+    }
+
+    /** Sets what a line asks for; false when it asks nothing or the item already does it. */
+    private fun tell(entity: String, id: String, e: ImportFormat.Entry): Boolean {
+        if (!tellsDifferently(entity, id, e)) return false
+        val wish = wishOf(entity, e)
+        if (entity == "reminders") alarmPrefs.setStyle(id, wish?.style ?: ReminderStyle.DEFAULT) else itemAlertPrefs.setOverride(ItemAlerts.target(entity, id), wish)
+        return true
     }
 
     private fun birthdayRow(person: String, month: Int, day: Int, year: Int?, notifyHere: Boolean, me: String, source: String) =
@@ -1316,16 +1478,22 @@ class CahangirRepository(private val context: Context, private val scope: Corout
      * Adds a lesson ([id] null) or changes one by hand (title, day, times, room, kind, teacher, upper/lower week). Lessons
      * that would be in class at the same time ([replace]) are removed first: a timetable never has two classes at once.
      */
-    suspend fun saveLesson(id: String?, lesson: Timetable.Lesson, replace: Collection<String> = emptyList()) = mutate {
+    suspend fun saveLesson(id: String?, lesson: Timetable.Lesson, replace: Collection<String> = emptyList()): String {
+        val saved = id ?: newId("events")
+        saveLessonAs(saved, lesson, replace)
+        return saved
+    }
+
+    private suspend fun saveLessonAs(id: String, lesson: Timetable.Lesson, replace: Collection<String>) = mutate {
         val zone = java.time.ZoneId.systemDefault()
         store.daoTransaction {
             replace.filter { it != id }.forEach { store.deleteLocal("events", it) }
             val monday = java.time.LocalDate.now(zone).with(java.time.DayOfWeek.MONDAY)
             val row = Timetable.toEvent(lesson, monday, zone, TimetableWeeks.upperMonday(context))
-            if (id != null && store.get("events", id) != null) {
+            if (store.get("events", id) != null) {
                 // A new time or week starts the series again; exceptions of the old times no longer apply.
                 store.saveLocal("events", id, JsonObject(row + mapOf("exceptions" to JsonNull)))
-            } else store.saveLocal("events", newId("events"), row)
+            } else store.saveLocal("events", id, row)
             moveSessionsOffFixedNow()
         }
     }
@@ -1602,6 +1770,8 @@ class CahangirRepository(private val context: Context, private val scope: Corout
         private const val META_TIMETABLE_HISTORY = "timetable_history"
         private val LOST_SCHWA = Regex("""(^|\s)[7?]\p{Ll}{2,}""")
         private const val META_AZ_REPAIR = "az_text_repair_v1"
+        private const val META_WEEK_UNDO = "week_clear_undo"
+        private const val META_WEEK_CLEARED = "week_cleared"
         private const val WEEK_MS = 7 * 86_400_000L
         private const val WEEKLY = "{\"type\":\"weekly\"}"
         private const val TIMETABLE_HISTORY = 5

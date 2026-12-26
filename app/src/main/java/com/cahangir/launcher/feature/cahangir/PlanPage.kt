@@ -42,6 +42,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import com.cahangir.launcher.core.cahangir.PlanCalendar
 import com.cahangir.launcher.core.cahangir.FreeSlot
+import com.cahangir.launcher.core.cahangir.CalendarNotes
+import com.cahangir.launcher.core.cahangir.NoteTarget
 import com.cahangir.launcher.data.cahangir.CahangirRepository
 import com.cahangir.launcher.data.cahangir.TaskItem
 import com.cahangir.launcher.designsystem.GlassLevel
@@ -146,12 +148,22 @@ fun PlanPage(vm: CahangirViewModel, onBack: () -> Unit, onOpenTimetable: () -> U
     var menuFor by remember { mutableStateOf<JsonObject?>(null) }
     // The item being edited by hand (or "+"'s chooser), and a weekly event dropped at a new time (only this day or every week?).
     var edit by remember { mutableStateOf<PlanEdit?>(null) }
+    // Notes: the item a note is being written on, and the list of all of them.
+    var noting by remember { mutableStateOf<NoteTarget?>(null) }
+    var notesOpen by remember { mutableStateOf(false) }
+    val notes by vm.calendarNotes.collectAsStateWithLifecycle()
+    val notesWaiting by vm.calendarNotesWaiting.collectAsStateWithLifecycle()
+    val noteTexts = remember(notes) { notes.associate { it.key to it.text } }
+    val clearing by vm.weekToClear.collectAsStateWithLifecycle()
+    val canRestore by vm.canRestoreWeek.collectAsStateWithLifecycle()
+    val noticeUndo by vm.noticeUndo.collectAsStateWithLifecycle()
     var weeklyDrop by remember { mutableStateOf<Pair<JsonObject, Long>?>(null) }
     LaunchedEffect(Unit) { vm.onPageOpened(); vm.refreshAgenda() }
     LaunchedEffect(tasks) { vm.refreshAgenda() }
     val tomorrowOf = { t: TaskItem -> onDay(t.deadline ?: (PlanCalendar.dayStart(System.currentTimeMillis()) + 86_400_000L - 60_000L),
         PlanCalendar.addDays(PlanCalendar.dayStart(System.currentTimeMillis()), 1)) }
-    PlanScreen(ui, tasks, canUndo, stale, need = need, notice = notice, onNotice = vm::dismissNotice, actions = PlanActions(
+    PlanScreen(ui, tasks, canUndo, stale, need = need, notice = notice, onNotice = vm::dismissNotice, noticeUndo = noticeUndo,
+        canRestoreWeek = canRestore, notes = noteTexts, actions = PlanActions(
         propose = vm::proposePlan, replan = vm::proposeReplan, undo = { vm.undoPlan() }, select = vm::calendarSelect,
         shiftMonth = vm::calendarShiftMonth, today = { vm.calendarToday() }, onTime = { vm.sessionOnTime(it) },
         lock = { id, l -> vm.sessionLocked(id, l) }, confirm = vm::confirmPreview, discard = { vm.discardPreview() },
@@ -163,10 +175,15 @@ fun PlanPage(vm: CahangirViewModel, onBack: () -> Unit, onOpenTimetable: () -> U
         taskTomorrow = { id -> tasks.firstOrNull { it.id == id }?.let { vm.setTaskDeadline(id, tomorrowOf(it)) } },
         menu = { menuFor = it },
         fixOverlap = { a, b -> fixOverlap(vm, a, b) { edit = it } },
+        clearWeek = { vm.askClearWeek() }, restoreWeek = { vm.restoreWeek() }, openNotes = { notesOpen = true },
     ))
-    menuFor?.let { item -> ItemActionsMenu(vm, item, tasks, onEdit = { edit = it }, onOpenDay = {
+    menuFor?.let { item -> ItemActionsMenu(vm, item, noted = CalendarNotes.targetOf(item)?.let { it.key in noteTexts } == true, onEdit = { edit = it }, onNote = { noting = it }, onOpenDay = {
         item.long("start")?.let { vm.calendarSelect(PlanCalendar.dayStart(it)) }
     }, onDismiss = { menuFor = null }) }
+    clearing?.let { WeekClearDialog(it, onClear = vm::clearWeek, onDismiss = vm::dismissClearWeek) }
+    if (notesOpen) NotesDialog(notes, notesWaiting, onEdit = { noting = it.target }, onDelete = { vm.deleteNotes(listOf(it.id)) },
+        onDeleteAll = { vm.deleteNotes(notes.map { it.id }) }, onDismiss = { notesOpen = false })
+    noting?.let { t -> NoteDialog(t, noteTexts[t.key].orEmpty(), onSave = { vm.saveNote(t, it); noting = null }, onDismiss = { noting = null }) }
     PlanEditorHost(vm, edit, tasks, onChange = { edit = it }, onAsk = onAdd)
     weeklyDrop?.let { (item, newStart) ->
         ScopeDialog(stringResource(R.string.move_scope_title, item.str("title") ?: ""), stringResource(R.string.move_scope_body),
@@ -208,12 +225,12 @@ private fun fixOverlap(vm: CahangirViewModel, a: FreeSlot.Span, b: FreeSlot.Span
         return
     }
     val later = if (b.start >= a.start) b else a
-    later.id?.let { edit(PlanEdit.Event(it, later.start, later.end)) }
+    later.id?.let { edit(PlanEdit.Event(it, later.start, later.end, later.title)) }
 }
 
-/** The long-press menu of an agenda item: edit, the next free time (sessions), its day as a timeline, done, delete. */
+/** The long-press menu of an agenda item: edit, a note for the next plan, the next free time (sessions), its day as a timeline, done, delete. */
 @Composable
-private fun ItemActionsMenu(vm: CahangirViewModel, item: JsonObject, tasks: List<TaskItem>, onEdit: (PlanEdit) -> Unit, onOpenDay: () -> Unit, onDismiss: () -> Unit) {
+private fun ItemActionsMenu(vm: CahangirViewModel, item: JsonObject, noted: Boolean, onEdit: (PlanEdit) -> Unit, onNote: (NoteTarget) -> Unit, onOpenDay: () -> Unit, onDismiss: () -> Unit) {
     val type = item.str("type")
     val id = item.str("id") ?: return
     val title = item.str("title").orEmpty()
@@ -223,6 +240,7 @@ private fun ItemActionsMenu(vm: CahangirViewModel, item: JsonObject, tasks: List
     var weeklyDelete by remember { mutableStateOf(false) }
     val actions = buildList {
         editFor(item)?.let { e -> add(MenuAction(stringResource(R.string.item_edit), CahangirIcons.Edit) { onEdit(e) }) }
+        CalendarNotes.targetOf(item)?.let { t -> add(MenuAction(stringResource(if (noted) R.string.note_change else R.string.note_write), CahangirIcons.Note) { onNote(t) }) }
         if (type == "block" && end > start) add(MenuAction(stringResource(R.string.item_next_free), CahangirIcons.Timer) { vm.moveBlockChecked(id, start, end) })
         if (type == "deadline" && !item.flag("done")) add(MenuAction(stringResource(R.string.plan_done), CahangirIcons.Check) { vm.setTaskDone(id, true) })
         add(MenuAction(stringResource(R.string.item_open_day), CahangirIcons.Calendar) { onOpenDay() })
@@ -264,13 +282,22 @@ class PlanActions(
     val menu: (JsonObject) -> Unit = {},
     /** Two items at one time on the selected day: resolve it (a session moves; for two events the later one opens). */
     val fixOverlap: (FreeSlot.Span, FreeSlot.Span) -> Unit = { _, _ -> },
+    /** "Clear this week…": opens the question; nothing is deleted yet. */
+    val clearWeek: () -> Unit = {},
+    val restoreWeek: () -> Unit = {},
+    /** The notes written on calendar items. */
+    val openNotes: () -> Unit = {},
 )
 
 /** The Plan screen itself, stateless apart from what is purely visual (fold, Agenda/Day, the open session). */
 @Composable
 fun PlanScreen(ui: PlanUi, tasks: List<TaskItem>, canUndo: Boolean, stale: Boolean, actions: PlanActions, nowMs: Long = System.currentTimeMillis(),
                /** Dry run of "Make plan": null = unknown (then [stale] decides), else the key shows only when a change is waiting. */
-               need: CahangirRepository.PlanNeed? = null, notice: String? = null, onNotice: () -> Unit = {}) {
+               need: CahangirRepository.PlanNeed? = null, notice: String? = null, onNotice: () -> Unit = {},
+               /** The notice is about a cleared week, so it offers to bring it back. */
+               noticeUndo: Boolean = false, canRestoreWeek: Boolean = false,
+               /** Notes on calendar items: [NoteTarget.key] to text. */
+               notes: Map<String, String> = emptyMap()) {
     var dayView by rememberSaveable { mutableStateOf(false) }
     var folded by rememberSaveable { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
@@ -314,6 +341,10 @@ fun PlanScreen(ui: PlanUi, tasks: List<TaskItem>, canUndo: Boolean, stale: Boole
                         OptionsItem(stringResource(R.string.plan_make_anyway), { menu = false; actions.propose() }, CahangirIcons.Sparkle)
                         OptionsDivider()
                         OptionsItem(stringResource(R.string.timetable_title), { menu = false; actions.openTimetable() }, CahangirIcons.Timer)
+                        OptionsItem(stringResource(R.string.notes_menu, notes.size), { menu = false; actions.openNotes() }, CahangirIcons.Note)
+                        OptionsDivider()
+                        if (canRestoreWeek) OptionsItem(stringResource(R.string.week_restore), { menu = false; actions.restoreWeek() }, CahangirIcons.Undo)
+                        OptionsItem(stringResource(R.string.week_clear), { menu = false; actions.clearWeek() }, CahangirIcons.CalendarClear)
                     }
                 }
             }
@@ -353,6 +384,7 @@ fun PlanScreen(ui: PlanUi, tasks: List<TaskItem>, canUndo: Boolean, stale: Boole
                 notice?.let { n -> item {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text(n, style = MaterialTheme.typography.bodySmall, color = CahangirColors.Accent, modifier = Modifier.weight(1f))
+                        if (noticeUndo && canRestoreWeek) OutlinePill(stringResource(R.string.plan_undo), actions.restoreWeek)
                         IconAction(CahangirIcons.Close, stringResource(R.string.close), onNotice, size = 40.dp)
                     }
                 } }
@@ -389,7 +421,8 @@ fun PlanScreen(ui: PlanUi, tasks: List<TaskItem>, canUndo: Boolean, stale: Boole
                     },
                     // Holding an item in the agenda opens its menu: edit, next free time, its day as a timeline, delete.
                     onLongPress = { actions.menu(item) }.takeIf { item.isTappable() },
-                    onEditTask = actions.editTask, priority = item.str("task_id")?.let { priorities[it] }, actions = actions)
+                    onEditTask = actions.editTask, priority = item.str("task_id")?.let { priorities[it] }, actions = actions,
+                    note = if (notes.isEmpty()) null else CalendarNotes.targetOf(item)?.let { notes[it.key] })
             }
             if (dayView) DayTimeline(selected, ui.days[selected], now, accent, companion, header, itemUi, onTap = { item ->
                 if (item.str("type") == "block") openSession = if (openSession == item.str("id")) null else item.str("id")
@@ -545,7 +578,7 @@ private fun DayHeader(day: Long, today: Long) {
 /** One item: its time on the left, then a raised glass slab with a coloured edge (what kind of thing it is). */
 @Composable
 private fun PlanItem(item: JsonObject, now: Long, accent: Color, companion: Color, expanded: Boolean, onTap: () -> Unit,
-                     onEditTask: (String) -> Unit, priority: String?, actions: PlanActions, onLongPress: (() -> Unit)? = null) {
+                     onEditTask: (String) -> Unit, priority: String?, actions: PlanActions, onLongPress: (() -> Unit)? = null, note: String? = null) {
     val type = item.str("type")
     val kind = PlanCalendar.kindOf(item)
     val done = item.str("status") == "done" || item.flag("done")
@@ -579,6 +612,12 @@ private fun PlanItem(item: JsonObject, now: Long, accent: Color, companion: Colo
             val meta = listOfNotNull(labelFor(type)?.let { stringResource(it) }, length,
                 priority?.takeIf { type == "block" }?.let { stringResource(R.string.plan_priority_short, stringResource(priorityLabel(it))) })
             if (meta.isNotEmpty()) Text(meta.joinToString("  ·  "), style = MaterialTheme.typography.bodySmall, color = CahangirColors.TextSecondary)
+            note?.let {
+                Row(Modifier.padding(top = Spacing.xs), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(CahangirIcons.Note, null, tint = CahangirColors.Accent, modifier = Modifier.size(16.dp))
+                    Text(it, style = MaterialTheme.typography.bodySmall, color = CahangirColors.Accent, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = Spacing.xs))
+                }
+            }
             if (type == "block" && expanded) item.str("reason")?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = CahangirColors.TextMuted) }
             AnimatedVisibility(expanded && type == "block" && !done) { SessionActions(item, now, onEditTask, actions) }
         }

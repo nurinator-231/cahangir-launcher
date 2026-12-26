@@ -85,11 +85,11 @@ fun TasksPage(vm: CahangirViewModel, onBack: () -> Unit, onOpenPlan: () -> Unit 
     val proposal by vm.proposal.collectAsStateWithLifecycle()
     val connection by vm.connection.collectAsStateWithLifecycle()
     val sync by vm.sync.collectAsStateWithLifecycle()
-    val alarmSettings by vm.alarmSettings.collectAsStateWithLifecycle()
     val styles by vm.reminderStyles.collectAsStateWithLifecycle()
     val remindAt by vm.taskRemindAt.collectAsStateWithLifecycle()
     val dayOnly by vm.dayOnlyAlertMinute.collectAsStateWithLifecycle()
     val alertDefaults by vm.itemAlertDefaults.collectAsStateWithLifecycle()
+    val sounds = remember(alertDefaults) { KindSounds(alertDefaults) }
     val alertOverrides by vm.itemAlertOverrides.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val gate = rememberNotificationGate()
@@ -171,7 +171,7 @@ fun TasksPage(vm: CahangirViewModel, onBack: () -> Unit, onOpenPlan: () -> Unit 
                 // The done ones (rung, or ticked) under their own label, the latest first, apart from what is still ahead.
                 androidx.compose.foundation.layout.Column {
                 if (firstDone > 0 && reminders.getOrNull(firstDone)?.id == r.id) SectionLabel(stringResource(R.string.reminders_done_section), Modifier.padding(top = Spacing.s, bottom = Spacing.s))
-                ReminderRow(r, styles[r.id] ?: ReminderStyle.DEFAULT, alarmSettings.defaultAlarm, onStyle = { vm.setReminderStyle(r.id, it) }, onNotify = { on -> if (on) gate { allowed -> if (allowed) vm.setNotifyHere(r.id, true) else Toast.makeText(context, blockedMsg, Toast.LENGTH_LONG).show() } else vm.setNotifyHere(r.id, false) },
+                ReminderRow(r, styles[r.id] ?: ReminderStyle.DEFAULT, Sound.of(sounds.rule(sounds.kind(com.cahangir.launcher.core.cahangir.ItemAlerts.Kind.REMINDER, r.text)).style), onStyle = { vm.setReminderStyle(r.id, it) }, onNotify = { on -> if (on) gate { allowed -> if (allowed) vm.setNotifyHere(r.id, true) else Toast.makeText(context, blockedMsg, Toast.LENGTH_LONG).show() } else vm.setNotifyHere(r.id, false) },
                     onDone = { vm.completeReminder(r.id) }, onDelete = { deleteLater(true, r.id) }, onEdit = { editReminder = r.id })
                 }
             }
@@ -184,12 +184,13 @@ fun TasksPage(vm: CahangirViewModel, onBack: () -> Unit, onOpenPlan: () -> Unit 
         TaskEditDialog(t, onSave = { title, deadline, priority, minutes -> vm.updateTask(t.id, title, deadline, priority, minutes); editTask = null },
             onDelete = { deleteLater(false, t.id); editTask = null }, onDismiss = { editTask = null },
             alert = alertOverrides["tasks:${t.id}"],
-            alertDefault = alertDefaults[com.cahangir.launcher.core.cahangir.ItemAlerts.Kind.DEADLINE] ?: com.cahangir.launcher.core.cahangir.ItemAlerts.DEFAULTS.getValue(com.cahangir.launcher.core.cahangir.ItemAlerts.Kind.DEADLINE),
+            sounds = sounds,
             onAlert = { vm.setItemAlert("tasks:${t.id}", it) },
             remindAt = remindAt[t.id], onRemindAt = { if (it != remindAt[t.id]) vm.setTaskRemindAt(t.id, it) }, dayOnlyMinute = dayOnly)
     }
     editReminder?.let { id -> reminders.firstOrNull { it.id == id } }?.let { r ->
-        ReminderEditDialog(r, onSave = { text, due -> vm.updateReminder(r.id, text, due); editReminder = null }, onDismiss = { editReminder = null })
+        ReminderEditDialog(r, onSave = { text, due -> vm.updateReminder(r.id, text, due); editReminder = null }, onDismiss = { editReminder = null },
+            style = styles[r.id] ?: ReminderStyle.DEFAULT, sounds = sounds, onStyle = { vm.setReminderStyle(r.id, it) })
     }
     pendingDelete?.let { (reminder, id) ->
         val name = if (reminder) allReminders.firstOrNull { it.id == id }?.text else allTasks.firstOrNull { it.id == id }?.title
@@ -250,7 +251,7 @@ private fun ProposalCard(result: Proposals.Result, onSave: () -> Unit, onDiscard
 }
 
 @Composable
-private fun ReminderRow(r: ReminderItem, style: ReminderStyle, defaultAlarm: Boolean, onStyle: (ReminderStyle) -> Unit, onNotify: (Boolean) -> Unit, onDone: () -> Unit, onDelete: () -> Unit, onEdit: () -> Unit) {
+private fun ReminderRow(r: ReminderItem, style: ReminderStyle, ofKind: Sound, onStyle: (ReminderStyle) -> Unit, onNotify: (Boolean) -> Unit, onDone: () -> Unit, onDelete: () -> Unit, onEdit: () -> Unit) {
     val context = LocalContext.current
     GlassCard(contentPadding = androidx.compose.foundation.layout.PaddingValues(Spacing.m)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -278,15 +279,11 @@ private fun ReminderRow(r: ReminderItem, style: ReminderStyle, defaultAlarm: Boo
             }
         }
         Row(horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-            // How THIS phone presents it (only meaningful when this phone notifies): tap to cycle Default → Alarm → Notification.
+            // How THIS phone presents it (only meaningful when this phone notifies): tap for the next of Alarm, Voice, Silent, as its kind.
             if (r.notifyHere && !r.done) {
-                val label = when (style) {
-                    ReminderStyle.ALARM -> stringResource(R.string.reminder_style_alarm)
-                    ReminderStyle.NOTIFICATION -> stringResource(R.string.reminder_style_notification)
-                    ReminderStyle.DEFAULT -> stringResource(R.string.reminder_style_default, stringResource(if (defaultAlarm) R.string.reminder_style_alarm else R.string.reminder_style_notification))
-                }
-                ChoiceChip(label, style != ReminderStyle.DEFAULT, {
-                    onStyle(when (style) { ReminderStyle.DEFAULT -> ReminderStyle.ALARM; ReminderStyle.ALARM -> ReminderStyle.NOTIFICATION; ReminderStyle.NOTIFICATION -> ReminderStyle.DEFAULT })
+                val own = Sound.entries.firstOrNull { it.style == style }
+                ChoiceChip(own?.let { stringResource(it.label) } ?: stringResource(R.string.sound_as_kind_short, stringResource(ofKind.label)), own != null, {
+                    onStyle(when (own) { null -> ReminderStyle.ALARM; Sound.ALARM -> ReminderStyle.VOICE; Sound.VOICE -> ReminderStyle.NOTIFICATION; Sound.SILENT -> ReminderStyle.DEFAULT })
                 }, role = androidx.compose.ui.semantics.Role.Button)
                 Spacer(Modifier.weight(1f))
             }

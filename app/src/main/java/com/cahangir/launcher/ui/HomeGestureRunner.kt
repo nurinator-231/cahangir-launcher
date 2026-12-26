@@ -33,7 +33,7 @@ internal fun runHomeGesture(setup: GestureSetup, context: Context, vm: LauncherV
         GestureAction.SEARCH -> { vm.requestSearch(); openApps() }
         GestureAction.ASSISTANT -> vm.openAssistant()
         GestureAction.VOICE -> vm.openVoice()
-        GestureAction.FOCUS -> vm.navigate(Screen.Focus)
+        GestureAction.FOCUS -> vm.openFocusPage()
         GestureAction.PLAN -> vm.openPlan()
         GestureAction.TOOLS -> vm.openTools()
         GestureAction.OPEN_APP -> setup.app?.let(vm::launchKey) ?: vm.say(R.string.gesture_app_missing)

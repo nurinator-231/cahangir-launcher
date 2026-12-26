@@ -54,17 +54,22 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-enum class Screen { Home, Apps, Focus }
+enum class Screen { Home, Apps }
 
 /** Sheets over home: the Tools hub and the Settings category page. */
 /**
  * Hub pages over home. [Cahangir] is the C-logo menu; [CahangirInfo] is an entry's explanation page;
  * [Tasks], [Devices], [Status] and [Memory] are the Cahangir pages (their data: CahangirViewModel).
  */
-enum class Hub { None, Tools, Settings, Widgets, Workspace, Cahangir, CahangirInfo, Tasks, Devices, Status, Memory, Plan, Alarms, Timetable, Flight, WakeVoice }
+enum class Hub { None, Tools, Settings, Widgets, Workspace, Cahangir, CahangirInfo, Tasks, Devices, Status, Memory, Plan, Alarms, Timetable, Flight, WakeVoice, Focus, Chat }
 
-/** The Cahangir pages that open in their own task (CahangirPagesActivity): they show in Recents and reopen where left. */
-val AWAY_PAGES = setOf(Hub.Workspace, Hub.Tasks, Hub.Plan, Hub.Timetable, Hub.Alarms, Hub.Devices, Hub.Status, Hub.Memory, Hub.Flight, Hub.WakeVoice)
+/**
+ * The Cahangir pages that open in windows of their own (CahangirPagesActivity), one card each in Recents, and reopen
+ * where they were left. Asked 2026-12-26: everything of Cahangir's except the main menu, Tools, Widgets and the app
+ * panel. Settings and the theme editor stay on home too: they change home while you look at it.
+ */
+val AWAY_PAGES = setOf(Hub.Workspace, Hub.Tasks, Hub.Plan, Hub.Timetable, Hub.Alarms, Hub.Devices, Hub.Status, Hub.Memory, Hub.Flight, Hub.WakeVoice,
+    Hub.Focus, Hub.Chat)
 val Hub.opensAway: Boolean get() = this in AWAY_PAGES
 
 data class UiMessage(@StringRes val text: Int, val arg: String? = null)
@@ -307,9 +312,6 @@ class LauncherViewModel(
     val screen: StateFlow<Screen> = backStack.map { it.last() }
         .stateIn(viewModelScope, SharingStarted.Eagerly, Screen.Home)
 
-    private val _assistantOpen = MutableStateFlow(false)
-    val assistantOpen: StateFlow<Boolean> = _assistantOpen.asStateFlow()
-
 
     private val _pendingLaunch = MutableStateFlow<PendingLaunch?>(null)
     val pendingLaunch: StateFlow<PendingLaunch?> = _pendingLaunch.asStateFlow()
@@ -351,7 +353,6 @@ class LauncherViewModel(
     fun navigate(target: Screen) {
         if (target != Screen.Apps) _arranging.value = false
         if (backStack.value.last() != target) backStack.value = backStack.value + target
-        _assistantOpen.value = false
         _voiceOpen.value = false
     }
 
@@ -371,7 +372,6 @@ class LauncherViewModel(
 
     fun openTools() {
         if (_editor.value != null) return
-        _assistantOpen.value = false
         _voiceOpen.value = false
         _hubStack.value = HubStack.openRoot(Hub.Tools)
     }
@@ -384,7 +384,6 @@ class LauncherViewModel(
     /** The C logo of the assistant capsule: opens the Cahangir menu (Chat, Voice, Calendar, Flight Mode, …). */
     fun openCahangirMenu() {
         if (_editor.value != null) return
-        _assistantOpen.value = false
         _voiceOpen.value = false
         _hubStack.value = HubStack.openRoot(Hub.Cahangir)
     }
@@ -395,16 +394,8 @@ class LauncherViewModel(
     fun openTasks() { _hubStack.value = HubStack.push(_hubStack.value, Hub.Tasks) }
     fun openDevices() { _hubStack.value = HubStack.push(_hubStack.value, Hub.Devices) }
 
-    /** A command reply asked the launcher to do something only the phone can do (replan, open a page). */
-    fun openCommandTarget(target: String) {
-        when (target) {
-            "plan" -> openPlan()
-            "tasks", "reminders" -> openTasks()
-            "timetable" -> openTimetable()
-            "devices" -> openDevices()
-            else -> { if (_hubStack.value.lastOrNull() != Hub.Workspace) _hubStack.value = HubStack.openRoot(Hub.Workspace) }
-        }
-    }
+    /** Any page that opens in its own window ([AWAY_PAGES]). */
+    fun openPage(page: Hub) { _hubStack.value = HubStack.push(_hubStack.value, page) }
 
     /** A Cahangir menu row or quick action. Chat and voice replace the menu; Settings and info pages stack on it. */
     fun openCahangirDestination(destination: CahangirDestination) {
@@ -651,7 +642,7 @@ class LauncherViewModel(
         val step = BackOrder.next(
             hubDepth = _hubStack.value.size,
             voiceOpen = _voiceOpen.value,
-            chatOpen = _assistantOpen.value,
+            chatOpen = false, // the chat is a page of its own now
             arranging = _arranging.value,
             screenDepth = backStack.value.size,
             editorOpen = _editor.value != null,
@@ -659,7 +650,7 @@ class LauncherViewModel(
         when (step) {
             BackStep.POP_HUB -> _hubStack.value = HubStack.pop(_hubStack.value)
             BackStep.CLOSE_VOICE -> _voiceOpen.value = false
-            BackStep.CLOSE_CHAT -> _assistantOpen.value = false
+            BackStep.CLOSE_CHAT -> Unit
             BackStep.EXIT_ARRANGE -> _arranging.value = false
             BackStep.POP_SCREEN -> { backStack.value = backStack.value.dropLast(1); _appsInGames.value = false; _appsSearch.value = false }
             BackStep.CANCEL_EDITOR -> cancelEditor()
@@ -687,7 +678,6 @@ class LauncherViewModel(
         _appsInGames.value = false
         _appsSearch.value = false
         backStack.value = listOf(Screen.Home)
-        _assistantOpen.value = false
         _voiceOpen.value = false
         _pendingLaunch.value = null
         _arranging.value = false
@@ -1187,7 +1177,6 @@ class LauncherViewModel(
         closeHub()
         _homeArrange.value = null
         backStack.value = listOf(Screen.Home)
-        _assistantOpen.value = false
         _voiceOpen.value = false
         if (_editor.value == null) _editor.value = EditorUi(ConfigEditSession.start(c), section) else selectEditorSection(section)
     }
@@ -1409,8 +1398,11 @@ class LauncherViewModel(
     fun openAssistant() {
         if (_editor.value != null) return
         _voiceOpen.value = false
-        _assistantOpen.value = true
+        _hubStack.value = HubStack.push(_hubStack.value, Hub.Chat)
     }
+
+    /** The Focus page (its own window, like the other pages). */
+    fun openFocusPage() { _hubStack.value = HubStack.push(_hubStack.value, Hub.Focus) }
 
     private val _voiceOpen = MutableStateFlow(false)
     /**
@@ -1421,7 +1413,6 @@ class LauncherViewModel(
 
     fun openVoice() {
         if (_editor.value != null) return
-        _assistantOpen.value = false
         _voiceOpen.value = true
     }
 
@@ -1435,10 +1426,6 @@ class LauncherViewModel(
         _hubStack.value = emptyList()
         _homeArrange.value = null
         openVoice()
-    }
-
-    fun closeAssistant() {
-        _assistantOpen.value = false
     }
 
     companion object {

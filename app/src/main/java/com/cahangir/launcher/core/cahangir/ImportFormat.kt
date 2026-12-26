@@ -11,8 +11,8 @@ import java.time.format.DateTimeParseException
  * #cahangir v1
  * tapşırıq | Fizika: 3-cü fəsil məsələləri | 2026-12-14 | 90 dəq | yüksək
  * tapşırıq | Cahangir-i inkişaf etdirmək | vaxt qalsa | 60 dəq
- * görüş | Nigarla görüş | 2026-12-15 10:00-11:00 | yer: Gənclik
- * xatırlat | Kitabı qaytarmaq | 2026-12-16 09:00
+ * görüş | Nigarla görüş | 2026-12-15 10:00-11:00 | yer: Gənclik | səs | 30 dəq əvvəl
+ * xatırlat | Oyanmaq | 2026-12-16 07:00 | alarm
  * dərs | Fizika (mühazirə) | bazar ertəsi 09:00-10:30 | otaq 3-205
  * dərs | Riyazi analiz S | 2026-12-21 | 09:00-10:20 | üst həftə | yer: 2-504
  * hədəf | Kiber təhlükəsizlik | həftədə 300 dəq | kiber
@@ -25,7 +25,8 @@ import java.time.format.DateTimeParseException
  * list are the whole new timetable ([Parsed.newTimetable]).
  *
  * One item per line: kind | title | fields… Fields may come in any order and are recognised by their shape
- * (a date and/or time, a length, a priority, "vaxt qalsa", "həftədə N dəq", a category, "yer:" / "otaq", "qeyd:").
+ * (a date and/or time, a length, a priority, "vaxt qalsa", "həftədə N dəq", a category, "yer:" / "otaq", "qeyd:"), and
+ * how Cahangir tells it: "alarm", "səs" or "səssiz", and "30 dəq əvvəl". Without one the item sounds as its kind does.
  * Lines that start with `#` are comments; bullets and code fences are ignored. English words work too
  * (task, event, reminder, lesson, goal; today, tomorrow; 90 min, 1.5 h; high, low; if time).
  * The format is documented in docs/import-format.md.
@@ -83,11 +84,18 @@ object ImportFormat {
         val year: Int? = null,
         /** Holidays: every year on the same date ("hər il"). */
         val yearly: Boolean = false,
+        /** "alarm", "səs" or "səssiz": how this phone lets the user know; null = as its kind ([AlertKinds]). */
+        val sound: ReminderStyle? = null,
+        /** "30 dəq əvvəl": minutes before the start that it is said or rung (0 = "vaxtında"); null = as its kind. */
+        val before: Int? = null,
         /** Written as another kind and recognised as a birthday or holiday ([SmartKinds]); the review says so. */
         val recognisedFrom: Kind? = null,
     ) {
         /** For events and lessons: the end, from a range or start + length. */
         val endMinute: Int? get() = end ?: if (start != null && minutes != null) start + minutes else null
+
+        /** The line itself says how it is told. */
+        val hasAlert: Boolean get() = sound != null || before != null
     }
 
     data class Line(val number: Int, val text: String, val entry: Entry?, val problem: Problem?, val detail: String? = null)
@@ -159,6 +167,8 @@ object ImportFormat {
         labelled(part, f, "yer", "place", "location")?.let { return e.copy(place = it) }
         labelled(part, f, "qeyd", "note")?.let { return e.copy(note = it) }
         labelled(part, f, "kateqoriya", "category")?.let { v -> return CATEGORIES[fold(v)]?.let { e.copy(category = it) } }
+        labelled(part, f, "bildiris", "ses", "alert", "sound")?.let { return alert(e, it.split(',', ';')) }
+        alert(e, listOf(part))?.let { return it }
         if (f.startsWith("otaq ") || f.startsWith("room ")) return e.copy(place = part.trim())
         if (f in OPTIONAL) return e.copy(optional = true)
         PRIORITY[f]?.let { return e.copy(priority = it) }
@@ -166,6 +176,21 @@ object ImportFormat {
         WEEKLY.matchEntire(f)?.let { m -> return length(m.groupValues[1])?.let { e.copy(weeklyMinutes = it) } }
         length(f)?.let { return e.copy(minutes = it) }
         return dayAndTime(e, f, today)
+    }
+
+    /**
+     * "alarm", "səssiz", "30 dəq əvvəl"… in [parts] → [e] told that way; null when a part says nothing of the kind. Only
+     * things with a moment in the calendar have a sound; a reminder has its own exact time, so no "before".
+     */
+    private fun alert(e: Entry, parts: List<String>): Entry? {
+        if (e.kind !in SOUNDING) return null
+        return parts.map { fold(it) }.filter { it.isNotEmpty() }.fold(e) { acc, f ->
+            val before = if (f in ON_TIME) 0 else BEFORE.matchEntire(f)?.let { length(it.groupValues[1]) }?.takeIf { it in 0..24 * 60 }
+            when {
+                before != null && e.kind != Kind.REMINDER -> acc.copy(before = before)
+                else -> acc.copy(sound = SOUNDS[f] ?: return null)
+            }
+        }.takeIf { it.hasAlert }
     }
 
     /** A leading Azerbaijani weekday abbreviation ("B.e.", "Ç.a.", "Ç.", "C.a.", "C.", "Ş.", "B.") written out in full. */
@@ -272,9 +297,9 @@ object ImportFormat {
         if (e.kind !in setOf(Kind.TASK, Kind.EVENT, Kind.REMINDER) || e.date == null || e.date == BAD) return e
         val g = SmartKinds.classify(e.title) ?: return e
         return when (g.kind) {
-            SmartKinds.Kind.BIRTHDAY -> e.copy(kind = Kind.BIRTHDAY, title = g.name, recognisedFrom = e.kind, start = null, end = null, minutes = null)
+            SmartKinds.Kind.BIRTHDAY -> e.copy(kind = Kind.BIRTHDAY, title = g.name, recognisedFrom = e.kind, sound = null, before = null, start = null, end = null, minutes = null)
             SmartKinds.Kind.HOLIDAY -> if (e.start == null || e.kind == Kind.REMINDER)
-                e.copy(kind = Kind.HOLIDAY, recognisedFrom = e.kind, start = null, end = null, minutes = null) else e
+                e.copy(kind = Kind.HOLIDAY, recognisedFrom = e.kind, sound = null, before = null, start = null, end = null, minutes = null) else e
         }
     }
 
@@ -371,6 +396,15 @@ object ImportFormat {
         "ad gunu" to Kind.BIRTHDAY, "ad gun" to Kind.BIRTHDAY, "dogum gunu" to Kind.BIRTHDAY, "birthday" to Kind.BIRTHDAY,
         "bayram" to Kind.HOLIDAY, "tetil" to Kind.HOLIDAY, "holiday" to Kind.HOLIDAY,
     )
+    /** How an item is told, folded. "alarm" rings until stopped, "səs" is said once, "səssiz" only shows a notification. */
+    private val SOUNDS: Map<String, ReminderStyle> = buildMap {
+        listOf("alarm", "alarm calsin", "budilnik", "zengli saat", "zeng").forEach { put(it, ReminderStyle.ALARM) }
+        listOf("ses", "sesli", "sesle", "seslendir", "seslendirsin", "bir defe de", "bir defe desin", "voice", "say", "spoken").forEach { put(it, ReminderStyle.VOICE) }
+        listOf("sessiz", "sakit", "sessiz bildiris", "hec biri", "silent", "quiet").forEach { put(it, ReminderStyle.NOTIFICATION) }
+    }
+    private val SOUNDING = setOf(Kind.TASK, Kind.EVENT, Kind.REMINDER, Kind.LESSON)
+    private val BEFORE = Regex("""(.+?)\s+(?:evvel|qabaq|qabaqcadan|before|earlier|ahead)""")
+    private val ON_TIME = setOf("vaxtinda", "baslayanda", "on time", "at start")
     private val OPTIONAL = setOf("vaxt qalsa", "vaxt olsa", "vaxt olanda", "if time", "optional")
     private val PRIORITY = mapOf(
         "tecili" to "urgent", "urgent" to "urgent",

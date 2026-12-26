@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 2026-12-26: Alarm / Voice / Silent per kind and per item, clearing a week, notes on calendar items. -->
+<resources>
+    <!-- Sounds -->
+    <string name="sound_title">How Cahangir tells you</string>
+    <string name="sound_alarm">Alarm</string>
+    <string name="sound_voice">Voice</string>
+    <string name="sound_silent">Silent</string>
+    <string name="sound_alarm_hint">Rings until you stop it.</string>
+    <string name="sound_voice_hint">Said once out loud. The notification stays.</string>
+    <string name="sound_silent_hint">Only a quiet notification.</string>
+    <string name="alert_off_hint">Nothing comes, not even a notification.</string>
+    <string name="sound_as_kind">As %1$s (%2$s)</string>
+    <string name="sound_and_time">%1$s, %2$s</string>
+    <string name="alert_kind_wake">Waking up</string>
+    <string name="alert_kind_sleep">Going to bed</string>
+    <string name="alert_kind_lesson">Lessons</string>
+    <string name="alert_kind_go">Somewhere to be</string>
+    <string name="alert_kind_event">Events</string>
+    <string name="alert_kind_session">Study sessions</string>
+    <string name="alert_kind_deadline">Task deadlines</string>
+    <string name="alert_kind_remind">Task \"Remind me at\"</string>
+    <string name="alert_kind_reminder">Reminders</string>
+    <string name="alert_kind_meal">Meals and breaks</string>
+    <string name="alert_defaults_title">What makes a sound</string>
+    <string name="alert_defaults_body">Alarm rings, Voice says it once and Silent only shows it. Cahangir reads the kind from the name and the place. Every item can have its own sound in its editor.</string>
+    <string name="spoken_channel">Said by Cahangir</string>
+    <string name="silent_channel">Quiet calendar notices</string>
+    <string name="sound_as_kind_short">%1$s (its kind)</string>
+
+    <!-- Clear a week -->
+    <string name="week_clear">Clear this week…</string>
+    <string name="week_clear_title">Clear %1$s?</string>
+    <string name="week_clear_body">Choose what goes. Birthdays, holidays, finished and repeating things stay. You can bring it back from the ⋮ menu.</string>
+    <string name="week_clear_empty">Nothing in this week can be cleared. Birthdays, holidays, finished and repeating things stay.</string>
+    <string name="week_clear_none">Nothing chosen</string>
+    <string name="week_part_sessions">Study sessions</string>
+    <string name="week_part_events">Events and meetings</string>
+    <string name="week_part_tasks">Tasks due this week</string>
+    <string name="week_part_reminders">Reminders</string>
+    <string name="week_part_lessons">Lessons, this week only</string>
+    <plurals name="week_clear_do">
+        <item quantity="one">Clear %1$d item</item>
+        <item quantity="other">Clear %1$d items</item>
+    </plurals>
+    <plurals name="week_cleared">
+        <item quantity="one">%1$d item cleared from the week.</item>
+        <item quantity="other">%1$d items cleared from the week.</item>
+    </plurals>
+    <string name="week_restore">Bring back the cleared week</string>
+    <string name="week_restored">The week is back.</string>
+
+    <!-- Notes on calendar items -->
+    <string name="note_write">Note: wrong time, not for me…</string>
+    <string name="note_change">Change the note</string>
+    <string name="note_title">Note on this item</string>
+    <string name="note_body">Kept for planning the next week.</string>
+    <string name="note_hint">In your own words</string>
+    <string name="note_on">Your note: %1$s</string>
+    <string name="notes_menu">Notes (%1$d)</string>
+    <string name="notes_title">Notes for the next week</string>
+    <string name="notes_body">Copy them into the chat that writes your timetable.</string>
+    <string name="notes_empty">No notes yet. Tap an item in the calendar and choose Note.</string>
+    <string name="notes_copy">Copy all</string>
+    <string name="notes_share">Share</string>
+    <string name="notes_clear">Delete all notes</string>
+    <string name="notes_copied">Notes copied</string>
+    <plurals name="notes_count">
+        <item quantity="one">%1$d note</item>
+        <item quantity="other">all %1$d notes</item>
+    </plurals>
+    <plurals name="notes_waiting">
+        <item quantity="one">%1$d note is only on this phone for now.</item>
+        <item quantity="other">%1$d notes are only on this phone for now.</item>
+    </plurals>
+</resources>

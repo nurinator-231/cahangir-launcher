@@ -15,7 +15,11 @@ import com.cahangir.launcher.CahangirApplication
 import com.cahangir.launcher.MainActivity
 import com.cahangir.launcher.R
 import com.cahangir.launcher.core.cahangir.AlarmPolicy
+import com.cahangir.launcher.core.cahangir.AlertKinds
+import com.cahangir.launcher.core.cahangir.ItemAlerts
 import com.cahangir.launcher.core.cahangir.ReminderRules
+import com.cahangir.launcher.core.cahangir.ReminderStyle
+import com.cahangir.launcher.core.cahangir.SpokenAlert
 import com.cahangir.launcher.core.cahangir.jsonObjectOf
 import com.cahangir.launcher.core.cahangir.str
 import kotlinx.coroutines.launch
@@ -25,7 +29,7 @@ import java.time.ZoneId
  * One AlarmManager alarm for the earliest reminder THIS phone alerts for: notify_devices contains its id, or the
  * reminder is unassigned and the deprecated assistant app is gone ([LegacyApp]).
  * When it fires, each due reminder either RINGS (AlarmService, until Stop/Snooze/Done) or is NOTIFIED,
- * per [AlarmPolicy] (per-reminder style wins over the global default and quiet hours).
+ * said once by Cahangir ([VoiceAlerts]), per [AlarmPolicy] (its own sound, else its kind's, see [AlertKinds]).
  * Re-armed after every data change, sync, boot, app update, time change and time-zone change.
  * Exact timing is used only when the user granted "Alarms & reminders"; otherwise the alarm is
  * inexact-while-idle (Android may deliver it a few minutes late) and the status page says so.
@@ -65,9 +69,7 @@ object ReminderAlarms {
         val next = ReminderRules.nextTriggerWithRow(rows.map { ReminderRules.Candidate(it.data, it.firedAt, it.id) }, repo.deviceId, now, adopt)
         if (next == null) { am.cancel(firePending(context)); return }
         val (trigger, candidate) = next
-        val rings = AlarmPolicy.ringsAsAlarm(
-            AlarmPrefs.get(context).style(candidate.id), AlarmPrefs.get(context).settings.value, minuteOfDay(trigger), missed = false,
-        )
+        val rings = present(context, candidate.id, candidate.data.str("text").orEmpty(), trigger, missed = false) == AlarmPolicy.Presentation.RING
         try {
             when {
                 AlarmPolicy.useAlarmClock(rings, canExact(context)) ->
@@ -79,6 +81,18 @@ object ReminderAlarms {
             am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger, firePending(context))
         }
     }
+
+    /** The sound of a reminder: its own choice, else what its kind has (a reminder to wake up rings, the rest are said). */
+    fun styleOf(context: Context, id: String, text: String): ReminderStyle {
+        val own = AlarmPrefs.get(context).style(id)
+        if (own != ReminderStyle.DEFAULT) return own
+        val kind = AlertKinds.of(ItemAlerts.Kind.REMINDER, text)
+        val rule = ItemAlertPrefs.get(context).defaults.value[kind] ?: ItemAlerts.DEFAULTS.getValue(kind)
+        return ItemAlerts.withKindStyle(rule, rule, kind).style
+    }
+
+    private fun present(context: Context, id: String, text: String, at: Long, missed: Boolean) =
+        AlarmPolicy.present(styleOf(context, id, text), AlarmPrefs.get(context).settings.value, minuteOfDay(at), missed)
 
     private fun minuteOfDay(ms: Long): Int = java.time.Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault()).let { it.hour * 60 + it.minute }
 
@@ -101,16 +115,22 @@ object ReminderAlarms {
         val now = System.currentTimeMillis()
         val zone = ZoneId.systemDefault()
         var changed = false
-        val prefs = AlarmPrefs.get(context)
         val adopt = LegacyApp.adoptsUnassigned(context)
+        val say = ArrayList<String>()
         for (row in repo.reminderRows()) {
             if (!ReminderRules.notifiesHere(row.data, repo.deviceId, adopt) || !ReminderRules.isDue(row.data, row.firedAt, now)) continue
             val action = ReminderRules.decide(row.data, now, zone)
             if (action.notify) {
                 val text = row.data.str("text") ?: ""
-                val ring = AlarmPolicy.ringsAsAlarm(prefs.style(row.id), prefs.settings.value, minuteOfDay(now), action.missed)
-                // Ringing needs a foreground service; if Android refuses (no exact-alarm access), fall back to a notification.
-                if (!ring || !AlarmService.ring(context, row.id, text)) postNotification(context, row.id, text, action.missed)
+                when (present(context, row.id, text, now, action.missed)) {
+                    // Ringing needs a foreground service; if Android refuses (no exact-alarm access), fall back to a notification.
+                    AlarmPolicy.Presentation.RING -> if (!AlarmService.ring(context, row.id, text)) postNotification(context, row.id, text, missed = false)
+                    AlarmPolicy.Presentation.SPEAK -> {
+                        say += SpokenAlert.sentence(AlertKinds.of(ItemAlerts.Kind.REMINDER, text), text, "", 0)
+                        postNotification(context, row.id, text, missed = false, Tone.SPOKEN)
+                    }
+                    AlarmPolicy.Presentation.QUIET -> postNotification(context, row.id, text, action.missed, if (action.missed) Tone.LOUD else Tone.SILENT)
+                }
             }
             if (action.nextDue != null) {
                 repo.store.saveLocal("reminders", row.id, jsonObjectOf("due" to action.nextDue, "snooze" to null))
@@ -120,21 +140,38 @@ object ReminderAlarms {
                 repo.store.setFiredAt("reminders", row.id, now)
             }
         }
+        VoiceAlerts.say(context, say)
         reschedule(context)
         repo.refreshFromDisk()
         if (changed && repo.connection.value is Connection.Paired) SyncScheduler.requestSoon(context)
     }
 
-    fun postNotification(context: Context, id: String, text: String, missed: Boolean) {
+    /**
+     * How a notification arrives. LOUD: with the phone's notification sound (missed ones, an alarm that could not ring).
+     * SPOKEN: it drops in without a sound, because Cahangir says it, and stays in the shade until the user clears it.
+     * SILENT: only in the shade.
+     */
+    enum class Tone(val channel: String) { LOUD(CHANNEL), SPOKEN("cahangir_spoken"), SILENT("cahangir_silent") }
+
+    private fun ensureChannel(context: Context, nm: NotificationManager, tone: Tone) {
+        if (nm.getNotificationChannel(tone.channel) != null) return
+        nm.createNotificationChannel(when (tone) {
+            Tone.LOUD -> NotificationChannel(tone.channel, context.getString(R.string.reminders_channel), NotificationManager.IMPORTANCE_HIGH)
+            Tone.SPOKEN -> NotificationChannel(tone.channel, context.getString(R.string.spoken_channel), NotificationManager.IMPORTANCE_HIGH)
+                .apply { setSound(null, null); enableVibration(false) }
+            Tone.SILENT -> NotificationChannel(tone.channel, context.getString(R.string.silent_channel), NotificationManager.IMPORTANCE_LOW)
+        })
+        nm.deleteNotificationChannel("lesson_start") // lessons had a channel of their own before 2026-12-26
+    }
+
+    fun postNotification(context: Context, id: String, text: String, missed: Boolean, tone: Tone = Tone.LOUD) {
         if (!notificationsAllowed(context)) { Log.w(TAG, "Reminder due but notifications are blocked"); return }
         val nm = context.getSystemService(NotificationManager::class.java)
-        if (nm.getNotificationChannel(CHANNEL) == null) {
-            nm.createNotificationChannel(NotificationChannel(CHANNEL, context.getString(R.string.reminders_channel), NotificationManager.IMPORTANCE_HIGH))
-        }
+        ensureChannel(context, nm, tone)
         val open = PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE)
         fun action(kind: String, req: Int) = PendingIntent.getBroadcast(context, req,
             Intent(context, ReminderActionReceiver::class.java).setAction(kind).putExtra("id", id), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        val n = android.app.Notification.Builder(context, CHANNEL)
+        val n = android.app.Notification.Builder(context, tone.channel)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(context.getString(if (missed) R.string.reminder_missed_title else R.string.reminder_title))
             .setContentText(text)

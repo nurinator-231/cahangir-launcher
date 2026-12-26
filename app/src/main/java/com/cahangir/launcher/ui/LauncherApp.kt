@@ -65,7 +65,6 @@ import com.cahangir.launcher.feature.editor.EditorSection
 import com.cahangir.launcher.feature.home.HomeCallbacks
 import com.cahangir.launcher.feature.editor.EditorActions
 import com.cahangir.launcher.feature.editor.HomeEditorPanel
-import com.cahangir.launcher.feature.focus.FocusScreen
 import com.cahangir.launcher.feature.home.HomeEditing
 import com.cahangir.launcher.feature.home.HomeItemActions
 import com.cahangir.launcher.feature.home.HomeScreen
@@ -173,7 +172,6 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
     val dockSuggestion by vm.dockSuggestion.collectAsStateWithLifecycle()
     val screen by vm.screen.collectAsStateWithLifecycle()
     val editor by vm.editor.collectAsStateWithLifecycle()
-    val assistantOpen by vm.assistantOpen.collectAsStateWithLifecycle()
     val pendingLaunch by vm.pendingLaunch.collectAsStateWithLifecycle()
     val activeMode by vm.activeMode.collectAsStateWithLifecycle()
     val modeOverride by vm.modeOverride.collectAsStateWithLifecycle()
@@ -196,19 +194,8 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
     LaunchedEffect(cahangir) {
         cahangir.commandEvents.collect { action ->
             when (action) {
-                is com.cahangir.launcher.core.cahangir.Command.Action.Replan -> {
-                    vm.closeAssistant(); vm.closeVoice(); vm.openCommandTarget("plan")
-                    action.change?.let(cahangir::proposeReplan) ?: cahangir.proposePlan()
-                }
-                is com.cahangir.launcher.core.cahangir.Command.Action.Open -> {
-                    vm.closeAssistant(); vm.closeVoice(); vm.openCommandTarget(action.target)
-                }
                 is com.cahangir.launcher.core.cahangir.Command.Action.PlanUpkeep -> Unit // handled by the repository after sync
-                is com.cahangir.launcher.core.cahangir.Command.Action.OpenItem -> {
-                    vm.closeAssistant(); vm.closeVoice()
-                    if (action.entity == "events") vm.openCommandTarget("plan")
-                    else { cahangir.focus(action.entity, action.id); vm.openCommandTarget("tasks") }
-                }
+                else -> { vm.closeVoice(); PageRequests.pageFor(action)?.let(vm::openPage) }
             }
         }
     }
@@ -337,7 +324,7 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
                 vm.navigate(Screen.Apps)
             },
             openEditor = vm::openEditor,
-            openFocus = { vm.navigate(Screen.Focus) },
+            openFocus = vm::openFocusPage,
             openAssistant = vm::openAssistant,
             startFocus = vm::startFocus,
             pauseFocus = vm::pauseFocus,
@@ -360,13 +347,13 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
             },
             layoutLocked = { vm.say(R.string.layout_locked_notice) },
             planTomorrow = {
-                cahangir.calendarSelect(System.currentTimeMillis() + 86_400_000L)
+                PageRequests.post(Hub.Plan, PageRequests.Request.Day(System.currentTimeMillis() + 86_400_000L))
                 vm.openPlan()
             },
             moveOpenToTomorrow = {
                 // Only a proposal: the plan opens on its preview, and nothing moves until Confirm.
-                cahangir.calendarSelect(System.currentTimeMillis() + 86_400_000L)
-                cahangir.proposeReplan(com.cahangir.launcher.core.cahangir.jsonObjectOf("type" to "move_unfinished", "to" to "tomorrow"))
+                PageRequests.post(Hub.Plan, PageRequests.Request.Day(System.currentTimeMillis() + 86_400_000L))
+                PageRequests.post(Hub.Plan, PageRequests.Request.Replan(com.cahangir.launcher.core.cahangir.jsonObjectOf("type" to "move_unfinished", "to" to "tomorrow")))
                 vm.openPlan()
             },
             toggleSection = vm::toggleHomeSection,
@@ -389,7 +376,7 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
                 expansion.prepare(false)
                 vm.navigate(Screen.Apps)
             },
-            openFocus = { vm.closeHub(); vm.navigate(Screen.Focus) },
+            openFocus = { vm.closeHub(); vm.openFocusPage() },
             toggleLock = { locked -> vm.setLayoutLocked(locked) },
         )
     }
@@ -405,7 +392,7 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
             redo = vm::redoEdit,
             save = vm::saveEditor,
             cancel = vm::cancelEditor,
-            openFocus = { vm.navigate(Screen.Focus) },
+            openFocus = vm::openFocusPage,
             backupText = vm::backupText,
             restoreBackup = vm::restoreBackup,
             say = vm::say,
@@ -483,7 +470,7 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
     // Overlays are translucent so the wallpaper still shows; the home *content* fades out under
     // them so its text never ghosts through Applications or Focus. Draw-phase only (no recomposition).
     val focusCover by animateFloatAsState(
-        if (screen == Screen.Focus || hub in FULL_PAGES) 1f else 0f, tween(Motion.MEDIUM), label = "focusCover",
+        if (hub in FULL_PAGES) 1f else 0f, tween(Motion.MEDIUM), label = "focusCover",
     )
     Box(Modifier.fillMaxSize()) {
         // Home is gone before the Applications content appears (revealContent), so the two grids never overlap mid-swipe.
@@ -611,12 +598,12 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
                 ),
             )
         }
-        // Calendar and the other Cahangir pages open in their own task (CahangirPagesActivity), so they show in Recents
-        // and come back where they were left; home hands the pages over and goes back to itself.
+        // Calendar and the other Cahangir pages open in their own windows (CahangirPagesActivity), so each shows in Recents
+        // and comes back where it was left; home hands the pages over and goes back to itself.
         LaunchedEffect(hub) {
             if (hub.opensAway) {
                 val pages = vm.handOffPages()
-                if (pages.isNotEmpty()) CahangirPagesActivity.open(hubContext, pages)
+                pages.lastOrNull()?.let { CahangirPagesActivity.open(hubContext, it) }
             }
         }
         // Cahangir menu and the explanation page of an entry that has no screen yet.
@@ -649,49 +636,14 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
                 onDismiss = vm::dismissFolderPrompt,
             )
         }
-        AnimatedVisibility(visible = screen == Screen.Focus, enter = enterPanel, exit = exitPanel) {
-            val guardSettings by vm.guardSettings.collectAsStateWithLifecycle()
-            val guardPass by vm.guardPass.collectAsStateWithLifecycle()
-            val usageToday by vm.usageToday.collectAsStateWithLifecycle()
-            FocusScreen(
-                focus = focus,
-                nowMillis = now,
-                apps = apps,
-                guard = com.cahangir.launcher.feature.focus.FocusGuardState(guardSettings, guardPass, usageToday, remember(guardPass) { vm.passesToday() }),
-                actions = remember(vm) {
-                    com.cahangir.launcher.feature.focus.FocusActions(
-                        onStart = { m, lock -> vm.startFocus(m, lock) },
-                        onPause = vm::pauseFocus,
-                        onResume = vm::resumeFocus,
-                        onStop = vm::stopFocus,
-                        onToggleDistracting = vm::toggleDistracting,
-                        onEmergency = vm::emergencyExit,
-                        onEndPass = vm::endEmergencyExit,
-                        onSetLimit = vm::setAppLimit,
-                        onAddChat = vm::addAllowedChat,
-                        onRemoveChat = vm::removeAllowedChat,
-                        onHoldNotifications = vm::setHoldNotifications,
-                        onPassMinutes = vm::setPassMinutes,
-                        onGuardEnabled = vm::setGuardEnabled,
-                        loadChats = vm::chatCandidates,
-                        onRefreshUsage = vm::refreshUsage,
-                        onBack = vm::back,
-                    )
-                },
-            )
-        }
         // "Hey Cahangir" listens only on the bare home screen (wake/HomeWake.kt): any page, panel, the app drawer,
-        // Focus or the editor stops it. A wake opens the voice panel. (micInUse is for the background groundwork,
-        // wake/WakeService.kt, which leaves the microphone to these panels.)
-        val homeShown = screen == Screen.Home && hub == Hub.None && !assistantOpen && !voiceOpen && editor == null &&
+        // or the editor stops it. A wake opens the voice panel. (panelUsesMic is for the background groundwork,
+        // wake/WakeService.kt, which leaves the microphone to this panel; the pages say so themselves.)
+        val homeShown = screen == Screen.Home && hub == Hub.None && !voiceOpen && editor == null &&
             widgetStep == null
         LaunchedEffect(homeShown) { com.cahangir.launcher.wake.WakeBus.homeShown(homeShown) }
-        val micInUse = assistantOpen || voiceOpen || hub == Hub.WakeVoice
-        LaunchedEffect(micInUse) { com.cahangir.launcher.wake.WakeBus.panelUsesMic(micInUse) }
+        LaunchedEffect(voiceOpen) { com.cahangir.launcher.wake.WakeBus.panelUsesMic(voiceOpen) }
         LaunchedEffect(Unit) { com.cahangir.launcher.wake.WakeBus.wakes.collect { vm.openVoiceFromWake() } }
-        if (assistantOpen) {
-            AssistantPanel(cahangir, onDismiss = vm::closeAssistant, openApp = vm::openAppByWords)
-        }
         if (voiceOpen) {
             AssistantPanel(cahangir, onDismiss = vm::closeVoice, startWithVoice = true, openApp = vm::openAppByWords)
         }

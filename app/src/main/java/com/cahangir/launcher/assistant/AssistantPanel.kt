@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -36,6 +37,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -83,6 +85,8 @@ fun AssistantPanel(
     startWithVoice: Boolean = false,
     /** "WhatsApp-ı aç": opens the app on the phone at once; true when the words named an app (nothing is sent). */
     openApp: (String) -> Boolean = { false },
+    /** The chat as a page of its own (its own card in Recents) instead of a card over another page. */
+    asPage: Boolean = false,
 ) {
     LaunchedEffect(Unit) { vm.onPageOpened() }
     val chat by vm.chat.collectAsStateWithLifecycle()
@@ -114,12 +118,14 @@ fun AssistantPanel(
     val discarded = stringResource(R.string.command_discarded)
 
     Box(
-        Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.35f))
+        if (asPage) Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(CahangirColors.OverlayTop, CahangirColors.OverlayBottom)))
+        else Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.35f))
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onDismiss),
         contentAlignment = Alignment.BottomCenter,
     ) {
         GlassCard(
-            modifier = Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(Spacing.m)
+            modifier = if (asPage) Modifier.fillMaxSize().systemBarsPadding().imePadding().padding(Spacing.m)
+            else Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(Spacing.m)
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {},
             shape = RoundedCornerShape(28.dp),
             contentPadding = PaddingValues(Spacing.xl),
@@ -133,8 +139,9 @@ fun AssistantPanel(
             if (chat.messages.isEmpty()) {
                 Spacer(Modifier.height(Spacing.s))
                 Text(stringResource(R.string.command_hint), style = MaterialTheme.typography.bodyMedium, color = CahangirColors.TextSecondary)
+                if (asPage) Spacer(Modifier.weight(1f))
             } else {
-                LazyColumn(Modifier.fillMaxWidth().heightIn(max = 420.dp).padding(vertical = Spacing.s), state = listState,
+                LazyColumn((if (asPage) Modifier.weight(1f) else Modifier.heightIn(max = 420.dp)).fillMaxWidth().padding(vertical = Spacing.s), state = listState,
                     verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
                     itemsIndexed(chat.messages) { i, m ->
                         val last = i == chat.messages.lastIndex

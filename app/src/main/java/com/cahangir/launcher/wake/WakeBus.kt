@@ -23,7 +23,7 @@ object WakeBus {
     private val _state = MutableStateFlow(WakeState.OFF)
     val state: StateFlow<WakeState> = _state.asStateFlow()
 
-    /** True while the launcher is on screen AND a panel that uses the microphone (voice, chat, voice setup) is open. */
+    /** True while a panel or page that uses the microphone (voice, chat, voice setup) is on screen. */
     private val _holdMic = MutableStateFlow(false)
     val holdMic: StateFlow<Boolean> = _holdMic.asStateFlow()
 
@@ -38,13 +38,16 @@ object WakeBus {
     private var launcherResumed = false
     private var homeShown = false
     private var panelUsesMic = false
+    private var pagesUseMic = false
 
     fun launcherVisible(visible: Boolean) { launcherVisible = visible; update() }
     fun launcherResumed(resumed: Boolean) { launcherResumed = resumed; update() }
     fun homeShown(shown: Boolean) { homeShown = shown; update() }
     fun panelUsesMic(open: Boolean) { panelUsesMic = open; update() }
+    /** The Cahangir page in front (chat, voice setup, a command panel over a page) uses the microphone. */
+    fun pagesUseMic(open: Boolean) { pagesUseMic = open; update() }
     private fun update() {
-        _holdMic.value = launcherVisible && panelUsesMic
+        _holdMic.value = (launcherVisible && panelUsesMic) || pagesUseMic
         _homeInFront.value = launcherResumed && homeShown
     }
 

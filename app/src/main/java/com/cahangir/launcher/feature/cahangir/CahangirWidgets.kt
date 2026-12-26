@@ -35,19 +35,23 @@ import com.cahangir.launcher.designsystem.glass
 
 /** Labelled single-line field (multi-purpose: address, secret, task text). Secrets are masked and not autocorrected. */
 @Composable
-fun CahangirField(value: String, onChange: (String) -> Unit, placeholder: String, modifier: Modifier = Modifier, secret: Boolean = false, uri: Boolean = false) {
+fun CahangirField(value: String, onChange: (String) -> Unit, placeholder: String, modifier: Modifier = Modifier, secret: Boolean = false, uri: Boolean = false,
+                  /** More than one: a box for a few sentences. */ lines: Int = 1) {
     val shape = RoundedCornerShape(Radii.small)
     BasicTextField(
         value = value,
         onValueChange = onChange,
-        singleLine = true,
+        singleLine = lines == 1,
+        minLines = lines,
+        maxLines = if (lines == 1) 1 else lines + 3,
         textStyle = MaterialTheme.typography.bodyLarge.copy(color = CahangirColors.TextPrimary),
         cursorBrush = SolidColor(CahangirColors.Accent),
         visualTransformation = if (secret) PasswordVisualTransformation() else VisualTransformation.None,
         keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = when { secret -> KeyboardType.Password; uri -> KeyboardType.Uri; else -> KeyboardType.Text }),
         modifier = modifier.fillMaxWidth(),
         decorationBox = { inner ->
-            Box(Modifier.heightIn(min = 52.dp).glass(shape, shadow = false).clip(shape).padding(horizontal = Spacing.l, vertical = Spacing.m), contentAlignment = Alignment.CenterStart) {
+            Box(Modifier.heightIn(min = 52.dp).glass(shape, shadow = false).clip(shape).padding(horizontal = Spacing.l, vertical = Spacing.m),
+                contentAlignment = if (lines == 1) Alignment.CenterStart else Alignment.TopStart) {
                 if (value.isEmpty()) Text(placeholder, style = MaterialTheme.typography.bodyLarge, color = CahangirColors.TextMuted)
                 inner()
             }

@@ -4,15 +4,16 @@ import android.app.ActivityManager
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
+import android.net.Uri
 import android.os.Bundle
+import android.os.SystemClock
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -21,32 +22,46 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import com.cahangir.launcher.CahangirApplication
 import com.cahangir.launcher.MainActivity
 import com.cahangir.launcher.R
 import com.cahangir.launcher.assistant.AssistantPanel
 import com.cahangir.launcher.core.config.ThemeConfig
+import com.cahangir.launcher.core.system.rememberMinuteClock
+import com.cahangir.launcher.designsystem.CahangirColors
 import com.cahangir.launcher.feature.cahangir.CahangirViewModel
+import com.cahangir.launcher.feature.focus.FocusScreen
+import com.cahangir.launcher.wake.WakeBus
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 
 /**
- * The Cahangir pages (Calendar, Plan, Timetable, Tasks, Alarms, devices, the wake word, Flight) in a task of their own.
- * Home is a HOME activity, which Android never lists in Recents; here the pages show there as "Cahangir" with the open
- * page's name, and a tap on that card (or on the page again from home) brings them back exactly where they were left.
- * Back on the first page sends the task behind (it stays in Recents, nothing is lost); Home goes home as usual.
+ * One Cahangir page (Calendar, Plan, Timetable, Tasks, Alarms, Focus, the chat, devices, the wake word, Flight) in a
+ * window of its own. Home is a HOME activity, which Android never lists in Recents; here every page is a document task
+ * (its data URI names the page), so each has its own card there with its own name and picture, and a tap on the card, or
+ * on the page again from home, brings that page back exactly where it was left (asked 2026-12-26).
+ *
+ * Back sends the page behind: the page or home it was opened from is what shows next, and its card stays in Recents.
  */
 class CahangirPagesActivity : ComponentActivity() {
     private val container get() = (application as CahangirApplication).container
     private val cahangir: CahangirViewModel by viewModels { CahangirViewModel.factory(container) }
+    /** Focus only: sessions, limits and the emergency exit live in the launcher's own view model. */
+    private val launcher: LauncherViewModel by viewModels { LauncherViewModel.factory(container) }
 
-    /** The open pages, the visible one last. */
-    private val stack = MutableStateFlow<List<Hub>>(emptyList())
-    /** The command panel over the pages: none, typing, or voice. */
+    private var page = Hub.Workspace
+    /** The command panel over the page: none, typing, or voice. */
     private val assistant = MutableStateFlow(Assistant.NONE)
+    /** The saved data as this window last showed it, and when it left the screen. */
+    private var seenRevision = -1L
+    private var leftAt = 0L
 
     private enum class Assistant { NONE, TEXT, VOICE }
 
@@ -56,32 +71,37 @@ class CahangirPagesActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
         )
         super.onCreate(savedInstanceState)
-        val fromHistory = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
-        stack.value = decode(savedInstanceState?.getStringArrayList(KEY_PAGES))
-            ?: (if (fromHistory) lastPages(this) else null)
-            ?: pagesOf(intent)
-            ?: lastPages(this)
-            ?: listOf(Hub.Workspace)
-        lifecycleScope.launch {
-            stack.collect { pages ->
-                if (pages.isEmpty()) return@collect
-                saveLast(this@CahangirPagesActivity, pages)
-                @Suppress("DEPRECATION")
-                setTaskDescription(ActivityManager.TaskDescription(getString(R.string.pages_task_label, getString(titleOf(pages.last())))))
-            }
+        page = pageOf(intent) ?: Hub.Workspace
+        @Suppress("DEPRECATION")
+        setTaskDescription(ActivityManager.TaskDescription(getString(R.string.pages_task_label, getString(titleOf(page)))))
+        OpenWindows.opened(this)
+        cahangir.onPageOpened()
+        // A page asked for by a command (a new plan, one task to open) does it as soon as it is in front.
+        lifecycleScope.launch { repeatOnLifecycle(Lifecycle.State.STARTED) { PageRequests.posted.collect { PageRequests.take(page).forEach(::handle) } } }
+        lifecycleScope.launch { cahangir.commandEvents.collect { action -> assistant.value = Assistant.NONE; PageRequests.pageFor(action)?.let(::open) } }
+        if (page == Hub.Focus) lifecycleScope.launch {
+            launcher.messages.collect { m -> Toast.makeText(this@CahangirPagesActivity, if (m.arg != null) getString(m.text, m.arg) else getString(m.text), Toast.LENGTH_SHORT).show() }
         }
         setContent {
             CompositionLocalProvider(LocalIconCache provides container.iconCache) {
-                PagesApp()
+                PageWindow()
             }
         }
     }
 
+    /** Opened again from home, another page or a command: the same page, as it was left. */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        // Opened again from home (or a command): that page, fresh. From Recents: as it was.
-        pagesOf(intent)?.let { stack.value = it; assistant.value = Assistant.NONE }
+        assistant.value = Assistant.NONE
+    }
+
+    override fun onStart() {
+        super.onStart()
+        OpenWindows.shown(this)
+        // Something was changed in another window (or a sync, or a while went by) since this one was last on screen.
+        val stale = leftAt > 0 && SystemClock.elapsedRealtime() - leftAt > REFRESH_AFTER_MS
+        if (seenRevision >= 0 && (seenRevision != cahangir.revision.value || stale)) cahangir.refreshShown()
     }
 
     override fun onResume() {
@@ -89,19 +109,30 @@ class CahangirPagesActivity : ComponentActivity() {
         container.cahangir.onForeground()
     }
 
-    override fun onSaveInstanceState(outState: Bundle) {
-        super.onSaveInstanceState(outState)
-        outState.putStringArrayList(KEY_PAGES, ArrayList(stack.value.map { it.name }))
+    override fun onStop() {
+        super.onStop()
+        seenRevision = cahangir.revision.value
+        leftAt = SystemClock.elapsedRealtime()
+        if (!isFinishing && !isChangingConfigurations) OpenWindows.hidden(this, canClose = page != Hub.Flight)
     }
 
-    private fun open(page: Hub) {
-        if (stack.value.lastOrNull() != page) stack.value = stack.value + page
+    override fun onDestroy() {
+        OpenWindows.gone(this)
+        super.onDestroy()
     }
 
-    private fun back() {
-        if (stack.value.size > 1) stack.value = stack.value.dropLast(1)
-        else moveTaskToBack(true) // stays in Recents, as left
+    private fun handle(r: PageRequests.Request) {
+        when (r) {
+            is PageRequests.Request.Day -> cahangir.calendarSelect(r.ms)
+            is PageRequests.Request.Replan -> r.change?.let(cahangir::proposeReplan) ?: cahangir.proposePlan()
+            is PageRequests.Request.Item -> cahangir.focus(r.entity, r.id)
+        }
     }
+
+    private fun open(next: Hub) { if (next != page) open(this, next) }
+
+    /** Behind, not closed: the card stays in Recents and the page as it is. */
+    private fun back() { moveTaskToBack(true) }
 
     /** "WhatsApp-ı aç" said over a page: home opens the app, with the same pauses and limits as a tap there. */
     private fun openAppByWords(text: String): Boolean {
@@ -114,11 +145,10 @@ class CahangirPagesActivity : ComponentActivity() {
     }
 
     @Composable
-    private fun PagesApp() {
+    private fun PageWindow() {
         val config by container.configRepository.config.collectAsState(initial = null)
         val wallpaperPrimary by container.wallpaperPalette.primaryColor.collectAsStateWithLifecycle()
         val wallpaperDarkText by container.wallpaperPalette.supportsDarkText.collectAsStateWithLifecycle()
-        val pages by stack.collectAsStateWithLifecycle()
         val panel by assistant.collectAsStateWithLifecycle()
         LiquidFrame(config?.theme ?: ThemeConfig(), wallpaperPrimary, wallpaperDarkText) {
             // First, so a page's own Back (a dialog, a picker) is asked before this one.
@@ -131,12 +161,18 @@ class CahangirPagesActivity : ComponentActivity() {
                     voice = { assistant.value = Assistant.VOICE },
                 )
             }
+            // "Hey Cahangir" leaves the microphone to a page or panel that listens.
+            val listens = panel != Assistant.NONE || page == Hub.Chat || page == Hub.WakeVoice
+            LifecycleResumeEffect(listens) {
+                WakeBus.pagesUseMic(listens)
+                onPauseOrDispose { WakeBus.pagesUseMic(false) }
+            }
             Box(Modifier.fillMaxSize()) {
-                AnimatedContent(
-                    targetState = pages.lastOrNull() ?: Hub.Workspace,
-                    transitionSpec = { enterPanel togetherWith exitPanel },
-                    label = "page",
-                ) { page -> CahangirPage(page, cahangir, nav) }
+                when (page) {
+                    Hub.Focus -> FocusPage(launcher, onBack = ::back)
+                    Hub.Chat -> AssistantPanel(cahangir, onDismiss = ::back, openApp = ::openAppByWords, asPage = true)
+                    else -> CahangirPage(page, cahangir, nav)
+                }
                 when (panel) {
                     Assistant.TEXT -> AssistantPanel(cahangir, onDismiss = { assistant.value = Assistant.NONE }, openApp = ::openAppByWords)
                     Assistant.VOICE -> AssistantPanel(cahangir, onDismiss = { assistant.value = Assistant.NONE }, startWithVoice = true, openApp = ::openAppByWords)
@@ -147,32 +183,26 @@ class CahangirPagesActivity : ComponentActivity() {
     }
 
     companion object {
+        /** Until 2026-12-26 one window held every page, listed here; a card left from then still opens its last page. */
         private const val EXTRA_PAGES = "com.cahangir.launcher.extra.PAGES"
-        private const val KEY_PAGES = "pages"
-        private const val PREFS = "cahangir_pages"
+        private const val SCHEME = "cahangir-page"
+        private const val REFRESH_AFTER_MS = 10 * 60_000L
 
-        /** Opens [pages] (the visible one last) in the pages' own task. */
-        fun open(context: Context, pages: List<Hub>) {
-            val list = pages.filter { it.opensAway }
-            if (list.isEmpty()) return
-            context.startActivity(
-                Intent(context, CahangirPagesActivity::class.java)
-                    .putStringArrayListExtra(EXTRA_PAGES, ArrayList(list.map { it.name }))
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-            )
+        /** Opens [page] in its own window, or brings that window back. */
+        fun open(context: Context, page: Hub) {
+            if (page.opensAway) context.startActivity(intentFor(context, page))
         }
 
-        private fun pagesOf(intent: Intent?): List<Hub>? = decode(intent?.getStringArrayListExtra(EXTRA_PAGES))
+        internal fun intentFor(context: Context, page: Hub): Intent =
+            Intent(context, CahangirPagesActivity::class.java)
+                // The page's name is the document's identity: Android finds the page's own task by it.
+                .setData(Uri.fromParts(SCHEME, page.name, null))
+                // RETAIN: a window closed to save memory keeps its card in Recents.
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NEW_DOCUMENT or Intent.FLAG_ACTIVITY_RETAIN_IN_RECENTS)
 
-        private fun decode(names: List<String>?): List<Hub>? =
-            names?.mapNotNull { n -> Hub.entries.firstOrNull { it.name == n }?.takeIf { it.opensAway } }?.takeIf { it.isNotEmpty() }
-
-        /** The pages as last left, kept so a restart from Recents (after Android closed the app) opens them again. */
-        private fun lastPages(context: Context): List<Hub>? =
-            decode(context.getSharedPreferences(PREFS, MODE_PRIVATE).getString(KEY_PAGES, null)?.split(',')?.filter { it.isNotBlank() })
-
-        private fun saveLast(context: Context, pages: List<Hub>) {
-            context.getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString(KEY_PAGES, pages.joinToString(",") { it.name }).apply()
+        internal fun pageOf(intent: Intent?): Hub? {
+            val name = intent?.data?.takeIf { it.scheme == SCHEME }?.schemeSpecificPart ?: intent?.getStringArrayListExtra(EXTRA_PAGES)?.lastOrNull()
+            return Hub.entries.firstOrNull { it.name == name }?.takeIf { it.opensAway }
         }
 
         private fun titleOf(page: Hub): Int = when (page) {
@@ -186,8 +216,72 @@ class CahangirPagesActivity : ComponentActivity() {
             Hub.Memory -> R.string.cahangir_memory
             Hub.WakeVoice -> R.string.wake_title
             Hub.Flight -> R.string.pages_flight
+            Hub.Focus -> R.string.focus_title
+            Hub.Chat -> R.string.command_title
             else -> R.string.app_name
         }
+    }
+}
+
+/**
+ * The page windows alive now, the one left longest ago first. Each holds a whole page in memory, so only the last
+ * [KEEP] hidden ones stay alive; an older one is closed and opens fresh from its card.
+ */
+private object OpenWindows {
+    private const val KEEP = 4
+    private val hidden = ArrayList<CahangirPagesActivity>()
+
+    fun opened(a: CahangirPagesActivity) { hidden.remove(a) }
+    fun shown(a: CahangirPagesActivity) { hidden.remove(a) }
+    fun gone(a: CahangirPagesActivity) { hidden.remove(a) }
+    fun hidden(a: CahangirPagesActivity, canClose: Boolean) {
+        hidden.remove(a)
+        if (canClose) hidden.add(a)
+        while (hidden.size > KEEP) hidden.removeAt(0).finish()
+    }
+}
+
+/** The Focus page: the session, daily limits, the chats that may still notify, and the emergency exit. */
+@Composable
+private fun FocusPage(vm: LauncherViewModel, onBack: () -> Unit) {
+    val focus by vm.focus.collectAsStateWithLifecycle()
+    val apps by vm.apps.collectAsStateWithLifecycle()
+    val now by rememberMinuteClock()
+    val guardSettings by vm.guardSettings.collectAsStateWithLifecycle()
+    val guardPass by vm.guardPass.collectAsStateWithLifecycle()
+    val usageToday by vm.usageToday.collectAsStateWithLifecycle()
+    val saved by vm.savedConfig.collectAsStateWithLifecycle()
+    // The app icons as home draws them (shape, pack, colours).
+    val colors = com.cahangir.launcher.core.icons.IconRenderer.Colors(accent = CahangirColors.Accent.toArgb(), plate = CahangirColors.SurfaceRaised.copy(alpha = 1f).toArgb())
+    val icons = saved?.icons ?: com.cahangir.launcher.core.config.IconsConfig()
+    val style = remember(icons, colors) { com.cahangir.launcher.data.apps.IconStyle(icons, colors) }
+    CompositionLocalProvider(LocalIconStyle provides style) {
+        FocusScreen(
+            focus = focus,
+            nowMillis = now,
+            apps = apps,
+            guard = com.cahangir.launcher.feature.focus.FocusGuardState(guardSettings, guardPass, usageToday, remember(guardPass) { vm.passesToday() }),
+            actions = remember(vm) {
+                com.cahangir.launcher.feature.focus.FocusActions(
+                    onStart = { m, lock -> vm.startFocus(m, lock) },
+                    onPause = vm::pauseFocus,
+                    onResume = vm::resumeFocus,
+                    onStop = vm::stopFocus,
+                    onToggleDistracting = vm::toggleDistracting,
+                    onEmergency = vm::emergencyExit,
+                    onEndPass = vm::endEmergencyExit,
+                    onSetLimit = vm::setAppLimit,
+                    onAddChat = vm::addAllowedChat,
+                    onRemoveChat = vm::removeAllowedChat,
+                    onHoldNotifications = vm::setHoldNotifications,
+                    onPassMinutes = vm::setPassMinutes,
+                    onGuardEnabled = vm::setGuardEnabled,
+                    loadChats = vm::chatCandidates,
+                    onRefreshUsage = vm::refreshUsage,
+                    onBack = onBack,
+                )
+            },
+        )
     }
 }
 

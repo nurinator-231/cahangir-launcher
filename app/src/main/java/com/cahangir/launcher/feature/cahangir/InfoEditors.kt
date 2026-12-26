@@ -33,6 +33,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.cahangir.launcher.R
+import com.cahangir.launcher.core.cahangir.ItemAlerts
 import com.cahangir.launcher.core.cahangir.SmartKinds
 import com.cahangir.launcher.core.cahangir.Timetable
 import com.cahangir.launcher.core.cahangir.flag
@@ -154,8 +155,10 @@ internal fun HolidayDialog(initial: JsonObject? = null, initialDate: LocalDate? 
 /** One lesson by hand: subject, weekday, start and end, room, type (M/S/L), teacher, every / upper / lower week. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun LessonDialog(initial: Timetable.Lesson?, initialDay: Int?, onSave: (Timetable.Lesson) -> Unit, onDelete: (() -> Unit)?, onDismiss: () -> Unit) {
+internal fun LessonDialog(initial: Timetable.Lesson?, initialDay: Int?, onSave: (Timetable.Lesson, ItemAlerts.Rule?) -> Unit, onDelete: (() -> Unit)?, onDismiss: () -> Unit,
+                          /** How this lesson is told; [sounds] null hides the choice. */ alert: ItemAlerts.Rule? = null, sounds: KindSounds? = null) {
     val context = LocalContext.current
+    var rule by remember { mutableStateOf(alert) }
     var title by remember { mutableStateOf(initial?.title.orEmpty()) }
     var day by remember { mutableStateOf(initial?.day ?: initialDay ?: 1) }
     var start by remember { mutableStateOf(initial?.start ?: 9 * 60) }
@@ -193,13 +196,14 @@ internal fun LessonDialog(initial: Timetable.Lesson?, initialDay: Int?, onSave: 
                     ChoiceChip(stringResource(R.string.import_week_upper), week == Timetable.WEEK_UPPER, { week = Timetable.WEEK_UPPER })
                     ChoiceChip(stringResource(R.string.import_week_lower), week == Timetable.WEEK_LOWER, { week = Timetable.WEEK_LOWER })
                 }
+                if (sounds != null) AlertChooser(rule, ItemAlerts.Kind.LESSON, sounds) { rule = it }
                 if (end <= start) Text(stringResource(R.string.lesson_end_after_start), style = MaterialTheme.typography.bodySmall, color = CahangirColors.Danger)
                 if (onDelete != null) TextButton({ confirmDelete = true }) { Text(stringResource(R.string.delete), color = CahangirColors.Danger) }
             }
         },
         confirmButton = {
             TextButton({
-                onSave(Timetable.Lesson(day, start, end, title.trim(), kind, room.trim().takeIf { it.isNotEmpty() }, teacher.trim().takeIf { it.isNotEmpty() }, week))
+                onSave(Timetable.Lesson(day, start, end, title.trim(), kind, room.trim().takeIf { it.isNotEmpty() }, teacher.trim().takeIf { it.isNotEmpty() }, week), rule)
             }, enabled = title.isNotBlank() && end > start) { Text(stringResource(R.string.save)) }
         },
         dismissButton = { TextButton(onDismiss) { Text(stringResource(R.string.cancel)) } },
@@ -214,14 +218,17 @@ internal fun LessonDialog(initial: Timetable.Lesson?, initialDay: Int?, onSave: 
 @Composable
 internal fun LessonEditorHost(vm: CahangirViewModel, id: String?, lesson: Timetable.Lesson?, day: Int?, onDone: () -> Unit) {
     val scope = rememberCoroutineScope()
-    var clash by remember { mutableStateOf<Pair<Timetable.Lesson, List<Timetable.Saved>>?>(null) }
-    LessonDialog(lesson, day, onSave = { l ->
+    val defaults by vm.itemAlertDefaults.collectAsStateWithLifecycle()
+    val overrides by vm.itemAlertOverrides.collectAsStateWithLifecycle()
+    var clash by remember { mutableStateOf<Triple<Timetable.Lesson, ItemAlerts.Rule?, List<Timetable.Saved>>?>(null) }
+    LessonDialog(lesson, day, onSave = { l, rule ->
         scope.launch {
             val clashes = vm.lessonClashes(l, id)
-            if (clashes.isEmpty()) { vm.saveLesson(id, l, emptyList()); onDone() } else clash = l to clashes
+            if (clashes.isEmpty()) { vm.saveLesson(id, l, emptyList(), rule); onDone() } else clash = Triple(l, rule, clashes)
         }
-    }, onDelete = id?.let { { vm.removeLessons(listOf(it)); onDone() } }, onDismiss = onDone)
-    clash?.let { (l, list) ->
+    }, onDelete = id?.let { { vm.removeLessons(listOf(it)); onDone() } }, onDismiss = onDone,
+        alert = id?.let { overrides["events:$it"] }, sounds = remember(defaults) { KindSounds(defaults) })
+    clash?.let { (l, rule, list) ->
         val title = stringResource(R.string.lesson_clash_title)
         GlassDialog(title, { clash = null }, tag = "lesson-clash") { accent, companion ->
             GlassDialogHeading(title, stringResource(R.string.lesson_clash_body))
@@ -235,7 +242,7 @@ internal fun LessonEditorHost(vm: CahangirViewModel, id: String?, lesson: Timeta
                 }
             }
             Spacer(Modifier.height(Spacing.l))
-            LitKey(stringResource(R.string.clash_replace), { vm.saveLesson(id, l, list.map { it.id }); clash = null; onDone() }, accent, companion, icon = CahangirIcons.Checklist)
+            LitKey(stringResource(R.string.clash_replace), { vm.saveLesson(id, l, list.map { it.id }, rule); clash = null; onDone() }, accent, companion, icon = CahangirIcons.Checklist)
             Spacer(Modifier.height(Spacing.s))
             Keycap(stringResource(R.string.clash_change_time), { clash = null }, Modifier.fillMaxWidth(), fill = true)
         }
@@ -265,7 +272,8 @@ internal fun ItemMenu(title: String, actions: List<MenuAction>, onDismiss: () ->
         GlassDialogHeading(title, null)
         Spacer(Modifier.height(Spacing.m))
         actions.forEach { a ->
-            Keycap(a.label, { onDismiss(); a.onClick() }, Modifier.fillMaxWidth().padding(vertical = Spacing.xs), icon = a.icon, fill = true)
+            // The action first: one that asks something ("Delete?") keeps the menu's owner on screen for its question.
+            Keycap(a.label, { a.onClick(); onDismiss() }, Modifier.fillMaxWidth().padding(vertical = Spacing.xs), icon = a.icon, fill = true)
         }
     }
 }
