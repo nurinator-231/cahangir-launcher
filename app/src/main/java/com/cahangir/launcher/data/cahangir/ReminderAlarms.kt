@@ -69,7 +69,7 @@ object ReminderAlarms {
         val next = ReminderRules.nextTriggerWithRow(rows.map { ReminderRules.Candidate(it.data, it.firedAt, it.id) }, repo.deviceId, now, adopt)
         if (next == null) { am.cancel(firePending(context)); return }
         val (trigger, candidate) = next
-        val rings = present(context, candidate.id, candidate.data.str("text").orEmpty(), trigger, missed = false) == AlarmPolicy.Presentation.RING
+        val rings = present(context, candidate.id, candidate.row.str("text").orEmpty(), trigger, missed = false) == AlarmPolicy.Presentation.RING
         try {
             when {
                 AlarmPolicy.useAlarmClock(rings, canExact(context)) ->
