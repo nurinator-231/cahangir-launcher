@@ -154,6 +154,7 @@ def rush():
     import random
     r = random.Random(5)
     sh("settings put system accelerometer_rotation 0")
+    sh("cmd statusbar send-disable-flag statusbar-expansion")  # what is pressed in the shade is not the launcher's doing
     def burst(w, h, n):
         c = []
         for _ in range(n):
@@ -183,6 +184,7 @@ def rush():
     sh("settings put system user_rotation 0"); time.sleep(3); shot("46-upright-again")
     sh("input keyevent HOME"); time.sleep(2)
     expect(pid() == first, "turned to its side and back without a crash")
+    sh("cmd statusbar send-disable-flag none")
     frames("rush")
 
 
@@ -208,7 +210,7 @@ sh(f"input swipe {W//2} {H*3//4} {W//2} {H//4} 300"); time.sleep(1.5); shot("27-
 mem = sh(f"dumpsys meminfo {PKG}")
 note("      " + " / ".join(l.strip() for l in mem.splitlines() if re.search(r"(Java Heap|Native Heap|Graphics|TOTAL PSS):", l)))
 log = adb("logcat", "-d", timeout=120)
-(OUT / "log.txt").write_text("\n".join(l for l in log.splitlines() if re.search(r"cahangir|AndroidRuntime|Component|MLKit|mlkit|FATAL|ANR", l, re.I))[-400_000:])
+(OUT / "log.txt").write_text("\n".join(l for l in log.splitlines() if re.search(r"cahangir|START u0|AndroidRuntime|Component|MLKit|mlkit|FATAL|ANR", l, re.I))[-400_000:])
 expect("FATAL EXCEPTION" not in log or PKG not in log[log.find("FATAL EXCEPTION"):][:400], "no crash in the log")
 note(f"\n{len(wrong)} wrong" + "".join(f"\n- {w}" for w in wrong))
 (OUT / "walk.txt").write_text("\n".join(notes))

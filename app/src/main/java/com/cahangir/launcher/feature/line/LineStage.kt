@@ -472,7 +472,7 @@ private suspend fun AwaitPointerEventScope.stageGesture(down: PointerInputChange
         // open its app (seen on a slow emulator, 2026-12-26), because it asks only where nobody moved. So it is taken first.
         val end = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id }
         if (end != null && !mine && !drag.active && end.previousPressed && !end.pressed && !end.isConsumed &&
-            end.uptimeMillis - down.uptimeMillis <= LineIntent.STROKE_MS && end.positionChange().getDistance() > slop) { end.consume(); stroke = true }
+            end.positionChange().getDistance() > slop) { end.consume(); stroke = true } // however long it took: no tap ends somewhere else
         val event = awaitPointerEvent(PointerEventPass.Main)
         val c = event.changes.firstOrNull { it.id == down.id } ?: break
         // The press itself: whoever lies under the finger may take it (a button, a long press), a drag is still ours.

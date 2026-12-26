@@ -174,7 +174,7 @@ class LineRenderTest {
         }
 
         /** A swipe whose movement arrives late and all at once, after the phone was busy: every movement carries its own time. */
-        fun late(a: Offset, b: Offset, moves: Boolean = true) {
+        fun late(a: Offset, b: Offset, moves: Boolean = true, ms: Long = 136) {
             val t = android.os.SystemClock.uptimeMillis()
             fun send(make: (at: (Float) -> Offset) -> android.view.MotionEvent) = scenario.onActivity {
                 val v = it.window.decorView
@@ -189,7 +189,7 @@ class LineRenderTest {
                     addBatch(t + 70, at(0.45f).x, at(0.45f).y, 1f, 1f, 0); addBatch(t + 100, at(0.75f).x, at(0.75f).y, 1f, 1f, 0); addBatch(t + 130, at(1f).x, at(1f).y, 1f, 1f, 0)
                 }
             }
-            send { at -> android.view.MotionEvent.obtain(t, t + 136, android.view.MotionEvent.ACTION_UP, at(1f).x, at(1f).y, 0) }
+            send { at -> android.view.MotionEvent.obtain(t, t + ms, android.view.MotionEvent.ACTION_UP, at(1f).x, at(1f).y, 0) }
             rest()
         }
 
@@ -314,6 +314,10 @@ class LineRenderTest {
             assertTrue("the page turned", place().startsWith("page 1.0"))
             go { goHome() }
         }
+        // The phone stood still for so long that it can't be told how the finger went: still no tap.
+        late(icon, icon.copy(y = 0.45f), moves = false, ms = 420)
+        assertEquals("the app was opened by a slow stroke", null, vm.pendingLaunch.value)
+        go { goHome() }
         late(icon, icon.copy(x = 0.8f), moves = false)
         assertEquals("the app was opened by a swipe to the side", null, vm.pendingLaunch.value)
         go { goHome() }
