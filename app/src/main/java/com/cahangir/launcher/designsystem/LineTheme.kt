@@ -46,7 +46,7 @@ object LineTheme {
         return Color(
             when (line.palette) {
                 LinePalette.NIGHT -> longArrayOf(0xFF000000, 0xFF191B20, 0xFF0E2A22, 0xFF0A2C4E, 0xFF2A1624, 0xFF2B2010)[i]
-                LinePalette.PAPER -> longArrayOf(0xFF000000, 0xFFECE8E0, 0xFFCFE0D3, 0xFFC4D8EA, 0xFFEAD3D8, 0xFFF0E2C4)[i]
+                LinePalette.PAPER -> longArrayOf(0xFFFBF9F4, 0xFFE8E3D8, 0xFFCFE0D3, 0xFFC4D8EA, 0xFFEAD3D8, 0xFFF0E2C4)[i]
                 LinePalette.BLACK -> if (i == 0) 0xFF000000 else 0xFF0D0D0F
             },
         )
@@ -90,8 +90,8 @@ object LineTheme {
         val glass = line.glass
         fun lift(t: Float) = lerp(ground, Color.White, t)
         // Back to front, darkest to lightest: page, card, key, window.
-        val card = if (light) lift(0.46f) else lift(0.075f)
-        val key = if (light) lift(0.78f) else lift(0.125f)
+        val card = if (light) lift(0.46f) else lift(0.085f)
+        val key = if (light) lift(0.78f) else lift(0.135f)
         val window = if (light) lift(0.94f) else lift(0.155f)
         val text = if (light) Color(0xFF111214) else Color(0xFFF6F7F9)
         val second = if (light) Color(0xFF3B3E44) else lerp(ground, Color.White, 0.72f)
@@ -136,6 +136,6 @@ object LineTheme {
     fun shell(line: LineConfig, theme: ThemeConfig, kind: LinePageKind): ThemeTokens {
         val page = line.pages.firstOrNull { it.kind == kind } ?: LinePage(kind = kind)
         val g = ground(line, page)
-        return tokens(line, theme, if (kind == LinePageKind.HOME) lerp(g, if (isLight(g)) Color.White else Color(0xFF9AA0AE), 0.09f) else g, accent(page))
+        return tokens(line, theme, if (kind == LinePageKind.HOME) lerp(g, if (isLight(g)) Color.White else Color(0xFF9AA0AE), 0.115f) else g, accent(page))
     }
 }

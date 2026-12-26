@@ -48,6 +48,7 @@ import com.cahangir.launcher.core.model.CahangirDestination
 import com.cahangir.launcher.core.model.CahangirEntry
 import com.cahangir.launcher.core.model.CahangirMenu
 import com.cahangir.launcher.core.model.EntryAvailability
+import com.cahangir.launcher.designsystem.sheetGlass
 import com.cahangir.launcher.designsystem.CahangirColors
 import com.cahangir.launcher.designsystem.CahangirIcons
 import com.cahangir.launcher.designsystem.GlassLevel
@@ -133,7 +134,7 @@ fun CahangirMenuSheet(
             Modifier
                 .fillMaxWidth()
                 .sheetDrag(drag)
-                .glass(shape, level = GlassLevel.Solid)
+                .sheetGlass(shape)
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {} // keep taps inside
                 .navigationBarsPadding()
                 .verticalScroll(rememberScrollState())

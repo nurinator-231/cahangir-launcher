@@ -194,7 +194,7 @@ internal fun AnyColorRow(label: String, selected: Long?, swatches: List<Long>, o
         Text(label, style = MaterialTheme.typography.bodyLarge, color = CahangirColors.TextPrimary)
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
             Dot(own, selected == null, stringResource(R.string.editor_color_default)) { open = false; onSelect(null, null) }
-            swatches.forEach { argb -> Dot(Color(argb), selected == argb, stringResource(R.string.editor_color_swatch, String.format("#%06X", argb and 0xFFFFFF))) { open = false; onSelect(null, argb) } }
+            swatches.filter { Color(it) != own }.forEach { argb -> Dot(Color(argb), selected == argb, stringResource(R.string.editor_color_swatch, String.format("#%06X", argb and 0xFFFFFF))) { open = false; onSelect(null, argb) } }
             Dot(if (custom) Color(selected!!) else CahangirColors.SurfaceMuted, custom, stringResource(R.string.line_any_colour), plus = true) { open = !open }
         }
         if (open) {

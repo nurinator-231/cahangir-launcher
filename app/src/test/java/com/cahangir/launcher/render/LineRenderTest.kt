@@ -27,6 +27,7 @@ import com.cahangir.launcher.core.config.LinePalette
 import com.cahangir.launcher.core.model.AppKey
 import com.cahangir.launcher.data.apps.AppEntry
 import com.cahangir.launcher.data.apps.IconStyle
+import com.cahangir.launcher.feature.cahangir.CahangirViewModel
 import com.cahangir.launcher.feature.editor.EditorSection
 import com.cahangir.launcher.ui.FakeKeyStore
 import com.cahangir.launcher.ui.LauncherViewModel
@@ -95,7 +96,7 @@ class LineRenderTest {
         }
         compose.mainClock.autoAdvance = false
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-            LauncherWalk(scenario).apply { fakeApps(); rest(2500) }.steps()
+            LauncherWalk(scenario).apply { fakeApps(); plan(); rest(2500) }.steps()
         }
     }
 
@@ -111,6 +112,13 @@ class LineRenderTest {
             field<MutableStateFlow<List<AppEntry>>>(repo, "_apps").value = entries
             field<MutableStateFlow<Boolean>>(repo, "_loaded").value = true
             scenario.onActivity { vm = ViewModelProvider(it)[LauncherViewModel::class.java] }
+        }
+
+        /** The planner runs in the background: wait for the day before the first picture. */
+        fun plan() {
+            lateinit var cahangir: CahangirViewModel
+            scenario.onActivity { cahangir = ViewModelProvider(it)[CahangirViewModel::class.java] }
+            repeat(80) { if (cahangir.workspace.value.today?.spans?.any { it.kind != "free" } == true) return; rest(500) }
         }
 
         /** Lets [ms] pass on the screen, and background work catch up. */

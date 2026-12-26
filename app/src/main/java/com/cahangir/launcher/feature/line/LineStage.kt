@@ -18,6 +18,9 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
@@ -43,6 +46,7 @@ import com.cahangir.launcher.core.config.LinePage
 import com.cahangir.launcher.core.config.LinePageKind
 import com.cahangir.launcher.core.config.LineSide
 import com.cahangir.launcher.core.config.ThemeConfig
+import com.cahangir.launcher.designsystem.CahangirColors
 import com.cahangir.launcher.designsystem.CahangirTheme
 import com.cahangir.launcher.designsystem.LineTheme
 import com.cahangir.launcher.designsystem.ThemeTokens
@@ -94,7 +98,9 @@ fun LineStage(
     /** [active] = in front and at rest: only then sensors, polling and the keyboard may run. */
     content: @Composable (page: LinePage, what: LineSide, side: Int, active: Boolean, space: LineSpace) -> Unit,
 ) {
-    BoxWithConstraints(modifier.fillMaxSize()) {
+    val edge = CahangirColors.TextMuted.copy(alpha = 0.55f)
+    val desk = CahangirColors.OverlayTop
+    BoxWithConstraints(modifier.fillMaxSize().drawBehind { if (state.edit.value > 0.001f) drawRect(desk) }) {
         val density = LocalDensity.current
         val space = remember(maxWidth, maxHeight, density) { with(density) { LineSpace(maxWidth.toPx(), maxHeight.toPx(), this.density) } }
         val pages = line.shown
@@ -142,12 +148,18 @@ fun LineStage(
                         val s = mix(1f, EDIT_SCALE, e)
                         scaleX = s; scaleY = s
                         transformOrigin = TransformOrigin(0.5f, 0f)
-                        translationY = size.height * 0.045f * e
+                        translationY = size.height * 0.04f * e
                         shape = RoundedCornerShape((36.dp * e))
                         clip = true
                     }
                 }
                 .drawBehind { with(paint) { draw() } }
+                .drawWithContent {
+                    drawContent()
+                    // The edge of the page while it stands back in Customise.
+                    val e = state.edit.value
+                    if (e > 0.001f) drawRoundRect(edge, cornerRadius = CornerRadius(36.dp.toPx() * e), style = Stroke(5.dp.toPx()), alpha = e.coerceIn(0f, 1f))
+                }
                 .nestedScroll(drag.nested)
                 .pointerInput(drag) { stageGestures(drag, { enabledNow }, { editingNow }) },
         ) {
@@ -212,7 +224,7 @@ private fun Slot(state: LineState, index: Int, id: String, at: Int, space: LineS
 }
 
 private const val WARM_AFTER_MS = 650L
-internal const val EDIT_SCALE = 0.5f
+internal const val EDIT_SCALE = 0.38f
 
 /** A drag that turns pages or sides, from an empty place or from the end of a list. */
 internal class LineDrag(
@@ -339,6 +351,8 @@ private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.stageGes
         while (true) {
             val event = awaitPointerEvent(PointerEventPass.Main)
             val c = event.changes.firstOrNull { it.id == down.id } ?: break
+            // The press itself: whoever lies under the finger may take it (a button, a long press), a drag is still ours.
+            if (!c.previousPressed) continue
             if (!c.pressed) {
                 if (mine) { val v = tracker.calculateVelocity(); drag.release(if (total.vertical) v.y else v.x); c.consume() }
                 return@awaitEachGesture

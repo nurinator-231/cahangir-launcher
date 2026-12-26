@@ -128,12 +128,15 @@ object CahangirType {
 val CahangirTypography = base.copy(
     headlineSmall = base.headlineSmall.copy(fontWeight = FontWeight.SemiBold, letterSpacing = (-0.2).sp),
     titleLarge = base.titleLarge.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 0.sp),
-    titleMedium = base.titleMedium.copy(fontWeight = FontWeight.Medium),
-    bodyLarge = base.bodyLarge,
-    bodyMedium = base.bodyMedium,
+    // Albert Sans is spaced for text already; Material's extra letter spacing only makes it loose.
+    titleMedium = base.titleMedium.copy(fontWeight = FontWeight.Medium, letterSpacing = 0.sp),
+    titleSmall = base.titleSmall.copy(letterSpacing = 0.sp),
+    bodyLarge = base.bodyLarge.copy(letterSpacing = 0.sp),
+    bodyMedium = base.bodyMedium.copy(letterSpacing = 0.sp),
+    bodySmall = base.bodySmall.copy(letterSpacing = 0.1.sp),
     labelLarge = base.labelLarge.copy(fontWeight = FontWeight.Medium, letterSpacing = 0.2.sp),
-    labelMedium = base.labelMedium.copy(letterSpacing = 0.6.sp),
-    labelSmall = base.labelSmall.copy(fontSize = 12.sp, letterSpacing = 0.1.sp),
+    labelMedium = base.labelMedium.copy(letterSpacing = 0.2.sp),
+    labelSmall = base.labelSmall.copy(fontSize = 12.sp, letterSpacing = 0.sp),
 )
 
 private fun colorScheme(t: ThemeTokens): ColorScheme {

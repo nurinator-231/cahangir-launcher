@@ -264,12 +264,12 @@ internal fun LineHome(
 
     LineStage(
         line = line, theme = c.theme, state = state, live = live, events = events,
-        enabled = data.clear && data.section == null, editing = data.section == EditorSection.LINE,
+        enabled = data.clear && data.section == null, editing = data.section?.showsPage == true,
     ) { page, what, side, active, space ->
         if (side == 0 && page.kind != LinePageKind.PANEL) when (page.kind) {
             LinePageKind.HOME -> {
                 val next = pages.getOrNull(pages.indexOfFirst { it.id == page.id } + 1)
-                val under = if (line.dial == LineDial.LINE || next == null) LineTheme.ground(line, page) else LineTheme.ground(line, next)
+                val under = if (line.dial != LineDial.ARC || next == null) LineTheme.ground(line, page) else LineTheme.ground(line, next)
                 val own = line.pages.first { it.kind == LinePageKind.CAHANGIR }
                 DialPage(
                     line, state, space, day, data.now, nowMin, c.clock.hourFormat, data.dockApps.take(9),

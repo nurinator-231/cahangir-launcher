@@ -1,5 +1,7 @@
 package com.cahangir.launcher.designsystem
 
+import androidx.compose.foundation.border
+import androidx.compose.foundation.background
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.interaction.InteractionSource
@@ -48,6 +50,13 @@ fun Modifier.glass(shape: Shape, opacity: Float = 1f, level: GlassLevel = GlassL
     if (LocalThemeTokens.current.flat) return flatSurface(shape, opacity, level)
     val liquid = LocalLiquid.current
     return if (liquid.active) liquidGlass(shape, opacity, level, shadow, liquid) else slabGlass(shape, opacity, level, shadow)
+}
+
+/** A sheet or panel with cards of its own on it. In the one-line look it is the darker ground those cards stand on. */
+@Composable
+fun Modifier.sheetGlass(shape: Shape): Modifier {
+    val t = LocalThemeTokens.current
+    return if (t.flat) background(t.overlayTop.copy(alpha = 1f), shape).border(1.dp, t.hairline, shape) else glass(shape, level = GlassLevel.Solid)
 }
 
 /** The one-line look: a plain fill, lighter the higher the surface sits. Windows get a hairline so they part from black. */

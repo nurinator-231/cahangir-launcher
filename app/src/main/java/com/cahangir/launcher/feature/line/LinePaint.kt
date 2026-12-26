@@ -117,7 +117,11 @@ internal class LinePaint(private val line: LineConfig, pages: List<LinePage>, pr
                 LinePageKind.FOCUS -> mix(0.35f, 1f, smooth(0f, 0.35f, f))
                 else -> mix(0.55f, 1f, smooth(0f, 0.2f, f))
             }
-            val color = lerp(a0.ground, a1.ground, strength)
+            // What is written inside a circle must stay readable: with a light page after a dark one (or the reverse) the
+            // circle keeps to its own page until it opens.
+            val inside = k0 == LinePageKind.FOCUS || k0 == LinePageKind.HOME && line.dial == LineDial.RING
+            val color = if (inside && LineTheme.isLight(a0.ground) != LineTheme.isLight(a1.ground)) lerp(lerp(a0.ground, a0.ink, 0.09f), a1.ground, smooth(0f, 0.35f, f))
+                else lerp(a0.ground, a1.ground, strength)
             drawCircle(color, r, Offset(fx, fy + (1f - enter) * sp.d(60f)), alpha = show * if (glass) mix(0.5f, 0.76f, e) else 1f)
         }
 

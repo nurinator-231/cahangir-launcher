@@ -1840,7 +1840,7 @@
     <string name="line_talk_short">Talk</string>
     <string name="line_ask_hint">Ask or tell</string>
     <string name="line_customise">Customise</string>
-    <string name="line_customise_hint">Swipe the page above to choose which one you change</string>
+    <string name="line_customise_hint">Swipe the page above to change another one</string>
     <string name="line_battery_low">Battery %1$d%%</string>
     <string name="line_charging">Charging, %1$d%%</string>
     <string name="line_charging_full">Charging, %1$d%%, full in %2$s</string>

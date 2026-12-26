@@ -20,5 +20,8 @@ enum class EditorSection(@StringRes val label: Int) {
     GESTURES(R.string.editor_gestures),
     NOTIFICATIONS(R.string.editor_notifications),
     ICONS(R.string.editor_icons),
-    PRIVACY(R.string.editor_privacy),
+    PRIVACY(R.string.editor_privacy);
+
+    /** On the one-line home: the page being changed stands small above the options. */
+    val showsPage: Boolean get() = this == LINE || this == DOCK || this == APPLICATIONS || this == ICONS
 }

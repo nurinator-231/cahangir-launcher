@@ -167,16 +167,19 @@ fun HomeEditorPanel(
     val draft = session.draft
     val sheetShape = RoundedCornerShape(topStart = Radii.sheet, topEnd = Radii.sheet)
     val title = stringResource(R.string.editor_title)
+    val flat = com.cahangir.launcher.designsystem.LocalThemeTokens.current.flat
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val contentHeight = maxHeight * 0.46f
+        // On the one-line home the whole page stands above the sheet, made small.
+        val pageAbove = session.draft.line.enabled && section.showsPage
+        val contentHeight = maxHeight * if (pageAbove) 0.37f else 0.46f
         Column(
             Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
                 .clip(sheetShape)
                 // Near-opaque: the home above the sheet is the preview; content must not ghost through the controls.
-                .background(Brush.verticalGradient(listOf(CahangirColors.OverlayTop.copy(alpha = 0.97f), CahangirColors.OverlayBottom.copy(alpha = 0.98f))))
+                .background(Brush.verticalGradient(listOf(CahangirColors.OverlayTop.copy(alpha = if (flat) 1f else 0.97f), CahangirColors.OverlayBottom.copy(alpha = if (flat) 1f else 0.98f))))
                 .border(0.5.dp, CahangirColors.Hairline, sheetShape)
                 .navigationBarsPadding()
                 .semantics { paneTitle = title },
@@ -214,7 +217,7 @@ fun HomeEditorPanel(
                     color = CahangirColors.TextMuted,
                 )
             }
-            if (!collapsed && (section == EditorSection.DOCK || section == EditorSection.APPS_PANEL)) {
+            if (!collapsed && !pageAbove && (section == EditorSection.DOCK || section == EditorSection.APPS_PANEL)) {
                 LivePreview(section, draft, preview)
             }
             if (!collapsed) {

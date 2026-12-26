@@ -1,5 +1,6 @@
 package com.cahangir.launcher.feature.hub
 
+import com.cahangir.launcher.designsystem.sheetGlass
 import com.cahangir.launcher.designsystem.sheetDrag
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.background
@@ -118,7 +119,7 @@ fun ToolsSheet(config: LauncherConfig, actions: HubActions) {
             Modifier
                 .fillMaxWidth()
                 .sheetDrag(drag)
-                .glass(shape, level = GlassLevel.Solid)
+                .sheetGlass(shape)
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {} // keep taps inside
                 .navigationBarsPadding()
                 .padding(start = Spacing.l, end = Spacing.l, top = Spacing.m, bottom = Spacing.l),
