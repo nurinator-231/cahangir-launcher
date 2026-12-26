@@ -139,6 +139,9 @@ internal fun LineHome(
     onAsk: (String) -> Unit,
     /** The page in front (Customise changes this one). */
     onFront: (String) -> Unit,
+    /** A page asked for from Customise, until it is on its way. */
+    wanted: String?,
+    onWanted: () -> Unit,
     /** Home or Cahangir's page is in front ("Hey Cahangir" listens there). */
     onListening: (Boolean) -> Unit,
     board: @Composable (active: Boolean) -> Unit,
@@ -186,6 +189,7 @@ internal fun LineHome(
             else -> Unit
         }
     }
+    LaunchedEffect(wanted) { if (wanted != null) { state.go(lineNow, wanted); onWanted() } }
     val away by remember { derivedStateOf { state.index(lineNow) != lineNow.shown.indexOfFirst { it.id == lineNow.startPage } || state.side(state.current(lineNow).id).target.roundToInt() != 0 } }
     BackHandler(enabled = data.clear && data.section == null && away && !arranging) {
         val here = state.current(lineNow)
@@ -208,10 +212,10 @@ internal fun LineHome(
     stage.edge = if (line.letters) 34.dp else 0.dp
     stage.searchElsewhere = line.shown.any { it.left == LineSide.SEARCH || it.right == LineSide.SEARCH || it.centre == LineSide.SEARCH }
     LaunchedEffect(stage.letters) { state.letters = stage.letters }
-    stage.letter = state.letterNow
+    remember(state, stage) { stage.lit = state::lit; stage.finger = { if (state.picking) state.letter.value else null }; true }
     stage.title = linePageTitle(line.pages.first { it.kind == LinePageKind.APPS })
     // Turning the pages of apps moves the dot along the letters.
-    LaunchedEffect(stage.pageLetter, stage.letters, state.picking) {
+    LaunchedEffect(stage.pageLetter, stage.letters) {
         val i = stage.letters.indexOf(stage.pageLetter ?: return@LaunchedEffect)
         if (i >= 0 && !state.picking) state.letter.to(i.toFloat(), stiffness = 220f)
     }
@@ -268,9 +272,12 @@ internal fun LineHome(
         bars.isAppearanceLightNavigationBars = on
     }
 
+    // Something new at the time the dial's hand was left on.
+    var addAt by remember { mutableStateOf<Int?>(null) }
+
     LineStage(
         line = line, theme = c.theme, state = state, live = live, events = events,
-        enabled = data.clear && data.section == null, editing = data.section?.showsPage == true,
+        enabled = data.clear && data.section == null && addAt == null, editing = data.section?.showsPage == true,
     ) { page, what, side, active, space ->
         if (side == 0 && page.kind != LinePageKind.PANEL) when (page.kind) {
             LinePageKind.HOME -> {
@@ -285,6 +292,7 @@ internal fun LineHome(
                     act = DialActions(
                         plan = vm::openPlan, calendar = vm::openCalendar, alarms = { vm.openPage(Hub.Alarms) },
                         talk = vm::openVoice, type = vm::openAssistant, tools = vm::openTools, hint = { hint?.second?.invoke() },
+                        add = { t -> state.holdTime(); addAt = t },
                     ),
                 )
             }
@@ -360,6 +368,13 @@ internal fun LineHome(
             LineSide.EVERYTHING -> EverythingSide(remember(vm) { everything(vm) })
         }
     }
+    AddAtPopup(addAt, h24, addAt?.let { day.after(it)?.from }, onDismiss = { addAt = null; state.releaseTime(soon = true) }, onSave = { title, from, minutes ->
+        val zone = ZoneId.systemDefault()
+        val start = Instant.ofEpochMilli(data.now).atZone(zone).toLocalDate().atStartOfDay(zone).plusMinutes(from.toLong()).toInstant().toEpochMilli()
+        cahangir.createEvent(title, start, start + minutes * 60_000L, "", "", false, null)
+        addAt = null
+        state.releaseTime(soon = true)
+    })
 }
 
 private fun everything(vm: LauncherViewModel): List<Pair<Int, List<EverythingItem>>> = listOf(

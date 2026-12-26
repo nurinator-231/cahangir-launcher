@@ -25,7 +25,11 @@ import com.cahangir.launcher.core.config.LinePageKind
 import com.cahangir.launcher.designsystem.CahangirFont
 import com.cahangir.launcher.designsystem.LineTheme
 import kotlin.math.abs
+import kotlin.math.PI
+import kotlin.math.cos
 import kotlin.math.exp
+import kotlin.math.roundToInt
+import kotlin.math.sin
 
 /** Colours of one page as the line needs them. */
 private class PageInk(val page: LinePage, val ground: Color, val accent: Color, val ink: Color)
@@ -66,8 +70,18 @@ internal class LinePaint(private val line: LineConfig, pages: List<LinePage>, pr
 
     private fun DrawScope.stroke(b: Bend, u0: Float, u1: Float, color: Color, width: Float, alpha: Float, cap: StrokeCap = StrokeCap.Round) {
         if (alpha <= 0.004f || u1 - u0 <= 0.0004f) return
+        val r = if (b.k == 0f) Float.MAX_VALUE else abs(1f / b.k)
+        if (r < sp.d(520f)) {
+            // A piece of a circle, drawn as one: exact, and much less work for the phone than hundreds of short lines.
+            val t = b.a * RAD
+            val cx = b.x - sin(t) / b.k
+            val cy = b.y + cos(t) / b.k
+            val from = b.a + (u0 - 0.5f) * b.len * b.k / RAD - if (b.k > 0f) 90f else -90f
+            drawArc(color, from, (u1 - u0) * b.len * b.k / RAD, false, Offset(cx - r, cy - r), Size(2 * r, 2 * r), alpha.coerceAtMost(1f), Stroke(width, cap = cap))
+            return
+        }
         path.rewind()
-        val steps = (abs(b.len * (u1 - u0)) / sp.d(if (b.k == 0f) 160f else 4f)).toInt().coerceIn(2, 240)
+        val steps = (abs(b.len * (u1 - u0)) / sp.d(if (b.k == 0f) 160f else 6f)).toInt().coerceIn(1, 160)
         for (i in 0..steps) {
             LineGeometry.at(b, mix(u0, u1, i / steps.toFloat()), q)
             if (i == 0) path.moveTo(q.x, q.y) else path.lineTo(q.x, q.y)
@@ -141,7 +155,7 @@ internal class LinePaint(private val line: LineConfig, pages: List<LinePage>, pr
                 val c = of(LinePageKind.FOCUS)
                 val h = size.height * focusOn.second.coerceIn(0f, 1f)
                 val light = LineTheme.isLight(c.ground)
-                drawRect(blend(c.accent, if (light) c.ground else Color(0xFF062218), if (light) 0.72f else 0.7f), Offset(0f, size.height - h), Size(size.width, h), alpha = fo * if (glass) 0.8f else 1f)
+                drawRect(blend(c.accent, c.ground, if (light) 0.72f else 0.68f), Offset(0f, size.height - h), Size(size.width, h), alpha = fo * if (glass) 0.8f else 1f)
             }
         }
 
@@ -180,10 +194,13 @@ internal class LinePaint(private val line: LineConfig, pages: List<LinePage>, pr
 
     private fun mark(p: PageInk, w: Bend, enter: Float): Mark {
         val a = abs(sideOf(p.page))
+        val g = state.grip.value.coerceIn(0f, 1.2f)
+        val knob = if (live.focusLeft != null) 0f else 1f
         val m = when (p.page.kind) {
-            LinePageKind.HOME -> Mark(live.day.u(mix(live.day.from.toFloat(), state.time.value, enter)), sp.d(12f), sp.d(26f), sp.d(3.2f))
-            LinePageKind.APPS -> Mark(if (state.letters.isEmpty() || !line.letters) 0.5f else (state.letter.value + 0.5f) / state.letters.size, 0f, 0f, sp.d(if (state.picking) 13f else 9f))
-            LinePageKind.FOCUS -> Mark(((live.focusLeft?.first ?: state.minutes.value) / 120f).coerceIn(0f, 1f), sp.d(11f), sp.d(11f), sp.d(8f))
+            LinePageKind.HOME -> Mark(live.day.u(mix(live.day.from.toFloat(), state.time.value, enter)), sp.d(12f + 5f * g), sp.d(26f + 6f * g), sp.d(3.2f + 1.4f * g))
+            LinePageKind.APPS -> Mark(if (state.letters.isEmpty() || !line.letters) 0.5f else (state.letter.value + 0.5f) / state.letters.size, 0f, 0f, sp.d(mix(9f, 13f, state.pick.value)))
+            // The knob is what a finger takes hold of; during a session there is nothing to take, only an end.
+            LinePageKind.FOCUS -> Mark(((live.focusLeft?.first ?: state.minutes.value) / 120f).coerceIn(0f, 1f), sp.d(mix(0.5f, 13f + 3f * g, knob)), sp.d(mix(0.5f, 13f + 3f * g, knob)), sp.d(9f + 2f * g))
             LinePageKind.FLIGHT -> Mark(0.5f, 0f, 0f, sp.d(9f))
             LinePageKind.CAHANGIR -> {
                 val b = sp.bend(LinePageKind.CAHANGIR, line.dial)
@@ -212,6 +229,12 @@ internal class LinePaint(private val line: LineConfig, pages: List<LinePage>, pr
             stroke(w, a, c, inside, thick, alpha * 0.3f, StrokeCap.Butt)
             stroke(w, c, b, inside, thick, alpha * if (s.planned) 0.72f else 1f, StrokeCap.Butt)
         }
+        // While the hand is elsewhere a point stays at the time it is now, so the way there can be seen.
+        if (state.scrubbing) {
+            val nu = day.u(live.now.toFloat())
+            val far = smooth(0.006f, 0.03f, abs(day.u(t) - nu))
+            if (far > 0.01f) { LineGeometry.at(w, nu, q); drawCircle(inside, thick * 0.72f, Offset(q.x, q.y), alpha * far) }
+        }
         val span = day.to - day.from
         val step = if (span > 18 * 60) 4 else 3
         var h = day.from / 60
@@ -234,18 +257,19 @@ internal class LinePaint(private val line: LineConfig, pages: List<LinePage>, pr
     private fun DrawScope.letters(w: Bend, p: PageInk, alpha: Float) {
         val all = state.letters
         if (all.isEmpty()) return
-        val on = state.picking
+        val on = state.pick.value.coerceIn(0f, 1f)
         val at = state.letter.value
         for (i in all.indices) {
-            val near = if (on) exp(-(i - at) * (i - at) / 2.4f) else 0f
+            val near = on * exp(-(i - at) * (i - at) / 2.4f)
             LineGeometry.at(w, (i + 0.5f) / all.size, q)
             val l = text(all[i], letterStyle)
-            val s = mix(0.56f, 1.25f, near)
+            // In fine steps: every new size of a letter is drawn once by the phone and then kept.
+            val s = (mix(0.56f, 1.25f, near) * 64f).roundToInt() / 64f
             val out = sp.d(mix(13f, 40f, near))
             val x = q.x + q.nx * out
             val y = q.y + q.ny * out
             withTransform({ translate(x - l.size.width / 2f, y - l.size.height / 2f); scale(s, s, Offset(l.size.width / 2f, l.size.height / 2f)) }) {
-                drawText(l, p.ink, alpha = alpha * mix(if (on) 0.4f else 0.62f, 1f, near))
+                drawText(l, p.ink, alpha = alpha * mix(mix(0.62f, 0.4f, on), 1f, near))
             }
         }
     }
@@ -258,7 +282,7 @@ internal class LinePaint(private val line: LineConfig, pages: List<LinePage>, pr
 
     private fun DrawScope.sky(w: Bend, p: PageInk, alpha: Float) {
         val light = LineTheme.isLight(p.ground)
-        val color = if (light) blend(p.accent, Color.White, 0.55f) else blend(p.accent, Color(0xFF0A3A66), 0.45f)
+        val color = if (light) blend(p.accent, Color.White, 0.55f) else blend(p.accent, p.ground, 0.45f)
         path.rewind()
         for (i in 0..24) {
             LineGeometry.at(w, mix(-0.6f, 1.6f, i / 24f), q)
@@ -289,5 +313,5 @@ internal class LinePaint(private val line: LineConfig, pages: List<LinePage>, pr
         }
     }
 
-    private companion object { val LADDER = intArrayOf(-150, -100, -50, 50, 100, 150) }
+    private companion object { const val RAD = (PI / 180).toFloat(); val LADDER = intArrayOf(-150, -100, -50, 50, 100, 150) }
 }

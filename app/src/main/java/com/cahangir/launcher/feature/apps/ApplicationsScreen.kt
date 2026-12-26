@@ -94,10 +94,12 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.Modifier
@@ -185,8 +187,13 @@ class AppsStage {
     /** First letters of the apps in the grid, in order (the line shows them). */
     var letters by mutableStateOf<List<String>>(emptyList())
         internal set
-    /** The letter under the finger: its apps stay lit, the rest step back, and the grid turns to their page. */
-    var letter by mutableStateOf<String?>(null)
+    /**
+     * How much an app of letter number i is lit while a finger runs along the letters (1 = fully, also when none does),
+     * and where that finger is: between two letters between their numbers, null = nobody chooses. Both are read while
+     * drawing or in a flow, never while composing, so the page isn't put together again for every letter.
+     */
+    var lit: (Int) -> Float = { 1f }
+    var finger: () -> Float? = { null }
     /** A folder asked for from the Folders screen. */
     var folder by mutableStateOf<String?>(null)
     /** Room for the letters at the right edge. */
@@ -201,6 +208,15 @@ class AppsStage {
     var title by mutableStateOf("")
 
     companion object {
+        /** Where the pages stand for a finger at [at] along the letters whose apps stand on [spots]. Pure, unit-tested. */
+        fun pageAt(spots: List<Int>, at: Float): Float? {
+            if (spots.isEmpty()) return null
+            val a = at.coerceIn(0f, spots.size - 1f)
+            val i = a.toInt()
+            val f = ((a - i - 0.2f) / 0.6f).coerceIn(0f, 1f)
+            return spots[i] + (spots[minOf(i + 1, spots.size - 1)] - spots[i]) * (f * f * (3f - 2f * f))
+        }
+
         fun letterOf(label: String): String = label.trim().firstOrNull()?.let { if (it.isLetter()) it.uppercase() else "#" } ?: "#"
 
         /** The letters present, "#" (digits and signs) first. At most [max], so each stays a target of its own. */
@@ -414,7 +430,7 @@ fun ApplicationsScreen(
                     onRenameFolder = callbacks.renameFolder,
                     onDeleteFolder = callbacks.deleteFolder,
                     onFolderHome = callbacks.folderHome,
-                    letter = stage?.letter,
+                    stage = stage?.takeIf { browsing },
                     onPageLetter = { stage?.pageLetter = it },
                     endRoom = stage?.edge ?: 0.dp,
                 )
@@ -559,6 +575,9 @@ private class GridDrag {
     }
 }
 
+/** Pages of apps kept ready on each side of the one in front (one-line home, only while the grid is in front). */
+private const val MAX_AHEAD = 2
+
 /** Pages of `columns × rows` cells, swiped left and right, with a page indicator. */
 @Composable
 private fun PagedGrid(
@@ -581,8 +600,8 @@ private fun PagedGrid(
     onFolderHome: (folderId: String, IconZone) -> Unit = { _, _ -> },
     /** Drop on the "Home panel" / "Dock" targets; null = no targets. */
     onDropHome: ((AppEntry, IconZone) -> Unit)? = null,
-    /** Only apps with this first letter stay lit, and the grid turns to the first of them. */
-    letter: String? = null,
+    /** On the one-line home: the letters light their apps and move the pages. */
+    stage: AppsStage? = null,
     onPageLetter: (String?) -> Unit = {},
     endRoom: Dp = 0.dp,
 ) {
@@ -636,12 +655,27 @@ private fun PagedGrid(
         val pages = remember(cells, columns, rows) { AppGrid.pages(cells, columns * rows) }
         val pager = rememberPagerState { pages.size }
         LaunchedEffect(resetKey) { pager.scrollToPage(0) }
-        LaunchedEffect(letter) {
-            if (letter == null) return@LaunchedEffect
-            // An app of its own first; one inside a folder otherwise.
-            val at = cells.indexOfFirst { it is GridCell.App && AppsStage.letterOf(it.item.label) == letter }.takeIf { it >= 0 }
-                ?: cells.indexOfFirst { it.hasLetter(letter) }
-            if (at >= 0) pager.scrollToPage((at / (columns * rows)).coerceIn(0, (pages.size - 1).coerceAtLeast(0)))
+        // The page each letter's first app stands on (an app of its own first; one inside a folder otherwise).
+        val letters = stage?.letters.orEmpty()
+        val spots = remember(cells, letters, columns, rows) {
+            letters.map { l ->
+                val at = cells.indexOfFirst { it is GridCell.App && AppsStage.letterOf(it.item.label) == l }.takeIf { it >= 0 } ?: cells.indexOfFirst { it.hasLetter(l) }
+                (at.coerceAtLeast(0) / (columns * rows)).coerceIn(0, (pages.size - 1).coerceAtLeast(0))
+            }
+        }
+        // The pages lie under the finger that runs along the letters: between two letters of different pages the grid is
+        // between those pages, so it slides and never jumps.
+        LaunchedEffect(stage, spots) {
+            if (stage == null) return@LaunchedEffect
+            snapshotFlow { stage.finger()?.let { AppsStage.pageAt(spots, it) } }.collect { p ->
+                if (p != null && pages.size > 1) { val i = p.roundToInt().coerceIn(0, pages.size - 1); pager.requestScrollToPage(i, (p - i).coerceIn(-0.5f, 0.5f)) }
+            }
+        }
+        // While this page is in front the neighbours are put together ahead, one step at a time and only at rest.
+        var ahead by remember { mutableIntStateOf(0) }
+        LaunchedEffect(stage != null && enabled, pages.size) {
+            if (stage == null || !enabled) { ahead = 0; return@LaunchedEffect }
+            while (ahead < minOf(MAX_AHEAD, pages.size - 1)) { delay(420); if (stage.finger() == null && !pager.isScrollInProgress) ahead++ }
         }
 
         val letterNow by rememberUpdatedState(onPageLetter)
@@ -696,7 +730,7 @@ private fun PagedGrid(
                 state = pager,
                 modifier = Modifier.weight(1f).fillMaxWidth(),
                 key = { it },
-                beyondViewportPageCount = 0, // only the visible page is composed (low memory)
+                beyondViewportPageCount = ahead, // the classic panel composes only the visible page (low memory)
                 userScrollEnabled = drag.dragged == null,
             ) { index ->
                 Column(Modifier.fillMaxSize().padding(start = Spacing.m, end = Spacing.m + endRoom, top = Spacing.s, bottom = Spacing.s)) {
@@ -705,10 +739,16 @@ private fun PagedGrid(
                             // key(): per-cell state (icon, menu, drag gesture) must follow the app, not the grid position.
                             row.forEach { cell -> key(cell.id) {
                                 DisposableEffect(cell.id) { onDispose { drag.bounds.remove(cell.id) } }
+                                val mine = remember(cell, letters) { if (letters.isEmpty()) null else letters.indices.filter { cell.hasLetter(letters[it]) }.toIntArray() }
                                 Box(
                                     Modifier.weight(1f).height(cellHeight)
                                         .onGloballyPositioned { drag.bounds[cell.id] = it.boundsInWindow() }
-                                        .graphicsLayer { alpha = if (letter == null || cell.hasLetter(letter)) 1f else 0.14f },
+                                        .graphicsLayer {
+                                            val own = mine ?: return@graphicsLayer
+                                            var l = 0f
+                                            for (i in own) l = maxOf(l, stage?.lit?.invoke(i) ?: 1f)
+                                            alpha = 0.14f + 0.86f * l
+                                        },
                                     contentAlignment = Alignment.TopCenter,
                                 ) {
                                     DisposableEffect(cell.id) { onDispose { drag.bounds.remove(cell.id) } }

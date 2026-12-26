@@ -15,11 +15,13 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -35,6 +37,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.isSpecified
@@ -48,9 +51,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
@@ -90,6 +95,8 @@ class DialActions(
     val type: () -> Unit,
     val tools: () -> Unit,
     val hint: () -> Unit,
+    /** Something new at this minute of today, where the hand was left. */
+    val add: (Int) -> Unit = {},
 )
 
 /** Minutes of the day as the user's clock shows them. */
@@ -136,67 +143,8 @@ internal fun DialPage(
     val density = LocalDensity.current
     val h24 = rememberHour24(hourFormat)
     val haptics = LocalHapticFeedback.current
-    // The hand's time in steps of five minutes: the texts change only when it does.
-    val shown by remember(nowMin) { derivedStateOf { if (state.scrubbing) (state.time.value / 5f).roundToInt() * 5 else nowMin } }
-    val away = abs(shown - nowMin) > 2
-    val t = if (away) shown else nowMin
-    fun size(design: Float): TextUnit = with(density) { (design * space.dp(1f)).dp.toSp() }
-    val ring = line.dial == LineDial.RING
-
     Box(Modifier.fillMaxSize()) {
-        // --- time
-        val clockTop = if (ring) 292f else 84f
-        val clockSize = if (ring) minOf(line.clockSizeSp, 84f) else line.clockSizeSp
-        val family = remember(line.clockWeight) { albertFamily(line.clockWeight) }
-        val quiet = remember { MutableInteractionSource() }
-        Column(
-            Modifier.fillMaxWidth().offset { IntOffset(0, (space.y(if (ring) 268f else 62f)).roundToInt()) }
-                .graphicsLayer { alpha = smooth(0.3f, 0.95f, state.enter.value) },
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            val locale = LocalConfiguration.current.locales[0]
-            val dateText = remember(nowMillis / 3_600_000L, locale) {
-                SimpleDateFormat(DateFormat.getBestDateTimePattern(locale, "EEEdMMMM"), locale).format(Date(nowMillis))
-            }
-            val over = when {
-                away && t > nowMin -> stringResource(R.string.line_in, durationText(t - nowMin))
-                away -> stringResource(R.string.line_ago, durationText(nowMin - t))
-                line.showDate -> dateText
-                else -> ""
-            }
-            Text(over, fontSize = size(17f), style = MaterialTheme.typography.titleMedium, maxLines = 1,
-                color = if (away) CahangirColors.Accent else CahangirColors.TextSecondary,
-                modifier = Modifier.clickable(quiet, null, enabled = interactive, onClickLabel = stringResource(R.string.cahangir_calendar)) { act.calendar() }.padding(horizontal = 16.dp, vertical = 2.dp))
-            Text(
-                clockOf(t, h24),
-                style = TextStyle(fontFamily = family, letterSpacing = size(-3.2f * clockSize / 118f)), fontSize = size(clockSize), lineHeight = size(clockSize * 1.02f),
-                color = CahangirColors.TextPrimary, maxLines = 1, softWrap = false,
-                modifier = Modifier.clickable(quiet, null, enabled = interactive, onClickLabel = stringResource(R.string.alarm_settings_title)) { act.alarms() },
-            )
-        }
-        // --- what is on, or next
-        Column(
-            Modifier.fillMaxWidth().offset { IntOffset(0, space.y(if (ring) clockTop + 100f else 210f + (clockSize - 118f) * 0.9f).roundToInt()) }
-                .graphicsLayer { alpha = smooth(0.35f, 1f, state.enter.value) },
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            val (what, about) = whatText(day, t, nowMin, away, h24)
-            if (line.showNext || away) Column(
-                Modifier.padding(horizontal = if (ring) 78.dp else 24.dp).clip(MaterialTheme.shapes.medium)
-                    .clickable(enabled = interactive, onClickLabel = stringResource(R.string.plan_title)) { act.plan() }.padding(horizontal = 14.dp, vertical = 4.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(what, fontSize = size(if (ring) 20f else 25f), lineHeight = size(if (ring) 24f else 30f), style = MaterialTheme.typography.titleLarge, color = CahangirColors.TextPrimary,
-                    maxLines = if (ring) 1 else 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
-                if (about.isNotEmpty()) Text(about, fontSize = size(if (ring) 14f else 17f), style = MaterialTheme.typography.bodyLarge, color = CahangirColors.TextMuted,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
-            }
-            if (hint != null && !away && !ring) Text(
-                hint, fontSize = size(15f), style = MaterialTheme.typography.bodyMedium, color = CahangirColors.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(top = 10.dp).clip(CircleShape).clickable(enabled = interactive) { act.hint() }.padding(horizontal = 14.dp, vertical = 6.dp),
-            )
-        }
-
+        DialWords(line, state, space, day, nowMillis, nowMin, h24, hint, interactive, act)
         // --- apps around the sign
         var recentShown by remember { mutableStateOf(false) }
         androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_STOP) { recentShown = false }
@@ -290,6 +238,101 @@ internal fun DialPage(
     }
 }
 
+/**
+ * Everything the dial writes: the time under the hand, what is on then, the quiet line. Apart from the page, because it is
+ * written anew for every five minutes the hand passes, and the apps and keys below must not be put together again for that.
+ */
+@Composable
+private fun DialWords(line: LineConfig, state: LineState, space: LineSpace, day: LineDay, nowMillis: Long, nowMin: Int, h24: Boolean, hint: String?, interactive: Boolean, act: DialActions) {
+    val density = LocalDensity.current
+    // The hand's time in steps of five minutes: the texts change only when it does.
+    val shown by remember(nowMin) { derivedStateOf { if (state.scrubbing) (state.time.value / 5f).roundToInt() * 5 else nowMin } }
+    val away = abs(shown - nowMin) > 2
+    val t = if (away) shown else nowMin
+    fun size(design: Float): TextUnit = with(density) { (design * space.dp(1f)).dp.toSp() }
+    val ring = line.dial == LineDial.RING
+    Box(Modifier.fillMaxSize()) {
+        // --- time
+        val clockTop = if (ring) 292f else 84f
+        val clockSize = if (ring) minOf(line.clockSizeSp, 84f) else line.clockSizeSp
+        val family = remember(line.clockWeight) { albertFamily(line.clockWeight) }
+        val quiet = remember { MutableInteractionSource() }
+        Column(
+            Modifier.fillMaxWidth().offset { IntOffset(0, (space.y(if (ring) 268f else 62f)).roundToInt()) }
+                .graphicsLayer { alpha = smooth(0.3f, 0.95f, state.enter.value) },
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            val locale = LocalConfiguration.current.locales[0]
+            val dateText = remember(nowMillis / 3_600_000L, locale) {
+                SimpleDateFormat(DateFormat.getBestDateTimePattern(locale, "EEEdMMMM"), locale).format(Date(nowMillis))
+            }
+            val over = when {
+                away && t > nowMin -> stringResource(R.string.line_in, durationText(t - nowMin))
+                away -> stringResource(R.string.line_ago, durationText(nowMin - t))
+                line.showDate -> dateText
+                else -> ""
+            }
+            Text(over, fontSize = size(17f), style = MaterialTheme.typography.titleMedium, maxLines = 1,
+                color = if (away) CahangirColors.Accent else CahangirColors.TextSecondary,
+                modifier = Modifier.clickable(quiet, null, enabled = interactive, onClickLabel = stringResource(R.string.cahangir_calendar)) { act.calendar() }.padding(horizontal = 16.dp, vertical = 2.dp))
+            BigTime(
+                clockOf(t, h24), moving = state.scrubbing,
+                style = TextStyle(fontFamily = family, fontSize = size(clockSize), lineHeight = size(clockSize * 1.02f), letterSpacing = size(-3.2f * clockSize / 118f), color = CahangirColors.TextPrimary),
+                modifier = Modifier.clickable(quiet, null, enabled = interactive, onClickLabel = stringResource(R.string.alarm_settings_title)) { act.alarms() },
+            )
+        }
+        // --- what is on, or next
+        Column(
+            Modifier.fillMaxWidth().offset { IntOffset(0, space.y(if (ring) clockTop + 100f else 210f + (clockSize - 118f) * 0.9f).roundToInt()) }
+                .graphicsLayer { alpha = smooth(0.35f, 1f, state.enter.value) },
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            val (what, about) = whatText(day, t, nowMin, away, h24)
+            if (line.showNext || away) Column(
+                Modifier.padding(horizontal = if (ring) 78.dp else 24.dp).clip(MaterialTheme.shapes.medium)
+                    .clickable(enabled = interactive, onClickLabel = stringResource(R.string.plan_title)) { act.plan() }.padding(horizontal = 14.dp, vertical = 4.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(what, fontSize = size(if (ring) 20f else 25f), lineHeight = size(if (ring) 24f else 30f), style = MaterialTheme.typography.titleLarge, color = CahangirColors.TextPrimary,
+                    maxLines = if (ring) 1 else 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+                if (about.isNotEmpty()) Text(about, fontSize = size(if (ring) 14f else 17f), style = MaterialTheme.typography.bodyLarge, color = CahangirColors.TextMuted,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+            }
+            // Left on a free time still to come: something can be put there at once.
+            if (away && state.parked && t > nowMin && day.at(t) == null) Row(
+                Modifier.padding(top = 10.dp).clip(CircleShape).background(CahangirColors.RaisedTop).clickable(enabled = interactive, onClick = { act.add(t) }).padding(start = 12.dp, end = 16.dp, top = 9.dp, bottom = 9.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                androidx.compose.material3.Icon(CahangirIcons.Plus, null, tint = CahangirColors.Accent, modifier = Modifier.size(18.dp))
+                Text(stringResource(R.string.line_add_at, timeOf(t, h24)), fontSize = size(15f), style = MaterialTheme.typography.bodyMedium, color = CahangirColors.TextPrimary, maxLines = 1, modifier = Modifier.padding(start = 6.dp))
+            }
+            if (hint != null && !away && !ring) Text(
+                hint, fontSize = size(15f), style = MaterialTheme.typography.bodyMedium, color = CahangirColors.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = 10.dp).clip(CircleShape).clickable(enabled = interactive) { act.hint() }.padding(horizontal = 14.dp, vertical = 6.dp),
+            )
+        }
+    }
+}
+
+/**
+ * The time in large figures. While the hand moves every figure stands in a place of its own, as wide as the widest one: this
+ * face has a narrow 1, and the whole clock would shake from side to side as it runs.
+ */
+@Composable
+private fun BigTime(text: String, moving: Boolean, style: TextStyle, modifier: Modifier) {
+    if (!moving) {
+        Text(text, style = style, maxLines = 1, softWrap = false, modifier = modifier)
+        return
+    }
+    val measurer = rememberTextMeasurer(12)
+    val wide = with(LocalDensity.current) { remember(style, this) { ('0'..'9').maxOf { measurer.measure(it.toString(), style, maxLines = 1, softWrap = false).size.width }.toDp() } }
+    Row(modifier.clearAndSetSemantics { contentDescription = text }) {
+        text.forEachIndexed { i, c -> key(text.length - i) {
+            Text(c.toString(), style = style, maxLines = 1, softWrap = false, textAlign = TextAlign.Center, modifier = if (c.isDigit()) Modifier.width(wide) else Modifier)
+        } }
+    }
+}
+
 /** Rows of icons for the dials without an arc below them. */
 private fun grid(i: Int, n: Int, space: LineSpace): Triple<Float, Float, Float> {
     val cols = if (n <= 5) n else (n + 1) / 2
@@ -322,5 +365,31 @@ internal fun whatText(day: LineDay, t: Int, now: Int, away: Boolean, h24: Boolea
         !day.loaded -> "" to ""
         f != null && now >= 17 * 60 -> title(f) to listOfNotNull(stringResource(R.string.line_tomorrow_at, timeOf(f.from, h24)), f.room).joinToString(", ")
         else -> stringResource(R.string.line_free_day) to ""
+    }
+}
+
+/** A name and a length, and the time the hand points at is taken. */
+@Composable
+internal fun AddAtPopup(at: Int?, h24: Boolean, freeUntil: Int?, onSave: (title: String, from: Int, minutes: Int) -> Unit, onDismiss: () -> Unit) {
+    // What it was asked for stays while the popup fades out.
+    var from by remember { mutableStateOf(0) }
+    if (at != null) from = at
+    val title = stringResource(R.string.line_add_at, timeOf(from, h24))
+    com.cahangir.launcher.feature.cahangir.GlassPopup(at != null, title, onDismiss, "add-at", "add-at-scrim") { accent, companion ->
+        var name by remember(from) { mutableStateOf("") }
+        var minutes by remember(from) { mutableStateOf(60) }
+        val focus = remember { androidx.compose.ui.focus.FocusRequester() }
+        fun save() { if (name.isNotBlank()) onSave(name.trim(), from, minutes) }
+        Text(title, style = MaterialTheme.typography.headlineSmall, color = CahangirColors.TextPrimary)
+        Text(
+            if (freeUntil != null) stringResource(R.string.line_add_free, timeOf(freeUntil, h24)) else stringResource(R.string.line_free_day),
+            style = MaterialTheme.typography.bodyMedium, color = CahangirColors.TextMuted, modifier = Modifier.padding(top = 4.dp, bottom = 18.dp),
+        )
+        LineField(name, { name = it }, stringResource(R.string.line_add_what), onGo = ::save, modifier = Modifier.focusRequester(focus), goLabel = stringResource(R.string.line_add_save))
+        androidx.compose.runtime.LaunchedEffect(at) { if (at != null) { kotlinx.coroutines.delay(260); runCatching { focus.requestFocus() } } }
+        Row(Modifier.fillMaxWidth().padding(vertical = 14.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+            for (m in listOf(30, 60, 90, 120)) com.cahangir.launcher.designsystem.Keycap(durationText(m), { minutes = m }, Modifier.weight(1f), selected = m == minutes, fill = true)
+        }
+        com.cahangir.launcher.feature.cahangir.LitKey(stringResource(R.string.line_add_save), ::save, accent, companion, icon = CahangirIcons.Plus)
     }
 }

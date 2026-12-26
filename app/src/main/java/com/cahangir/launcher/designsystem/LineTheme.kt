@@ -34,15 +34,22 @@ fun blend(a: Color, b: Color, t: Float): Color = Color(
 
 /** Colours of the one-line launcher: every page has a ground and an accent, and all surfaces come from those two. */
 object LineTheme {
-    val swatches: List<Long> = listOf(0xFFFF5A3C, 0xFFFFC63C, 0xFF3FCF7F, 0xFF35A7FF, 0xFFE05BA5, 0xFF9B7BFF, 0xFFFFFFFF)
+    val swatches: List<Long> = listOf(
+        0xFFFF5A3C, 0xFFFF8A2A, 0xFFFFC63C, 0xFF3FCF7F, 0xFF2FC8B4, 0xFF35B4FF, 0xFF5B86FF, 0xFF9B7BFF, 0xFFE05BA5, 0xFFFFFFFF,
+    )
 
     /** Grounds offered in Customise, darkest first. */
     val grounds: List<Long> = listOf(
-        0xFF000000, 0xFF191B20, 0xFF0E2A22, 0xFF0A2C4E, 0xFF2A1624, 0xFF2B2010, 0xFF1E1B33, 0xFFECE8E0, 0xFFCFE0D3, 0xFFC4D8EA, 0xFFEAD3D8, 0xFFFFFFFF,
+        0xFF000000, 0xFF191B20, 0xFF0E2A22, 0xFF0B2B2C, 0xFF0A2C4E, 0xFF121D42, 0xFF1E1B33, 0xFF2A1624, 0xFF311C0B, 0xFF2B2010,
+        0xFFECE8E0, 0xFFCFE0D3, 0xFFC4D8EA, 0xFFD0D7F1, 0xFFEAD3D8, 0xFFF4DCC3, 0xFFFFFFFF,
     )
 
     fun ground(line: LineConfig, page: LinePage): Color {
         page.ground?.let { return Color(it) }
+        // A page given another colour takes its ground from that colour, so the whole page changes and not only its line.
+        // Home stays as the palette has it: it is the dark (or the paper) everything else opens from.
+        val own = page.accent
+        if (own != null && page.kind != LinePageKind.HOME && line.palette != LinePalette.BLACK) return groundOf(Color(own), line.palette == LinePalette.PAPER)
         val i = when (page.kind) {
             LinePageKind.HOME -> 0
             LinePageKind.APPS -> 1
@@ -53,21 +60,25 @@ object LineTheme {
         }
         return Color(
             when (line.palette) {
-                LinePalette.NIGHT -> longArrayOf(0xFF000000, 0xFF191B20, 0xFF0E2A22, 0xFF0A2C4E, 0xFF2A1624, 0xFF2B2010)[i]
-                LinePalette.PAPER -> longArrayOf(0xFFFBF9F4, 0xFFE8E3D8, 0xFFCFE0D3, 0xFFC4D8EA, 0xFFEAD3D8, 0xFFF0E2C4)[i]
+                LinePalette.NIGHT -> longArrayOf(0xFF000000, 0xFF191B20, 0xFF121D42, 0xFF0A2C4E, 0xFF311C0B, 0xFF0B2B2C)[i]
+                LinePalette.PAPER -> longArrayOf(0xFFFBF9F4, 0xFFE8E3D8, 0xFFD0D7F1, 0xFFC4DDEA, 0xFFF4DCC3, 0xFFC9E2DD)[i]
                 LinePalette.BLACK -> if (i == 0) 0xFF000000 else 0xFF0D0D0F
             },
         )
     }
 
+    /** The ground that belongs to a colour: deep and of the same hue at night, a pale one on paper. */
+    fun groundOf(accent: Color, paper: Boolean): Color =
+        if (paper) blend(Color(0xFFF7F3EA), accent, 0.24f) else blend(Color(0xFF07090D), accent, 0.2f)
+
     fun accent(page: LinePage): Color = Color(
         page.accent ?: when (page.kind) {
             LinePageKind.HOME -> 0xFFFF5A3C
             LinePageKind.APPS -> 0xFFFFFFFF
-            LinePageKind.FOCUS -> 0xFF3FCF7F
-            LinePageKind.FLIGHT -> 0xFF35A7FF
-            LinePageKind.CAHANGIR -> 0xFFE05BA5
-            LinePageKind.PANEL -> 0xFFFFC63C
+            LinePageKind.FOCUS -> 0xFF5B86FF
+            LinePageKind.FLIGHT -> 0xFF35B4FF
+            LinePageKind.CAHANGIR -> 0xFFFF8A2A
+            LinePageKind.PANEL -> 0xFF2FC8B4
         },
     )
 

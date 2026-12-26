@@ -112,12 +112,13 @@ right(); shot("07-folders"); left(); left(); shot("08-search"); sh("input keyeve
 # --- Focus: a page swipe over the ring must not change the time
 up(); shot("09-focus")
 expect(sees("25"), "Focus stands on 25 minutes")
-swipe(X(192 + 136), Y(560), X(192 + 136), Y(560) - H * 0.3, 140); time.sleep(1.6); shot("10-after-swipe-on-ring")
+swipe(X(192 + 139), Y(494) - 100 * U, X(192 + 139), Y(494) - 100 * U - H * 0.3, 200); time.sleep(1.6); shot("10-after-swipe-on-ring")
 gone = not sees("Start")
 expect(gone, "a swipe that starts on the ring turns the page")
 if gone: down()
 expect(sees("25"), "and the time is still 25")
-knob = lambda m, r=140: (X(192) + r * U * math.sin(math.radians(m * 3)), Y(494) - r * U * math.cos(math.radians(m * 3)))
+RY = Y(494) - 140 * U  # the ring's centre
+knob = lambda m, r=140: (X(192) + r * U * math.sin(math.radians(m * 3)), RY - r * U * math.cos(math.radians(m * 3)))
 swipe(*knob(25), *knob(45), 1500, during="11-ring-held"); time.sleep(1.2); shot("12-ring-let-go")
 expect(not sees("25"), "the ring turns when its knob is pulled")
 right(700); shot("13-limits"); left(700); left(700); shot("14-modes"); right(700)

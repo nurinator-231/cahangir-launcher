@@ -4,7 +4,9 @@ import com.cahangir.launcher.core.config.LineDial
 import com.cahangir.launcher.core.config.LinePageKind
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.atan2
 import kotlin.math.cos
+import kotlin.math.floor
 import kotlin.math.hypot
 import kotlin.math.sin
 
@@ -27,6 +29,7 @@ internal fun smooth(from: Float, to: Float, x: Float): Float {
 
 object LineGeometry {
     private const val RAD = (PI / 180).toFloat()
+    private const val TURN = (2 * PI).toFloat()
 
     fun mixed(a: Bend, b: Bend, t: Float): Bend = when {
         t <= 0f -> a
@@ -51,18 +54,25 @@ object LineGeometry {
         return out
     }
 
-    /** The nearest place on the line to a finger: how far along (0..1) and how far away. */
-    fun nearest(b: Bend, x: Float, y: Float, steps: Int = 180): Pair<Float, Float> {
-        val p = LinePoint()
-        var best = Float.MAX_VALUE
-        var at = 0f
-        for (i in 0..steps) {
-            val u = i / steps.toFloat()
-            at(b, u, p)
-            val d = hypot(p.x - x, p.y - y)
-            if (d < best) { best = d; at = u }
+    /** How far along the line (0..1) the place nearest to a finger is: exact, so nothing moves in steps. */
+    fun along(b: Bend, x: Float, y: Float): Float {
+        val t = b.a * RAD
+        val s = if (abs(b.k) < 1e-7f) (x - b.x) * cos(t) + (y - b.y) * sin(t) else {
+            // From the centre of the bend: the angle between its middle and the finger, the short way round.
+            val rx = x - (b.x - sin(t) / b.k)
+            val ry = y - (b.y + cos(t) / b.k)
+            var f = atan2(rx * b.k, -ry * b.k) - t
+            f -= TURN * floor((f + TURN / 2f) / TURN)
+            f / b.k
         }
-        return at to best
+        return (s / b.len + 0.5f).coerceIn(0f, 1f)
+    }
+
+    /** The nearest place on the line to a finger: how far along (0..1) and how far away. */
+    fun nearest(b: Bend, x: Float, y: Float): Pair<Float, Float> {
+        val u = along(b, x, y)
+        val p = at(b, u)
+        return u to hypot(p.x - x, p.y - y)
     }
 
     /** Centre and radius of the field a bend encloses; an almost straight line gets a very large circle. */

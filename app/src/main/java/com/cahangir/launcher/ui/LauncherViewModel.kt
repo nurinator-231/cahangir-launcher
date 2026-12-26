@@ -654,7 +654,10 @@ class LauncherViewModel(
             BackStep.CLOSE_CHAT -> Unit
             BackStep.EXIT_ARRANGE -> _arranging.value = false
             BackStep.POP_SCREEN -> { backStack.value = backStack.value.dropLast(1); _appsInGames.value = false; _appsSearch.value = false }
-            BackStep.CANCEL_EDITOR -> cancelEditor()
+            // Every change shows on home at once, so going back keeps what is seen; ✕ is the way to drop it.
+            BackStep.CANCEL_EDITOR -> if (_editor.value?.session?.isDirty == true) {
+                saveEditor(); _messages.tryEmit(UiMessage(R.string.line_kept))
+            } else cancelEditor()
             BackStep.NOTHING -> Unit // Home is the root: never finish the launcher.
         }
     }
@@ -682,6 +685,16 @@ class LauncherViewModel(
 
     fun updateLine(change: (com.cahangir.launcher.core.config.LineConfig) -> com.cahangir.launcher.core.config.LineConfig) {
         viewModelScope.launch { configRepository.update { it.copy(line = change(it.line)) } }
+    }
+
+    /** The look of the home screen, from Settings or the classic home's menu: at once, and home shows it. */
+    fun setLineHome(on: Boolean) {
+        viewModelScope.launch {
+            configRepository.update { it.copy(line = it.line.copy(enabled = on)) }
+            closeHub()
+            goHome()
+            _messages.tryEmit(UiMessage(if (on) R.string.look_now_line else R.string.look_now_classic))
+        }
     }
 
     /** True once after [goHome] with instant = true closed All apps. */

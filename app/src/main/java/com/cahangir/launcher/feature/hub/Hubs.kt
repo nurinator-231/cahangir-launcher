@@ -70,6 +70,8 @@ class HubActions(
     val openFocus: () -> Unit,
     /** Turns the home layout lock on (true) or off. */
     val toggleLock: (Boolean) -> Unit = {},
+    /** The look of the home screen: the one-line pages or the classic grid. */
+    val setLine: (Boolean) -> Unit = {},
 )
 
 internal fun ModuleType.icon(): ImageVector = when (this) {
@@ -256,7 +258,7 @@ private val settingsEntries = listOf(
 
 /** Settings: a calm list of categories. Each opens alone, with a live preview on the real home. */
 @Composable
-fun SettingsPage(actions: HubActions, onBack: () -> Unit) {
+fun SettingsPage(actions: HubActions, line: Boolean, onBack: () -> Unit) {
     OverlaySurface {
         PanelHeader(stringResource(R.string.settings_title), onBack, stringResource(R.string.back))
         LazyColumn(
@@ -264,7 +266,10 @@ fun SettingsPage(actions: HubActions, onBack: () -> Unit) {
             contentPadding = PaddingValues(horizontal = Spacing.l, vertical = Spacing.s),
             verticalArrangement = Arrangement.spacedBy(Spacing.s),
         ) {
-            items(settingsEntries, key = { it.section.name }) { e ->
+            item(key = "look") {
+                com.cahangir.launcher.feature.editor.HomeLookChoice(line, actions.setLine, Modifier.padding(bottom = Spacing.s))
+            }
+            items(settingsEntries.filter { line || it.section != EditorSection.LINE }, key = { it.section.name }) { e ->
                 val shape = RoundedCornerShape(Radii.card)
                 Row(
                     Modifier

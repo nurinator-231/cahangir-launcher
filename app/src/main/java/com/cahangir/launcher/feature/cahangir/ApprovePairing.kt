@@ -61,15 +61,19 @@ import kotlinx.coroutines.delay
  * never sees camera frames). Only QR codes; the camera is open only while the scanner screen is shown.
  */
 fun scanPairingCode(context: Context, onCode: (String?) -> Unit, onUnavailable: () -> Unit) {
-    val options = GmsBarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_QR_CODE).build()
-    val scanner = GmsBarcodeScanning.getClient(context, options)
-    scanner.startScan()
-        .addOnSuccessListener { onCode(it.rawValue) }
-        .addOnFailureListener {
-            onUnavailable()
-            // Ask Play services to fetch the scanner module so the next attempt works.
-            runCatching { ModuleInstall.getClient(context).installModules(ModuleInstallRequest.newBuilder().addApi(scanner).build()) }
-        }
+    // Whatever goes wrong inside Google's scanner stays there: the code can always be pasted instead, and home goes on.
+    runCatching {
+        val options = GmsBarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_QR_CODE).build()
+        val scanner = GmsBarcodeScanning.getClient(context, options)
+        scanner.startScan()
+            .addOnSuccessListener { onCode(it.rawValue) }
+            .addOnFailureListener {
+                android.util.Log.w("CahangirScan", "scanner failed", it)
+                onUnavailable()
+                // Ask Play services to fetch the scanner module so the next attempt works.
+                runCatching { ModuleInstall.getClient(context).installModules(ModuleInstallRequest.newBuilder().addApi(scanner).build()) }
+            }
+    }.onFailure { android.util.Log.e("CahangirScan", "scanner could not start", it); onUnavailable() }
 }
 
 /** Entry point on the Devices page (only when this phone is paired): "Add a device" opens the glass scan popup. */

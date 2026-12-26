@@ -96,6 +96,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         com.cahangir.launcher.ui.LaunchTrace.resumed(window.decorView)
+        com.cahangir.launcher.core.system.FrameMeter.start(this)
         // Off the main thread: sync if the last successful sync is older than 15 minutes (no polling).
         container.cahangir.onForeground()
         WakeBus.launcherResumed(true)
@@ -111,6 +112,7 @@ class MainActivity : ComponentActivity() {
     override fun onPause() {
         val start = android.os.SystemClock.uptimeMillis()
         WakeBus.launcherResumed(false)
+        com.cahangir.launcher.core.system.FrameMeter.stop(this)
         super.onPause()
         com.cahangir.launcher.ui.LaunchTrace.paused(android.os.SystemClock.uptimeMillis() - start)
     }

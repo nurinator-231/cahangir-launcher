@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
@@ -56,15 +57,25 @@ import kotlin.math.roundToInt
 
 /** Customise: the page in front first (its name, colours, place and neighbours), then the look of all of them. */
 @OptIn(ExperimentalLayoutApi::class)
-fun LazyListScope.lineSection(config: LauncherConfig, pageId: String, edit: ConfigEdit, select: (EditorSection) -> Unit) {
+fun LazyListScope.lineSection(config: LauncherConfig, pageId: String, edit: ConfigEdit, select: (EditorSection) -> Unit, show: (String) -> Unit) {
     val line = config.line
     val e: (String?, (LineConfig) -> LineConfig) -> Unit = { key, f -> edit(key) { it.copy(line = f(it.line)) } }
     if (!line.enabled) {
-        item { ClassicSwitch(line, e) }
+        item { LookGroup(line, e) }
         return
     }
     val page = line.page(pageId) ?: line.pages.first()
     val p: (String?, (LinePage) -> LinePage) -> Unit = { key, f -> e(key) { it.update(page.id, f) } }
+    // Colours first: they are what most people come here for, and every page is one tap away.
+    item(key = "colours") {
+        EditorGroup(stringResource(R.string.line_colours)) {
+            PageDots(line, page.id, show)
+            AnyColorRow(stringResource(R.string.line_colour_of, linePageTitle(page)), page.accent, LineTheme.swatches, LineTheme.accent(page.copy(accent = null)), "line.acc.${page.id}") { key, v -> p(key) { it.copy(accent = v) } }
+            AnyColorRow(stringResource(R.string.line_ground), page.ground, LineTheme.grounds, LineTheme.ground(line, page.copy(ground = null)), "line.gr.${page.id}") { key, v -> p(key) { it.copy(ground = v) } }
+            Text(stringResource(R.string.line_ground_hint), style = MaterialTheme.typography.bodyMedium, color = CahangirColors.TextMuted)
+            ChoiceRow(stringResource(R.string.line_palette), LinePalette.entries, line.palette, { stringResource(when (it) { LinePalette.NIGHT -> R.string.line_night; LinePalette.PAPER -> R.string.line_paper; LinePalette.BLACK -> R.string.line_black }) }) { v -> e(null) { it.copy(palette = v) } }
+        }
+    }
     item(key = "page-${page.id}") {
         EditorGroup(linePageTitle(page)) {
             val order = line.shown.indexOfFirst { it.id == page.id }
@@ -77,8 +88,6 @@ fun LazyListScope.lineSection(config: LauncherConfig, pageId: String, edit: Conf
                     IconAction(CahangirIcons.EyeOff, stringResource(R.string.line_hide), { p(null) { it.copy(visible = false) } }, tint = CahangirColors.TextPrimary)
             }
             CahangirTextField(page.name, { v -> p("line.name.${page.id}") { it.copy(name = v.take(LinePage.MAX_NAME)) } }, linePageTitle(page.copy(name = "")), clearDescription = stringResource(R.string.editor_color_default))
-            AnyColorRow(stringResource(R.string.line_colour), page.accent, LineTheme.swatches, LineTheme.accent(page.copy(accent = null)), "line.acc.${page.id}") { key, v -> p(key) { it.copy(accent = v) } }
-            AnyColorRow(stringResource(R.string.line_ground), page.ground, LineTheme.grounds, LineTheme.ground(line, page.copy(ground = null)), "line.gr.${page.id}") { key, v -> p(key) { it.copy(ground = v) } }
             val sides = LineSide.entries
             if (page.kind == LinePageKind.PANEL) ChoiceRow(stringResource(R.string.line_middle), sides - LineSide.NONE, page.centre, { lineSideTitle(it) }) { s -> p(null) { it.copy(centre = s) } }
             ChoiceRow(stringResource(R.string.line_left_side), sides, page.left, { lineSideTitle(it) }) { s -> p(null) { it.copy(left = s) } }
@@ -131,7 +140,6 @@ fun LazyListScope.lineSection(config: LauncherConfig, pageId: String, edit: Conf
     }
     item(key = "look") {
         EditorGroup(stringResource(R.string.line_look)) {
-            ChoiceRow(stringResource(R.string.line_palette), LinePalette.entries, line.palette, { stringResource(when (it) { LinePalette.NIGHT -> R.string.line_night; LinePalette.PAPER -> R.string.line_paper; LinePalette.BLACK -> R.string.line_black }) }) { v -> e(null) { it.copy(palette = v) } }
             ChoiceRow(stringResource(R.string.line_weight), listOf(0, 1, 2, 3), line.weight, { stringResource(listOf(R.string.line_w0, R.string.line_w1, R.string.line_w2, R.string.line_w3)[it]) }) { v -> e(null) { it.copy(weight = v) } }
             SwitchRow(stringResource(R.string.line_glass), line.glass, { v -> e(null) { it.copy(glass = v) } }, stringResource(R.string.line_glass_hint))
             if (line.glass) PillButton(stringResource(R.string.line_glass_more), { select(EditorSection.THEME) }, primary = false)
@@ -175,13 +183,35 @@ fun LazyListScope.lineSection(config: LauncherConfig, pageId: String, edit: Conf
         }
     }
     item(key = "reset") { PillButton(stringResource(R.string.line_reset), { e(null) { LineConfig(swiped = true) } }, primary = false, modifier = Modifier.padding(bottom = Spacing.l)) }
-    item(key = "classic") { ClassicSwitch(line, e) }
+    item(key = "classic") { LookGroup(line, e) }
 }
 
 @Composable
-private fun ClassicSwitch(line: LineConfig, e: (String?, (LineConfig) -> LineConfig) -> Unit) {
-    EditorGroup(stringResource(R.string.line_group_launcher)) {
-        SwitchRow(stringResource(R.string.line_enabled), line.enabled, { v -> e(null) { it.copy(enabled = v) } }, stringResource(R.string.line_enabled_hint))
+private fun LookGroup(line: LineConfig, e: (String?, (LineConfig) -> LineConfig) -> Unit) {
+    EditorGroup(stringResource(R.string.look_title)) {
+        HomeLookChoice(line.enabled, { v -> e(null) { it.copy(enabled = v) } })
+        Text(stringResource(R.string.look_hint), style = MaterialTheme.typography.bodyMedium, color = CahangirColors.TextMuted)
+    }
+}
+
+/** Every page as its two colours; a tap brings it up above, ready to be changed. */
+@Composable
+private fun PageDots(line: LineConfig, current: String, show: (String) -> Unit) {
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+        line.shown.forEach { pg ->
+            val on = pg.id == current
+            Column(
+                Modifier.clip(MaterialTheme.shapes.medium).then(if (on) Modifier.background(CahangirColors.AccentContainer) else Modifier)
+                    .selectable(selected = on, role = Role.Tab, onClick = { show(pg.id) }).padding(horizontal = Spacing.m, vertical = Spacing.s),
+                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                val ground = LineTheme.ground(line, pg)
+                Box(Modifier.size(34.dp).clip(CircleShape).border(1.dp, CahangirColors.Hairline, CircleShape).background(ground), contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(16.dp).clip(CircleShape).background(LineTheme.accentOn(LineTheme.accent(pg), ground)))
+                }
+                Text(linePageTitle(pg), style = MaterialTheme.typography.labelLarge, color = if (on) CahangirColors.TextPrimary else CahangirColors.TextSecondary, maxLines = 1)
+            }
+        }
     }
 }
 

@@ -103,6 +103,8 @@ fun HomeEditorPanel(
     preview: EditorPreview,
     /** The page of the one-line home that is in front (Customise changes this one). */
     linePage: String = "home",
+    /** Brings another page of it to the front. */
+    onLinePage: (String) -> Unit = {},
 ) {
     val context = LocalContext.current
     // Layout editing happens on the home itself: the sheet starts folded so every module is reachable.
@@ -236,7 +238,7 @@ fun HomeEditorPanel(
                         }
                         EditorSection.MODULES -> modulesSection(draft.home, actions.edit)
                         EditorSection.THEME -> themeSection(draft.theme, wallpaperPrimary, actions.edit, classic = !draft.line.enabled)
-                        EditorSection.LINE -> lineSection(draft, linePage, actions.edit, actions.select)
+                        EditorSection.LINE -> lineSection(draft, linePage, actions.edit, actions.select, onLinePage)
                         EditorSection.GESTURES -> gesturesSection(
                             draft.gestures, apps,
                             GestureServiceUi(

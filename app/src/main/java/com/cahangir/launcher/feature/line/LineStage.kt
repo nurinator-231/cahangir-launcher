@@ -12,10 +12,12 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
@@ -46,6 +48,7 @@ import com.cahangir.launcher.core.config.LinePage
 import com.cahangir.launcher.core.config.LinePageKind
 import com.cahangir.launcher.core.config.LineSide
 import com.cahangir.launcher.core.config.ThemeConfig
+import com.cahangir.launcher.core.system.FrameMeter
 import com.cahangir.launcher.designsystem.CahangirColors
 import com.cahangir.launcher.designsystem.CahangirTheme
 import com.cahangir.launcher.designsystem.LineTheme
@@ -131,13 +134,31 @@ fun LineStage(
         drag.shadePx = with(density) { 64.dp.toPx() }
 
         val here by remember(state, line) { derivedStateOf { state.index(line) } }
-        // The screens beside the page in front are put together while nothing moves, so a swipe has them ready.
+        // The screens beside the page in front are put together one after the other while nothing moves and no finger is
+        // down, so a swipe has them ready and nothing stutters for it. Those of the page left behind go only then, too.
         var warm by remember { mutableStateOf<String?>(null) }
+        var warmSides by remember { mutableIntStateOf(0) }
         LaunchedEffect(here, pages) {
-            warm = null
-            delay(WARM_AFTER_MS)
+            suspend fun quiet() { do { delay(WARM_AFTER_MS) } while (!state.quiet(now)) }
+            quiet()
             state.tidy(line)
-            warm = pages.getOrNull(here)?.id
+            val id = pages.getOrNull(here)?.id
+            if (warm != id) { warmSides = 0; warm = id }
+            while (warmSides < 2) { quiet(); warmSides++ }
+        }
+
+        // Which screen is "in front" changes only when it has all but arrived: what that turns on and off (sensors, the
+        // keyboard, every app of the grid) must not be done in the middle of a movement.
+        var front by remember { mutableStateOf(pages.getOrNull(state.index(line))?.let { it.id to state.side(it.id).target.roundToInt() }) }
+        LaunchedEffect(state) {
+            snapshotFlow {
+                val p = state.current(now)
+                val s = state.side(p.id)
+                if (abs(state.page.value - state.index(now)) < ARRIVED && abs(s.value - s.target.roundToInt()) < ARRIVED) p.id to s.target.roundToInt() else null
+            }.collect {
+                if (it != null) { FrameMeter.act = ""; FrameMeter.place = if (it.second == 0) it.first else "${it.first} ${if (it.second < 0) "left" else "right"}" }
+                if (it != null && it != front) front = it
+            }
         }
 
         Box(
@@ -167,7 +188,7 @@ fun LineStage(
                 val near by remember(i) { derivedStateOf { abs(state.page.value - i) < 1.02f || abs(state.index(now) - i) <= 1 } }
                 if (near) CahangirTheme(tokens.getValue(p.id)) {
                     val side = state.side(p.id)
-                    val onTop by remember(i) { derivedStateOf { abs(state.page.value - i) < 0.5f } }
+                    val open = enabled && !editing
                     Slot(state, i, p.id, 0, space) {
                         Box(Modifier.fillMaxSize()) {
                             // Behind the content, not around it: only a press on an empty place reaches it, so holding an
@@ -180,17 +201,15 @@ fun LineStage(
                                     )
                                 },
                             )
-                            val resting by remember { derivedStateOf { abs(side.value) < 0.5f } }
-                            content(p, p.centre, 0, onTop && resting && enabled && !editing, space)
+                            content(p, p.centre, 0, open && front?.first == p.id && front?.second == 0, space)
                         }
                     }
                     for (s in intArrayOf(-1, 1)) {
                         val what = if (s < 0) p.left else p.right
                         if (what == LineSide.NONE) continue
                         val wanted by remember(s) { derivedStateOf { side.value * s > 0.002f || side.target.roundToInt() == s } }
-                        if (wanted || warm == p.id) Slot(state, i, p.id, s, space) {
-                            val shown by remember { derivedStateOf { side.value * s > 0.5f } }
-                            content(p, what, s, onTop && shown && enabled && !editing, space)
+                        if (wanted || warm == p.id && warmSides >= (if (s < 0) 1 else 2)) Slot(state, i, p.id, s, space) {
+                            content(p, what, s, open && front?.first == p.id && front?.second == s, space)
                         }
                     }
                 }
@@ -224,7 +243,8 @@ private fun Slot(state: LineState, index: Int, id: String, at: Int, space: LineS
     ) { content() }
 }
 
-private const val WARM_AFTER_MS = 650L
+private const val WARM_AFTER_MS = 320L
+private const val ARRIVED = 0.06f
 internal const val EDIT_SCALE = 0.38f
 
 /** A drag that turns pages or sides, from an empty place or from the end of a list. */
@@ -246,6 +266,7 @@ internal class LineDrag(
     fun begin(vertical: Boolean) {
         val l = line()
         axis = if (vertical) 1 else 2
+        FrameMeter.act = "turn"
         page = state.current(l)
         from = if (vertical) state.index(l) else state.side(page!!.id).target.roundToInt()
         moved = if (vertical) (state.page.value - from) * -space.d(LineState.PAGE_TRAVEL) else (state.side(page!!.id).value - from) * -space.d(LineState.SIDE_TRAVEL)
@@ -337,59 +358,63 @@ private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.stageGes
     val slop = viewConfiguration.touchSlop
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-        if (!enabled() && !editing()) return@awaitEachGesture
-        if (!editing() && drag.state.resting(drag.line())) {
-            val scrub = LineScrub.start(drag, down.position)
-            if (scrub != null) {
-                down.consume()
-                // Along the line it is the instrument; across it the finger pulls the line itself, and the page turns.
-                val across = scrubLoop(down, scrub, slop) ?: return@awaitEachGesture
-                pageLoop(across, (across.position - down.position).vertical, drag)
-                return@awaitEachGesture
-            }
+        drag.state.touched = true
+        try { stageGesture(down, drag, slop, enabled, editing) } finally { drag.state.touched = false }
+    }
+}
+
+private suspend fun AwaitPointerEventScope.stageGesture(down: PointerInputChange, drag: LineDrag, slop: Float, enabled: () -> Boolean, editing: () -> Boolean) {
+    if (!enabled() && !editing()) return
+    if (!editing() && drag.state.resting(drag.line())) {
+        val scrub = LineScrub.start(drag, down.position)
+        if (scrub != null) {
+            down.consume()
+            // On the line the finger may mean the instrument or the page: see LineScrub.turnsPage.
+            val across = scrubLoop(down, scrub, slop) ?: return
+            pageLoop(across, (across.position - down.position).vertical, drag)
+            return
         }
-        val tracker = VelocityTracker()
-        tracker.addPosition(down.uptimeMillis, down.position)
-        var total = Offset.Zero
-        var mine = false
-        while (true) {
-            val event = awaitPointerEvent(PointerEventPass.Main)
-            val c = event.changes.firstOrNull { it.id == down.id } ?: break
-            // The press itself: whoever lies under the finger may take it (a button, a long press), a drag is still ours.
-            if (!c.previousPressed) continue
-            if (!c.pressed) {
-                if (mine) { val v = tracker.calculateVelocity(); drag.release(if (total.vertical) v.y else v.x); c.consume() }
-                return@awaitEachGesture
-            }
-            if (!mine) {
-                // Somebody inside took it (a list, a widget, an icon being dragged): it stays theirs.
-                if (c.isConsumed || drag.active) return@awaitEachGesture
-                total += c.positionChange()
-                tracker.addPosition(c.uptimeMillis, c.position)
-                if (total.getDistance() > slop) {
-                    drag.begin(total.vertical)
-                    mine = true
-                    c.consume()
-                }
-            } else {
-                tracker.addPosition(c.uptimeMillis, c.position)
-                val d = c.positionChange()
-                if (drag.active) drag.move(if (total.vertical) d.y else d.x)
+    }
+    val tracker = VelocityTracker()
+    tracker.addPosition(down.uptimeMillis, down.position)
+    var total = Offset.Zero
+    var mine = false
+    while (true) {
+        val event = awaitPointerEvent(PointerEventPass.Main)
+        val c = event.changes.firstOrNull { it.id == down.id } ?: break
+        // The press itself: whoever lies under the finger may take it (a button, a long press), a drag is still ours.
+        if (!c.previousPressed) continue
+        if (!c.pressed) {
+            if (mine) { val v = tracker.calculateVelocity(); drag.release(if (total.vertical) v.y else v.x); c.consume() }
+            return
+        }
+        if (!mine) {
+            // Somebody inside took it (a list, a widget, an icon being dragged): it stays theirs.
+            if (c.isConsumed || drag.active) return
+            total += c.positionChange()
+            tracker.addPosition(c.uptimeMillis, c.position)
+            if (total.getDistance() > slop) {
+                drag.begin(total.vertical)
+                mine = true
                 c.consume()
             }
+        } else {
+            tracker.addPosition(c.uptimeMillis, c.position)
+            val d = c.positionChange()
+            if (drag.active) drag.move(if (total.vertical) d.y else d.x)
+            c.consume()
         }
-        if (mine) drag.release(0f)
     }
+    if (mine) drag.release(0f)
 }
 
 private val Offset.vertical: Boolean get() = abs(y) > abs(x)
 
-/** The finger on the line. Returns the change at which it turned out to pull across the line (a page or side), else null. */
+/** The finger on the line. Returns the change at which it turned out to be a swipe (a page or side), else null. */
 private suspend fun AwaitPointerEventScope.scrubLoop(down: PointerInputChange, scrub: LineScrub, slop: Float): PointerInputChange? {
     val id: PointerId = down.id
-    var far = false
-    // A finger that rests on the line takes it at once; one that starts to move shows first where it goes.
-    val early = withTimeoutOrNull(HOLD_TAKES_MS) {
+    // A finger that rests on the line takes it; one that moves first shows where it goes.
+    val early = withTimeoutOrNull(scrub.holdMs) {
         while (true) {
             val c = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == id } ?: return@withTimeoutOrNull null
             c.consume()
@@ -397,20 +422,22 @@ private suspend fun AwaitPointerEventScope.scrubLoop(down: PointerInputChange, s
         }
         @Suppress("UNREACHABLE_CODE") null
     }
-    if (early != null && early.pressed && scrub.across(early.position - down.position)) return early
-    scrub.grab()
-    scrub.move(down.position, first = true)
+    if (early != null && early.pressed && scrub.turnsPage(early.position - down.position, early.uptimeMillis - down.uptimeMillis)) return early
+    if (early != null && !early.pressed && !scrub.takesTap) return null
+    var far = false
+    scrub.grab(held = early == null)
+    scrub.move(down.position)
     if (early != null) {
         if (!early.pressed) { scrub.end(false); return null }
         far = true
-        scrub.move(early.position, first = false)
+        scrub.move(early.position)
     }
     while (true) {
         val c = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == id } ?: break
         c.consume()
-        if (!far && (c.position - down.position).getDistance() > slop) far = true
+        if (!far && (c.position - down.position).getDistance() > slop * 0.5f) far = true
         if (!c.pressed) { scrub.end(far); return null }
-        if (far) scrub.move(c.position, first = false)
+        if (far) scrub.move(c.position)
     }
     scrub.end(far)
     return null
@@ -432,7 +459,31 @@ private suspend fun AwaitPointerEventScope.pageLoop(start: PointerInputChange, v
     drag.release(0f)
 }
 
-private const val HOLD_TAKES_MS = 110L
+/** What a first movement on an instrument means. Pure, unit-tested. */
+internal object LineIntent {
+    /** Resting this long on an instrument that is taken at once, and on one that must be held on purpose. */
+    const val REST_MS = 110L
+    const val HOLD_MS = 190L
+    /** Leaving the place this fast is a swipe, not a grip. */
+    const val FLICK_MS = 45L
+
+    /**
+     * [d] = the first movement, [n] = the direction across the line there, [ms] = how long it took. True = the finger
+     * turns a page (or goes to a side), false = it moves the instrument.
+     * [onPurpose]: this place of the instrument only works after a rest, so any movement before it is a swipe.
+     * [mark]: the finger is on the instrument's own knob: only a flick is not meant for it.
+     */
+    fun turnsPage(d: Offset, n: Offset, ms: Long, onPurpose: Boolean, mark: Boolean): Boolean {
+        if (onPurpose) return true
+        val flick = ms < FLICK_MS
+        val steep = abs(d.y) > abs(d.x) * 2.4f
+        if (mark) return flick && steep
+        if (flick && steep) return true
+        val over = abs(d.x * n.x + d.y * n.y)
+        val along = abs(d.x * -n.y + d.y * n.x)
+        return over > along * 1.4f
+    }
+}
 
 /** A finger on the line itself: turns the dial, runs along the letters, sets the ring, flies the horizon, picks on the C. */
 internal class LineScrub private constructor(private val drag: LineDrag, private val page: LinePage, private val start: Offset) {
@@ -441,48 +492,76 @@ internal class LineScrub private constructor(private val drag: LineDrag, private
     private val bend = drag.space.bend(page.kind, line.dial).let {
         if (page.kind == LinePageKind.FLIGHT) it.copy(a = it.a + state.bank.value, y = it.y + drag.space.d(state.pitch.value)) else it
     }
+    private val startU = LineGeometry.along(bend, start.x, start.y)
     private var last = Int.MIN_VALUE
+    private var lastSpan: DialSpan? = null
 
-    fun grab() = state.grab()
+    /** Only a rest takes it here: on the ring away from its knob, and on the horizon, which every swipe crosses. */
+    private var onPurpose = page.kind == LinePageKind.FLIGHT
+    private var mark = false
+    /** Focus: how far round the finger went (beyond the ends too) and where the knob stood under it. */
+    private var turned = 0f
+    private var lastU = startU
+    private var offset = 0f
 
-    /** Whether a first movement goes across the line rather than along it. */
-    fun across(d: Offset): Boolean {
-        val (u, _) = LineGeometry.nearest(bend, start.x, start.y, 240)
-        val p = LineGeometry.at(bend, u)
-        val over = abs(d.x * p.nx + d.y * p.ny)
-        val along = abs(d.x * -p.ny + d.y * p.nx)
-        return over > along * 1.4f
+    val holdMs: Long get() = if (onPurpose) LineIntent.HOLD_MS else LineIntent.REST_MS
+    /** A tap on the instrument is meant for it: a time, a letter, a destination. The ring and the horizon take none. */
+    val takesTap: Boolean get() = page.kind == LinePageKind.HOME || page.kind == LinePageKind.APPS || page.kind == LinePageKind.CAHANGIR
+
+    fun turnsPage(d: Offset, ms: Long): Boolean {
+        val p = LineGeometry.at(bend, startU)
+        return LineIntent.turnsPage(d, Offset(p.nx, p.ny), ms, onPurpose, mark)
     }
 
-    fun move(at: Offset, first: Boolean) {
-        val (u, _) = LineGeometry.nearest(bend, at.x, at.y, 240)
+    fun grab(held: Boolean) {
+        state.grab()
+        FrameMeter.act = when (page.kind) { LinePageKind.HOME -> "dial"; LinePageKind.APPS -> "letters"; LinePageKind.FOCUS -> "ring"; else -> "line" }
+        state.grip.to(1f, stiffness = 520f, damping = 0.8f)
+        if (page.kind == LinePageKind.FOCUS) {
+            turned = startU * RING_MINUTES
+            // The knob taken itself stays under the finger as it lies; elsewhere it comes to the finger.
+            offset = if (mark) state.minutes.value - turned else 0f
+        }
+        if (held && onPurpose) drag.tick(HapticFeedbackType.GestureThresholdActivate)
+    }
+
+    fun move(at: Offset) {
+        val u = LineGeometry.along(bend, at.x, at.y)
         when (page.kind) {
             LinePageKind.HOME -> {
                 state.scrubbing = true
                 val day = live().day
                 val t = day.minute(u)
+                // Felt, not only seen: every half hour a little, the beginning and end of something more.
+                val span = day.at(t.roundToInt())
                 val half = (t / 30f).roundToInt()
-                if (half != last) { last = half; drag.tick(HapticFeedbackType.SegmentFrequentTick) }
-                state.time.to(t, stiffness = 900f)
+                if (last != Int.MIN_VALUE && span != lastSpan) drag.tick(HapticFeedbackType.SegmentTick)
+                else if (half != last) drag.tick(HapticFeedbackType.SegmentFrequentTick)
+                last = half; lastSpan = span
+                state.time.follow(t)
             }
             LinePageKind.APPS -> if (state.letters.isNotEmpty()) {
-                val i = (u * state.letters.size).toInt().coerceIn(0, state.letters.size - 1)
-                state.picking = true
+                val n = state.letters.size
+                val i = (u * n).toInt().coerceIn(0, n - 1)
+                if (!state.picking) { state.picking = true; state.pick.to(1f, stiffness = 420f) }
                 if (i != last) { last = i; drag.tick(HapticFeedbackType.SegmentTick) }
-                state.letter.to(i.toFloat(), stiffness = 700f)
+                state.letter.follow((u * n - 0.5f).coerceIn(0f, n - 1f))
             }
             LinePageKind.FOCUS -> {
-                var m = (u * 24).roundToInt() * 5
-                // The ring has a top: it stops there instead of jumping from two hours to nothing.
-                if (!first && abs(m - state.minutes.target) > 70f) m = if (state.minutes.target > 60f) 120 else 5
-                m = m.coerceIn(5, 120)
-                if (m != last) { last = m; drag.tick(HapticFeedbackType.SegmentTick) }
-                state.minutes.to(m.toFloat(), stiffness = 420f)
+                // Steps round the ring, so its top is an end and not a jump from two hours to nothing.
+                var d = u - lastU
+                if (d > 0.5f) d -= 1f else if (d < -0.5f) d += 1f
+                lastU = u
+                turned += d * RING_MINUTES
+                val m = (turned + offset).coerceIn(5f, RING_MINUTES)
+                val step = (m / 5f).roundToInt()
+                if (step != last) { if (last != Int.MIN_VALUE) drag.tick(if (step % 6 == 0) HapticFeedbackType.SegmentTick else HapticFeedbackType.SegmentFrequentTick); last = step }
+                state.minutes.follow(m)
             }
             LinePageKind.FLIGHT -> {
                 state.steering = true
-                state.bank.to(((at.x - start.x) / drag.space.d(1f) * 0.28f).coerceIn(-42f, 42f), stiffness = 400f, damping = 0.9f)
-                state.pitch.to(((at.y - start.y) / drag.space.d(1f)).coerceIn(-130f, 130f), stiffness = 400f, damping = 0.9f)
+                state.bank.follow(((at.x - start.x) / drag.space.d(1f) * 0.28f).coerceIn(-42f, 42f))
+                state.pitch.follow(((at.y - start.y) / drag.space.d(1f)).coerceIn(-130f, 130f))
             }
             LinePageKind.CAHANGIR -> {
                 val n = live().choices
@@ -494,10 +573,20 @@ internal class LineScrub private constructor(private val drag: LineDrag, private
     }
 
     fun end(moved: Boolean) {
+        FrameMeter.act = ""
+        state.grip.to(0f, stiffness = 300f)
         when (page.kind) {
             LinePageKind.HOME -> state.releaseTime()
-            LinePageKind.APPS -> state.releaseLetter(moved)
-            LinePageKind.FOCUS -> drag.events().minutes(state.minutes.target.roundToInt())
+            LinePageKind.APPS -> {
+                // Comes to rest on the letter it is nearest to.
+                state.letter.to(state.letter.target.roundToInt().toFloat(), stiffness = 420f)
+                state.releaseLetter(moved)
+            }
+            LinePageKind.FOCUS -> {
+                val m = ((state.minutes.target / 5f).roundToInt() * 5).coerceIn(5, RING_MINUTES.toInt())
+                state.minutes.to(m.toFloat(), stiffness = 520f, damping = 0.72f)
+                drag.events().minutes(m)
+            }
             LinePageKind.FLIGHT -> {
                 state.steering = false
                 state.bank.to(0f, stiffness = 60f, damping = 0.58f)
@@ -515,16 +604,27 @@ internal class LineScrub private constructor(private val drag: LineDrag, private
     private fun live() = requireNotNull(state.liveNow())
 
     companion object {
+        const val RING_MINUTES = 120f
+
         fun start(drag: LineDrag, at: Offset): LineScrub? {
             val line = drag.line()
-            val page = drag.state.current(line)
+            val state = drag.state
+            val page = state.current(line)
             if (page.kind == LinePageKind.PANEL) return null
-            if (page.kind == LinePageKind.APPS && (!line.letters || drag.state.letters.isEmpty())) return null
-            if (page.kind == LinePageKind.FOCUS && drag.state.liveNow()?.focusLeft != null) return null
+            if (page.kind == LinePageKind.APPS && (!line.letters || state.letters.isEmpty())) return null
+            if (page.kind == LinePageKind.FOCUS && state.liveNow()?.focusLeft != null) return null
             val s = LineScrub(drag, page, at)
-            val (_, d) = LineGeometry.nearest(s.bend, at.x, at.y)
-            val reach = when (page.kind) { LinePageKind.APPS -> 24f; LinePageKind.CAHANGIR -> 30f; else -> 28f }
-            return if (d < drag.space.d(reach)) s else null
+            val (_, away) = LineGeometry.nearest(s.bend, at.x, at.y)
+            if (page.kind == LinePageKind.FOCUS) {
+                // The knob is the handle. The rest of the ring turns only for a finger that rests exactly on it, so a
+                // swipe to the next page can start anywhere, also over the ring, and never changes the time.
+                val k = LineGeometry.at(s.bend, state.minutes.value / RING_MINUTES)
+                s.mark = kotlin.math.hypot(k.x - at.x, k.y - at.y) < drag.space.d(30f)
+                s.onPurpose = !s.mark
+                return if (s.mark || away < drag.space.d(15f)) s else null
+            }
+            val reach = when (page.kind) { LinePageKind.APPS -> 24f; LinePageKind.CAHANGIR -> 28f; LinePageKind.FLIGHT -> 22f; else -> 26f }
+            return if (away < drag.space.d(reach)) s else null
         }
     }
 }

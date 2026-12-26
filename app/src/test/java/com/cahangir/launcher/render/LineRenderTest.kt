@@ -148,6 +148,17 @@ class LineRenderTest {
             rest()
         }
 
+        /** A finger that stays down: from one place to another, frame by frame, with a picture while it is still there. */
+        fun held(from: Offset, to: Offset, name: String, frames: Int = 40) {
+            root().performTouchInput { down(Offset(width * from.x, height * from.y)) }
+            for (i in 1..frames) {
+                root().performTouchInput { moveTo(Offset(width * (from.x + (to.x - from.x) * i / frames), height * (from.y + (to.y - from.y) * i / frames)), delayMillis = 0) }
+                compose.mainClock.advanceTimeBy(16)
+            }
+            shot(name)
+            root().performTouchInput { up() }
+        }
+
         /** The long-press menu of an app on the Apps page (a popup is a root of its own). */
         fun hold(label: String) {
             next()
@@ -270,5 +281,31 @@ class LineRenderTest {
         shot("50-fresh")
         go { updateLine { it.copy(enabled = false) } }; shot("51-classic")
         go { updateLine { it.copy(enabled = true) } }; shot("52-back")
+    }
+
+    /** The hand, the letters and the ring under a finger; what the hand offers when it is let go; a swipe over the ring. */
+    @Test fun underTheFinger() = walk(setup()) {
+        held(Offset(0.5f, 0.69f), Offset(0.79f, 0.735f), "80-dial-held")
+        rest(300); shot("81-dial-left")
+        val add = compose.onAllNodesWithText("Add at", substring = true)
+        if (add.fetchSemanticsNodes().isNotEmpty()) { add.onFirst().performTouchInput { down(center); up() }; rest(900); shot("82-add-at"); go { back() } }
+        rest(3500)
+        next(); held(Offset(0.93f, 0.25f), Offset(0.93f, 0.55f), "83-letters-held"); rest(500); shot("84-letters-left"); rest(1500)
+        next()
+        // Up along the right side of the ring, not on its knob: the next page, and the time stays.
+        swipe(Offset(0.862f, 0.43f), Offset(0.862f, 0.1f)); shot("85-after-ring-swipe")
+        compose.onNodeWithText("Roll").assertExists()
+        swipe(Offset(0.5f, 0.2f), Offset(0.5f, 0.6f)); compose.onNodeWithText("25").assertExists()
+        held(Offset(0.852f, 0.382f), Offset(0.8f, 0.55f), "86-ring-held"); rest(900); shot("87-ring-left")
+    }
+
+    /** One's own colours reach every part of a page; both looks can be chosen from Settings, from either side. */
+    @Test fun coloursAndLooks() = walk(setup().let { it.copy(line = it.line.update("focus") { p -> p.copy(accent = 0xFFE05BA5) }.update("cahangir") { p -> p.copy(accent = 0xFF3FCF7F) }) }) {
+        next(); next(); shot("90-own-focus"); go { startFocus(25, false) }; shot("91-own-focus-running"); next(); next(); shot("92-own-cahangir")
+        go { setLineHome(false) }; shot("93-classic")
+        go { openSettings() }; shot("94-classic-settings")
+        compose.onNodeWithText("One line").performTouchInput { down(center); up() }
+        rest(2500); shot("95-line-again")
+        compose.onNodeWithText("Swipe in any direction").assertDoesNotExist()
     }
 }

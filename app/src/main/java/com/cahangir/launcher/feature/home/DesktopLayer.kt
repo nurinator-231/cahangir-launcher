@@ -94,6 +94,8 @@ class DesktopActions(
     val tidy: () -> Unit,
     val setSnap: (Boolean) -> Unit,
     val wallpaper: () -> Unit,
+    /** Back to the one-line home; null while that is the home already (this grid is then its Board). */
+    val lineHome: (() -> Unit)? = null,
 )
 
 /** Selecting several desktop icons (from the desktop menu): a lasso on empty space, taps toggle, a drag moves them all. */
@@ -454,6 +456,7 @@ internal fun DesktopMenu(
         row(CahangirIcons.Scan, R.string.desktop_add_file) { onDismiss(); fileSpot = at; pickFile.launch(arrayOf("*/*")) }
         row(CahangirIcons.Sort, R.string.desktop_tidy) { onDismiss(); latest.tidy() }
         row(CahangirIcons.Desktop, R.string.desktop_wallpaper) { onDismiss(); latest.wallpaper() }
+        latest.lineHome?.let { go -> row(CahangirIcons.Sparkle, R.string.look_to_line) { onDismiss(); go() } }
         Spacer(Modifier.height(8.dp))
         com.cahangir.launcher.feature.cahangir.LitKey(stringResource(R.string.desktop_edit_home), onEditHome, accent, companion, icon = CahangirIcons.Edit)
     }

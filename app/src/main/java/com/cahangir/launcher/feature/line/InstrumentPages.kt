@@ -96,7 +96,7 @@ internal fun FocusCentre(state: LineState, space: LineSpace, title: String, focu
     fun size(d: Float): TextUnit = with(density) { (d * space.dp(1f)).dp.toSp() }
     val session = focus.hasSession(now)
     val locked = focus.isLocked(now)
-    val picked by remember { derivedStateOf { state.minutes.value.roundToInt().coerceIn(5, 120) } }
+    val picked by remember { derivedStateOf { ((state.minutes.value / 5f).roundToInt() * 5).coerceIn(5, 120) } }
     val minutes = if (session) focus.remainingMinutes(maxOf(now, System.currentTimeMillis())).coerceAtLeast(1) else picked
     var lock by rememberSaveable(lockDefault) { mutableStateOf(lockDefault) }
     fun at(ms: Long) = java.time.Instant.ofEpochMilli(ms).atZone(java.time.ZoneId.systemDefault()).let { timeOf(it.hour * 60 + it.minute, h24) }

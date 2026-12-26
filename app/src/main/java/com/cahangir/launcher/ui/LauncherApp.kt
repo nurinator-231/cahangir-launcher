@@ -398,6 +398,7 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
             },
             openFocus = { vm.closeHub(); vm.openFocusPage() },
             toggleLock = { locked -> vm.setLayoutLocked(locked) },
+            setLine = vm::setLineHome,
         )
     }
     val hub by vm.hub.collectAsStateWithLifecycle()
@@ -549,6 +550,7 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
                 tidy = vm::tidyDesktop,
                 setSnap = vm::setDesktopSnap,
                 wallpaper = vm::openWallpaperPicker,
+                lineHome = if (lineOn) null else ({ vm.setLineHome(true) }),
             ),
             recent = com.cahangir.launcher.feature.home.RecentStrip(
                 apps = recentApps,
@@ -581,6 +583,7 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
     // Which page Customise changes, whether "Hey Cahangir" may listen on the page in front, and a question typed on
     // Cahangir's page (its answer opens in the panel).
     var linePage by rememberSaveable { mutableStateOf("home") }
+    var lineWanted by remember { mutableStateOf<String?>(null) }
     var lineListens by remember { mutableStateOf(true) }
     var asked by rememberSaveable { mutableStateOf(false) }
 
@@ -600,7 +603,7 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
                 ),
                 actions, homeCallbacks,
                 onAsk = { words -> if (!vm.openAppByWords(words)) { cahangir.send(words); asked = true } },
-                onFront = { linePage = it }, onListening = { lineListens = it },
+                onFront = { linePage = it }, wanted = lineWanted, onWanted = { lineWanted = null }, onListening = { lineListens = it },
                 board = board, grid = { stage, active -> grid(stage, active) },
             )
         } else {
@@ -624,7 +627,7 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
                     wallpaperPrimary = wallpaperPrimary,
                     actions = editorActions,
                     preview = EditorPreview(dockApps, panelApps, membership, actions),
-                    linePage = linePage,
+                    linePage = linePage, onLinePage = { lineWanted = it },
                 )
             }
         }
@@ -640,7 +643,7 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
             ToolsSheet(c, hubActions)
         }
         AnimatedVisibility(visible = hub == Hub.Settings, modifier = Modifier.backPeek(backPeek, Hub.Settings), enter = enterPanel, exit = exitPanel) {
-            SettingsPage(hubActions, onBack = vm::back)
+            SettingsPage(hubActions, lineOn, onBack = vm::back)
         }
         AnimatedVisibility(visible = hub == Hub.Widgets, modifier = Modifier.backPeek(backPeek, Hub.Widgets), enter = enterPanel, exit = exitPanel) {
             com.cahangir.launcher.feature.hub.WidgetsPage(

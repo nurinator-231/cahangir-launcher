@@ -48,6 +48,7 @@ import com.cahangir.launcher.data.cahangir.CahangirRepository.PairResult
 import com.cahangir.launcher.data.cahangir.Connection
 import com.cahangir.launcher.data.cahangir.ReminderAlarms
 import com.cahangir.launcher.data.cahangir.SyncProblem
+import com.cahangir.launcher.core.system.FrameMeter
 import com.cahangir.launcher.designsystem.CahangirColors
 import com.cahangir.launcher.designsystem.CahangirIcons
 import com.cahangir.launcher.designsystem.EmptyState
@@ -290,6 +291,7 @@ fun StatusPage(vm: CahangirViewModel, onBack: () -> Unit) {
                     }
                 }
             }
+            item { PerformanceCard() }
             caps?.let { cp ->
                 item {
                     GlassCard {
@@ -303,6 +305,44 @@ fun StatusPage(vm: CahangirViewModel, onBack: () -> Unit) {
                     }
                 }
             }
+        }
+    }
+}
+
+/** Memory and smoothness of the launcher as measured on this phone, ready to be copied and sent. */
+@Composable
+private fun PerformanceCard() {
+    val context = LocalContext.current
+    var again by remember { mutableStateOf(0) }
+    var copied by remember { mutableStateOf(false) }
+    val r by androidx.compose.runtime.produceState<FrameMeter.Reading?>(null, again) {
+        while (true) {
+            value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { FrameMeter.read() }
+            kotlinx.coroutines.delay(3000)
+        }
+    }
+    GlassCard {
+        SectionLabel(stringResource(R.string.perf_title))
+        val now = r
+        if (now == null) Text(stringResource(R.string.perf_measuring), style = MaterialTheme.typography.bodyMedium, color = CahangirColors.TextMuted)
+        else {
+            Line(stringResource(R.string.perf_memory), stringResource(R.string.perf_mb, now.memory.total))
+            Line(stringResource(R.string.perf_memory_parts), "${now.memory.java} / ${now.memory.native} / ${now.memory.graphics}")
+            if (now.all.frames == 0) Text(stringResource(R.string.perf_no_frames), style = MaterialTheme.typography.bodyMedium, color = CahangirColors.TextMuted)
+            else {
+                Line(stringResource(R.string.perf_late), stringResource(R.string.perf_late_of, now.all.latePercent, now.all.frames))
+                now.places.filter { it.second.frames >= 30 }.take(6).forEach { (k, s) -> Line(k.replaceFirstChar { it.uppercase() }, "%.1f%%".format(s.latePercent)) }
+            }
+            Spacer(Modifier.height(Spacing.m))
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                PillButton(stringResource(if (copied) R.string.perf_copied else R.string.perf_copy), {
+                    context.getSystemService(android.content.ClipboardManager::class.java)?.setPrimaryClip(android.content.ClipData.newPlainText("Cahangir", FrameMeter.report(context, now)))
+                    copied = true
+                })
+                OutlinePill(stringResource(R.string.perf_reset), { FrameMeter.reset(); copied = false; again++ })
+            }
+            Spacer(Modifier.height(Spacing.s))
+            Text(stringResource(R.string.perf_hint), style = MaterialTheme.typography.bodySmall, color = CahangirColors.TextMuted)
         }
     }
 }

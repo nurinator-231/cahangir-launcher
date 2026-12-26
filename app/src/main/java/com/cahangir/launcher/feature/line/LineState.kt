@@ -1,14 +1,12 @@
 package com.cahangir.launcher.feature.line
 
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animate
-import androidx.compose.animation.core.spring
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import com.cahangir.launcher.core.config.LineConfig
 import com.cahangir.launcher.core.config.LinePage
 import com.cahangir.launcher.core.config.LinePageKind
@@ -17,29 +15,114 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.exp
 import kotlin.math.roundToInt
+import kotlin.math.sin
+import kotlin.math.sqrt
 
-/** One moving number: follows a finger with [set], settles with a spring ([to]). Read it in the draw phase only. */
+/**
+ * One moving number: under a finger it is where the finger is ([set], [follow]), otherwise a spring takes it to its
+ * [target] ([to]). One frame loop per number: a new goal bends the movement that is under way, it never starts it again.
+ * (Until 2026-12-26 every touch event started a new animation, whose first frame stands still, so the hand of the dial
+ * stood while the finger moved and jumped when it stopped.) Read [value] in the draw phase only.
+ */
 @Stable
-class Glide(private val scope: CoroutineScope, initial: Float) {
+class Glide(private val scope: CoroutineScope, initial: Float, /** Closer than this to the goal it is there. */ private val rest: Float = 0.0006f) {
     var value by mutableFloatStateOf(initial)
         private set
-    /** Where it rests or is going (a finger's drag doesn't change it). */
+    /** Where it rests or is going (a finger's [set] doesn't change it). */
     var target by mutableFloatStateOf(initial)
         private set
+    private var speed = 0f
+    private var stiffness = 170f
+    private var damping = 1f
+    private var following = false
+    /** How far behind the finger it still is, after being taken hold of somewhere else. */
+    private var lag = 0f
     private var job: Job? = null
+    private var running = false
 
-    /** Under the finger. */
-    fun set(v: Float) { job?.cancel(); job = null; value = v }
+    /** Exactly here, with nothing moving any more. */
+    fun set(v: Float) { halt(); speed = 0f; value = v }
 
     fun jump(v: Float) { set(v); target = v }
 
-    fun to(goal: Float, velocity: Float = 0f, stiffness: Float = 170f, damping: Float = 1f) {
+    /** Held at [goal]: from wherever it is it reaches the finger in a moment and then stays on it, frame by frame. */
+    fun follow(goal: Float) {
         target = goal
-        job?.cancel()
-        if (value == goal && velocity == 0f) return
+        if (!following) { halt(); speed = 0f; following = true; lag = value - goal }
+        value = goal + lag
+        if (lag != 0f) run()
+    }
+
+    /** Let go: to [goal] by a spring, from the speed it has now unless a [velocity] is given. */
+    fun to(goal: Float, velocity: Float = Float.NaN, stiffness: Float = 170f, damping: Float = 1f) {
+        target = goal
+        following = false; lag = 0f
+        this.stiffness = stiffness; this.damping = damping
+        if (!velocity.isNaN()) speed = velocity
+        if (value == goal && speed == 0f) return
+        run()
+    }
+
+    private fun halt() { job?.cancel(); job = null; running = false; following = false; lag = 0f }
+
+    private fun run() {
+        if (running) return
+        running = true
         job = scope.launch {
-            animate(value, goal, velocity, spring(damping, stiffness, visibilityThreshold = 0.0006f)) { v, _ -> value = v }
+            var last = 0L
+            while (running) withFrameNanos { t ->
+                val dt = if (last == 0L) FIRST_S else ((t - last) / 1e9f).coerceIn(0f, 0.1f)
+                last = t
+                if (step(dt)) running = false
+            }
+        }
+    }
+
+    /** Moves on by [dt] seconds; true = arrived. */
+    private fun step(dt: Float): Boolean {
+        if (following) {
+            lag *= exp(-dt / CATCH_UP_S)
+            if (abs(lag) <= rest) lag = 0f
+            value = target + lag
+            return lag == 0f
+        }
+        val next = springStep(value - target, speed, dt, stiffness, damping)
+        speed = Float.fromBits(next.toInt())
+        val x = Float.fromBits((next ushr 32).toInt())
+        if (abs(x) <= rest && abs(speed) <= rest * 24f) { value = target; speed = 0f; return true }
+        value = target + x
+        return false
+    }
+
+    companion object {
+        /** The first frame of a movement moves already. */
+        private const val FIRST_S = 1f / 120f
+        private const val CATCH_UP_S = 0.045f
+
+        /** A spring's distance from its goal and its speed after [dt], exactly, whatever the frame rate; packed as two floats. */
+        internal fun springStep(x: Float, v: Float, dt: Float, stiffness: Float, damping: Float): Long {
+            val w = sqrt(stiffness)
+            val z = damping.coerceIn(0.05f, 1f)
+            val nx: Float
+            val nv: Float
+            if (z > 0.9995f) {
+                val c = v + w * x
+                val e = exp(-w * dt)
+                nx = (x + c * dt) * e
+                nv = (v - w * c * dt) * e
+            } else {
+                val wd = w * sqrt(1f - z * z)
+                val b = (v + z * w * x) / wd
+                val e = exp(-z * w * dt)
+                val co = cos(wd * dt)
+                val si = sin(wd * dt)
+                nx = e * (x * co + b * si)
+                nv = e * ((b * wd - z * w * x) * co - (x * wd + z * w * b) * si)
+            }
+            return (nx.toRawBits().toLong() shl 32) or (nv.toRawBits().toLong() and 0xFFFFFFFFL)
         }
     }
 }
@@ -59,23 +142,41 @@ class LineState(private val scope: CoroutineScope, line: LineConfig) {
     val edit = Glide(scope, 0f)
 
     /** The dial's hand, in minutes of the day. */
-    val time = Glide(scope, 0f)
+    val time = Glide(scope, 0f, rest = 0.05f)
     var scrubbing by mutableStateOf(false)
         internal set
 
-    /** Apps: the letter under the finger. */
-    val letter = Glide(scope, 0f)
+    /** The finger has let go of the hand and it still stands where it was put: something can be added there. */
+    var parked by mutableStateOf(false)
+        internal set
+
+    /** Apps: where the finger is along the letters; between two letters between their numbers. */
+    val letter = Glide(scope, 0f, rest = 0.002f)
     var letters by mutableStateOf<List<String>>(emptyList())
     var picking by mutableStateOf(false)
         internal set
-    val letterNow: String? get() = if (picking) letters.getOrNull(letter.target.roundToInt()) else null
+    /** 0 → 1 while a letter is being chosen. */
+    val pick = Glide(scope, 0f, rest = 0.004f)
 
-    /** Focus: the minutes on the ring. */
-    val minutes = Glide(scope, 25f)
+    /** How much an app of the letter with number [i] is lit now (1 = fully). Read while drawing. */
+    fun lit(i: Int): Float {
+        val on = pick.value
+        if (on <= 0.004f) return 1f
+        return mix(1f, 1f - smooth(0.35f, 1.05f, abs(letter.value - i)), on.coerceAtMost(1f))
+    }
+
+    /** Focus: the minutes on the ring; between two steps of five while a finger turns it. */
+    val minutes = Glide(scope, 25f, rest = 0.01f)
+
+    /** The instrument is in the finger's grip (0 → 1): its mark grows a little. */
+    val grip = Glide(scope, 0f, rest = 0.004f)
+
+    /** A finger is on the pages: nothing heavy may be put together now. */
+    @Volatile internal var touched = false
 
     /** Flight: roll in degrees and pitch in design units, from the phone, Copilot or the finger. */
-    val bank = Glide(scope, 0f)
-    val pitch = Glide(scope, 0f)
+    val bank = Glide(scope, 0f, rest = 0.02f)
+    val pitch = Glide(scope, 0f, rest = 0.02f)
     var steering by mutableStateOf(false)
         internal set
 
@@ -88,18 +189,22 @@ class LineState(private val scope: CoroutineScope, line: LineConfig) {
 
     private var releaseJob: Job? = null
 
-    internal fun grab() { releaseJob?.cancel(); releaseJob = null }
+    internal fun grab() { releaseJob?.cancel(); releaseJob = null; parked = false }
+
+    /** Keeps the hand where it stands (something is being added there) until [releaseTime]. */
+    fun holdTime() { releaseJob?.cancel(); releaseJob = null; scrubbing = true; parked = false }
 
     /** The hand goes back to now a moment after the finger leaves, so what it pointed at can still be read. */
-    internal fun releaseTime() {
+    internal fun releaseTime(soon: Boolean = false) {
         releaseJob?.cancel()
-        releaseJob = scope.launch { kotlinx.coroutines.delay(1500); scrubbing = false }
+        parked = !soon
+        releaseJob = scope.launch { kotlinx.coroutines.delay(if (soon) 250 else 2600); parked = false; scrubbing = false }
     }
 
     /** A drag along the letters ends at once; a tap on one leaves it lit for a moment. */
     internal fun releaseLetter(moved: Boolean) {
         releaseJob?.cancel()
-        releaseJob = scope.launch { kotlinx.coroutines.delay(if (moved) 900 else 1600); picking = false }
+        releaseJob = scope.launch { kotlinx.coroutines.delay(if (moved) 900 else 1600); picking = false; pick.to(0f, stiffness = 260f) }
     }
 
     fun index(line: LineConfig): Int = page.target.roundToInt().coerceIn(0, (line.shown.size - 1).coerceAtLeast(0))
@@ -123,6 +228,12 @@ class LineState(private val scope: CoroutineScope, line: LineConfig) {
         }
     }
 
+    /** Nothing moves and no finger is down. */
+    fun quiet(line: LineConfig): Boolean {
+        val s = side(current(line).id)
+        return !touched && !scrubbing && !picking && abs(page.value - page.target) < 0.02f && abs(s.value - s.target) < 0.02f
+    }
+
     /** After a page was left, it is found on its middle screen again. */
     fun tidy(line: LineConfig) {
         val here = current(line).id
@@ -138,7 +249,6 @@ class LineState(private val scope: CoroutineScope, line: LineConfig) {
     }
 
     companion object {
-        const val SOFT = Spring.DampingRatioNoBouncy
         /** Finger travel for a whole page and a whole side screen, in design units. */
         const val PAGE_TRAVEL = 470f
         const val SIDE_TRAVEL = 300f

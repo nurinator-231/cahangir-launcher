@@ -96,6 +96,9 @@ jobs:
           FAST=$(ls app/build/outputs/apk/fast/*.apk | head -1)
           if unzip -l "$FAST" | grep -q 'assets/dexopt/baseline.prof'; then echo "Baseline profile: present in $FAST"; else echo "::error::No baseline profile in $FAST"; exit 1; fi
 
+      - name: Check what R8 left of the parts made by name
+        run: scripts/check-registrars.sh "$(ls app/build/outputs/apk/fast/*.apk | head -1)"
+
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
