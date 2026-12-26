@@ -1,7 +1,6 @@
 package com.cahangir.launcher.designsystem
 
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -23,6 +22,15 @@ val CahangirFont: FontFamily = FontFamily(albert(300), albert(400), albert(500),
 
 /** A face of an exact weight, for the big clock. */
 fun albertFamily(weight: Int): FontFamily = FontFamily(albert(weight.coerceIn(100, 900)))
+
+/**
+ * [a] with [t] of [b], mixed in sRGB as in the approved design. Compose's own lerp works in Oklab, where the first
+ * steps up from black are too small to see.
+ */
+fun blend(a: Color, b: Color, t: Float): Color = Color(
+    a.red + (b.red - a.red) * t.coerceIn(0f, 1f), a.green + (b.green - a.green) * t.coerceIn(0f, 1f),
+    a.blue + (b.blue - a.blue) * t.coerceIn(0f, 1f), a.alpha + (b.alpha - a.alpha) * t.coerceIn(0f, 1f),
+)
 
 /** Colours of the one-line launcher: every page has a ground and an accent, and all surfaces come from those two. */
 object LineTheme {
@@ -70,11 +78,11 @@ object LineTheme {
 
     /** The accent as it can be seen on [ground]: pale colours go dark on paper. */
     fun accentOn(accent: Color, ground: Color): Color {
-        if (!isLight(ground)) return if (accent.luminance() < 0.06f) lerp(accent, Color.White, 0.5f) else accent
+        if (!isLight(ground)) return if (accent.luminance() < 0.06f) blend(accent, Color.White, 0.5f) else accent
         val l = accent.luminance()
         return when {
             l > 0.85f -> Color(0xFF111214)
-            l > 0.16f -> lerp(accent, Color.Black, ((l - 0.16f) * 0.9f + 0.18f).coerceAtMost(0.62f))
+            l > 0.16f -> blend(accent, Color.Black, ((l - 0.16f) * 0.9f + 0.18f).coerceAtMost(0.62f))
             else -> accent
         }
     }
@@ -88,21 +96,21 @@ object LineTheme {
         val light = isLight(ground)
         val accent = accentOn(accentRaw, ground)
         val glass = line.glass
-        fun lift(t: Float) = lerp(ground, Color.White, t)
+        fun lift(t: Float) = blend(ground, Color.White, t)
         // Back to front, darkest to lightest: page, card, key, window.
         val card = if (light) lift(0.46f) else lift(0.085f)
         val key = if (light) lift(0.78f) else lift(0.135f)
         val window = if (light) lift(0.94f) else lift(0.155f)
         val text = if (light) Color(0xFF111214) else Color(0xFFF6F7F9)
-        val second = if (light) Color(0xFF3B3E44) else lerp(ground, Color.White, 0.72f)
-        val muted = if (light) Color(0xFF5C5F66) else lerp(ground, Color.White, 0.54f)
+        val second = if (light) Color(0xFF3B3E44) else blend(ground, Color.White, 0.72f)
+        val muted = if (light) Color(0xFF5C5F66) else blend(ground, Color.White, 0.54f)
         fun see(c: Color, a: Float) = if (glass) c.copy(alpha = a) else c
         return base.copy(
             isLight = light,
             flat = !glass,
             accent = accent,
-            accentMuted = lerp(accent, ground, 0.35f),
-            accentContainer = lerp(ground, accent, if (light) 0.18f else 0.22f),
+            accentMuted = blend(accent, ground, 0.35f),
+            accentContainer = blend(ground, accent, if (light) 0.18f else 0.22f),
             onAccent = if (accent.luminance() > 0.36f) Color(0xFF111214) else Color.White,
             textPrimary = text,
             textSecondary = if (theme.strongTextContrast) text.copy(alpha = 0.92f) else second,
@@ -116,7 +124,7 @@ object LineTheme {
             raisedBottom = see(key, 0.74f),
             surfaceRaised = see(window, 0.98f),
             surfaceRaisedBottom = see(window, 0.98f),
-            surfaceMuted = if (light) lerp(ground, Color.Black, 0.09f) else lift(0.17f),
+            surfaceMuted = if (light) blend(ground, Color.Black, 0.09f) else lift(0.17f),
             hairline = if (glass) base.hairline else (if (light) Color.Black.copy(alpha = 0.07f) else Color.White.copy(alpha = 0.08f)),
             edgeLight = if (glass) base.edgeLight else (if (light) Color.Black.copy(alpha = 0.07f) else Color.White.copy(alpha = 0.08f)),
             sheen = if (glass) base.sheen else Color.Transparent,
@@ -136,6 +144,6 @@ object LineTheme {
     fun shell(line: LineConfig, theme: ThemeConfig, kind: LinePageKind): ThemeTokens {
         val page = line.pages.firstOrNull { it.kind == kind } ?: LinePage(kind = kind)
         val g = ground(line, page)
-        return tokens(line, theme, if (kind == LinePageKind.HOME) lerp(g, if (isLight(g)) Color.White else Color(0xFF9AA0AE), 0.115f) else g, accent(page))
+        return tokens(line, theme, if (kind == LinePageKind.HOME) blend(g, if (isLight(g)) Color.White else Color(0xFF9AA0AE), 0.085f) else g, accent(page))
     }
 }

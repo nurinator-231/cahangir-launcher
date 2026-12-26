@@ -312,6 +312,7 @@ internal class LineDrag(
 
         override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
             if (source != NestedScrollSource.UserInput || axis != 0) return Offset.Zero
+            println("POST $consumed $available $axis")
             if (consumed != Offset.Zero) { spare = Offset.Zero; return Offset.Zero }
             spare += available
             val slack = space.d(18f)
@@ -324,6 +325,7 @@ internal class LineDrag(
 
         override suspend fun onPreFling(available: Velocity): Velocity {
             spare = Offset.Zero
+            println("FLING $available axis=$axis")
             if (axis == 0) return Velocity.Zero
             release(if (axis == 1) available.y else available.x)
             return available
@@ -340,7 +342,9 @@ private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.stageGes
             val scrub = LineScrub.start(drag, down.position)
             if (scrub != null) {
                 down.consume()
-                scrubLoop(down, scrub, slop)
+                // Along the line it is the instrument; across it the finger pulls the line itself, and the page turns.
+                val across = scrubLoop(down, scrub, slop) ?: return@awaitEachGesture
+                pageLoop(across, (across.position - down.position).vertical, drag)
                 return@awaitEachGesture
             }
         }
@@ -380,20 +384,55 @@ private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.stageGes
 
 private val Offset.vertical: Boolean get() = abs(y) > abs(x)
 
-private suspend fun AwaitPointerEventScope.scrubLoop(down: PointerInputChange, scrub: LineScrub, slop: Float) {
+/** The finger on the line. Returns the change at which it turned out to pull across the line (a page or side), else null. */
+private suspend fun AwaitPointerEventScope.scrubLoop(down: PointerInputChange, scrub: LineScrub, slop: Float): PointerInputChange? {
     val id: PointerId = down.id
+    var far = false
+    // A finger that rests on the line takes it at once; one that starts to move shows first where it goes.
+    val early = withTimeoutOrNull(HOLD_TAKES_MS) {
+        while (true) {
+            val c = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == id } ?: return@withTimeoutOrNull null
+            c.consume()
+            if (!c.pressed || (c.position - down.position).getDistance() > slop) return@withTimeoutOrNull c
+        }
+        @Suppress("UNREACHABLE_CODE") null
+    }
+    if (early != null && early.pressed && scrub.across(early.position - down.position)) return early
     scrub.grab()
     scrub.move(down.position, first = true)
-    var far = false
+    if (early != null) {
+        if (!early.pressed) { scrub.end(false); return null }
+        far = true
+        scrub.move(early.position, first = false)
+    }
     while (true) {
         val c = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == id } ?: break
         c.consume()
         if (!far && (c.position - down.position).getDistance() > slop) far = true
-        if (!c.pressed) { scrub.end(far); return }
+        if (!c.pressed) { scrub.end(far); return null }
         if (far) scrub.move(c.position, first = false)
     }
     scrub.end(far)
+    return null
 }
+
+/** A page or side drag that began on the line: every later movement is ours. */
+private suspend fun AwaitPointerEventScope.pageLoop(start: PointerInputChange, vertical: Boolean, drag: LineDrag) {
+    val tracker = VelocityTracker()
+    tracker.addPosition(start.uptimeMillis, start.position)
+    drag.begin(vertical)
+    while (true) {
+        val c = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == start.id } ?: break
+        tracker.addPosition(c.uptimeMillis, c.position)
+        val d = c.positionChange()
+        c.consume()
+        if (!c.pressed) { val v = tracker.calculateVelocity(); drag.release(if (vertical) v.y else v.x); return }
+        if (drag.active) drag.move(if (vertical) d.y else d.x)
+    }
+    drag.release(0f)
+}
+
+private const val HOLD_TAKES_MS = 110L
 
 /** A finger on the line itself: turns the dial, runs along the letters, sets the ring, flies the horizon, picks on the C. */
 internal class LineScrub private constructor(private val drag: LineDrag, private val page: LinePage, private val start: Offset) {
@@ -405,6 +444,15 @@ internal class LineScrub private constructor(private val drag: LineDrag, private
     private var last = Int.MIN_VALUE
 
     fun grab() = state.grab()
+
+    /** Whether a first movement goes across the line rather than along it. */
+    fun across(d: Offset): Boolean {
+        val (u, _) = LineGeometry.nearest(bend, start.x, start.y, 240)
+        val p = LineGeometry.at(bend, u)
+        val over = abs(d.x * p.nx + d.y * p.ny)
+        val along = abs(d.x * -p.ny + d.y * p.nx)
+        return over > along * 1.4f
+    }
 
     fun move(at: Offset, first: Boolean) {
         val (u, _) = LineGeometry.nearest(bend, at.x, at.y, 240)

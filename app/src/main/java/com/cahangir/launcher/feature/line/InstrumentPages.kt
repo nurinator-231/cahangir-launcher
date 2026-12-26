@@ -99,7 +99,7 @@ internal fun FocusCentre(state: LineState, space: LineSpace, title: String, focu
     val picked by remember { derivedStateOf { state.minutes.value.roundToInt().coerceIn(5, 120) } }
     val minutes = if (session) focus.remainingMinutes(now).coerceAtLeast(1) else picked
     var lock by rememberSaveable(lockDefault) { mutableStateOf(lockDefault) }
-    fun at(ms: Long) = java.time.Instant.ofEpochMilli(ms).atZone(java.time.ZoneId.systemDefault()).let { clockOf(it.hour * 60 + it.minute, h24) }
+    fun at(ms: Long) = java.time.Instant.ofEpochMilli(ms).atZone(java.time.ZoneId.systemDefault()).let { timeOf(it.hour * 60 + it.minute, h24) }
     Box(Modifier.fillMaxSize()) {
         PageTitle(title)
         Column(Modifier.centredAt(space.x(192f), space.y(494f) - space.d(140f)).widthIn(max = 220.dp), horizontalAlignment = Alignment.CenterHorizontally) {

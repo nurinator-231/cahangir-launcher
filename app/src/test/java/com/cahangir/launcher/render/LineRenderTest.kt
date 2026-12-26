@@ -118,7 +118,8 @@ class LineRenderTest {
         fun plan() {
             lateinit var cahangir: CahangirViewModel
             scenario.onActivity { cahangir = ViewModelProvider(it)[CahangirViewModel::class.java] }
-            repeat(80) { if (cahangir.workspace.value.today?.spans?.any { it.kind != "free" } == true) return; rest(500) }
+            repeat(150) { if (cahangir.workspace.value.today?.spans?.any { it.kind != "free" } == true) return; Thread.sleep(150); rest(300) }
+            println("PLAN never came: ${cahangir.workspace.value}")
         }
 
         /** Lets [ms] pass on the screen, and background work catch up. */
@@ -141,9 +142,9 @@ class LineRenderTest {
             rest()
         }
 
-        fun next() = swipe(Offset(0.5f, 0.62f), Offset(0.5f, 0.2f))
-        fun toRight() = swipe(Offset(0.8f, 0.3f), Offset(0.15f, 0.3f))
-        fun toLeft() = swipe(Offset(0.2f, 0.3f), Offset(0.85f, 0.3f))
+        fun next() = swipe(Offset(0.5f, 0.46f), Offset(0.5f, 0.06f))
+        fun toRight() = swipe(Offset(0.8f, 0.16f), Offset(0.15f, 0.16f))
+        fun toLeft() = swipe(Offset(0.2f, 0.16f), Offset(0.85f, 0.16f))
 
         fun shot(name: String) {
             val out = File("build/renders").apply { mkdirs() }

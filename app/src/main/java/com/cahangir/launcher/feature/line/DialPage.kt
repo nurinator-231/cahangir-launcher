@@ -99,6 +99,9 @@ internal fun clockOf(min: Int, h24: Boolean): String {
     return if (h24) "%02d:%02d".format(h, m) else "%d:%02d".format(if (h % 12 == 0) 12 else h % 12, m)
 }
 
+/** The same inside a sentence or a list, where a 12-hour time needs its half of the day. */
+internal fun timeOf(min: Int, h24: Boolean): String = if (h24) clockOf(min, true) else clockOf(min, false) + if ((min / 60) % 24 < 12) " AM" else " PM"
+
 @Composable
 internal fun rememberHour24(format: HourFormat): Boolean {
     val context = LocalContext.current
@@ -305,19 +308,19 @@ internal fun whatText(day: LineDay, t: Int, now: Int, away: Boolean, h24: Boolea
     val untitled = stringResource(R.string.glance_untitled)
     fun title(s: DialSpan) = s.title.ifBlank { untitled }
     if (on != null) {
-        val until = stringResource(R.string.line_until, clockOf(on.to, h24))
+        val until = stringResource(R.string.line_until, timeOf(on.to, h24))
         return title(on) to listOfNotNull(if (away) until else stringResource(R.string.line_left, durationText((on.to - t).coerceAtLeast(1))), on.room).joinToString(", ")
     }
     if (away) {
-        if (next != null) return stringResource(R.string.line_free) to stringResource(R.string.line_until, clockOf(next.from, h24))
+        if (next != null) return stringResource(R.string.line_free) to stringResource(R.string.line_until, timeOf(next.from, h24))
         val f = day.first ?: return stringResource(R.string.line_free) to ""
-        return title(f) to listOfNotNull(stringResource(R.string.line_tomorrow_at, clockOf(f.from, h24)), f.room).joinToString(", ")
+        return title(f) to listOfNotNull(stringResource(R.string.line_tomorrow_at, timeOf(f.from, h24)), f.room).joinToString(", ")
     }
     if (next != null) return title(next) to listOfNotNull(stringResource(R.string.line_in, durationText(next.from - now)), next.room).joinToString(", ")
     val f = day.first
     return when {
         !day.loaded -> "" to ""
-        f != null && now >= 17 * 60 -> title(f) to listOfNotNull(stringResource(R.string.line_tomorrow_at, clockOf(f.from, h24)), f.room).joinToString(", ")
+        f != null && now >= 17 * 60 -> title(f) to listOfNotNull(stringResource(R.string.line_tomorrow_at, timeOf(f.from, h24)), f.room).joinToString(", ")
         else -> stringResource(R.string.line_free_day) to ""
     }
 }

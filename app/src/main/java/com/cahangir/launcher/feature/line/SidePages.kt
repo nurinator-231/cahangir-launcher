@@ -96,7 +96,7 @@ internal fun dueText(deadline: Long, now: Long, h24: Boolean): String {
     val today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
     return when {
         deadline < now -> stringResource(R.string.widget_due_overdue)
-        d.toLocalDate() == today -> clockOf(d.hour * 60 + d.minute, h24)
+        d.toLocalDate() == today -> timeOf(d.hour * 60 + d.minute, h24)
         d.toLocalDate() == today.plusDays(1) -> stringResource(R.string.widget_tomorrow)
         d.toLocalDate().isBefore(today.plusDays(7)) -> d.dayOfWeek.getDisplayName(DayStyle.SHORT, Locale.getDefault())
         else -> "${d.dayOfMonth} ${d.month.getDisplayName(DayStyle.SHORT, Locale.getDefault())}"
@@ -191,9 +191,9 @@ private fun SpanRow(s: DialSpan, now: Int, h24: Boolean, onOpen: () -> Unit, onS
     val on = now in s.from until s.to
     LineRow(
         s.title.ifBlank { stringResource(R.string.glance_untitled) }, onOpen,
-        note = listOfNotNull(if (on) stringResource(R.string.line_left, durationText((s.to - now).coerceAtLeast(1))) else stringResource(R.string.line_until, clockOf(s.to, h24)), s.room).joinToString(", "),
+        note = listOfNotNull(if (on) stringResource(R.string.line_left, durationText((s.to - now).coerceAtLeast(1))) else stringResource(R.string.line_until, timeOf(s.to, h24)), s.room).joinToString(", "),
         selected = on,
-        lead = { Text(clockOf(s.from, h24), style = MaterialTheme.typography.titleMedium, color = if (on) CahangirColors.Accent else CahangirColors.TextSecondary, modifier = Modifier.width(58.dp)) },
+        lead = { Text(timeOf(s.from, h24), style = MaterialTheme.typography.titleMedium, color = if (on) CahangirColors.Accent else CahangirColors.TextSecondary, modifier = Modifier.width(58.dp)) },
         end = { if (onStart != null) PillButton(stringResource(R.string.start_block), onStart) },
     )
 }

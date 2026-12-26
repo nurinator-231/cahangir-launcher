@@ -225,7 +225,7 @@ private fun QuickTile(icon: ImageVector, label: String, modifier: Modifier, high
             .clip(shape)
             .clickable(onClick = onClick)
             .semantics { role = Role.Button }
-            .padding(Spacing.s),
+            .padding(horizontal = 2.dp, vertical = Spacing.s),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {

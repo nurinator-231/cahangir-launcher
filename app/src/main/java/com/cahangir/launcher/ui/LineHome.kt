@@ -209,6 +209,12 @@ internal fun LineHome(
     stage.searchElsewhere = line.shown.any { it.left == LineSide.SEARCH || it.right == LineSide.SEARCH || it.centre == LineSide.SEARCH }
     LaunchedEffect(stage.letters) { state.letters = stage.letters }
     stage.letter = state.letterNow
+    stage.title = linePageTitle(line.pages.first { it.kind == LinePageKind.APPS })
+    // Turning the pages of apps moves the dot along the letters.
+    LaunchedEffect(stage.pageLetter, stage.letters, state.picking) {
+        val i = stage.letters.indexOf(stage.pageLetter ?: return@LaunchedEffect)
+        if (i >= 0 && !state.picking) state.letter.to(i.toFloat(), stiffness = 220f)
+    }
 
     // --- the day, Focus and the phone
     val lessons by cahangir.upcomingLessons.collectAsStateWithLifecycle()
@@ -421,7 +427,7 @@ private fun rememberHint(c: LauncherConfig, now: Long, h24: Boolean, wrap: Eveni
         val at = Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault()).hour
         if (at >= 20 || at < 6) {
             val t = Instant.ofEpochMilli(alarm).atZone(ZoneId.systemDefault())
-            return stringResource(R.string.line_alarm, clockOf(t.hour * 60 + t.minute, h24)) to onAlarm
+            return stringResource(R.string.line_alarm, timeOf(t.hour * 60 + t.minute, h24)) to onAlarm
         }
     }
     return null

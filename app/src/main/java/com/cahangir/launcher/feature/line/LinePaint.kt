@@ -11,7 +11,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
-import androidx.compose.ui.graphics.lerp
+import com.cahangir.launcher.designsystem.blend
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
@@ -120,8 +120,8 @@ internal class LinePaint(private val line: LineConfig, pages: List<LinePage>, pr
             // What is written inside a circle must stay readable: with a light page after a dark one (or the reverse) the
             // circle keeps to its own page until it opens.
             val inside = k0 == LinePageKind.FOCUS || k0 == LinePageKind.HOME && line.dial == LineDial.RING
-            val color = if (inside && LineTheme.isLight(a0.ground) != LineTheme.isLight(a1.ground)) lerp(lerp(a0.ground, a0.ink, 0.09f), a1.ground, smooth(0f, 0.35f, f))
-                else lerp(a0.ground, a1.ground, strength)
+            val color = if (inside && LineTheme.isLight(a0.ground) != LineTheme.isLight(a1.ground)) blend(blend(a0.ground, a0.ink, 0.09f), a1.ground, smooth(0f, 0.35f, f))
+                else blend(a0.ground, a1.ground, strength)
             drawCircle(color, r, Offset(fx, fy + (1f - enter) * sp.d(60f)), alpha = show * if (glass) mix(0.5f, 0.76f, e) else 1f)
         }
 
@@ -141,7 +141,7 @@ internal class LinePaint(private val line: LineConfig, pages: List<LinePage>, pr
                 val c = of(LinePageKind.FOCUS)
                 val h = size.height * focusOn.second.coerceIn(0f, 1f)
                 val light = LineTheme.isLight(c.ground)
-                drawRect(lerp(c.accent, if (light) c.ground else Color(0xFF062218), if (light) 0.72f else 0.7f), Offset(0f, size.height - h), Size(size.width, h), alpha = fo * if (glass) 0.8f else 1f)
+                drawRect(blend(c.accent, if (light) c.ground else Color(0xFF062218), if (light) 0.72f else 0.7f), Offset(0f, size.height - h), Size(size.width, h), alpha = fo * if (glass) 0.8f else 1f)
             }
         }
 
@@ -171,7 +171,7 @@ internal class LinePaint(private val line: LineConfig, pages: List<LinePage>, pr
         val inn = mix(m0.inn, m1.inn, e)
         val x = q.x + ox
         val y = q.y + oy
-        val accent = if (k0 == LinePageKind.HOME && f == 0f && line.dial == LineDial.ARC) a0.accent else lerp(a0.accent, a1.accent, e)
+        val accent = if (k0 == LinePageKind.HOME && f == 0f && line.dial == LineDial.ARC) a0.accent else blend(a0.accent, a1.accent, e)
         drawLine(accent, Offset(x - q.nx * out, y - q.ny * out), Offset(x + q.nx * inn + 0.01f, y + q.ny * inn), mix(m0.width, m1.width, e), StrokeCap.Round)
         if (sky > 0.3f) aircraft(w, of(LinePageKind.FLIGHT).ink, sky)
     }
@@ -258,7 +258,7 @@ internal class LinePaint(private val line: LineConfig, pages: List<LinePage>, pr
 
     private fun DrawScope.sky(w: Bend, p: PageInk, alpha: Float) {
         val light = LineTheme.isLight(p.ground)
-        val color = if (light) lerp(p.accent, Color.White, 0.55f) else lerp(p.accent, Color(0xFF0A3A66), 0.45f)
+        val color = if (light) blend(p.accent, Color.White, 0.55f) else blend(p.accent, Color(0xFF0A3A66), 0.45f)
         path.rewind()
         for (i in 0..24) {
             LineGeometry.at(w, mix(-0.6f, 1.6f, i / 24f), q)

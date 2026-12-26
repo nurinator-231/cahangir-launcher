@@ -194,6 +194,12 @@ class AppsStage {
     /** The Search screen is elsewhere, so the grid needs no field of its own. */
     var searchElsewhere by mutableStateOf(false)
 
+    /** The first letter of the page of apps in front. */
+    var pageLetter by mutableStateOf<String?>(null)
+        internal set
+    /** The page's name, shown where the filters stand while there is nothing to choose there. */
+    var title by mutableStateOf("")
+
     companion object {
         fun letterOf(label: String): String = label.trim().firstOrNull()?.let { if (it.isLetter()) it.uppercase() else "#" } ?: "#"
 
@@ -331,7 +337,9 @@ fun ApplicationsScreen(
                 }
             } else {
                 Row(Modifier.statusBarsPadding().padding(top = Spacing.s, end = Spacing.s), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.weight(1f)) {
+                    val filters = (config.separateGames && gameCount > 0) || (config.showCategories && categories.isNotEmpty()) || hidden.isNotEmpty()
+                    if (stage != null && !filters) Text(stage.title, style = com.cahangir.launcher.feature.line.LineTitle, color = CahangirColors.TextPrimary, maxLines = 1, modifier = Modifier.weight(1f).padding(start = 26.dp))
+                    else Box(Modifier.weight(1f)) {
                         SearchAndFilters(query, { query = it }, filter, { filter = it }, categories, hidden.size, config, callbacks, cells, actions, context, gameCount)
                     }
                     Box {
@@ -407,6 +415,7 @@ fun ApplicationsScreen(
                     onDeleteFolder = callbacks.deleteFolder,
                     onFolderHome = callbacks.folderHome,
                     letter = stage?.letter,
+                    onPageLetter = { stage?.pageLetter = it },
                     endRoom = stage?.edge ?: 0.dp,
                 )
             }
@@ -574,6 +583,7 @@ private fun PagedGrid(
     onDropHome: ((AppEntry, IconZone) -> Unit)? = null,
     /** Only apps with this first letter stay lit, and the grid turns to the first of them. */
     letter: String? = null,
+    onPageLetter: (String?) -> Unit = {},
     endRoom: Dp = 0.dp,
 ) {
     val density = LocalDensity.current
@@ -632,6 +642,11 @@ private fun PagedGrid(
             val at = cells.indexOfFirst { it is GridCell.App && AppsStage.letterOf(it.item.label) == letter }.takeIf { it >= 0 }
                 ?: cells.indexOfFirst { it.hasLetter(letter) }
             if (at >= 0) pager.scrollToPage((at / (columns * rows)).coerceIn(0, (pages.size - 1).coerceAtLeast(0)))
+        }
+
+        val letterNow by rememberUpdatedState(onPageLetter)
+        LaunchedEffect(pager.currentPage, pages) {
+            letterNow(when (val c = pages.getOrNull(pager.currentPage)?.firstOrNull { it is GridCell.App }) { is GridCell.App -> AppsStage.letterOf(c.item.label); else -> null })
         }
 
         val target = drag.target()
