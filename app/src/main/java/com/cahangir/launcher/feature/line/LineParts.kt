@@ -84,7 +84,7 @@ internal fun SideScreen(
             modifier = Modifier.padding(start = Spacing.xl, end = Spacing.xl, top = 2.dp), maxLines = 2)
         Spacer(Modifier.padding(top = if (low) Spacing.s else Spacing.l))
         // On its side the screen is much wider than a line of text should be.
-        Box(Modifier.weight(1f).align(Alignment.CenterHorizontally).widthIn(max = 720.dp).fillMaxWidth()) { content() }
+        Box(Modifier.weight(1f).widthIn(max = 760.dp).fillMaxWidth()) { content() }
     }
 }
 

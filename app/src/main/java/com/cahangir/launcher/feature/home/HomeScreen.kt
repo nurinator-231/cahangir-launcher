@@ -97,6 +97,7 @@ import com.cahangir.launcher.designsystem.Motion
 import com.cahangir.launcher.designsystem.Radii
 import com.cahangir.launcher.designsystem.SectionHeader
 import com.cahangir.launcher.designsystem.Spacing
+import com.cahangir.launcher.designsystem.sidesPadding
 import com.cahangir.launcher.feature.apps.AppsExpansion
 import com.cahangir.launcher.feature.apps.panelHandOff
 import com.cahangir.launcher.feature.editor.EditorSection
@@ -301,7 +302,7 @@ fun HomeScreen(
                 .background(Brush.verticalGradient(listOf(Color.Transparent, scrim))),
         )
 
-        Column(Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = config.home.horizontalPaddingDp.dp)) {
+        Column(Modifier.fillMaxSize().systemBarsPadding().sidesPadding().padding(horizontal = config.home.horizontalPaddingDp.dp)) {
             Row(Modifier.fillMaxWidth().padding(top = Spacing.xs), verticalAlignment = Alignment.CenterVertically) {
                 if (showWrap && wrapUp != null) WrapUpPill(wrapUp, { wrapOpen = true })
                 Spacer(Modifier.weight(1f))
@@ -341,7 +342,9 @@ fun HomeScreen(
                 FallbackAllApps({ callbacks.openApps(false) }, enabled = interactive)
                 Spacer(Modifier.height(Spacing.m))
             }
-            if (config.dock.visible && (!embedded || config.line.boardDock || editing?.selected == EditorSection.DOCK)) {
+            // On its side the room is for the Board itself: the same apps are on the arc, one swipe away.
+            val low = androidx.compose.ui.platform.LocalConfiguration.current.let { it.screenWidthDp > it.screenHeightDp * 1.12f }
+            if (config.dock.visible && (!embedded || config.line.boardDock && !low || editing?.selected == EditorSection.DOCK)) {
                 DockEditable(editing) {
                     Column {
                         if (config.home.showSectionLabels) {
@@ -352,7 +355,7 @@ fun HomeScreen(
                     }
                 }
             }
-            Spacer(Modifier.height(Spacing.m))
+            Spacer(Modifier.height(if (embedded && low) 26.dp else Spacing.m))
         }
     }
         // The icon being dragged follows the finger, slightly lifted (as in All apps).
@@ -439,13 +442,15 @@ private fun HomeCanvas(
         spots.rows = layout.gridRows
         spots.pages = layout.pages
         val cellW = maxWidth / cols
-        val cellH = maxHeight / layout.gridRows
+        // With the phone on its side a screen of rows is higher than the display: the cells keep their size and it scrolls.
+        val wide = maxWidth > maxHeight * 1.4f
+        val cellH = (maxHeight / layout.gridRows).let { if (wide) maxOf(it, 82.dp) else it }
         val scroll = rememberScrollState()
         // Scrolling down to more screens is for placing widgets: in normal use the home only scrolls when something
         // actually sits below the first screen (so nothing is ever out of reach), and empty extra screens stay hidden.
         val firstScreenOnly = layout.modules.none { it.visible && it.isPlaced && it.rect.bottom > layout.gridRows } &&
             layout.widgets.none { it.isPlaced && it.rect.bottom > layout.gridRows }
-        val scrolls = if (editing != null || arranging != null) true else layout.pages > 1 && !firstScreenOnly
+        val scrolls = if (wide || editing != null || arranging != null) true else layout.pages > 1 && !firstScreenOnly
         val density = LocalDensity.current
         val haptics = LocalHapticFeedback.current
         val scope = rememberCoroutineScope()
@@ -489,7 +494,7 @@ private fun HomeCanvas(
                 }
         }
         // 2–3 screens in normal use: sections (named, folding, settling, with dots and the optional roll).
-        val sectioned = editing == null && arranging == null && scrolls && layout.pages > 1
+        val sectioned = !wide && editing == null && arranging == null && scrolls && layout.pages > 1
         val viewportH = maxHeight
         Box(Modifier.fillMaxSize()) {
         if (sectioned) {

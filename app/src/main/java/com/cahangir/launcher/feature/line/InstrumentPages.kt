@@ -132,14 +132,14 @@ internal fun FocusCentre(state: LineState, space: LineSpace, title: String, focu
                     LineButton(stringResource(R.string.focus_start_short), { act.start(minutes, lock && guardOn) }, icon = if (lock && guardOn) CahangirIcons.Lock else CahangirIcons.Play)
                     if (guardOn) Text(
                         stringResource(if (lock) R.string.line_lock_on else R.string.line_lock_off), style = MaterialTheme.typography.bodyLarge, color = CahangirColors.TextSecondary,
-                        modifier = Modifier.clip(CircleShape).clickable(role = Role.Switch) { lock = !lock }.padding(horizontal = Spacing.l, vertical = Spacing.m),
+                        modifier = Modifier.offset(x = if (space.wide) -Spacing.l else 0.dp).clip(CircleShape).clickable(role = Role.Switch) { lock = !lock }.padding(horizontal = Spacing.l, vertical = Spacing.m),
                     )
                 }
             }
             Text(
                 if (distracting > 0) stringResource(R.string.line_held_apps, distracting) else stringResource(R.string.line_choose_apps),
                 style = MaterialTheme.typography.bodyMedium, color = CahangirColors.TextMuted, textAlign = TextAlign.Center,
-                modifier = Modifier.clip(CircleShape).clickable(role = Role.Button, onClick = act.open).padding(horizontal = Spacing.l, vertical = Spacing.s),
+                modifier = Modifier.offset(x = if (space.wide) -Spacing.l else 0.dp).clip(CircleShape).clickable(role = Role.Button, onClick = act.open).padding(horizontal = Spacing.l, vertical = Spacing.s),
             )
         }
     }

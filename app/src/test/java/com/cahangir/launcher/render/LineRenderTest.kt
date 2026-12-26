@@ -356,6 +356,7 @@ class LineRenderTest {
         go { openTools() }; shot("w25-tools"); go { back() }
         go { openVoice() }; shot("w26-voice"); go { closeVoice() }
         go { openCahangirMenu() }; shot("w27-menu"); go { closeHub() }
+        go { goHome() }; rest()
         go { updateLine { it.copy(dial = LineDial.RING) } }; shot("w30-ring")
         go { updateLine { it.copy(dial = LineDial.LINE) } }; shot("w31-line")
         go { updateLine { it.copy(dial = LineDial.ARC) } }
