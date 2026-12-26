@@ -148,7 +148,36 @@ def walk_home():
     sh("input keyevent BACK"); time.sleep(1.5); note("      back from Customise"); shot("23-after")
 
 
-if not ONLY_SCAN: walk_home()
+def rush():
+    """Quick swipes one into the other, and the phone turned while they go on: it must end on a whole page (see the pictures)."""
+    import random
+    r = random.Random(5)
+    sh("settings put system accelerometer_rotation 0")
+    def burst(w, h, n):
+        c = []
+        for _ in range(n):
+            x, y = r.uniform(.25, .75) * w, r.uniform(.35, .65) * h
+            dx, dy = r.choice([(0, -.3), (0, .3), (-.4, 0), (.4, 0)])
+            c.append(f"input swipe {x:.0f} {y:.0f} {min(max(x + dx * w, 40), w - 40):.0f} {min(max(y + dy * h, 90), h - 90):.0f} {r.randint(40, 110)}")
+        return "; ".join(c)
+    turned = 0
+    for i in range(4):
+        w, h = (H, W) if turned else (W, H)
+        t = threading.Thread(target=sh, args=(burst(w, h, 12),), kwargs={"timeout": 120}); t.start()
+        if i % 2: time.sleep(1.2); turned ^= 1; sh(f"settings put system user_rotation {turned}")
+        t.join(); time.sleep(3.5); shot(f"40-rush-{i}")
+        expect(pid() == first, f"quick swipes, round {i}: still running")
+    # On its side, page by page.
+    sh("settings put system user_rotation 1"); time.sleep(3); sh("input keyevent HOME"); time.sleep(2); shot("41-side-home")
+    flick = lambda: (sh(f"input swipe {H * .4:.0f} {W * .75:.0f} {H * .4:.0f} {W * .25:.0f} 160"), time.sleep(2.5))
+    for name in ("42-side-apps", "43-side-focus", "44-side-flight", "45-side-cahangir"): flick(); shot(name)
+    sh("settings put system user_rotation 0"); time.sleep(3); shot("46-upright-again")
+    sh("input keyevent HOME"); time.sleep(2)
+    expect(pid() == first, "turned to its side and back without a crash")
+    frames("rush")
+
+
+if not ONLY_SCAN: walk_home(); rush()
 
 # --- The scanner, twice, as the user did
 def page(name):
