@@ -291,7 +291,7 @@ UI redesign/customization → widgets → Daily Briefing → Knowledge Base → 
     windows are kept alive. Not there on purpose: home, All apps, Tools, Widgets, Settings.
   - Fixed on the way: Delete in an item's long-press menu did nothing; "replan" / "open item" asked from home got lost
     (`ui/PageRequests`).
-  - Fixed: a rare crash at start, there since #90. `LauncherViewModel` filled `_swipeShortcuts` from a worker thread that could
+  - Fixed: a rare crash at start, there since 2026-12-19 (b612e9f). `LauncherViewModel` filled `_swipeShortcuts` from a worker thread that could
     run before the field existed. A field filled from an `init` launch must stand above that `init`.
   - Tests start home and every page for real (`ui/PageWindowsTest`, with an in-memory `FakeKeyStore`).
 
