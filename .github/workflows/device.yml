@@ -2,7 +2,7 @@ name: Walk the real APK
 
 # The minified "fast" build on an emulator: starts it as the home app, uses every page by touch, opens the QR scanner.
 # Unit tests run unminified code, so what R8 takes away can only be seen here. Pictures, the log and numbers go to
-# the branch look/device (one commit, replaced each time).
+# the branch look/device-<name> (one commit, replaced each time).
 on:
   push:
     branches: ['device/**']
@@ -14,6 +14,10 @@ concurrency:
 
 permissions:
   contents: write
+
+env:
+  # avdmanager and the emulator look in different places on GitHub's runners unless told.
+  ANDROID_AVD_HOME: /home/runner/avd
 
 jobs:
   walk:
@@ -31,11 +35,15 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Build the fast APK for the emulator
         run: ./gradlew assembleFast -Pcahangir.abi=x86_64 --console=plain
+      - name: Check what R8 left of the parts made by name
+        continue-on-error: true
+        run: scripts/check-registrars.sh "$(ls app/build/outputs/apk/fast/*.apk | head -1)"
       - name: Start the emulator
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
           export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          mkdir -p "$ANDROID_AVD_HOME"
           echo no | avdmanager create avd -n walk -k 'system-images;android-35;google_apis;x86_64' -d pixel_7
           nohup emulator -avd walk -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 -cores 4 > emulator.log 2>&1 &
           timeout 420 bash -c 'adb wait-for-device; until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 3; done'
@@ -45,6 +53,7 @@ jobs:
         if: always()
         run: |
           mkdir -p out && cp emulator.log out/ 2>/dev/null || true
-          cd out && git init -q -b look/device && git add .
+          B="look/device-${GITHUB_REF_NAME##*/}"
+          cd out && git init -q -b "$B" && git add .
           git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "Walk of $GITHUB_SHA"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" look/device
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" "$B"
