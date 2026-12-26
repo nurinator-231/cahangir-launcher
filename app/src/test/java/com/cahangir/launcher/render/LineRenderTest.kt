@@ -302,6 +302,33 @@ class LineRenderTest {
         toRight(); shot("15-everything"); toLeft()
     }
 
+    /** Held at the end of the dial the day goes on into tomorrow; let go, it comes back. And the line: swinging, and back after a while. */
+    @Test fun tomorrowAndTheLivingLine() = walk(setup()) {
+        go { stopFocus() }
+        val s = com.cahangir.launcher.feature.line.LineState.last!!.get()!!
+        root().performTouchInput { down(Offset(width * 0.5f, height * 0.69f)) }
+        fun to(x: Float, y: Float) { root().performTouchInput { moveTo(Offset(width * x, height * y), delayMillis = 16) }; compose.mainClock.advanceTimeBy(16) }
+        for (i in 1..30) to(0.5f + 0.485f * i / 30, 0.69f + 0.155f * i / 30 * i / 30)
+        compose.mainClock.advanceTimeBy(100); shot("l1-end-of-today")
+        compose.onNodeWithText("Hold here for tomorrow").assertExists()
+        rest(1000)
+        assertEquals("tomorrow is open", 1, s.ahead)
+        for (i in 1..30) to(0.985f - 0.62f * i / 30, 0.845f - 0.14f * i / 30)
+        rest(300); shot("l2-tomorrow")
+        root().performTouchInput { up() }
+        rest(600); shot("l3-tomorrow-left")
+        rest(4500)
+        assertEquals("back to today", 0, s.ahead)
+        scenario.onActivity { s.strum(4.5f) }
+        compose.mainClock.advanceTimeBy(48); shot("l4-swing")
+        rest(2000)
+        assertEquals(0f, s.string.value, 0f)
+        val now = s.time.value.toInt()
+        scenario.onActivity { s.returned((now - 200).coerceAtLeast(0), now) }
+        compose.mainClock.advanceTimeBy(500); shot("l5-back-after-a-while"); compose.mainClock.advanceTimeBy(900); shot("l6-back")
+        rest(4000); shot("l7-as-before")
+    }
+
     /** The phone on its side: every page and every screen beside it, both other dials, the editor and the sheets. */
     @Test @Config(qualifiers = ON_ITS_SIDE) fun onItsSide() = walk(setup()) {
         shot("w01-home")
