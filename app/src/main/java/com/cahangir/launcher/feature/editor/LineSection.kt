@@ -149,6 +149,7 @@ fun LazyListScope.lineSection(config: LauncherConfig, pageId: String, edit: Conf
                 stringResource(when (it) { UiDensity.COMPACT -> R.string.density_compact; UiDensity.COMFORTABLE -> R.string.density_comfortable; UiDensity.SPACIOUS -> R.string.density_spacious })
             }) { d -> edit(null) { it.copy(theme = it.theme.copy(density = d)) } }
             SwitchRow(stringResource(R.string.theme_strong_contrast), theme.strongTextContrast, { v -> edit(null) { it.copy(theme = it.theme.copy(strongTextContrast = v)) } })
+            SwitchRow(stringResource(R.string.line_alive), line.alive, { v -> e(null) { it.copy(alive = v) } }, stringResource(R.string.line_alive_hint))
             SwitchRow(stringResource(R.string.line_haptics), line.haptics, { v -> e(null) { it.copy(haptics = v) } })
         }
     }

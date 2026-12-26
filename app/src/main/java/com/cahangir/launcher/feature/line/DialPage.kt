@@ -249,7 +249,7 @@ private fun DialWords(line: LineConfig, state: LineState, space: LineSpace, day:
     val density = LocalDensity.current
     // The hand's time in steps of five minutes: the texts change only when it does.
     val shown by remember(nowMin) { derivedStateOf { if (state.scrubbing) (state.time.value / 5f).roundToInt() * 5 else nowMin } }
-    val away = abs(shown - nowMin) > 2
+    val away = day.ahead || abs(shown - nowMin) > 2
     val t = if (away) shown else nowMin
     fun size(design: Float): TextUnit = with(density) { (design * space.dp(1f)).dp.toSp() }
     val ring = line.dial == LineDial.RING
@@ -271,7 +271,11 @@ private fun DialWords(line: LineConfig, state: LineState, space: LineSpace, day:
             val dateText = remember(nowMillis / 3_600_000L, locale) {
                 SimpleDateFormat(DateFormat.getBestDateTimePattern(locale, "EEEdMMMM"), locale).format(Date(nowMillis))
             }
+            val tomorrowName = if (day.ahead) remember(nowMillis / 3_600_000L, locale) { SimpleDateFormat("EEEE", locale).format(Date(nowMillis + 86_400_000L)) } else ""
             val over = when {
+                state.edge > 0 -> stringResource(R.string.line_hold_tomorrow)
+                state.edge < 0 -> stringResource(R.string.line_hold_today)
+                day.ahead -> stringResource(R.string.line_tomorrow) + ", " + tomorrowName
                 away && t > nowMin -> stringResource(R.string.line_in, durationText(t - nowMin))
                 away -> stringResource(R.string.line_ago, durationText(nowMin - t))
                 line.showDate -> dateText
@@ -304,7 +308,7 @@ private fun DialWords(line: LineConfig, state: LineState, space: LineSpace, day:
                     maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
             }
             // Left on a free time still to come: something can be put there at once.
-            if (away && state.parked && t > nowMin && day.at(t) == null) Row(
+            if (away && state.parked && (day.ahead || t > nowMin) && day.at(t) == null) Row(
                 Modifier.padding(top = 10.dp).clip(CircleShape).background(CahangirColors.RaisedTop).clickable(enabled = interactive, onClick = { act.add(t) }).padding(start = 12.dp, end = 16.dp, top = 9.dp, bottom = 9.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -377,11 +381,11 @@ private val LENGTHS = listOf(30 to R.string.line_30, 60 to R.string.line_60, 90 
 
 /** A name and a length, and the time the hand points at is taken. */
 @Composable
-internal fun AddAtPopup(at: Int?, h24: Boolean, freeUntil: Int?, onSave: (title: String, from: Int, minutes: Int) -> Unit, onDismiss: () -> Unit) {
+internal fun AddAtPopup(at: Int?, h24: Boolean, freeUntil: Int?, tomorrow: Boolean, onSave: (title: String, from: Int, minutes: Int) -> Unit, onDismiss: () -> Unit) {
     // What it was asked for stays while the popup fades out.
     var from by remember { mutableStateOf(0) }
     if (at != null) from = at
-    val title = stringResource(R.string.line_add_at, timeOf(from, h24))
+    val title = (if (tomorrow) stringResource(R.string.line_tomorrow) + ". " else "") + stringResource(R.string.line_add_at, timeOf(from, h24))
     com.cahangir.launcher.feature.cahangir.GlassPopup(at != null, title, onDismiss, "add-at", "add-at-scrim") { accent, companion ->
         var name by remember(from) { mutableStateOf("") }
         var minutes by remember(from) { mutableStateOf(60) }

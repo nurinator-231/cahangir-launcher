@@ -105,7 +105,9 @@ object FrameMeter {
         appendLine("Memory ${r.memory.total} MB (java ${r.memory.java}, native ${r.memory.native}, graphics ${r.memory.graphics}, code ${r.memory.code})")
         appendLine("Frames in ${r.minutes} min: ${line(r.all)}")
         r.places.take(14).forEach { (k, s) -> appendLine("- $k: ${line(s)}") }
-        CrashGuard.lastError(context)?.let { e -> appendLine("Last stop ${java.text.SimpleDateFormat("d MMM HH:mm", Locale.US).format(java.util.Date(CrashGuard.lastErrorAt(context)))}: ${e.lineSequence().take(3).joinToString(" ") { it.trim() }.take(400)}") }
+        // One from before this version was put on the phone is about code that is no longer there.
+        val since = runCatching { context.packageManager.getPackageInfo(context.packageName, 0).lastUpdateTime }.getOrDefault(0L)
+        CrashGuard.lastError(context)?.takeIf { CrashGuard.lastErrorAt(context) > since }?.let { e -> appendLine("Last stop ${java.text.SimpleDateFormat("d MMM HH:mm", Locale.US).format(java.util.Date(CrashGuard.lastErrorAt(context)))}: ${e.lineSequence().take(3).joinToString(" ") { it.trim() }.take(400)}") }
     }.trim()
 
     private fun line(s: Sum) = String.format(Locale.US, "%d, late %.1f%%, half under %d ms, 95%% under %d ms, worst %d ms", s.frames, s.latePercent, s.within(0.5f), s.within(0.95f), s.worstMs.toInt())

@@ -132,7 +132,16 @@ fun LineStage(
         LaunchedEffect(Unit) { state.enter.to(1f, stiffness = 38f, damping = 0.93f) }
         LaunchedEffect(editing) { state.edit.to(if (editing) 1f else 0f, stiffness = 210f) }
         // The hand rests on the time that is now, unless a finger holds it.
-        LaunchedEffect(live.now, state.scrubbing) { if (!state.scrubbing) state.time.to(live.now.toFloat(), stiffness = 90f, damping = 0.86f) }
+        val seen = remember { intArrayOf(live.now) }
+        LaunchedEffect(live.now, state.scrubbing) {
+            // The clock stands while the launcher is out of sight: a step this large means the user was somewhere else.
+            val gone = live.now - seen[0]
+            val from = seen[0]
+            seen[0] = live.now
+            if (state.scrubbing) return@LaunchedEffect
+            if (gone >= AWAY_MIN && now.alive && moves()) state.returned(from, live.now)
+            else if (gone != 0 || abs(state.time.target - live.now) > 0.5f) state.time.to(live.now.toFloat(), stiffness = 90f, damping = 0.86f)
+        }
         // A page that was removed or hidden must not leave the column pointing past its end.
         LaunchedEffect(pages.size) { if (state.page.target > pages.size - 1) state.page.to((pages.size - 1).toFloat()) }
 
@@ -165,7 +174,13 @@ fun LineStage(
                 if (abs(state.page.value - state.index(now)) < ARRIVED && abs(s.value - s.target.roundToInt()) < ARRIVED) p.id to s.target.roundToInt() else null
             }.collect {
                 if (it != null) { FrameMeter.act = ""; FrameMeter.place = if (it.second == 0) it.first else "${it.first} ${if (it.second < 0) "left" else "right"}" }
-                if (it != null && it != front) front = it
+                if (it != null && it != front) {
+                    // A page has landed: the line it brought still swings a little.
+                    val before = front?.first?.let { id -> now.shown.indexOfFirst { p -> p.id == id } } ?: -1
+                    val after = now.shown.indexOfFirst { p -> p.id == it.first }
+                    if (before != after && now.alive && moves()) state.strum(if (after > before) -SWING else SWING)
+                    front = it
+                }
             }
         }
 
@@ -265,6 +280,12 @@ private fun Slot(state: LineState, index: Int, id: String, at: Int, space: LineS
 
 private const val WARM_AFTER_MS = 320L
 private const val STRANDED_MS = 260L
+/** Minutes away from which the dial shows them. */
+private const val AWAY_MIN = 15
+private const val SWING = 4.5f
+
+/** Off when the user has turned animations off on the phone. */
+private fun moves() = android.animation.ValueAnimator.areAnimatorsEnabled()
 private const val ARRIVED = 0.06f
 internal const val EDIT_SCALE = 0.38f
 internal const val EDIT_SCALE_WIDE = 0.47f
@@ -353,6 +374,8 @@ internal class LineDrag(
         if (a == 1) {
             val v = -velocity / space.pageTravel
             val goal = LineState.goal(state.page.value, -own / space.pageTravel, v, from, 0.28f, 0, l.shown.size - 1)
+            // Pulled past the first or the last page: let go, the line answers.
+            if (l.alive && moves()) { if (state.page.value < -0.03f) state.strum(6f) else if (state.page.value > l.shown.size - 0.97f) state.strum(-6f) }
             state.page.to(goal.toFloat(), v.coerceIn(-9f, 9f), stiffness = 150f)
             if (goal != from) { tick(HapticFeedbackType.SegmentTick); events().settled(l.shown[goal], state.side(l.shown[goal].id).target.roundToInt()) }
         } else if (a == 2) {
@@ -678,6 +701,7 @@ internal class LineScrub private constructor(private val drag: LineDrag, private
                 else if (half != last) drag.tick(HapticFeedbackType.SegmentFrequentTick)
                 last = half; lastSpan = span
                 state.time.follow(t)
+                state.atEdge(if (u > 0.992f) 1 else if (u < 0.008f) -1 else 0) { drag.tick(HapticFeedbackType.GestureThresholdActivate) }
             }
             LinePageKind.APPS -> if (state.letters.isNotEmpty()) {
                 val n = state.letters.size

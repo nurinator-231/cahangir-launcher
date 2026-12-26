@@ -176,6 +176,53 @@ class LineState(private val scope: CoroutineScope, line: LineConfig) {
     /** Focus: the minutes on the ring; between two steps of five while a finger turns it. */
     val minutes = Glide(scope, 25f, rest = 0.01f)
 
+    /** The line as a string: how far its middle is out of rest, in design units. */
+    val string = Glide(scope, 0f, rest = 0.03f)
+
+    /** Sets the line swinging, [reach] design units at first, and it comes to rest by itself within a second. */
+    fun strum(reach: Float) = string.to(0f, velocity = reach * 44f, stiffness = 44f * 44f, damping = 0.13f)
+
+    /** Back after a while: the hand comes from the minute it was left at ([awayFrom]) and draws the time that has passed. */
+    val trail = Glide(scope, 0f, rest = 0.004f)
+    var awayFrom = 0f
+        private set
+    private var trailJob: Job? = null
+
+    fun returned(from: Int, now: Int) {
+        awayFrom = from.toFloat()
+        time.jump(awayFrom)
+        time.to(now.toFloat(), stiffness = 22f)
+        trail.jump(1f)
+        trailJob?.cancel()
+        trailJob = scope.launch { kotlinx.coroutines.delay(1700); trail.to(0f, stiffness = 14f) }
+    }
+
+    /** The dial shows tomorrow (1) instead of today (0): the hand was held at the end of the day. */
+    var ahead by mutableIntStateOf(0)
+        private set
+    /** The end of the dial the hand is held at: -1 the beginning, 1 the end, 0 neither. */
+    var edge by mutableIntStateOf(0)
+        private set
+    /** 1 → 0 while the other day draws itself. */
+    val turn = Glide(scope, 0f, rest = 0.004f)
+    private var edgeJob: Job? = null
+
+    /** The hand is at an end of the day ([dir]) or not (0); kept there a moment it goes on into the next day, or back. */
+    internal fun atEdge(dir: Int, turned: () -> Unit) {
+        val d = if (dir > 0 && ahead == 0) 1 else if (dir < 0 && ahead == 1) -1 else 0
+        if (d == edge) return
+        edge = d
+        edgeJob?.cancel()
+        if (d != 0) edgeJob = scope.launch {
+            kotlinx.coroutines.delay(EDGE_MS)
+            edge = 0; ahead += d
+            turn.jump(1f); turn.to(0f, stiffness = 70f)
+            turned()
+        }
+    }
+
+    private fun today() { edgeJob?.cancel(); edge = 0; if (ahead != 0) { ahead = 0; turn.jump(1f); turn.to(0f, stiffness = 70f) } }
+
     /** The instrument is in the finger's grip (0 → 1): its mark grows a little. */
     val grip = Glide(scope, 0f, rest = 0.004f)
 
@@ -205,8 +252,9 @@ class LineState(private val scope: CoroutineScope, line: LineConfig) {
     /** The hand goes back to now a moment after the finger leaves, so what it pointed at can still be read. */
     internal fun releaseTime(soon: Boolean = false) {
         releaseJob?.cancel()
+        edgeJob?.cancel(); edge = 0
         parked = !soon
-        releaseJob = scope.launch { kotlinx.coroutines.delay(if (soon) 250 else 2600); parked = false; scrubbing = false }
+        releaseJob = scope.launch { kotlinx.coroutines.delay(if (soon) 250 else 2600); parked = false; scrubbing = false; today() }
     }
 
     /** A drag along the letters ends at once; a tap on one leaves it lit for a moment. */
@@ -289,6 +337,7 @@ class LineState(private val scope: CoroutineScope, line: LineConfig) {
             if (abs(velocity * carry) >= STROKE) settle(from + own, velocity, from, carry, min, max) else settle(value, 0f, from, carry, min, max)
 
         private const val STROKE = 0.18f
+        private const val EDGE_MS = 480L
     }
 }
 
@@ -302,6 +351,8 @@ data class LineDay(
     val spans: List<DialSpan> = emptyList(),
     val first: DialSpan? = null,
     val loaded: Boolean = false,
+    /** Tomorrow: nothing of it has passed, and there is no "now" on it. */
+    val ahead: Boolean = false,
 ) {
     fun u(min: Float): Float = ((min - from) / (to - from).coerceAtLeast(1)).coerceIn(0f, 1f)
     fun minute(u: Float): Float = from + (to - from) * u.coerceIn(0f, 1f)

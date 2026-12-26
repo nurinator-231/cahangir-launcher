@@ -72,10 +72,21 @@ internal class LinePaint(private val line: LineConfig, pages: List<LinePage>, pr
         return if (x > 0.001f) LineGeometry.mixed(b, sp.rest(if (p.kind == LinePageKind.HOME) 0f else 180f), smooth(0f, 1f, x)) else b
     }
 
+    /** How far the middle of the line swings out of rest now, in pixels; 0 almost always. */
+    private var swing = 0f
+
+    /** The place at [u] of the line as it swings: its ends are held, a closed ring bends to both sides at once. */
+    private fun on(b: Bend, u: Float) {
+        LineGeometry.at(b, u, q)
+        if (swing == 0f || u <= 0f || u >= 1f) return
+        val o = swing * if (abs(b.len * b.k) > 4.4f) 0.6f * sin(2f * PI.toFloat() * u) else sin(PI.toFloat() * u)
+        q.x += q.nx * o; q.y += q.ny * o
+    }
+
     private fun DrawScope.stroke(b: Bend, u0: Float, u1: Float, color: Color, width: Float, alpha: Float, cap: StrokeCap = StrokeCap.Round) {
         if (alpha <= 0.004f || u1 - u0 <= 0.0004f) return
         val r = if (b.k == 0f) Float.MAX_VALUE else abs(1f / b.k)
-        if (r < sp.d(520f)) {
+        if (r < sp.d(520f) && swing == 0f) {
             // A piece of a circle, drawn as one: exact, and much less work for the phone than hundreds of short lines.
             val t = b.a * RAD
             val cx = b.x - sin(t) / b.k
@@ -85,16 +96,16 @@ internal class LinePaint(private val line: LineConfig, pages: List<LinePage>, pr
             return
         }
         path.rewind()
-        val steps = (abs(b.len * (u1 - u0)) / sp.d(if (b.k == 0f) 160f else 6f)).toInt().coerceIn(1, 160)
+        val steps = (abs(b.len * (u1 - u0)) / sp.d(if (b.k == 0f && swing == 0f) 160f else 6f)).toInt().coerceIn(1, 160)
         for (i in 0..steps) {
-            LineGeometry.at(b, mix(u0, u1, i / steps.toFloat()), q)
+            on(b, mix(u0, u1, i / steps.toFloat()))
             if (i == 0) path.moveTo(q.x, q.y) else path.lineTo(q.x, q.y)
         }
         drawPath(path, color, alpha.coerceAtMost(1f), Stroke(width, cap = cap, join = StrokeJoin.Round))
     }
 
     private fun DrawScope.tick(b: Bend, u: Float, from: Float, to: Float, color: Color, width: Float, alpha: Float) {
-        LineGeometry.at(b, u, q)
+        on(b, u)
         drawLine(color, Offset(q.x + q.nx * from, q.y + q.ny * from), Offset(q.x + q.nx * to, q.y + q.ny * to), width, StrokeCap.Round, alpha = alpha.coerceIn(0f, 1f))
     }
 
@@ -102,6 +113,7 @@ internal class LinePaint(private val line: LineConfig, pages: List<LinePage>, pr
         if (inks.isEmpty()) return
         val n = inks.size
         val p = state.page.value
+        swing = state.string.value.let { if (abs(it) < 0.05f) 0f else sp.d(it) }
         val i0 = p.toInt().coerceIn(0, n - 1)
         val i1 = minOf(n - 1, i0 + 1)
         val a0 = inks[i0]
@@ -168,7 +180,7 @@ internal class LinePaint(private val line: LineConfig, pages: List<LinePage>, pr
         stroke(w, 0f, 1f, ink, mix(lw, sp.d(28f), c), mix(0.5f, mix(mix(0.34f, 1f, sky), 1f, c), still))
 
         val home = weightOf(LinePageKind.HOME) * still * smooth(0.55f, 1f, en)
-        if (home > 0.01f) dial(w, if (line.dial == LineDial.ARC && i1 > 0 && k0 == LinePageKind.HOME) a1.ink else of(LinePageKind.HOME).ink, of(LinePageKind.HOME).ink, lw, home)
+        if (home > 0.01f) dial(w, if (line.dial == LineDial.ARC && i1 > 0 && k0 == LinePageKind.HOME) a1.ink else of(LinePageKind.HOME).ink, of(LinePageKind.HOME).accent, lw, home)
         val apps = weightOf(LinePageKind.APPS) * still
         if (apps > 0.01f && line.letters) letters(w, of(LinePageKind.APPS), apps)
         val focus = weightOf(LinePageKind.FOCUS) * still
@@ -182,7 +194,7 @@ internal class LinePaint(private val line: LineConfig, pages: List<LinePage>, pr
         // One mark that lives on the line on every page: the hand, the letter, the length, the aircraft, the dot of the C.
         val m0 = mark(a0, w, enter)
         val m1 = mark(a1, w, enter)
-        LineGeometry.at(w, mix(m0.u, m1.u, e), q)
+        on(w, mix(m0.u, m1.u, e))
         val ox = mix(m0.dx, m1.dx, e)
         val oy = mix(m0.dy, m1.dy, e)
         val out = mix(m0.out, m1.out, e)
@@ -222,22 +234,25 @@ internal class LinePaint(private val line: LineConfig, pages: List<LinePage>, pr
         return Mark(mix(m.u, 0.5f + s * flip * 0.5f, t), mix(m.out, 0f, t), mix(m.inn, 0f, t), mix(m.width, sp.d(9f), t), m.dx * (1f - t), m.dy * (1f - t))
     }
 
-    private fun DrawScope.dial(w: Bend, inside: Color, plain: Color, lw: Float, alpha: Float) {
+    private fun DrawScope.dial(w: Bend, inside: Color, accent: Color, lw: Float, alpha: Float) {
         val day = live.day
         val t = state.time.value
         val thick = lw + sp.d(5.5f)
         for (s in day.spans) {
             val a = day.u(s.from.toFloat())
-            val b = day.u(s.to.toFloat())
-            val c = day.u(t.coerceIn(s.from.toFloat(), s.to.toFloat()))
+            val b = mix(day.u(s.to.toFloat()), a, state.turn.value.coerceIn(0f, 1f))
+            val c = if (day.ahead) a else day.u(t.coerceIn(s.from.toFloat(), s.to.toFloat())).coerceIn(a, maxOf(a, b))
             stroke(w, a, c, inside, thick, alpha * 0.3f, StrokeCap.Butt)
             stroke(w, c, b, inside, thick, alpha * if (s.planned) 0.72f else 1f, StrokeCap.Butt)
         }
+        // Back after a while: the time that has passed since, behind the hand on its way to now.
+        val gone = state.trail.value
+        if (gone > 0.01f && !day.ahead && t > state.awayFrom) stroke(w, day.u(state.awayFrom), day.u(t), accent, thick, alpha * gone * 0.85f, StrokeCap.Butt)
         // While the hand is elsewhere a point stays at the time it is now, so the way there can be seen.
-        if (state.scrubbing) {
+        if (state.scrubbing && !day.ahead) {
             val nu = day.u(live.now.toFloat())
             val far = smooth(0.006f, 0.03f, abs(day.u(t) - nu))
-            if (far > 0.01f) { LineGeometry.at(w, nu, q); drawCircle(inside, thick * 0.72f, Offset(q.x, q.y), alpha * far) }
+            if (far > 0.01f) { on(w, nu); drawCircle(inside, thick * 0.72f, Offset(q.x, q.y), alpha * far) }
         }
         val span = day.to - day.from
         val step = if (span > 18 * 60) 4 else 3
@@ -249,7 +264,7 @@ internal class LinePaint(private val line: LineConfig, pages: List<LinePage>, pr
                 tick(w, u, sp.d(13f), sp.d(if (major) 20f else 17f), inside, sp.d(1.3f), alpha * if (major) 0.7f else 0.28f)
                 if (major && line.dialHours) {
                     val l = text((h % 24).toString(), hourStyle)
-                    LineGeometry.at(w, u, q)
+                    on(w, u)
                     val r = sp.d(33f)
                     drawText(l, inside, Offset(q.x + q.nx * r - l.size.width / 2f, q.y + q.ny * r - l.size.height / 2f), alpha = alpha * 0.7f)
                 }
@@ -267,7 +282,7 @@ internal class LinePaint(private val line: LineConfig, pages: List<LinePage>, pr
         val rest = minOf(0.56f, w.len / all.size / sp.d(25f))
         for (i in all.indices) {
             val near = on * exp(-(i - at) * (i - at) / 2.4f)
-            LineGeometry.at(w, (i + 0.5f) / all.size, q)
+            on(w, (i + 0.5f) / all.size)
             val l = text(all[i], letterStyle)
             // In fine steps: every new size of a letter is drawn once by the phone and then kept.
             val s = (mix(rest, 1.25f, near) * 64f).roundToInt() / 64f
@@ -290,8 +305,8 @@ internal class LinePaint(private val line: LineConfig, pages: List<LinePage>, pr
         val light = LineTheme.isLight(p.ground)
         val color = if (light) blend(p.accent, Color.White, 0.55f) else blend(p.accent, p.ground, 0.45f)
         path.rewind()
-        for (i in 0..24) {
-            LineGeometry.at(w, mix(-0.6f, 1.6f, i / 24f), q)
+        for (i in 0..44) {
+            on(w, mix(-0.6f, 1.6f, i / 44f))
             if (i == 0) path.moveTo(q.x, q.y) else path.lineTo(q.x, q.y)
         }
         val up = sp.d(1400f)

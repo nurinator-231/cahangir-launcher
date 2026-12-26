@@ -225,6 +225,12 @@ internal fun LineHome(
     // --- the day, Focus and the phone
     val lessons by cahangir.upcomingLessons.collectAsStateWithLifecycle()
     val (day, tomorrow) = remember(c.line.dialWaking, data.workspace, lessons, data.now) { lineDay(c, data.workspace, lessons, data.now) }
+    // Tomorrow, once the hand has been held at the end of today.
+    val shownDay = if (state.ahead == 0) day else remember(tomorrow, day.from, day.to) {
+        val from = minOf(day.from, tomorrow.minOfOrNull { it.from / 60 * 60 } ?: day.from)
+        val to = maxOf(day.to, tomorrow.maxOfOrNull { (it.to + 59) / 60 * 60 } ?: day.to)
+        LineDay(from, to, tomorrow, null, day.loaded, ahead = true)
+    }
     val nowMin = Instant.ofEpochMilli(data.now).atZone(ZoneId.systemDefault()).let { it.hour * 60 + it.minute }
     val h24 = rememberHour24(c.clock.hourFormat)
     val focusLeft = data.focus.takeIf { it.hasSession(data.now) }?.let { it.remainingMillis(data.now) / 60_000f to it.remainingFraction(data.now) }
@@ -245,7 +251,7 @@ internal fun LineHome(
     val wrap = data.workspace.wrapUp?.takeIf { evening && c.evening.wrapUp && !it.isEmpty }
     val hint = rememberHint(c, data.now, h24, wrap, onWrap = callbacks.planTomorrow, onAlarm = { vm.openPage(Hub.Alarms) }, first = !c.line.swiped)
 
-    val live = LineLive(day, nowMin, focusLeft, choices.size)
+    val live = LineLive(shownDay, nowMin, focusLeft, choices.size)
     val gesturesNow by rememberUpdatedState(c.gestures)
     val lockedNow by rememberUpdatedState(c.lockLayout)
     val events = remember(vm, callbacks) {
@@ -276,6 +282,7 @@ internal fun LineHome(
 
     // Something new at the time the dial's hand was left on.
     var addAt by remember { mutableStateOf<Int?>(null) }
+    var addDay by remember { mutableStateOf(0) }
 
     LineStage(
         line = line, theme = c.theme, state = state, live = live, events = events,
@@ -287,14 +294,14 @@ internal fun LineHome(
                 val under = if (line.dial != LineDial.ARC || next == null) LineTheme.ground(line, page) else LineTheme.ground(line, next)
                 val own = line.pages.first { it.kind == LinePageKind.CAHANGIR }
                 DialPage(
-                    line, state, space, day, data.now, nowMin, c.clock.hourFormat, data.dockApps.take(9),
+                    line, state, space, shownDay, data.now, nowMin, c.clock.hourFormat, data.dockApps.take(9),
                     data.suggestion.takeIf { c.dock.smartSlot }, data.recent.takeIf { c.dock.recentStrip }, data.membership, actions,
                     if (c.lockLayout) null else vm::dropHomeIcon, hint?.first, LineTheme.ink(under), LineTheme.accentOn(LineTheme.accent(own), under),
                     interactive = data.section == null,
                     act = DialActions(
                         plan = vm::openPlan, calendar = vm::openCalendar, alarms = { vm.openPage(Hub.Alarms) },
                         talk = vm::openVoice, type = vm::openAssistant, tools = vm::openTools, hint = { hint?.second?.invoke() },
-                        add = { t -> state.holdTime(); addAt = t },
+                        add = { t -> state.holdTime(); addDay = state.ahead; addAt = t },
                     ),
                 )
             }
@@ -370,9 +377,9 @@ internal fun LineHome(
             LineSide.EVERYTHING -> EverythingSide(remember(vm) { everything(vm) })
         }
     }
-    AddAtPopup(addAt, h24, addAt?.let { day.after(it)?.from }, onDismiss = { addAt = null; state.releaseTime(soon = true) }, onSave = { title, from, minutes ->
+    AddAtPopup(addAt, h24, addAt?.let { shownDay.after(it)?.from }, addDay > 0, onDismiss = { addAt = null; state.releaseTime(soon = true) }, onSave = { title, from, minutes ->
         val zone = ZoneId.systemDefault()
-        val start = Instant.ofEpochMilli(data.now).atZone(zone).toLocalDate().atStartOfDay(zone).plusMinutes(from.toLong()).toInstant().toEpochMilli()
+        val start = Instant.ofEpochMilli(data.now).atZone(zone).toLocalDate().plusDays(addDay.toLong()).atStartOfDay(zone).plusMinutes(from.toLong()).toInstant().toEpochMilli()
         cahangir.createEvent(title, start, start + minutes * 60_000L, "", "", false, null)
         addAt = null
         state.releaseTime(soon = true)

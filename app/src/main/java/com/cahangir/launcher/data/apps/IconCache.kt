@@ -1,8 +1,10 @@
 package com.cahangir.launcher.data.apps
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.util.LruCache
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.graphics.drawable.toBitmap
 import com.cahangir.launcher.core.config.IconsConfig
@@ -49,6 +51,9 @@ class IconCache(context: Context, private val repository: () -> AppRepository) {
             if (style.plain) info.getBadgedIcon(displayMetrics.densityDpi).toBitmap(iconPx, iconPx).asImageBitmap()
             else IconRenderer.render(appContext, info, style.config, iconPx, displayMetrics.densityDpi, style.colors, packs).asImageBitmap()
         }
+            // Kept where the display reads it and nowhere else: otherwise every icon is in memory twice, once for the app
+            // and once for the screen.
+            .map { b -> runCatching { b.asAndroidBitmap().copy(Bitmap.Config.HARDWARE, false) }.getOrNull()?.asImageBitmap() ?: b }
             .getOrNull()
             ?.also { cache.put(entry.key to style.cacheKey, it) }
     }

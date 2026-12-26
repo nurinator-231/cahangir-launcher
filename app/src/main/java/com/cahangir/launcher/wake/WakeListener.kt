@@ -49,6 +49,7 @@ class WakeListener(context: Context, private val onWake: () -> Unit) {
         }
         listening = true
         val withVoiceCheck = store.speakerModelReady()
+        workerHandler.removeCallbacks(letGo)
         workerHandler.post {
             if (!listening || closed) return@post
             val profile = store.profile()
@@ -84,12 +85,19 @@ class WakeListener(context: Context, private val onWake: () -> Unit) {
         WakeBus.state(WakeState.LISTENING)
     }
 
-    /** Closes the microphone. The engine stays loaded, so the next [start] is quick. */
+    /** Frees everything a while after the listening ended: home is left for minutes at a time, and memory is not. */
+    private val letGo = Runnable {
+        if (!isListening) { engine?.close(); engine = null; matcher = null }
+    }
+    private val forgetVoices = Runnable { engine?.forgetVoices() }
+
+    /** Closes the microphone. The engine stays for [KEEP_MS], so a quick return starts at once. */
     fun stop(state: WakeState = WakeState.PAUSED) {
         if (listening || isListening) Log.i(TAG, "stopped")
         listening = false
         mic?.stop(wait = false) // never block the main thread (onPause): the capture thread releases the microphone
         mic = null
+        if (!closed) { workerHandler.removeCallbacks(letGo); workerHandler.postDelayed(letGo, KEEP_MS) }
         WakeBus.state(state)
     }
 
@@ -109,10 +117,12 @@ class WakeListener(context: Context, private val onWake: () -> Unit) {
         if (!listening) return
         val e = engine ?: return
         val m = matcher ?: return
-        for (heard in e.accept(chunk)) {
+        for (heard in e.accept(chunk, voices = false)) {
             if (heard.seconds < WakeCalibration.MIN_SECONDS) { Log.i(TAG, "speech %.2fs: too short".format(heard.seconds)); continue }
             val phrase = m.match(heard.features)
-            val voice = heard.embedding?.let { m.voiceSimilarity(it) } ?: 1f
+            // Who said it is asked only once the words are right: until then the large model stays out of memory.
+            val voice = if (phrase.accepted) e.embedding(heard.samples)?.let { m.voiceSimilarity(it) } ?: 1f else 1f
+            if (phrase.accepted) { workerHandler.removeCallbacks(forgetVoices); workerHandler.postDelayed(forgetVoices, VOICES_MS) }
             // Numbers only (no audio): lets a wake that did not happen be checked with `adb logcat -s CahangirWake`.
             Log.i(TAG, "speech %.2fs: phrase distance %.3f (limit %.3f), voice %.2f (limit %.2f)".format(
                 heard.seconds, phrase.distance, m.phraseLimit, voice, m.voiceLimit))
@@ -131,5 +141,7 @@ class WakeListener(context: Context, private val onWake: () -> Unit) {
 
     private companion object {
         const val TAG = "CahangirWake"
+        const val KEEP_MS = 45_000L
+        const val VOICES_MS = 20_000L
     }
 }
