@@ -229,6 +229,19 @@ class LineState(private val scope: CoroutineScope, line: LineConfig) {
     /** A finger is on the pages: nothing heavy may be put together now. */
     @Volatile internal var touched = false
 
+    /**
+     * The time for a hold is over. On a phone that was busy the finger may have moved or left long before, only that was not
+     * delivered yet: what waits is let through first, and [then] runs only for a finger that is still resting there.
+     */
+    internal fun whenHeld(then: () -> Unit) {
+        val at = page.value
+        scope.launch {
+            kotlinx.coroutines.delay(HELD_MS)
+            withFrameNanos { }
+            if (touched && page.value == at && !page.moving && sides.values.none { it.moving }) then()
+        }
+    }
+
     /** Flight: roll in degrees and pitch in design units, from the phone, Copilot or the finger. */
     val bank = Glide(scope, 0f, rest = 0.02f)
     val pitch = Glide(scope, 0f, rest = 0.02f)
@@ -338,6 +351,7 @@ class LineState(private val scope: CoroutineScope, line: LineConfig) {
 
         private const val STROKE = 0.18f
         private const val EDGE_MS = 480L
+        private const val HELD_MS = 40L
     }
 }
 

@@ -164,6 +164,9 @@ def rush():
     turned = 0
     for i in range(14 if ONLY_RUSH else 4):
         w, h = (H, W) if turned else (W, H)
+        # A swipe down on the first page opens the notification shade, as it should; the next swipes would work in there.
+        sh("cmd statusbar collapse"); time.sleep(1)
+        if sees("Customise"): sh("input keyevent BACK"); time.sleep(2)
         t = threading.Thread(target=sh, args=(burst(w, h, 12),), kwargs={"timeout": 120}); t.start()
         if i % 2: time.sleep(1.2); turned ^= 1; sh(f"settings put system user_rotation {turned}")
         t.join(); time.sleep(3.5)

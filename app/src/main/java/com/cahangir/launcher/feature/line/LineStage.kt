@@ -233,7 +233,7 @@ fun LineStage(
                                 Modifier.fillMaxSize().pointerInput(Unit) {
                                     detectTapGestures(
                                         onDoubleTap = { eventsNow.doubleTap() },
-                                        onLongPress = { tick(HapticFeedbackType.LongPress); eventsNow.hold() },
+                                        onLongPress = { state.whenHeld { tick(HapticFeedbackType.LongPress); eventsNow.hold() } },
                                     )
                                 },
                             )
