@@ -148,7 +148,14 @@ def walk_home():
     sh("input keyevent BACK"); time.sleep(1.5); note("      back from Customise"); shot("23-after")
 
 
-if not ONLY_SCAN: walk_home()
+up(); up()
+if not sees("Start"): up()
+for i in range(6):
+    adb("shell", "log -t cahangirTouch ---- swipe " + str(i))
+    swipe(X(331), Y(494) - 100 * U, X(331), Y(494) - 100 * U - H * 0.3, 200); time.sleep(1.8)
+    g = not sees("Start"); note(f"      ring swipe {i}: {'turned' if g else 'stayed'}")
+    if g: down()
+    if not sees("Start"): down()
 
 # --- The scanner, twice, as the user did
 def page(name):

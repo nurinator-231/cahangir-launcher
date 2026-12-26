@@ -306,6 +306,7 @@ internal class LineDrag(
     fun release(velocity: Float) {
         val a = axis
         axis = 0
+        android.util.Log.i("cahangirTouch", "release v=$velocity page=${state.page.value} from=$from")
         val p = page ?: return
         val l = line()
         if (a == 1) {
@@ -368,13 +369,16 @@ private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.stageGes
 }
 
 private suspend fun AwaitPointerEventScope.stageGesture(down: PointerInputChange, drag: LineDrag, slop: Float, enabled: () -> Boolean, editing: () -> Boolean) {
+    val lg = { m: String -> android.util.Log.i("cahangirTouch", m); Unit }
+    lg("DOWN y=${down.position} enabled=${enabled()} resting=${drag.state.resting(drag.line())} page=${drag.state.page.value}->${drag.state.page.target}")
     if (!enabled() && !editing()) return
     if (!editing() && drag.state.resting(drag.line())) {
         val scrub = LineScrub.start(drag, down.position)
         if (scrub != null) {
             down.consume()
             // On the line the finger may mean the instrument or the page: see LineScrub.turnsPage.
-            val across = scrubLoop(down, scrub, slop) ?: return
+            val across = scrubLoop(down, scrub, slop) ?: run { lg("scrub took it"); return }
+            lg("page turn after ${across.uptimeMillis - down.uptimeMillis} pressed=${across.pressed} at ${across.position}")
             pageLoop(down, across, (across.position - down.position).vertical, drag, slop)
             return
         }
@@ -387,6 +391,7 @@ private suspend fun AwaitPointerEventScope.stageGesture(down: PointerInputChange
         val event = awaitPointerEvent(PointerEventPass.Main)
         val c = event.changes.firstOrNull { it.id == down.id } ?: break
         // The press itself: whoever lies under the finger may take it (a button, a long press), a drag is still ours.
+        lg("plain ${c.uptimeMillis - down.uptimeMillis} ${c.position} pressed=${c.pressed} prev=${c.previousPressed} consumed=${c.isConsumed} hist=${c.historical.size}")
         if (!c.previousPressed) continue
         if (!c.pressed) {
             // So quick that nothing arrived between the press and the end: still a swipe.
@@ -445,6 +450,7 @@ private suspend fun AwaitPointerEventScope.scrubLoop(down: PointerInputChange, s
     val early = withTimeoutOrNull(scrub.holdMs) {
         while (true) {
             val c = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == id } ?: return@withTimeoutOrNull null
+            android.util.Log.i("cahangirTouch", "early ${c.uptimeMillis - down.uptimeMillis} ${c.position} pressed=${c.pressed} hist=${c.historical.map { it.uptimeMillis - down.uptimeMillis }}")
             c.consume()
             if (!c.pressed || (c.position - down.position).getDistance() > slop) return@withTimeoutOrNull c
         }
@@ -465,6 +471,7 @@ private suspend fun AwaitPointerEventScope.scrubLoop(down: PointerInputChange, s
     var late = early == null
     while (true) {
         val c = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == id } ?: break
+        android.util.Log.i("cahangirTouch", "held ${c.uptimeMillis - down.uptimeMillis} ${c.position} pressed=${c.pressed} hist=${c.historical.map { it.uptimeMillis - down.uptimeMillis }}")
         c.consume()
         if (late) {
             late = false
