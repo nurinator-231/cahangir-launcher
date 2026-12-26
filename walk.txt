@@ -1,0 +1,26 @@
+   8.0 Success
+   8.9 screen 1080x2400, Physical density: 420
+  20.9       frames, start: Total frames rendered 9, Janky frames 9 (100.00%), 50th percentile 500ms, 90th percentile 2100ms, 99th percentile 2100ms, Number Missed Vsync 7
+  27.5       frames, dial: Total frames rendered 55, Janky frames 53 (96.36%), 50th percentile 117ms, 90th percentile 150ms, 99th percentile 150ms, Number Missed Vsync 36
+  32.6 ok    Apps opens
+  38.6       frames, letters: Total frames rendered 64, Janky frames 64 (100.00%), 50th percentile 93ms, 90th percentile 350ms, 99th percentile 600ms, Number Missed Vsync 37
+  55.4 WRONG Focus stands on 25 minutes
+  61.4 ok    a swipe that starts on the ring turns the page
+  65.4 WRONG and the time is still 25
+  71.0 ok    the ring turns when its knob is pulled
+  79.9       frames, focus: Total frames rendered 186, Janky frames 183 (98.39%), 50th percentile 125ms, 90th percentile 200ms, 99th percentile 600ms, Number Missed Vsync 140
+ 102.9       frames, flight and cahangir: Total frames rendered 102, Janky frames 93 (91.18%), 50th percentile 93ms, 90th percentile 150ms, 99th percentile 300ms, Number Missed Vsync 49
+ 113.9 ok    every page and side without a crash
+ 119.2 ok    holding an empty place opens Customise
+ 120.7       back from Customise
+ 120.9       opening Devices
+ 184.0       no answer in 60 s: adb exec-out screencap -p (devices: ['emulator-5554', 'device'])
+ 227.5       nothing called “Join with a QR code” to tap: 
+ 227.5       opening Status
+ 232.0       
+ 352.1       no answer in 120 s: adb logcat -d (devices: [])
+ 352.1 ok    no crash in the log
+ 352.1 
+2 wrong
+- Focus stands on 25 minutes
+- and the time is still 25
