@@ -34,20 +34,31 @@ object ItemAlerts {
     }
 
     /** [offsetMinutes] before the start (0 = at the start); null = no alert. [style]: how; DEFAULT = as its kind. */
-    data class Rule(val offsetMinutes: Int?, val style: ReminderStyle = ReminderStyle.DEFAULT) {
+    data class Rule(val offsetMinutes: Int?, val style: ReminderStyle = ReminderStyle.DEFAULT, /** Focus runs while the item lasts ([FocusMarks]). */ val focus: Boolean = false) {
         val on: Boolean get() = offsetMinutes != null
-        fun encode(): String = offsetMinutes?.let { "$it|${style.name}" } ?: "off"
+        /** Told as its kind; the rule is only there for [focus]. */
+        val asKind: Boolean get() = offsetMinutes == AS_KIND
+        fun encode(): String = (offsetMinutes?.let { "$it|${style.name}" } ?: "off") + if (focus) (if (on) "|" else "||") + FOCUS else ""
+
+        /** The same choice with [on] for Focus; null when nothing of its own is left. */
+        fun withFocus(on: Boolean): Rule? = copy(focus = on).takeIf { on || !asKind }
 
         companion object {
             val OFF = Rule(null)
             fun decode(s: String?): Rule? {
                 if (s.isNullOrBlank()) return null
-                if (s == "off") return OFF
                 val parts = s.split('|')
-                val offset = parts[0].toIntOrNull()?.takeIf { it in 0..24 * 60 } ?: return null
+                val focus = parts.getOrNull(2) == FOCUS
+                if (parts[0] == "off") return OFF.copy(focus = focus)
+                val offset = parts[0].toIntOrNull()?.takeIf { it in 0..24 * 60 || it == AS_KIND && focus } ?: return null
                 val style = parts.getOrNull(1)?.let { n -> ReminderStyle.entries.firstOrNull { it.name == n } } ?: ReminderStyle.DEFAULT
-                return Rule(offset, style)
+                return Rule(offset, style, focus)
             }
+
+            private const val AS_KIND = -1
+            private const val FOCUS = "focus"
+            /** Focus while it lasts, told as its kind. */
+            val FOCUS_ONLY = Rule(AS_KIND, focus = true)
         }
     }
 
@@ -216,6 +227,7 @@ object ItemAlerts {
 
     /** [rule] with its sound filled in: DEFAULT means the kind's own ([kindRule]). */
     fun withKindStyle(rule: Rule, kindRule: Rule, kind: Kind): Rule = when {
+        rule.asKind -> withKindStyle(kindRule, kindRule, kind).copy(focus = rule.focus)
         rule.style != ReminderStyle.DEFAULT -> rule
         kindRule.style != ReminderStyle.DEFAULT -> rule.copy(style = kindRule.style)
         else -> rule.copy(style = DEFAULTS.getValue(kind).style)

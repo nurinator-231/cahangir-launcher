@@ -514,6 +514,7 @@ private fun importMeta(e: ImportFormat.Entry): String {
     e.place?.let { parts += it }
     e.sound?.let { parts += stringResource(Sound.of(it).label) }
     e.before?.let { parts += offsetText(it) }
+    e.focus?.let { parts += stringResource(if (it) R.string.import_focus_on else R.string.import_focus_off) }
     return parts.joinToString(" · ")
 }
 

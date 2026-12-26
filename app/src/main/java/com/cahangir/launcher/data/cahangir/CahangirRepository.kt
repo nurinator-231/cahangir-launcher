@@ -1430,21 +1430,23 @@ class CahangirRepository(private val context: Context, private val scope: Corout
     }, e.title, e.place.orEmpty())
 
     /** The rule a line asks for on its item, or null for "as its kind". */
-    private fun wishOf(entity: String, e: ImportFormat.Entry): ItemAlerts.Rule? = kindOfLine(entity, e).let { k ->
-        ItemAlerts.ruleFor(e.sound, e.before, itemAlertPrefs.defaults.value.getValue(k), k)
+    private fun wishOf(entity: String, e: ImportFormat.Entry, now: ItemAlerts.Rule? = null): ItemAlerts.Rule? = kindOfLine(entity, e).let { k ->
+        // What the line doesn't speak of stays as the item has it: a new sound keeps its Focus, a new Focus its sound.
+        val told = if (e.sound != null || e.before != null) ItemAlerts.ruleFor(e.sound, e.before, itemAlertPrefs.defaults.value.getValue(k), k) else now?.withFocus(false)
+        if (e.focus ?: (now?.focus == true)) told?.withFocus(true) ?: ItemAlerts.Rule.FOCUS_ONLY else told
     }
 
     /** Whether a line that is already saved asks for another sound or time than the item has now. */
     fun tellsDifferently(entity: String, id: String, e: ImportFormat.Entry): Boolean = e.hasAlert && when (entity) {
         "reminders" -> (wishOf(entity, e)?.style ?: ReminderStyle.DEFAULT) != alarmPrefs.style(id)
-        "events", "tasks" -> wishOf(entity, e) != itemAlertPrefs.overrides.value[ItemAlerts.target(entity, id)]
+        "events", "tasks" -> itemAlertPrefs.overrides.value[ItemAlerts.target(entity, id)].let { wishOf(entity, e, it) != it }
         else -> false
     }
 
     /** Sets what a line asks for; false when it asks nothing or the item already does it. */
     private fun tell(entity: String, id: String, e: ImportFormat.Entry): Boolean {
         if (!tellsDifferently(entity, id, e)) return false
-        val wish = wishOf(entity, e)
+        val wish = wishOf(entity, e, itemAlertPrefs.overrides.value[ItemAlerts.target(entity, id)])
         if (entity == "reminders") alarmPrefs.setStyle(id, wish?.style ?: ReminderStyle.DEFAULT) else itemAlertPrefs.setOverride(ItemAlerts.target(entity, id), wish)
         return true
     }

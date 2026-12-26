@@ -120,17 +120,25 @@ internal fun AlertChooser(rule: ItemAlerts.Rule?, kind: ItemAlerts.Kind, sounds:
     val kindRule = sounds.rule(kind)
     val shown = ItemAlerts.withKindStyle(rule ?: kindRule, kindRule, kind)
     val sound = Sound.of(shown.style)
+    val asKind = rule == null || rule.asKind
+    val focus = rule?.focus == true
+    // The sound and Focus are two choices kept in one rule: changing one leaves the other.
+    fun send(r: ItemAlerts.Rule?) = onChange(if (focus) r?.withFocus(true) ?: ItemAlerts.Rule.FOCUS_ONLY else r)
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
         Text(title ?: stringResource(R.string.sound_title), style = MaterialTheme.typography.labelMedium, color = CahangirColors.TextSecondary,
             modifier = Modifier.padding(top = Spacing.xs))
-        SoundPicker(sound.takeIf { shown.on }, { s -> onChange(ItemAlerts.Rule(shown.offsetMinutes ?: kindRule.offsetMinutes ?: 0, s.style)) }, Modifier.fillMaxWidth())
+        SoundPicker(sound.takeIf { shown.on }, { s -> send(ItemAlerts.Rule(shown.offsetMinutes ?: kindRule.offsetMinutes ?: 0, s.style)) }, Modifier.fillMaxWidth())
         Text(stringResource(if (shown.on) sound.hint else R.string.alert_off_hint), style = MaterialTheme.typography.bodySmall, color = CahangirColors.TextMuted)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.xs), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-            ChoiceChip(stringResource(R.string.sound_as_kind, stringResource(kindLabel(kind)), kindRuleText(kindRule)), rule == null, { onChange(null) })
-            if (kind.timed) OffsetChips(shown.offsetMinutes.takeIf { rule != null }, off = rule != null && !rule.on) { m ->
-                onChange(if (m == null) ItemAlerts.Rule.OFF else ItemAlerts.Rule(m, rule?.takeIf { it.on }?.style ?: ReminderStyle.DEFAULT))
-            } else ChoiceChip(stringResource(R.string.alert_off), rule != null && !rule.on, { onChange(ItemAlerts.Rule.OFF) })
+            ChoiceChip(stringResource(R.string.sound_as_kind, stringResource(kindLabel(kind)), kindRuleText(kindRule)), asKind, { send(null) })
+            if (kind.timed) OffsetChips(shown.offsetMinutes.takeIf { !asKind }, off = rule != null && !rule.on) { m ->
+                send(if (m == null) ItemAlerts.Rule.OFF else ItemAlerts.Rule(m, rule?.takeIf { it.on && !it.asKind }?.style ?: ReminderStyle.DEFAULT))
+            } else ChoiceChip(stringResource(R.string.alert_off), rule != null && !rule.on, { send(ItemAlerts.Rule.OFF) })
         }
+        if (kind != ItemAlerts.Kind.REMIND && kind != ItemAlerts.Kind.REMINDER) com.cahangir.launcher.feature.editor.SwitchRow(
+            stringResource(R.string.item_focus), focus, { on -> onChange(if (on) rule?.withFocus(true) ?: ItemAlerts.Rule.FOCUS_ONLY else rule?.withFocus(false)) },
+            stringResource(if (kind == ItemAlerts.Kind.DEADLINE) R.string.item_focus_task_hint else R.string.item_focus_hint),
+        )
     }
 }
 

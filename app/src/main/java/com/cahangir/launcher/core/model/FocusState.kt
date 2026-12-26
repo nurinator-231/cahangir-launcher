@@ -56,6 +56,13 @@ data class FocusState(
     fun started(nowMillis: Long, minutes: Int, lock: Boolean = false) = if (isLocked(nowMillis)) this else
         copy(activeUntilMillis = nowMillis + minutes.coerceIn(1, MAX_MINUTES) * 60_000L, pausedRemainingMillis = 0L, locked = lock, startedAtMillis = nowMillis)
 
+    /** Until [until], for an item of the calendar. A session that is running is only ever made longer. */
+    fun startedUntil(nowMillis: Long, until: Long, lock: Boolean): FocusState {
+        val end = until.coerceIn(nowMillis, nowMillis + MAX_PLANNED_MS)
+        return if (isActive(nowMillis)) copy(activeUntilMillis = maxOf(activeUntilMillis, end), locked = locked || lock)
+        else copy(activeUntilMillis = end, pausedRemainingMillis = 0L, locked = lock, startedAtMillis = nowMillis)
+    }
+
     fun paused(nowMillis: Long) =
         if (!isActive(nowMillis) || isLocked(nowMillis)) this else copy(activeUntilMillis = 0L, pausedRemainingMillis = activeUntilMillis - nowMillis)
 
@@ -70,5 +77,6 @@ data class FocusState(
         val presetsMinutes = listOf(15, 25, 50, 90)
         const val DEFAULT_MINUTES = 25
         const val MAX_MINUTES = 240
+        private const val MAX_PLANNED_MS = 12 * 3_600_000L
     }
 }

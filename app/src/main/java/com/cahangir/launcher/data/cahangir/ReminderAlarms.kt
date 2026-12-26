@@ -53,6 +53,7 @@ object ReminderAlarms {
     fun reschedule(context: Context) {
         rescheduleReminders(context)
         try { ItemAlarms.reschedule(context) } catch (e: Exception) { ItemAlarms.log(e) }
+        FocusAlarms.refreshSoon(context)
     }
 
     private fun rescheduleReminders(context: Context) {

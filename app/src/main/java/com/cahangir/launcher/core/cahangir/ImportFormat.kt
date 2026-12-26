@@ -27,6 +27,7 @@ import java.time.format.DateTimeParseException
  * One item per line: kind | title | fields… Fields may come in any order and are recognised by their shape
  * (a date and/or time, a length, a priority, "vaxt qalsa", "həftədə N dəq", a category, "yer:" / "otaq", "qeyd:"), and
  * how Cahangir tells it: "alarm", "səs" or "səssiz", and "30 dəq əvvəl". Without one the item sounds as its kind does.
+ * "fokus" turns Focus on by itself while a meeting, a lesson or a task's study session lasts ([FocusMarks]).
  * Lines that start with `#` are comments; bullets and code fences are ignored. English words work too
  * (task, event, reminder, lesson, goal; today, tomorrow; 90 min, 1.5 h; high, low; if time).
  * The format is documented in docs/import-format.md.
@@ -88,6 +89,8 @@ object ImportFormat {
         val sound: ReminderStyle? = null,
         /** "30 dəq əvvəl": minutes before the start that it is said or rung (0 = "vaxtında"); null = as its kind. */
         val before: Int? = null,
+        /** "fokus": Focus runs by itself while the item lasts; "fokussuz" = not any more; null = not said. */
+        val focus: Boolean? = null,
         /** Written as another kind and recognised as a birthday or holiday ([SmartKinds]); the review says so. */
         val recognisedFrom: Kind? = null,
     ) {
@@ -95,7 +98,7 @@ object ImportFormat {
         val endMinute: Int? get() = end ?: if (start != null && minutes != null) start + minutes else null
 
         /** The line itself says how it is told. */
-        val hasAlert: Boolean get() = sound != null || before != null
+        val hasAlert: Boolean get() = sound != null || before != null || focus != null
     }
 
     data class Line(val number: Int, val text: String, val entry: Entry?, val problem: Problem?, val detail: String? = null)
@@ -169,6 +172,8 @@ object ImportFormat {
         labelled(part, f, "kateqoriya", "category")?.let { v -> return CATEGORIES[fold(v)]?.let { e.copy(category = it) } }
         labelled(part, f, "bildiris", "ses", "alert", "sound")?.let { return alert(e, it.split(',', ';')) }
         alert(e, listOf(part))?.let { return it }
+        // Only what takes time can hold a Focus session: a reminder is one moment, a goal or a birthday none.
+        if (e.kind in LASTING) { if (f in FOCUS) return e.copy(focus = true); if (f in NO_FOCUS) return e.copy(focus = false) }
         if (f.startsWith("otaq ") || f.startsWith("room ")) return e.copy(place = part.trim())
         if (f in OPTIONAL) return e.copy(optional = true)
         PRIORITY[f]?.let { return e.copy(priority = it) }
@@ -190,7 +195,7 @@ object ImportFormat {
                 before != null && e.kind != Kind.REMINDER -> acc.copy(before = before)
                 else -> acc.copy(sound = SOUNDS[f] ?: return null)
             }
-        }.takeIf { it.hasAlert }
+        }.takeIf { it.sound != null || it.before != null }
     }
 
     /** A leading Azerbaijani weekday abbreviation ("B.e.", "Ç.a.", "Ç.", "C.a.", "C.", "Ş.", "B.") written out in full. */
@@ -297,9 +302,9 @@ object ImportFormat {
         if (e.kind !in setOf(Kind.TASK, Kind.EVENT, Kind.REMINDER) || e.date == null || e.date == BAD) return e
         val g = SmartKinds.classify(e.title) ?: return e
         return when (g.kind) {
-            SmartKinds.Kind.BIRTHDAY -> e.copy(kind = Kind.BIRTHDAY, title = g.name, recognisedFrom = e.kind, sound = null, before = null, start = null, end = null, minutes = null)
+            SmartKinds.Kind.BIRTHDAY -> e.copy(kind = Kind.BIRTHDAY, title = g.name, recognisedFrom = e.kind, sound = null, before = null, focus = null, start = null, end = null, minutes = null)
             SmartKinds.Kind.HOLIDAY -> if (e.start == null || e.kind == Kind.REMINDER)
-                e.copy(kind = Kind.HOLIDAY, recognisedFrom = e.kind, sound = null, before = null, start = null, end = null, minutes = null) else e
+                e.copy(kind = Kind.HOLIDAY, recognisedFrom = e.kind, sound = null, before = null, focus = null, start = null, end = null, minutes = null) else e
         }
     }
 
@@ -403,6 +408,9 @@ object ImportFormat {
         listOf("sessiz", "sakit", "sessiz bildiris", "hec biri", "silent", "quiet").forEach { put(it, ReminderStyle.NOTIFICATION) }
     }
     private val SOUNDING = setOf(Kind.TASK, Kind.EVENT, Kind.REMINDER, Kind.LESSON)
+    private val LASTING = setOf(Kind.TASK, Kind.EVENT, Kind.LESSON)
+    private val FOCUS = setOf("fokus", "fokusla", "fokus rejimi", "fokus modu", "fokus: beli", "focus", "focus mode")
+    private val NO_FOCUS = setOf("fokussuz", "fokus: yox", "no focus")
     private val BEFORE = Regex("""(.+?)\s+(?:evvel|qabaq|qabaqcadan|before|earlier|ahead)""")
     private val ON_TIME = setOf("vaxtinda", "baslayanda", "on time", "at start")
     private val OPTIONAL = setOf("vaxt qalsa", "vaxt olsa", "vaxt olanda", "if time", "optional")

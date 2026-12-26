@@ -67,6 +67,11 @@ bayram | Yeni il | 1 yanvar | hər il
   - `səssiz` (also `sakit`, `heç biri`, `silent`) → only a quiet notification
   - `30 dəq əvvəl`, `1 saat əvvəl`, `10 min before` → that long before the start; `vaxtında` → at the start. A reminder has its own exact time, so it takes no "əvvəl".
   - Both in one field also work: `bildiriş: alarm, 10 dəq əvvəl`.
+- **Focus:** `fokus` (also `fokus rejimi`, `focus`) → Focus turns on by itself when the item starts and off when it is over. The apps it holds back, the lock and the emergency exit are the ones set on the Focus page.
+  - On a meeting or a lesson it covers the item's own time: `görüş | Fizika oxumaq | 2026-12-28 15:00-17:00 | fokus`.
+  - On a task it covers the study sessions planned for that task (a task's own day is a deadline, not a time of work).
+  - `fokussuz` takes the mark off an item that is already saved. Reminders, goals, birthdays and holidays take no `fokus`.
+  - The mark is kept on this phone only, like the sounds; the same switch is in the item's editor.
 - **Place and note:** `yer: …`, `otaq …`, `qeyd: …`.
 
 ## Merged, never rebuilt
