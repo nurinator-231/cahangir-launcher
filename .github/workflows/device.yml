@@ -50,7 +50,7 @@ jobs:
             echo "== $GPU"
             nohup emulator -avd walk -no-window -no-audio -no-boot-anim -no-snapshot -wipe-data -gpu $GPU -memory 4096 -cores 4 > emulator.log 2>&1 &
             timeout 300 bash -c 'adb wait-for-device; until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 3; done' || { pkill -f qemu || true; sleep 5; continue; }
-            RESULT=0; python3 scripts/device/walk.py "$(ls app/build/outputs/apk/fast/*.apk | head -1)" out ${{ contains(github.ref, 'scan') && 'scan' || '' }} || RESULT=$?
+            RESULT=0; python3 scripts/device/walk.py "$(ls app/build/outputs/apk/fast/*.apk | head -1)" out ${{ contains(github.ref, 'scan') && 'scan' || contains(github.ref, 'rush') && 'rush' || '' }} || RESULT=$?
             [ -s out/log.txt ] && exit $RESULT
             pkill -f qemu || true; sleep 5
           done

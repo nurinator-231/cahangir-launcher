@@ -8,6 +8,7 @@ import json, math, pathlib, re, subprocess, sys, threading, time
 
 APK, OUT = sys.argv[1], pathlib.Path(sys.argv[2])
 ONLY_SCAN = "scan" in sys.argv[3:]
+ONLY_RUSH = "rush" in sys.argv[3:]
 OUT.mkdir(parents=True, exist_ok=True)
 PKG = "com.cahangir.launcher"
 notes, wrong = [], []
@@ -161,11 +162,14 @@ def rush():
             c.append(f"input swipe {x:.0f} {y:.0f} {min(max(x + dx * w, 40), w - 40):.0f} {min(max(y + dy * h, 90), h - 90):.0f} {r.randint(40, 110)}")
         return "; ".join(c)
     turned = 0
-    for i in range(4):
+    for i in range(14 if ONLY_RUSH else 4):
         w, h = (H, W) if turned else (W, H)
         t = threading.Thread(target=sh, args=(burst(w, h, 12),), kwargs={"timeout": 120}); t.start()
         if i % 2: time.sleep(1.2); turned ^= 1; sh(f"settings put system user_rotation {turned}")
-        t.join(); time.sleep(3.5); shot(f"40-rush-{i}")
+        t.join(); time.sleep(3.5)
+        if ONLY_RUSH: shot(f"40-rush-{i:02d}-early")
+        # The emulator draws about two frames a second and a movement goes on by a tenth of a second in each: it needs its time.
+        time.sleep(9); shot(f"40-rush-{i:02d}")
         expect(pid() == first, f"quick swipes, round {i}: still running")
     # On its side, page by page.
     sh("settings put system user_rotation 1"); time.sleep(3); sh("input keyevent HOME"); time.sleep(2); shot("41-side-home")
@@ -177,7 +181,8 @@ def rush():
     frames("rush")
 
 
-if not ONLY_SCAN: walk_home(); rush()
+if ONLY_RUSH: rush()
+elif not ONLY_SCAN: walk_home(); rush()
 
 # --- The scanner, twice, as the user did
 def page(name):
