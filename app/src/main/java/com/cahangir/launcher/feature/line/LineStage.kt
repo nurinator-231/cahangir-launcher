@@ -389,6 +389,11 @@ private suspend fun AwaitPointerEventScope.stageGesture(down: PointerInputChange
         // The press itself: whoever lies under the finger may take it (a button, a long press), a drag is still ours.
         if (!c.previousPressed) continue
         if (!c.pressed) {
+            // So quick that nothing arrived between the press and the end: still a swipe.
+            if (!mine && !c.isConsumed && !drag.active) {
+                total = c.position - down.position
+                if (total.getDistance() > slop) { drag.begin(total.vertical); drag.move(past(if (total.vertical) total.y else total.x, slop)); mine = true }
+            }
             if (mine) { drag.release(tracker.leaving(down, c, total.vertical)); c.consume() }
             return
         }
@@ -443,7 +448,7 @@ private suspend fun AwaitPointerEventScope.scrubLoop(down: PointerInputChange, s
         }
         @Suppress("UNREACHABLE_CODE") null
     }
-    if (early != null && early.pressed && scrub.turnsPage(early.position - down.position, early.uptimeMillis - down.uptimeMillis)) return early
+    if (early != null && (early.pressed || (early.position - down.position).getDistance() > slop) && scrub.turnsPage(early.position - down.position, early.uptimeMillis - down.uptimeMillis)) return early
     if (early != null && !early.pressed && !scrub.takesTap) return null
     var far = false
     scrub.grab(held = early == null)
@@ -485,6 +490,7 @@ private suspend fun AwaitPointerEventScope.pageLoop(down: PointerInputChange, st
     tracker.add(start)
     drag.begin(vertical)
     (start.position - down.position).let { drag.move(past(if (vertical) it.y else it.x, slop)) }
+    if (!start.pressed) { drag.release(tracker.leaving(down, start, vertical)); return }
     while (true) {
         val c = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == start.id } ?: break
         tracker.add(c)

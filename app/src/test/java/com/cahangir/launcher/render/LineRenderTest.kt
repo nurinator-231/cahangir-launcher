@@ -171,7 +171,7 @@ class LineRenderTest {
         }
 
         /** A swipe whose movement arrives late and all at once, after the phone was busy: every movement carries its own time. */
-        fun late(a: Offset, b: Offset) {
+        fun late(a: Offset, b: Offset, moves: Boolean = true) {
             val t = android.os.SystemClock.uptimeMillis()
             fun send(make: (at: (Float) -> Offset) -> android.view.MotionEvent) = scenario.onActivity {
                 val v = it.window.decorView
@@ -180,8 +180,8 @@ class LineRenderTest {
                 v.dispatchTouchEvent(e); e.recycle()
             }
             send { at -> android.view.MotionEvent.obtain(t, t, android.view.MotionEvent.ACTION_DOWN, at(0f).x, at(0f).y, 0) }
-            compose.mainClock.advanceTimeBy(260)
-            send { at ->
+            if (moves) compose.mainClock.advanceTimeBy(260)
+            if (moves) send { at ->
                 android.view.MotionEvent.obtain(t, t + 40, android.view.MotionEvent.ACTION_MOVE, at(0.2f).x, at(0.2f).y, 0).apply {
                     addBatch(t + 70, at(0.45f).x, at(0.45f).y, 1f, 1f, 0); addBatch(t + 100, at(0.75f).x, at(0.75f).y, 1f, 1f, 0); addBatch(t + 130, at(1f).x, at(1f).y, 1f, 1f, 0)
                 }
@@ -333,6 +333,9 @@ class LineRenderTest {
         late(Offset(0.862f, 0.43f), Offset(0.862f, 0.1f)); shot("89-late-ring-swipe")
         compose.onNodeWithText("Roll").assertIsDisplayed()
         swipe(Offset(0.5f, 0.2f), Offset(0.5f, 0.6f)); compose.onNodeWithText("25").assertIsDisplayed()
+        // Only a press and an end, nothing between: over the ring, and beside it back again.
+        late(Offset(0.862f, 0.43f), Offset(0.862f, 0.1f), moves = false); compose.onNodeWithText("Roll").assertIsDisplayed()
+        late(Offset(0.5f, 0.2f), Offset(0.5f, 0.6f), moves = false); compose.onNodeWithText("25").assertIsDisplayed()
     }
 
     /** One's own colours reach every part of a page; both looks can be chosen from Settings, from either side. */
