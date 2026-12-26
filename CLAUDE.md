@@ -582,18 +582,33 @@ bump; `enabled=false` = the classic home, untouched).
   `LineState` (springs, read in the draw phase only), `LineStage` (slots, gestures), `LinePaint` (all drawing), `DialPage`,
   `InstrumentPages`, `SidePages`. `ui/LineHome.kt` connects them. The old home grid is the **Board** (left of Home), All apps
   is the Apps page: the same two composables serve both homes (`board` / `grid` in `LauncherContent`).
-- **Along the line = the instrument, across it = the page turns** (`LineScrub.across`). Lists hand over at their ends through
-  `LineDrag.nested`. Compare consumed scroll with a distance, never `!= Offset.Zero` (a pager at its end reports -0.0).
+- **Movement stays on the finger.** `Glide` is one frame loop per number: `follow` under a finger, `to` for the spring.
+  Never start a new `animate()` per touch event: its first frame stands still, so in APK #128 the hand stood until the
+  finger stopped. What moves is read while drawing (`state.lit`, `stage.finger`), never in composition; `front` (which
+  screen is active) changes only on arrival; side screens and neighbour app pages are composed at rest (`state.quiet`).
+- **Who gets a touch on an instrument: `LineIntent.turnsPage`** (pure, tested). Along the line = the instrument, across it =
+  the page. The Focus ring turns only by its knob or after a rest exactly on it, the horizon only after a rest: a page
+  swipe must never change a value (user, 2026-12-26). Lists hand over at their ends through `LineDrag.nested`. Compare consumed scroll with a distance, never `!= Offset.Zero` (a pager at its end reports -0.0).
 - The press detector for empty places lies *behind* a page's content; around it, holding an app also opened Customise.
+- A page's own colour brings its ground with it (`LineTheme.groundOf`); never write a page's colour into a drawing.
+  Defaults: Focus blue, Cahangir orange (user, 2026-12-26). Colours are the first group in Customise; Back keeps changes.
+- Both looks from both sides: `HomeLookChoice` (top of Settings, end of Customise, the classic home's long-press menu).
 - Look: `designsystem/LineTheme.kt` makes all tokens of a page from its ground + accent. `CahangirColors.Flat` = plain fills,
   no gradients, gloss or carved wells: check it in every custom drawing. Mix colours with `blend` (sRGB); Compose's `lerp`
   is Oklab and its first steps from black are invisible. Glass is an option (`line.glass`); off = no wallpaper bitmap in memory.
 - Font: Albert Sans (variable, OFL, `assets/licenses`).
 - Customise = `EditorSection.LINE` (`feature/editor/LineSection.kt`), changes the page in front; hold an empty place.
-- `core/system/CrashGuard.kt` + `ui/SafeHome.kt`: two crashes within two minutes start a plain app list instead of home.
+- `core/system/CrashGuard.kt` + `ui/SafeHome.kt`: two crashes right after a start (or any four) within two minutes start a
+  plain app list instead of home.
+- `core/system/FrameMeter.kt`: memory and late frames by place, shown in System Status with a copy button. Ask the user for
+  that text before guessing about smoothness or RAM.
+- **The phone runs the minified `fast` build; unit tests don't.** Since AGP 9 a `-keep class X` no longer keeps its
+  constructor: anything created by name needs `{ <init>(); }`. ML Kit's registrars lost theirs (scanner crash, photo of the
+  timetable silently unread). `scripts/check-registrars.sh` guards it in CI, and a push to `device/**` walks the minified APK on
+  an emulator (`scripts/device/walk.py`; pictures and log on `look/device-<name>`). Its frame times mean nothing (software GPU).
 - `render/LineRenderTest.kt` starts the real MainActivity and walks through every page with real swipes. A push to `look/**`
   puts the pictures on the branch `look/renders` (render.yml): **look at them before calling a design change done.**
-- Not measured on a phone yet: frame rate, RAM, TalkBack order.
+- Not measured on a phone yet: TalkBack order; frame rate and RAM since #128 (see FrameMeter).
 
 ### Cahangir Liquid (2026-12-19; the glass option and the classic home use it)
 

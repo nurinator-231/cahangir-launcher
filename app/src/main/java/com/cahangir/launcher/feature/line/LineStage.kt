@@ -18,6 +18,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.FrameRateCategory
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
@@ -42,6 +43,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Velocity
+import androidx.compose.ui.preferredFrameRate
 import androidx.compose.ui.unit.dp
 import com.cahangir.launcher.core.config.LineConfig
 import com.cahangir.launcher.core.config.LinePage
@@ -174,6 +176,8 @@ fun LineStage(
                         clip = true
                     }
                 }
+                // While something here moves, the display should show every step of it (phones lower their rate by themselves).
+                .preferredFrameRate(FrameRateCategory.High)
                 .drawBehind { with(paint) { draw() } }
                 .drawWithContent {
                     drawContent()
