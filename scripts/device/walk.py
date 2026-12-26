@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """Uses the installed launcher like a person would and writes down what happened (see .github/workflows/device.yml).
 
-walk.py <apk> <out dir>. Needs one running emulator with root (google_apis image). Fails when the app crashed, when a
+walk.py <apk> <out dir> [scan]. "scan" opens only the page windows and the scanner. Needs one running emulator with root (google_apis image). Fails when the app crashed, when a
 touch did something else than it should, or when the scanner does not open.
 """
 import json, math, pathlib, re, subprocess, sys, threading, time
 
 APK, OUT = sys.argv[1], pathlib.Path(sys.argv[2])
+ONLY_SCAN = "scan" in sys.argv[3:]
 OUT.mkdir(parents=True, exist_ok=True)
 PKG = "com.cahangir.launcher"
 notes, wrong = [], []
@@ -74,10 +75,10 @@ def tap(word, exact=False):
 
 
 def pid(): return sh(f"pidof {PKG}")
-def up(x=192.0, y=700.0, ms=160): swipe(X(x), Y(y), X(x), Y(y) - H * 0.42, ms); time.sleep(1.5)
-def down(x=192.0, y=300.0, ms=160): swipe(X(x), Y(y), X(x), Y(y) + H * 0.42, ms); time.sleep(1.5)
-def left(y=600.0): swipe(W * 0.8, Y(y), W * 0.2, Y(y), 160); time.sleep(1.8)
-def right(y=600.0): swipe(W * 0.2, Y(y), W * 0.8, Y(y), 160); time.sleep(1.8)
+def up(x=192.0, y=700.0, ms=160): swipe(X(x), Y(y), X(x), Y(y) - H * 0.42, ms); time.sleep(2.2)
+def down(x=192.0, y=300.0, ms=160): swipe(X(x), Y(y), X(x), Y(y) + H * 0.42, ms); time.sleep(2.2)
+def left(y=600.0): swipe(W * 0.8, Y(y), W * 0.2, Y(y), 160); time.sleep(2.6)
+def right(y=600.0): swipe(W * 0.2, Y(y), W * 0.8, Y(y), 160); time.sleep(2.6)
 
 
 def frames(name):
@@ -98,48 +99,52 @@ sh("input keyevent HOME"); sh(f"am start -W -n {PKG}/.MainActivity"); time.sleep
 first = pid()
 shot("01-home"); frames("start")
 
-# --- Home: the hand follows the finger along the arc
-R = 212 * U
-CX, CY = X(192), Y(574) + R
-at = lambda deg: (CX + R * math.sin(math.radians(deg)), CY - R * math.cos(math.radians(deg)))
-swipe(*at(-32), *at(32), 2400, during="02-dial-held"); time.sleep(0.2); shot("03-dial-let-go"); time.sleep(3)
-frames("dial")
+def walk_home():
+    # --- Home: the hand follows the finger along the arc
+    R = 212 * U
+    CX, CY = X(192), Y(574) + R
+    at = lambda deg: (CX + R * math.sin(math.radians(deg)), CY - R * math.cos(math.radians(deg)))
+    swipe(*at(-32), *at(32), 2400, during="02-dial-held"); time.sleep(0.2); shot("03-dial-let-go"); time.sleep(3)
+    frames("dial")
 
-# --- Apps: the letters
-up(); shot("04-apps"); expect(not sees("No events") and pid() == first, "Apps opens")
-swipe(X(356), Y(200), X(356), Y(660), 2600, during="05-letters-held"); time.sleep(0.3); shot("06-letters-let-go"); time.sleep(2.2)
-frames("letters")
-right(); shot("07-folders"); left(); left(); shot("08-search"); sh("input keyevent BACK"); time.sleep(1.2); right(300); shot("08-apps-again")
+    # --- Apps: the letters
+    up(); shot("04-apps"); expect(not sees("No events") and pid() == first, "Apps opens")
+    swipe(X(356), Y(200), X(356), Y(660), 2600, during="05-letters-held"); time.sleep(0.3); shot("06-letters-let-go"); time.sleep(2.2)
+    frames("letters")
+    right(); shot("07-folders"); left(); left(); shot("08-search"); sh("input keyevent BACK"); time.sleep(1.2); right(300); shot("08-apps-again")
 
-# --- Focus: a page swipe over the ring must not change the time
-up(); shot("09-focus")
-expect(sees("25"), "Focus stands on 25 minutes")
-swipe(X(192 + 139), Y(494) - 100 * U, X(192 + 139), Y(494) - 100 * U - H * 0.3, 200); time.sleep(1.6); shot("10-after-swipe-on-ring")
-gone = not sees("Start")
-expect(gone, "a swipe that starts on the ring turns the page")
-if gone: down()
-expect(sees("25"), "and the time is still 25")
-RY = Y(494) - 140 * U  # the ring's centre
-knob = lambda m, r=140: (X(192) + r * U * math.sin(math.radians(m * 3)), RY - r * U * math.cos(math.radians(m * 3)))
-swipe(*knob(25), *knob(45), 1500, during="11-ring-held"); time.sleep(1.2); shot("12-ring-let-go")
-expect(not sees("25"), "the ring turns when its knob is pulled")
-right(700); shot("13-limits"); left(700); left(700); shot("14-modes"); right(700)
-frames("focus")
+    # --- Focus: a page swipe over the ring must not change the time
+    up(); shot("09-focus")
+    expect(sees("25"), "Focus stands on 25 minutes")
+    swipe(X(192 + 139), Y(494) - 100 * U, X(192 + 139), Y(494) - 100 * U - H * 0.3, 200); time.sleep(1.6); shot("10-after-swipe-on-ring")
+    gone = not sees("Start")
+    expect(gone, "a swipe that starts on the ring turns the page")
+    if gone: down()
+    expect(sees("25"), "and the time is still 25")
+    RY = Y(494) - 140 * U  # the ring's centre
+    knob = lambda m, r=140: (X(192) + r * U * math.sin(math.radians(m * 3)), RY - r * U * math.cos(math.radians(m * 3)))
+    swipe(*knob(25), *knob(45), 1500, during="11-ring-held"); time.sleep(1.2); shot("12-ring-let-go")
+    expect(not sees("25"), "the ring turns when its knob is pulled")
+    right(700); shot("13-limits"); left(700); left(700); shot("14-modes"); right(700)
+    frames("focus")
 
-# --- Flight and Cahangir
-up(150, 760); shot("15-flight")
-right(640); shot("16-devices"); left(640); left(640); shot("17-air"); right(640)
-up(192, 760); shot("18-cahangir")
-right(560); shot("19-today"); left(560); left(560); shot("20-everything"); right(560)
-frames("flight and cahangir")
-sh("input keyevent HOME"); time.sleep(2)
-right(420); shot("21-board"); left(420); left(420); shot("22-tasks"); right(420)
-expect(pid() == first, "every page and side without a crash")
+    # --- Flight and Cahangir
+    up(150, 760); shot("15-flight")
+    right(640); shot("16-devices"); left(640); left(640); shot("17-air"); right(640)
+    up(192, 760); shot("18-cahangir")
+    right(560); shot("19-today"); left(560); left(560); shot("20-everything"); right(560)
+    frames("flight and cahangir")
+    sh("input keyevent HOME"); time.sleep(2)
+    right(420); shot("21-board"); left(420); left(420); shot("22-tasks"); right(420)
+    expect(pid() == first, "every page and side without a crash")
 
-# --- Customise
-sh(f"input swipe {X(60):.0f} {Y(330):.0f} {X(60):.0f} {Y(330):.0f} 900"); time.sleep(2); shot("23-customise")
-expect(sees("Customise"), "holding an empty place opens Customise")
-sh("input keyevent BACK"); time.sleep(1.5); note("      back from Customise"); shot("23-after")
+    # --- Customise
+    sh(f"input swipe {X(60):.0f} {Y(330):.0f} {X(60):.0f} {Y(330):.0f} 900"); time.sleep(2); shot("23-customise")
+    expect(sees("Customise"), "holding an empty place opens Customise")
+    sh("input keyevent BACK"); time.sleep(1.5); note("      back from Customise"); shot("23-after")
+
+
+if not ONLY_SCAN: walk_home()
 
 # --- The scanner, twice, as the user did
 def page(name):
