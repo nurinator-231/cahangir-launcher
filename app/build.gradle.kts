@@ -123,6 +123,7 @@ android {
     testOptions {
         unitTests.isIncludeAndroidResources = true
         unitTests.all {
+            it.systemProperty("robolectric.pixelCopyRenderMode", "hardware") // screen renders draw runtime shaders
             // Live-backend integration test (CahangirAI scripts/integration-test.sh passes these).
             it.systemProperty("cahangir.testServer", (project.findProperty("cahangir.testServer") ?: "").toString())
             it.systemProperty("cahangir.testAdmin", (project.findProperty("cahangir.testAdmin") ?: "").toString())
