@@ -1,0 +1,19 @@
+  14.8 Success
+  17.7 screen 1080x2400, Physical density: 420
+  28.2       frames, start: Total frames rendered 9, Janky frames 9 (100.00%), 50th percentile 1200ms, 90th percentile 2400ms, 99th percentile 2400ms, Number Missed Vsync 8
+  28.3       opening Devices
+  45.4       in front: topResumedActivity=ActivityRecord{c80c62f u0 com.cahangir.launcher/.MainActivity t8}
+Failed to write while dumping service activity: Broken pipe
+  45.4 WRONG Scan, time 1: the launcher is still running
+  45.5       opening Devices
+  80.3       in front: topResumedActivity=ActivityRecord{c80c62f u0 com.cahangir.launcher/.MainActivity t8}
+  80.3 WRONG Scan, time 2: the launcher is still running
+  80.3       opening Devices
+  83.4       opening Status
+  90.7       Java Heap:     4896                          41596 / Native Heap:    11116                          15168 / Graphics:        0                              0 / TOTAL PSS:    90121            TOTAL RSS:   264064      TOTAL SWAP (KB):        0
+  91.9 WRONG no crash in the log
+  91.9 
+3 wrong
+- Scan, time 1: the launcher is still running
+- Scan, time 2: the launcher is still running
+- no crash in the log
