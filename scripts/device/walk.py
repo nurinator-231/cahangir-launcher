@@ -10,6 +10,7 @@ APK, OUT = sys.argv[1], pathlib.Path(sys.argv[2])
 OUT.mkdir(parents=True, exist_ok=True)
 PKG = "com.cahangir.launcher"
 notes, wrong = [], []
+T0 = time.time()
 
 
 def adb(*a, raw=False, timeout=60):
@@ -17,11 +18,12 @@ def adb(*a, raw=False, timeout=60):
         r = subprocess.run(["adb", *a], capture_output=True, timeout=timeout)
         return r.stdout if raw else (r.stdout + r.stderr).decode(errors="replace").strip()
     except subprocess.TimeoutExpired:
+        note(f"      no answer in {timeout} s: adb {' '.join(a)[:120]} (devices: {subprocess.run(['adb', 'devices'], capture_output=True).stdout.decode().split()[4:]})")
         return b"" if raw else "timeout"
 
 
 def sh(c, **k): return adb("shell", c, **k)
-def note(s): print(s, flush=True); notes.append(s)
+def note(s): s = f"{time.time() - T0:6.1f} {s}"; print(s, flush=True); notes.append(s)
 def expect(ok, what): note(("ok    " if ok else "WRONG ") + what); (None if ok else wrong.append(what))
 
 
@@ -107,7 +109,7 @@ frames("dial")
 up(); shot("04-apps"); expect(not sees("No events") and pid() == first, "Apps opens")
 swipe(X(356), Y(200), X(356), Y(660), 2600, during="05-letters-held"); time.sleep(0.3); shot("06-letters-let-go"); time.sleep(2.2)
 frames("letters")
-right(); shot("07-folders"); left(); left(); shot("08-search"); sh("input keyevent BACK"); time.sleep(1.5)
+right(); shot("07-folders"); left(); left(); shot("08-search"); sh("input keyevent BACK"); time.sleep(1.2); right(300); shot("08-apps-again")
 
 # --- Focus: a page swipe over the ring must not change the time
 up(); shot("09-focus")
@@ -137,10 +139,11 @@ expect(pid() == first, "every page and side without a crash")
 # --- Customise
 sh(f"input swipe {X(60):.0f} {Y(330):.0f} {X(60):.0f} {Y(330):.0f} 900"); time.sleep(2); shot("23-customise")
 expect(sees("Customise"), "holding an empty place opens Customise")
-sh("input keyevent BACK"); time.sleep(1.5)
+sh("input keyevent BACK"); time.sleep(1.5); note("      back from Customise"); shot("23-after")
 
 # --- The scanner, twice, as the user did
 def page(name):
+    note(f"      opening {name}")
     sh(f"am start -n {PKG}/.ui.CahangirPagesActivity -d cahangir-page:{name}"); time.sleep(3)
 page("Devices"); shot("24-devices-page")
 before = pid()

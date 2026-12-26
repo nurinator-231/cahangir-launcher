@@ -153,7 +153,7 @@ class LineRenderTest {
         fun held(from: Offset, to: Offset, name: String, frames: Int = 40) {
             root().performTouchInput { down(Offset(width * from.x, height * from.y)) }
             for (i in 1..frames) {
-                root().performTouchInput { moveTo(Offset(width * (from.x + (to.x - from.x) * i / frames), height * (from.y + (to.y - from.y) * i / frames)), delayMillis = 0) }
+                root().performTouchInput { moveTo(Offset(width * (from.x + (to.x - from.x) * i / frames), height * (from.y + (to.y - from.y) * i / frames)), delayMillis = 16) }
                 compose.mainClock.advanceTimeBy(16)
             }
             shot(name)

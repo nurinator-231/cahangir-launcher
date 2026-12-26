@@ -472,10 +472,11 @@ internal object LineIntent {
      * turns a page (or goes to a side), false = it moves the instrument.
      * [onPurpose]: this place of the instrument only works after a rest, so any movement before it is a swipe.
      * [mark]: the finger is on the instrument's own knob: only a flick is not meant for it.
+     * [quick]: a fast run along this line is ordinary (the letters), so a flick says nothing.
      */
-    fun turnsPage(d: Offset, n: Offset, ms: Long, onPurpose: Boolean, mark: Boolean): Boolean {
+    fun turnsPage(d: Offset, n: Offset, ms: Long, onPurpose: Boolean, mark: Boolean, quick: Boolean = false): Boolean {
         if (onPurpose) return true
-        val flick = ms < FLICK_MS
+        val flick = !quick && ms < FLICK_MS
         val steep = abs(d.y) > abs(d.x) * 2.4f
         if (mark) return flick && steep
         if (flick && steep) return true
@@ -510,7 +511,7 @@ internal class LineScrub private constructor(private val drag: LineDrag, private
 
     fun turnsPage(d: Offset, ms: Long): Boolean {
         val p = LineGeometry.at(bend, startU)
-        return LineIntent.turnsPage(d, Offset(p.nx, p.ny), ms, onPurpose, mark)
+        return LineIntent.turnsPage(d, Offset(p.nx, p.ny), ms, onPurpose, mark, quick = page.kind == LinePageKind.APPS)
     }
 
     fun grab(held: Boolean) {

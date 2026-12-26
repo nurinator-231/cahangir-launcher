@@ -166,6 +166,12 @@ class LineTouchTest {
         assertFalse(page(12f, 21f, 80, n = Offset(0.87f, -0.5f)))
     }
 
+    @Test fun aFastRunAlongTheLettersStaysWithThem() {
+        val n = Offset(1f, 0f)
+        assertFalse(LineIntent.turnsPage(Offset(1f, 24f), n, 16, onPurpose = false, mark = false, quick = true))
+        assertTrue(LineIntent.turnsPage(Offset(-24f, 4f), n, 16, onPurpose = false, mark = false, quick = true))
+    }
+
     @Test fun thePlaceOnALineIsExact() {
         val b = Bend(500f, 900f, 0f, 1200f, 1f / 590f)
         for (u in listOf(0f, 0.013f, 0.5f, 0.777f, 1f)) { val p = LineGeometry.at(b, u); assertEquals(u, LineGeometry.along(b, p.x + p.nx * 30, p.y + p.ny * 30), 1e-3f) }
