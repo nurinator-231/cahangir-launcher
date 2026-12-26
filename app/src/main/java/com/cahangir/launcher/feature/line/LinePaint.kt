@@ -263,12 +263,14 @@ internal class LinePaint(private val line: LineConfig, pages: List<LinePage>, pr
         if (all.isEmpty()) return
         val on = state.pick.value.coerceIn(0f, 1f)
         val at = state.letter.value
+        // On a low screen the letters stand closer than they are tall: small enough then to stay apart.
+        val rest = minOf(0.56f, w.len / all.size / sp.d(25f))
         for (i in all.indices) {
             val near = on * exp(-(i - at) * (i - at) / 2.4f)
             LineGeometry.at(w, (i + 0.5f) / all.size, q)
             val l = text(all[i], letterStyle)
             // In fine steps: every new size of a letter is drawn once by the phone and then kept.
-            val s = (mix(0.56f, 1.25f, near) * 64f).roundToInt() / 64f
+            val s = (mix(rest, 1.25f, near) * 64f).roundToInt() / 64f
             val out = sp.d(mix(13f, 40f, near))
             val x = q.x + q.nx * out
             val y = q.y + q.ny * out
@@ -300,8 +302,8 @@ internal class LinePaint(private val line: LineConfig, pages: List<LinePage>, pr
     }
 
     private fun DrawScope.aircraft(w: Bend, ink: Color, alpha: Float) {
-        val cx = sp.x(192f)
-        val cy = sp.y(430f)
+        val cx = sp.w / 2f
+        val cy = sp.horizonY
         path.rewind()
         path.moveTo(cx - sp.d(26f), cy + sp.d(32f)); path.lineTo(cx, cy + sp.d(10f)); path.lineTo(cx + sp.d(26f), cy + sp.d(32f))
         drawPath(path, ink, alpha, Stroke(sp.d(3f), cap = StrokeCap.Round, join = StrokeJoin.Round))

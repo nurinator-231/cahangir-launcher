@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -20,6 +21,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -66,6 +68,7 @@ import com.cahangir.launcher.designsystem.CahangirColors
 import com.cahangir.launcher.designsystem.CahangirIcons
 import com.cahangir.launcher.designsystem.Spacing
 import com.cahangir.launcher.designsystem.albertFamily
+import com.cahangir.launcher.designsystem.sidesPadding
 import com.cahangir.launcher.feature.flight.AirPanel
 import com.cahangir.launcher.feature.flight.LocalFlightNow
 import com.cahangir.launcher.feature.flight.RadarPanel
@@ -78,7 +81,7 @@ import kotlin.math.roundToInt
 
 @Composable
 private fun PageTitle(text: String, note: String? = null) {
-    Column(Modifier.statusBarsPadding().padding(start = Spacing.xl, end = Spacing.xl, top = Spacing.xl)) {
+    Column(Modifier.statusBarsPadding().sidesPadding().padding(start = Spacing.xl, end = Spacing.xl, top = Spacing.xl)) {
         Text(text, style = LineTitle, color = CahangirColors.TextPrimary, maxLines = 1, modifier = Modifier.semantics { heading() })
         if (note != null) Text(note, style = MaterialTheme.typography.bodyMedium, color = CahangirColors.TextMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
@@ -102,7 +105,7 @@ internal fun FocusCentre(state: LineState, space: LineSpace, title: String, focu
     fun at(ms: Long) = java.time.Instant.ofEpochMilli(ms).atZone(java.time.ZoneId.systemDefault()).let { timeOf(it.hour * 60 + it.minute, h24) }
     Box(Modifier.fillMaxSize()) {
         PageTitle(title)
-        Column(Modifier.centredAt(space.x(192f), space.y(494f) - space.d(140f)).widthIn(max = 220.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(Modifier.centredAt(space.ringX, space.ringY).widthIn(max = 220.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(minutes.toString(), style = TextStyle(fontFamily = remember { albertFamily(290) }, letterSpacing = size(-3f)), fontSize = size(104f), lineHeight = size(104f), color = CahangirColors.TextPrimary, maxLines = 1)
             Text(
                 when {
@@ -114,8 +117,8 @@ internal fun FocusCentre(state: LineState, space: LineSpace, title: String, focu
             )
         }
         Column(
-            Modifier.fillMaxWidth().offset { IntOffset(0, (space.y(494f) + space.d(48f)).roundToInt()) }.padding(horizontal = Spacing.xl),
-            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.m),
+            Modifier.offset { IntOffset(0, space.keysY.roundToInt()) }.then(if (space.wide) Modifier.sidesPadding() else Modifier.fillMaxWidth()).padding(horizontal = Spacing.xl),
+            horizontalAlignment = if (space.wide) Alignment.Start else Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.m),
         ) {
             when {
                 passUntil != null -> LineButton(stringResource(R.string.guard_pass_end), act.endPass, icon = CahangirIcons.Lock)
@@ -155,7 +158,14 @@ internal fun TiltHorizon(state: LineState, on: Boolean) {
             override fun onAccuracyChanged(s: Sensor?, a: Int) = Unit
             override fun onSensorChanged(e: SensorEvent) {
                 if (state.steering) return
-                val (x, y, z) = Triple(e.values[0], e.values[1], e.values[2])
+                // The sensor counts from the phone's own upright side; the picture from the side that is up now.
+                val turn = runCatching { context.display?.rotation }.getOrNull() ?: 0
+                val (x, y, z) = when (turn) {
+                    1 -> Triple(-e.values[1], e.values[0], e.values[2])
+                    2 -> Triple(-e.values[0], -e.values[1], e.values[2])
+                    3 -> Triple(e.values[1], -e.values[0], e.values[2])
+                    else -> Triple(e.values[0], e.values[1], e.values[2])
+                }
                 val flat = hypot(x, y)
                 // Lying flat there is no "down" to roll around: the wings stay level.
                 val roll = if (flat < 2.2f) 0f else (atan2(x, y) * 180 / PI).toFloat()
@@ -185,7 +195,7 @@ internal fun FlightCentre(state: LineState, space: LineSpace, title: String, fli
     val pitch by remember { derivedStateOf { (state.pitch.value / 3.2f).roundToInt() } }
     Box(Modifier.fillMaxSize()) {
         PageTitle(title, note)
-        Row(Modifier.fillMaxWidth().offset { IntOffset(0, space.y(172f).roundToInt()) }.padding(horizontal = Spacing.xl), horizontalArrangement = Arrangement.SpaceBetween) {
+        Row(Modifier.fillMaxWidth().offset { IntOffset(0, space.readingsY.roundToInt()) }.sidesPadding().padding(horizontal = Spacing.xl), horizontalArrangement = if (space.wide) Arrangement.spacedBy(36.dp, Alignment.End) else Arrangement.SpaceBetween) {
             if (sim != null) {
                 Reading(sim.state.altitudeFt.roundToInt().toString(), "ft", stringResource(R.string.line_altitude))
                 Reading(sim.state.airspeedKt.roundToInt().toString(), "kt", stringResource(R.string.line_speed))
@@ -196,7 +206,7 @@ internal fun FlightCentre(state: LineState, space: LineSpace, title: String, fli
                 if (air?.currentDistanceCm != null) Reading(air.currentDistanceCm.roundToInt().toString(), "cm", "AIR")
             }
         }
-        Box(Modifier.fillMaxSize().navigationBarsPadding().padding(bottom = 56.dp), contentAlignment = Alignment.BottomCenter) {
+        Box(Modifier.fillMaxSize().navigationBarsPadding().sidesPadding().padding(bottom = if (space.wide) 28.dp else 56.dp, end = if (space.wide) Spacing.xl else 0.dp), contentAlignment = if (space.wide) Alignment.BottomEnd else Alignment.BottomCenter) {
             LineButton(stringResource(R.string.cahangir_flight), onOpen, icon = CahangirIcons.Plane)
         }
     }
@@ -246,7 +256,7 @@ internal fun CahangirCentre(
     val density = LocalDensity.current
     fun size(d: Float): TextUnit = with(density) { (d * space.dp(1f)).dp.toSp() }
     val picked = choices.getOrNull(state.choice)
-    val cy = space.y(330f)
+    val cy = space.signCentreY
     val r = space.d(LineSpace.C_RADIUS)
     var text by rememberSaveable { mutableStateOf("") }
     Box(Modifier.fillMaxSize()) {
@@ -255,7 +265,7 @@ internal fun CahangirCentre(
         val talk = stringResource(R.string.line_talk)
         val inner = (LineSpace.C_RADIUS * 1.55f * space.dp(1f)).dp
         Box(
-            Modifier.centredAt(space.x(192f), cy).size(inner).clip(CircleShape)
+            Modifier.centredAt(space.signCentreX, cy).size(inner).clip(CircleShape)
                 .clickable(remember { MutableInteractionSource() }, null, enabled = picked == null, role = Role.Button, onClick = onTalk).semantics { contentDescription = talk },
             contentAlignment = Alignment.Center,
         ) {
@@ -276,7 +286,8 @@ internal fun CahangirCentre(
                 modifier = Modifier.centredAt(p.x - p.nx * out, p.y - p.ny * out).graphicsLayer { val s = if (state.choice == i) 1.35f else 1f; scaleX = s; scaleY = s }.size(20.dp))
         }
         Column(
-            Modifier.fillMaxSize().navigationBarsPadding().imePadding().padding(start = Spacing.l, end = Spacing.l, bottom = 30.dp),
+            (if (space.wide) Modifier.fillMaxHeight().offset { IntOffset((space.wordsX - space.wordsWidth / 2f).roundToInt(), 0) }.width(with(density) { space.wordsWidth.toDp() }) else Modifier.fillMaxSize())
+                .navigationBarsPadding().imePadding().padding(start = Spacing.l, end = Spacing.l, bottom = 30.dp),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Bottom,
         ) {
             if (headline.isNotEmpty()) Column(

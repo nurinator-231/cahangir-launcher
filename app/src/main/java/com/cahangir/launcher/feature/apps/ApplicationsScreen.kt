@@ -142,6 +142,7 @@ import com.cahangir.launcher.designsystem.PillButton
 import com.cahangir.launcher.designsystem.Radii
 import com.cahangir.launcher.designsystem.CahangirType
 import com.cahangir.launcher.designsystem.Spacing
+import com.cahangir.launcher.designsystem.sidesPadding
 import com.cahangir.launcher.designsystem.glass
 import com.cahangir.launcher.ui.AppActions
 import com.cahangir.launcher.ui.AppIcon
@@ -337,7 +338,7 @@ fun ApplicationsScreen(
       // A Box, not the surface's Column: the folder sheet must OVERLAY the full-size grid. As a second Column child
       // it was laid out below a fillMaxSize sibling, got 0 px height and folders "did not open" (seen on the S25).
       Box(Modifier.fillMaxSize()) {
-        Column(if (stage != null) Modifier.fillMaxSize() else Modifier.fillMaxSize().revealContent(expansion)) {
+        Column(if (stage != null) Modifier.fillMaxSize().sidesPadding() else Modifier.fillMaxSize().revealContent(expansion)) {
             // No title and no back arrow: the screen is closed by swiping it down (or Back). The top holds only what
             // narrows the grid (filters) and this screen's own options (⋮).
             if (arranging) {
@@ -648,9 +649,11 @@ private fun PagedGrid(
         val labelHeight = if (config.showLabels) with(density) { 18.sp.toDp() } + 6.dp else 0.dp
         val cellHeight = iconSize + 16.dp + labelHeight + Spacing.s
         val indicatorHeight = 28.dp
-        val columns = if (config.columns > 0) config.columns
-        else ((maxWidth - endRoom - Spacing.l * 2) / (iconSize + 32.dp)).toInt().coerceIn(AppsScreenConfig.MIN_COLUMNS, AppsScreenConfig.MAX_COLUMNS)
-        val rows = if (config.rows > 0) config.rows
+        // The chosen columns and rows are for the phone held upright. On its side it takes what fits.
+        val wide = maxWidth > maxHeight * 1.5f
+        val columns = if (config.columns > 0 && !wide) config.columns
+        else ((maxWidth - endRoom - Spacing.l * 2) / (iconSize + if (wide) 40.dp else 32.dp)).toInt().coerceIn(AppsScreenConfig.MIN_COLUMNS, if (wide) 12 else AppsScreenConfig.MAX_COLUMNS)
+        val rows = if (config.rows > 0 && !wide) config.rows
         else ((maxHeight - indicatorHeight - Spacing.m) / cellHeight).toInt().coerceIn(1, AppsScreenConfig.MAX_ROWS)
         val pages = remember(cells, columns, rows) { AppGrid.pages(cells, columns * rows) }
         val pager = rememberPagerState { pages.size }

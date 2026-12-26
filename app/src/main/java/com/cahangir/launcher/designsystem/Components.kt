@@ -27,6 +27,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -313,13 +316,18 @@ fun MenuRow(
     }
 }
 
+/** Keeps to the part of the width that the camera and the keys leave free: nothing upright, much with the phone on its side. */
+@Composable
+fun Modifier.sidesPadding(): Modifier = windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.safeDrawing.only(androidx.compose.foundation.layout.WindowInsetsSides.Horizontal))
+
 /** Full-screen panel over the wallpaper (drawer, settings): dims it but keeps a hint visible. */
 @Composable
 fun OverlaySurface(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(CahangirColors.OverlayTop, CahangirColors.OverlayBottom))),
+            .background(Brush.verticalGradient(listOf(CahangirColors.OverlayTop, CahangirColors.OverlayBottom)))
+            .sidesPadding(),
         content = content,
     )
 }

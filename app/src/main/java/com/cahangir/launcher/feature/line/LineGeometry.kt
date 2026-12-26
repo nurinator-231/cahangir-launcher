@@ -87,41 +87,87 @@ object LineGeometry {
 /**
  * The design was drawn on a 384 x 832 dp screen. This maps it onto the real one: sizes by width, places from the top by
  * height, so the arc always sits above the bottom edge and rings stay round.
+ *
+ * Turned on its side the same instruments stand beside the words instead of under them ([wide]): the day, the ring and
+ * the C on the right within the thumb's reach, what is written on the left. Every place a page needs has a name here, so
+ * no page knows which way the phone is held. [left] and [right]: what the camera or the keys take from the sides.
  */
-class LineSpace(val w: Float, val h: Float, private val density: Float) {
+class LineSpace(val w: Float, val h: Float, private val density: Float, val left: Float = 0f, val right: Float = 0f) {
+    val wide: Boolean = w > h * 1.12f
     /** Pixels per design unit (never bigger than the screen allows in either direction). */
-    val u: Float = minOf(w / W, h / H * 1.12f)
+    val u: Float = if (wide) minOf(h / 384f, (w - left - right) / 760f, 1.5f * density) else minOf(w / W, h / H * 1.12f)
     private val v: Float = h / H
 
     fun x(design: Float) = w / 2f + (design - W / 2f) * u
-    fun y(design: Float) = design * v
+    private fun y(design: Float) = design * v
     fun d(design: Float) = design * u
     fun dp(design: Float) = design * u / density
+    private fun across(part: Float) = left + (w - left - right) * part
+
+    /** The middle of what is written, and how wide it may be. */
+    val wordsX: Float = if (wide) across(0.27f) else w / 2f
+    val wordsWidth: Float = if (wide) (across(0.27f) - left) * 2f - d(24f) else w
+    /** The middle of the instrument. */
+    private val toolX: Float = if (wide) across(0.72f) else w / 2f
+
+    /** Home: where the words, the apps and Cahangir's sign stand for each dial. In the ring the words are inside it. */
+    fun wordsX(dial: LineDial) = if (wide && dial == LineDial.RING) toolX else wordsX
+    fun wordsWidth(dial: LineDial) = if (wide && dial == LineDial.RING) d(RING * 2f) else wordsWidth
+    fun wordsY(design: Float, dial: LineDial) = if (!wide) y(design) else if (dial == LineDial.RING) h / 2f + d((design - RING_Y) * 0.92f) else h / 2f + d(design - 182f)
+    fun appsX(dial: LineDial) = if (wide && dial == LineDial.RING) wordsX else toolX
+    /** The top of the arc of apps on Home (its centre is [ARC_R] below). */
+    val arcY: Float = if (wide) h - d(232f) else y(574f)
+    fun signY(dial: LineDial) = if (wide) h - d(44f) else if (dial == LineDial.ARC) y(762f) else y(768f)
+    fun gridY(dial: LineDial) = if (!wide) y(648f) else if (dial == LineDial.RING) h * 0.36f else h - d(150f)
+    /** Where a dragged app belongs to Home's apps: left, top, right, bottom. */
+    fun appsArea(dial: LineDial): FloatArray = when {
+        !wide -> floatArrayOf(0f, y(ARC_R + 380f), w, h)
+        dial == LineDial.ARC -> floatArrayOf(toolX - d(ARC_R), arcY, toolX + d(ARC_R), h)
+        else -> floatArrayOf(appsX(dial) - d(180f), gridY(dial) - d(80f), appsX(dial) + d(180f), h)
+    }
+
+    /** Focus: the middle of the ring, and where its keys begin. */
+    val ringX: Float = toolX
+    val ringY: Float = if (wide) h / 2f else y(494f) - d(FOCUS_R)
+    val keysY: Float = if (wide) h * 0.44f else y(494f) + d(48f)
+    val horizonY: Float = if (wide) h * 0.54f else y(430f)
+    val readingsY: Float = if (wide) d(34f) else y(172f)
+    val signCentreX: Float = toolX
+    val signCentreY: Float = if (wide) h / 2f else y(330f)
+
+    /** How far a finger goes for one page and for one side screen: less where the screen is lower. */
+    val pageTravel: Float = if (wide) d(330f) else d(LineState.PAGE_TRAVEL)
+    val sideTravel: Float = d(LineState.SIDE_TRAVEL)
 
     fun bend(kind: LinePageKind, dial: LineDial): Bend = when (kind) {
         LinePageKind.HOME -> when (dial) {
-            LineDial.ARC -> of(192f, 574f, 0f, 459f, 212f)
-            LineDial.RING -> of(192f, 196f, 0f, RING * 2f * PI.toFloat() * 0.8f, RING)
-            LineDial.LINE -> of(192f, 330f, 0f, 328f, 0f)
+            LineDial.ARC -> of(toolX, arcY, 0f, 459f, ARC_R)
+            LineDial.RING -> if (wide) of(toolX, h / 2f - d(RING_WIDE), 0f, RING_WIDE * 2f * PI.toFloat() * 0.8f, RING_WIDE)
+                else of(toolX, y(196f), 0f, RING * 2f * PI.toFloat() * 0.8f, RING)
+            LineDial.LINE -> if (wide) of(toolX, h * 0.27f, 0f, 340f, 0f) else of(toolX, y(330f), 0f, 328f, 0f)
         }
-        LinePageKind.APPS -> of(357f, 430f, 90f, 560f, -1700f)
-        LinePageKind.FOCUS -> of(192f, 494f, 180f, 2f * PI.toFloat() * 140f * 0.9999f, 140f)
-        LinePageKind.FLIGHT -> of(192f, 430f, 180f, 640f, 0f)
+        LinePageKind.APPS -> if (wide) of(w - right - d(27f), h / 2f + d(8f), 90f, h / u - 64f, -1700f) else of(x(357f), y(430f), 90f, 560f, -1700f)
+        LinePageKind.FOCUS -> of(ringX, ringY + d(FOCUS_R), 180f, 2f * PI.toFloat() * FOCUS_R * 0.9999f, FOCUS_R)
+        LinePageKind.FLIGHT -> of(w / 2f, horizonY, 180f, maxOf(640f, w / u * 1.3f), 0f)
         // The line closes into Cahangir's own C; the mark sits in its opening.
-        LinePageKind.CAHANGIR -> of(192f - C_RADIUS, 330f, 270f, C_RADIUS * C_SWEEP * PI.toFloat() / 180f, C_RADIUS)
-        LinePageKind.PANEL -> of(192f, 772f, 180f, 84f, 0f)
+        LinePageKind.CAHANGIR -> of(signCentreX - d(C_RADIUS), signCentreY, 270f, C_RADIUS * C_SWEEP * PI.toFloat() / 180f, C_RADIUS)
+        LinePageKind.PANEL -> of(w / 2f, if (wide) h - d(22f) else y(772f), 180f, 84f, 0f)
     }
 
     /** On the screens beside a page the line rests as a small mark at the bottom. */
-    fun rest(a: Float): Bend = of(192f, 806f, a, 84f, 0f)
+    fun rest(a: Float): Bend = of(w / 2f, if (wide) h - d(14f) else y(806f), a, 84f, 0f)
 
     private fun of(x: Float, y: Float, a: Float, len: Float, r: Float) =
-        Bend(x(x), y(y), a, d(len), if (r == 0f) 0f else 1f / d(r))
+        Bend(x, y, a, d(len), if (r == 0f) 0f else 1f / d(r))
 
     companion object {
         const val W = 384f
         const val H = 832f
         const val RING = 150f
+        const val RING_WIDE = 142f
+        /** The ring's middle on the upright design. */
+        const val RING_Y = 346f
+        const val FOCUS_R = 140f
         const val C_RADIUS = 104f
         const val C_SWEEP = 276f
         /** The centre of the arc of apps on Home (below the bend's top by its radius). */

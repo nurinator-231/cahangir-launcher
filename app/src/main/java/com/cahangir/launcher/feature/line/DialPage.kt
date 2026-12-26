@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -149,7 +150,8 @@ internal fun DialPage(
         var recentShown by remember { mutableStateOf(false) }
         androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_STOP) { recentShown = false }
         androidx.activity.compose.BackHandler(enabled = interactive && recentShown) { recentShown = false }
-        val signY = if (line.dial == LineDial.ARC) 762f else 768f
+        val signY = space.signY(line.dial)
+        val toolX = space.appsX(line.dial)
         if (line.showApps) {
             val drop by rememberUpdatedState(onDropIcon)
             val claim = remember { LongPressClaim() }
@@ -157,7 +159,7 @@ internal fun DialPage(
             var origin by remember { mutableStateOf(Offset.Zero) }
             Box(Modifier.fillMaxSize().onGloballyPositioned {
                 origin = it.positionInWindow()
-                drag.zones[IconZone.DOCK] = Rect(origin.x, origin.y + space.y(LineSpace.ARC_R + 380f), origin.x + space.w, origin.y + space.h)
+                drag.zones[IconZone.DOCK] = space.appsArea(line.dial).let { Rect(origin.x + it[0], origin.y + it[1], origin.x + it[2], origin.y + it[3]) }
             }) {
                 AnimatedContent(
                     targetState = recentShown,
@@ -171,14 +173,14 @@ internal fun DialPage(
                     Box(Modifier.fillMaxSize()) {
                         if (showRecent && list.isEmpty()) Text(
                             stringResource(R.string.recent_empty), style = MaterialTheme.typography.bodyMedium, color = fieldInk.copy(alpha = 0.7f), textAlign = TextAlign.Center,
-                            modifier = Modifier.centredAt(space.w / 2f, space.y(666f)).padding(horizontal = 90.dp),
+                            modifier = Modifier.centredAt(toolX, if (line.dial == LineDial.ARC) space.arcY + space.d(92f) else space.gridY(line.dial)).widthIn(max = 210.dp),
                         )
                         val target = drag.target()
                         all.forEachIndexed { i, entry -> key(entry.key) {
                             val (x, y, z) = if (places.isNotEmpty()) {
                                 val p = places[i]
-                                Triple(space.x(192f) + space.d(p.first), space.y(574f) + space.d(LineSpace.ARC_R + p.second), p.third)
-                            } else grid(i, all.size, space)
+                                Triple(toolX + space.d(p.first), space.arcY + space.d(LineSpace.ARC_R + p.second), p.third)
+                            } else grid(i, all.size, space, toolX, space.gridY(line.dial))
                             val icon = (line.iconSizeDp * space.dp(1f) * z).dp
                             Box(
                                 Modifier.centredAt(x, y, anchorY = 8.dp + icon / 2).graphicsLayer {
@@ -217,7 +219,7 @@ internal fun DialPage(
         val askLabel = stringResource(R.string.line_talk)
         val typeLabel = stringResource(R.string.line_type)
         Box(
-            Modifier.centredAt(space.w / 2f, space.y(signY)).graphicsLayer { alpha = smooth(0.5f, 1f, state.enter.value) }
+            Modifier.centredAt(toolX, signY).graphicsLayer { alpha = smooth(0.5f, 1f, state.enter.value) }
                 .size(sign).clip(CircleShape)
                 .combinedClickable(enabled = interactive, onClickLabel = askLabel, onLongClickLabel = typeLabel, onClick = act.talk, onLongClick = {
                     if (line.haptics) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -231,9 +233,9 @@ internal fun DialPage(
             if (line.recentKey && recent != null) BareKey(
                 if (recentShown) CahangirIcons.Close else CahangirIcons.History, stringResource(if (recentShown) R.string.recent_close else R.string.recent_open),
                 { if (!recentShown) recent.onOpen(); recentShown = !recentShown },
-                Modifier.centredAt(space.x(192f) - space.d(84f), space.y(signY + 8f)), tint = keyTint,
+                Modifier.centredAt(toolX - space.d(84f), signY + space.d(8f)), tint = keyTint,
             )
-            BareKey(CahangirIcons.Tools, stringResource(R.string.tools_open), act.tools, Modifier.centredAt(space.x(192f) + space.d(84f), space.y(signY + 8f)), tint = keyTint)
+            BareKey(CahangirIcons.Tools, stringResource(R.string.tools_open), act.tools, Modifier.centredAt(toolX + space.d(84f), signY + space.d(8f)), tint = keyTint)
         }
     }
 }
@@ -254,11 +256,14 @@ private fun DialWords(line: LineConfig, state: LineState, space: LineSpace, day:
     Box(Modifier.fillMaxSize()) {
         // --- time
         val clockTop = if (ring) 292f else 84f
-        val clockSize = if (ring) minOf(line.clockSizeSp, 84f) else line.clockSizeSp
+        // Beside the instrument the figures have half of the screen: five of them are about two and a half times as wide as tall.
+        val clockSize = if (ring) minOf(line.clockSizeSp, 84f) else if (space.wide) minOf(line.clockSizeSp, space.wordsWidth / space.d(2.5f)) else line.clockSizeSp
+        val column = Modifier.width(with(density) { space.wordsWidth(line.dial).toDp() })
+        val left = (space.wordsX(line.dial) - space.wordsWidth(line.dial) / 2f).roundToInt()
         val family = remember(line.clockWeight) { albertFamily(line.clockWeight) }
         val quiet = remember { MutableInteractionSource() }
         Column(
-            Modifier.fillMaxWidth().offset { IntOffset(0, (space.y(if (ring) 268f else 62f)).roundToInt()) }
+            column.offset { IntOffset(left, space.wordsY(if (ring) 268f else 62f, line.dial).roundToInt()) }
                 .graphicsLayer { alpha = smooth(0.3f, 0.95f, state.enter.value) },
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -283,7 +288,7 @@ private fun DialWords(line: LineConfig, state: LineState, space: LineSpace, day:
         }
         // --- what is on, or next
         Column(
-            Modifier.fillMaxWidth().offset { IntOffset(0, space.y(if (ring) clockTop + 100f else 210f + (clockSize - 118f) * 0.9f).roundToInt()) }
+            column.offset { IntOffset(left, space.wordsY(if (ring) clockTop + 100f else 210f + (clockSize - 118f) * 0.9f, line.dial).roundToInt()) }
                 .graphicsLayer { alpha = smooth(0.35f, 1f, state.enter.value) },
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -334,13 +339,13 @@ private fun BigTime(text: String, moving: Boolean, style: TextStyle, modifier: M
 }
 
 /** Rows of icons for the dials without an arc below them. */
-private fun grid(i: Int, n: Int, space: LineSpace): Triple<Float, Float, Float> {
+private fun grid(i: Int, n: Int, space: LineSpace, x: Float, y: Float): Triple<Float, Float, Float> {
     val cols = if (n <= 5) n else (n + 1) / 2
     val row = i / cols
     val inRow = if (row == 0) minOf(cols, n) else n - cols
     val rows = (n + cols - 1) / cols
     val step = if (cols > 4) 68f else 78f
-    return Triple(space.x(192f) + space.d((i % cols - (inRow - 1) / 2f) * step), space.y(648f) + space.d((row - (rows - 1) / 2f) * 80f), if (cols > 4) 0.94f else 1f)
+    return Triple(x + space.d((i % cols - (inRow - 1) / 2f) * step), y + space.d((row - (rows - 1) / 2f) * 80f), if (cols > 4) 0.94f else 1f)
 }
 
 /** What the dial says about minute [t]: the main words and the quiet ones under them. */

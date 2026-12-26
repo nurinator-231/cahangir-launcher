@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -53,6 +54,7 @@ import com.cahangir.launcher.designsystem.CahangirFont
 import com.cahangir.launcher.designsystem.CahangirIcons
 import com.cahangir.launcher.designsystem.Radii
 import com.cahangir.launcher.designsystem.Spacing
+import com.cahangir.launcher.designsystem.sidesPadding
 
 /** Page titles: large, light and set on the left, the same on every screen. */
 internal val LineTitle = TextStyle(fontFamily = CahangirFont, fontWeight = FontWeight(330), fontSize = 38.sp, lineHeight = 44.sp, letterSpacing = (-0.6).sp)
@@ -72,15 +74,17 @@ internal fun SideScreen(
     action: (@Composable RowScope.() -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
-    Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(bottom = 40.dp)) {
-        Row(Modifier.fillMaxWidth().padding(start = Spacing.xl, end = Spacing.l, top = Spacing.xl), verticalAlignment = Alignment.CenterVertically) {
+    val low = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 480
+    Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().sidesPadding().padding(bottom = if (low) 26.dp else 40.dp)) {
+        Row(Modifier.fillMaxWidth().padding(start = Spacing.xl, end = Spacing.l, top = if (low) Spacing.m else Spacing.xl), verticalAlignment = Alignment.CenterVertically) {
             Text(title, style = LineTitle, color = CahangirColors.TextPrimary, maxLines = 1, modifier = Modifier.weight(1f).semantics { heading() })
             action?.invoke(this)
         }
         if (note != null) Text(note, style = MaterialTheme.typography.bodyMedium, color = CahangirColors.TextMuted,
             modifier = Modifier.padding(start = Spacing.xl, end = Spacing.xl, top = 2.dp), maxLines = 2)
-        Spacer(Modifier.padding(top = Spacing.l))
-        Box(Modifier.weight(1f).fillMaxWidth()) { content() }
+        Spacer(Modifier.padding(top = if (low) Spacing.s else Spacing.l))
+        // On its side the screen is much wider than a line of text should be.
+        Box(Modifier.weight(1f).align(Alignment.CenterHorizontally).widthIn(max = 720.dp).fillMaxWidth()) { content() }
     }
 }
 

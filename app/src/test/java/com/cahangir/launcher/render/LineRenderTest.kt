@@ -60,6 +60,8 @@ import java.time.ZoneId
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], qualifiers = "w384dp-h832dp-450dpi")
 class LineRenderTest {
+    private companion object { const val ON_ITS_SIDE = "w853dp-h384dp-land-450dpi" }
+
     @get:Rule val compose = createEmptyComposeRule()
     private val app get() = ApplicationProvider.getApplicationContext<CahangirApplication>()
     @Before fun keys() = FakeKeyStore.install()
@@ -265,7 +267,11 @@ class LineRenderTest {
     }
 
     /** The Cahangir pages in their own windows wear the colours of the page they belong to. */
-    @Test fun pageWindows() {
+    @Test fun pageWindows() = windows("70")
+
+    @Test @Config(qualifiers = ON_ITS_SIDE) fun pageWindowsOnTheirSide() = windows("w70")
+
+    private fun windows(prefix: String) {
         val c = app.container
         runBlocking { c.configRepository.replace(setup()) }
         compose.mainClock.autoAdvance = false
@@ -273,7 +279,7 @@ class LineRenderTest {
             ActivityScenario.launch<CahangirPagesActivity>(CahangirPagesActivity.intentFor(app, page)).use {
                 repeat(if (page == Hub.Flight) 60 else 20) { compose.mainClock.advanceTimeBy(100); shadowOf(Looper.getMainLooper()).idle(); Thread.sleep(60) }
                 File("build/renders").mkdirs()
-                File("build/renders", "70-window-${page.name.lowercase()}.png").outputStream().use { o ->
+                File("build/renders", "$prefix-window-${page.name.lowercase()}.png").outputStream().use { o ->
                     compose.onAllNodes(isRoot()).onFirst().captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, o)
                 }
             }
@@ -294,6 +300,40 @@ class LineRenderTest {
         next(); shot("13-cahangir")
         toLeft(); shot("14-today"); toRight()
         toRight(); shot("15-everything"); toLeft()
+    }
+
+    /** The phone on its side: every page and every screen beside it, both other dials, the editor and the sheets. */
+    @Test @Config(qualifiers = ON_ITS_SIDE) fun onItsSide() = walk(setup()) {
+        shot("w01-home")
+        toLeft(); shot("w02-board"); toRight()
+        toRight(); shot("w03-tasks"); toLeft()
+        next(); shot("w04-apps")
+        toLeft(); shot("w05-folders"); toRight()
+        toRight(); shot("w06-search"); toLeft()
+        next(); go { stopFocus() }; shot("w07-focus")
+        toLeft(); shot("w08-limits"); toRight()
+        toRight(); shot("w09-modes"); toLeft()
+        next(); shot("w10-flight")
+        toLeft(); shot("w11-devices"); toRight()
+        toRight(); shot("w12-air"); toLeft()
+        next(); shot("w13-cahangir")
+        toLeft(); shot("w14-today"); toRight()
+        toRight(); shot("w15-everything"); toLeft()
+    }
+
+    @Test @Config(qualifiers = ON_ITS_SIDE) fun onItsSideRest() = walk(setup()) {
+        edit(EditorSection.LINE); shot("w20-customise-home"); closeEditor()
+        edit(EditorSection.MODULES); shot("w22-edit-board"); closeEditor()
+        edit(EditorSection.CLOCK); shot("w23-edit-clock"); closeEditor()
+        go { openSettings() }; shot("w24-settings"); go { back() }
+        go { openTools() }; shot("w25-tools"); go { back() }
+        go { openVoice() }; shot("w26-voice"); go { closeVoice() }
+        go { openCahangirMenu() }; shot("w27-menu"); go { closeHub() }
+        go { updateLine { it.copy(dial = LineDial.RING) } }; shot("w30-ring")
+        go { updateLine { it.copy(dial = LineDial.LINE) } }; shot("w31-line")
+        go { updateLine { it.copy(dial = LineDial.ARC) } }
+        held(Offset(0.72f, 0.4f), Offset(0.9f, 0.55f), "w32-dial-held")
+        go { setLineHome(false) }; shot("w40-classic")
     }
 
     @Test fun customise() = walk(setup()) {
@@ -365,9 +405,13 @@ class LineRenderTest {
      * Quick swipes in every direction, one into the other, some of them taken away by the system half way (the user's
      * phone, 2026-12-26: pages stood still between two screens). Whatever the fingers did, it ends on a whole screen.
      */
-    @Test fun fastSwipesAlwaysEndOnAScreen() = walk(setup()) {
+    @Test fun fastSwipesAlwaysEndOnAScreen() = fastSwipes(7)
+
+    @Test @Config(qualifiers = ON_ITS_SIDE) fun fastSwipesOnItsSide() = fastSwipes(11)
+
+    private fun fastSwipes(seed: Long) = walk(setup()) {
         go { stopFocus() }
-        val r = java.util.Random(7)
+        val r = java.util.Random(seed)
         val bad = ArrayList<String>()
         fun f(a: Float, b: Float) = a + (b - a) * r.nextFloat()
         repeat(40) { round ->

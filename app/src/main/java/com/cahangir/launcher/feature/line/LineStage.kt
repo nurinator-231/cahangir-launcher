@@ -5,6 +5,7 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -108,7 +109,11 @@ fun LineStage(
     val desk = CahangirColors.OverlayTop
     BoxWithConstraints(modifier.fillMaxSize().drawBehind { if (state.edit.value > 0.001f) drawRect(desk) }) {
         val density = LocalDensity.current
-        val space = remember(maxWidth, maxHeight, density) { with(density) { LineSpace(maxWidth.toPx(), maxHeight.toPx(), this.density) } }
+        val bars = androidx.compose.foundation.layout.WindowInsets.safeDrawing
+        val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current
+        val left = bars.getLeft(density, rtl)
+        val right = bars.getRight(density, rtl)
+        val space = remember(maxWidth, maxHeight, density, left, right) { with(density) { LineSpace(maxWidth.toPx(), maxHeight.toPx(), this.density, left.toFloat(), right.toFloat()) } }
         val pages = line.shown
         val now by rememberUpdatedState(line)
         val liveNow by rememberUpdatedState(live)
@@ -178,10 +183,11 @@ fun LineStage(
                 .graphicsLayer {
                     val e = state.edit.value
                     if (e > 0.001f) {
-                        val s = mix(1f, EDIT_SCALE, e)
+                        // Above the sheet, or beside it when the screen is wide.
+                        val s = mix(1f, if (space.wide) EDIT_SCALE_WIDE else EDIT_SCALE, e)
                         scaleX = s; scaleY = s
-                        transformOrigin = TransformOrigin(0.5f, 0f)
-                        translationY = size.height * 0.04f * e
+                        transformOrigin = if (space.wide) TransformOrigin(0f, 0.5f) else TransformOrigin(0.5f, 0f)
+                        if (space.wide) translationX = (space.left + size.width * 0.02f) * e else translationY = size.height * 0.04f * e
                         shape = RoundedCornerShape((36.dp * e))
                         clip = true
                     }
@@ -261,6 +267,7 @@ private const val WARM_AFTER_MS = 320L
 private const val STRANDED_MS = 260L
 private const val ARRIVED = 0.06f
 internal const val EDIT_SCALE = 0.38f
+internal const val EDIT_SCALE_WIDE = 0.47f
 
 /** A drag that turns pages or sides, from an empty place or from the end of a list. */
 internal class LineDrag(
@@ -307,7 +314,7 @@ internal class LineDrag(
         FrameMeter.act = "turn"
         page = state.current(l)
         from = if (vertical) state.index(l) else state.side(page!!.id).target.roundToInt()
-        moved = if (vertical) (state.page.value - from) * -space.d(LineState.PAGE_TRAVEL) else (state.side(page!!.id).value - from) * -space.d(LineState.SIDE_TRAVEL)
+        moved = if (vertical) (state.page.value - from) * -space.pageTravel else (state.side(page!!.id).value - from) * -space.sideTravel
         own = 0f
     }
 
@@ -321,7 +328,7 @@ internal class LineDrag(
         own += delta
         if (axis == 1) {
             val last = line().shown.size - 1
-            var v = from - moved / space.d(LineState.PAGE_TRAVEL)
+            var v = from - moved / space.pageTravel
             v = v.coerceIn(from - 1f, from + 1f)
             if (v < 0f) v *= 0.22f
             if (v > last) v = last + (v - last) * 0.22f
@@ -329,7 +336,7 @@ internal class LineDrag(
             if (from == 0 && moved > shadePx && !fired) { fired = true; events().pullDown(); release(0f) }
         } else if (axis == 2) {
             val (lo, hi) = limits()
-            var v = from - moved / space.d(LineState.SIDE_TRAVEL)
+            var v = from - moved / space.sideTravel
             v = v.coerceIn(from - 1.2f, from + 1.2f)
             if (v < lo) v = lo + (v - lo) * 0.2f
             if (v > hi) v = hi + (v - hi) * 0.2f
@@ -344,15 +351,15 @@ internal class LineDrag(
         val p = page ?: return
         val l = line()
         if (a == 1) {
-            val v = -velocity / space.d(LineState.PAGE_TRAVEL)
-            val goal = LineState.goal(state.page.value, -own / space.d(LineState.PAGE_TRAVEL), v, from, 0.28f, 0, l.shown.size - 1)
+            val v = -velocity / space.pageTravel
+            val goal = LineState.goal(state.page.value, -own / space.pageTravel, v, from, 0.28f, 0, l.shown.size - 1)
             state.page.to(goal.toFloat(), v.coerceIn(-9f, 9f), stiffness = 150f)
             if (goal != from) { tick(HapticFeedbackType.SegmentTick); events().settled(l.shown[goal], state.side(l.shown[goal].id).target.roundToInt()) }
         } else if (a == 2) {
             val (lo, hi) = limits()
-            val v = -velocity / space.d(LineState.SIDE_TRAVEL)
+            val v = -velocity / space.sideTravel
             val g = state.side(p.id)
-            val goal = LineState.goal(g.value, -own / space.d(LineState.SIDE_TRAVEL), v, from, 0.22f, lo, hi)
+            val goal = LineState.goal(g.value, -own / space.sideTravel, v, from, 0.22f, lo, hi)
             g.to(goal.toFloat(), v.coerceIn(-12f, 12f), stiffness = 190f)
             if (goal != from) { tick(HapticFeedbackType.SegmentTick); events().settled(p, goal) }
             else if (abs(moved) > space.d(72f)) {

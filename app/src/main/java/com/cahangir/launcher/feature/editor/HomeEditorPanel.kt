@@ -12,6 +12,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -92,6 +99,9 @@ class EditorPreview(
     val membership: AppMembership,
     val actions: AppActions,
 )
+
+/** How much of a wide screen the editor takes; the page stands in the rest. */
+const val EDITOR_PART = 0.46f
 
 @Composable
 fun HomeEditorPanel(
@@ -175,15 +185,19 @@ fun HomeEditorPanel(
         // On the one-line home the whole page stands above the sheet, made small.
         val pageAbove = session.draft.line.enabled && section.showsPage
         val contentHeight = maxHeight * if (pageAbove) 0.37f else 0.46f
+        // With the phone on its side the page stands on the left and this beside it, as high as the screen.
+        val wide = maxWidth > maxHeight * 1.12f
+        val sheetShape = if (wide) RoundedCornerShape(topStart = Radii.sheet, bottomStart = if (collapsed) 0.dp else Radii.sheet) else sheetShape
         Column(
             Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
+                .align(if (wide) Alignment.BottomEnd else Alignment.BottomCenter)
+                .then(if (!wide) Modifier.fillMaxWidth() else if (collapsed) Modifier.fillMaxWidth(EDITOR_PART) else Modifier.fillMaxWidth(EDITOR_PART).fillMaxHeight())
                 .clip(sheetShape)
                 // Near-opaque: the home above the sheet is the preview; content must not ghost through the controls.
                 .background(Brush.verticalGradient(listOf(CahangirColors.OverlayTop.copy(alpha = if (flat) 1f else 0.97f), CahangirColors.OverlayBottom.copy(alpha = if (flat) 1f else 0.98f))))
                 .border(0.5.dp, CahangirColors.Hairline, sheetShape)
-                .navigationBarsPadding()
+                .then(if (wide && !collapsed) Modifier.statusBarsPadding() else Modifier)
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.End + WindowInsetsSides.Bottom))
                 .semantics { paneTitle = title },
         ) {
             // Top bar
@@ -219,13 +233,13 @@ fun HomeEditorPanel(
                     color = CahangirColors.TextMuted,
                 )
             }
-            if (!collapsed && !pageAbove && (section == EditorSection.DOCK || section == EditorSection.APPS_PANEL)) {
+            if (!collapsed && !pageAbove && !wide && (section == EditorSection.DOCK || section == EditorSection.APPS_PANEL)) {
                 LivePreview(section, draft, preview)
             }
             if (!collapsed) {
                 LazyColumn(
                     state = listState,
-                    modifier = Modifier.fillMaxWidth().height(contentHeight),
+                    modifier = Modifier.fillMaxWidth().then(if (wide) Modifier.weight(1f) else Modifier.height(contentHeight)),
                     contentPadding = PaddingValues(start = Spacing.l, end = Spacing.l, top = Spacing.s, bottom = Spacing.xl),
                 ) {
                     when (section) {
