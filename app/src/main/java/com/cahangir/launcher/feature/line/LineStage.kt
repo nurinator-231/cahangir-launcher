@@ -312,8 +312,8 @@ internal class LineDrag(
 
         override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
             if (source != NestedScrollSource.UserInput || axis != 0) return Offset.Zero
-            println("POST $consumed $available $axis")
-            if (consumed != Offset.Zero) { spare = Offset.Zero; return Offset.Zero }
+            // Not `!= Offset.Zero`: a pager at its end reports -0.0, which is a different Offset.
+            if (consumed.getDistance() > 0.01f) { spare = Offset.Zero; return Offset.Zero }
             spare += available
             val slack = space.d(18f)
             if (abs(spare.y) > slack || abs(spare.x) > slack) {
@@ -325,7 +325,6 @@ internal class LineDrag(
 
         override suspend fun onPreFling(available: Velocity): Velocity {
             spare = Offset.Zero
-            println("FLING $available axis=$axis")
             if (axis == 0) return Velocity.Zero
             release(if (axis == 1) available.y else available.x)
             return available

@@ -14,6 +14,7 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ActivityScenario
@@ -166,14 +167,25 @@ class LineRenderTest {
         return b.asImageBitmap()
     }
 
+    /** Swiping past the first or last page of apps opens what lies beside them. */
+    @Test fun theAppsGridHandsOver() = walk(setup()) {
+        next()
+        toLeft(); shot("05-folders"); compose.onNodeWithText("Folders").assertExists()
+        toRight(); toRight(); toRight(); shot("06-search")
+    }
+
+    /** With glass, over a wallpaper of one's own colours, and while Focus runs. */
+    @Test fun glassAndRunningFocus() = walk(setup().let { it.copy(line = it.line.copy(glass = true)) }) {
+        shot("60-glass-home"); next(); shot("61-glass-apps"); next()
+        go { startFocus(25, false) }; shot("62-focus-running")
+        next(); next(); shot("63-glass-cahangir")
+    }
+
     @Test fun everyPage() = walk(setup()) {
-        System.setOut(java.io.PrintStream(File("build/renders").apply { mkdirs() }.resolve("zz.png")))
         shot("01-home")
         toLeft(); shot("02-board"); toRight()
         toRight(); shot("03-tasks"); toLeft()
         next(); shot("04-apps")
-        toLeft(); shot("05-folders"); toRight()
-        toRight(); shot("06-search"); toLeft()
         next(); shot("07-focus")
         toLeft(); shot("08-limits"); toRight()
         toRight(); shot("09-modes"); toLeft()

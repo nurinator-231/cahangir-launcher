@@ -146,7 +146,7 @@ internal fun DialPage(
     Box(Modifier.fillMaxSize()) {
         // --- time
         val clockTop = if (ring) 292f else 84f
-        val clockSize = if (ring) minOf(line.clockSizeSp, 92f) else line.clockSizeSp
+        val clockSize = if (ring) minOf(line.clockSizeSp, 84f) else line.clockSizeSp
         val family = remember(line.clockWeight) { albertFamily(line.clockWeight) }
         val quiet = remember { MutableInteractionSource() }
         Column(
