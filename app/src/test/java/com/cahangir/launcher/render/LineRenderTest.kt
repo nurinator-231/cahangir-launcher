@@ -501,6 +501,37 @@ class LineRenderTest {
         late(Offset(0.5f, 0.2f), Offset(0.5f, 0.6f), moves = false); compose.onNodeWithText("25").assertIsDisplayed()
     }
 
+    /** Nothing an app was carried to (another app, a place at the top) keeps the pages from turning afterwards. */
+    @Test fun aCarriedAppLeavesThePagesFree() = walk(setup()) {
+        fun carry(from: String, to: Offset?, onto: String?) {
+            val c = compose.onAllNodesWithText(from).onFirst().fetchSemanticsNode().boundsInRoot.center
+            val g = onto?.let { compose.onAllNodesWithText(it).onFirst().fetchSemanticsNode().boundsInRoot.center }
+            root().performTouchInput { down(Offset(c.x, c.y - 60f)) }
+            rest(800)
+            root().performTouchInput {
+                val b = g?.let { Offset(it.x, it.y - 60f) } ?: Offset(width * to!!.x, height * to.y)
+                for (i in 1..10) moveTo(Offset(c.x + (b.x - c.x) * i / 10f, c.y - 60f + (b.y - c.y + 60f) * i / 10f), delayMillis = 16)
+            }
+            rest(300)
+            root().performTouchInput { up() }
+            rest()
+        }
+        val said = StringBuilder()
+        fun turns(what: String) {
+            val a = Offset(0.2f, 0.72f); val b = Offset(0.8f, 0.72f)
+            for ((name, go) in listOf<Pair<String, () -> Unit>>("swipe" to { swipe(a, b) }, "all at once" to { late(a, b) }, "slow and all at once" to { late(a, b, ms = 420) }, "press and end" to { late(a, b, moves = false) })) {
+                go(); val p = place()
+                said.append("\n$what, $name: $p")
+                if (p.endsWith("side -1.0")) toRight()
+            }
+        }
+        next(); turns("before")
+        carry("Drive", null, "Files"); shot("f20-carried"); turns("onto an app")
+        carry("Maps", Offset(0.25f, 0.16f), null); turns("to the top")
+        println("CARRIED: $said")
+        assertEquals("$said", 12, Regex("side -1\\.0").findAll(said).count())
+    }
+
     /**
      * Quick swipes in every direction, one into the other, some of them taken away by the system half way (the user's
      * phone, 2026-12-26: pages stood still between two screens). Whatever the fingers did, it ends on a whole screen.
