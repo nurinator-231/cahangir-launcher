@@ -1,0 +1,33 @@
+   8.9 Success
+   9.4 screen 1080x2400, Physical density: 420
+  19.3       frames, start: Total frames rendered 19, Janky frames 17 (89.47%), 50th percentile 400ms, 90th percentile 1250ms, 99th percentile 1300ms, Number Missed Vsync 12
+  39.7 ok    quick swipes, round 0: the launcher is in front (yRecord{da307af u0 com.cahangir.launcher)
+  59.5 ok    quick swipes, round 1: the launcher is in front (yRecord{da307af u0 com.cahangir.launcher)
+  78.4 ok    quick swipes, round 2: the launcher is in front (yRecord{da307af u0 com.cahangir.launcher)
+  97.7 ok    quick swipes, round 3: the launcher is in front (yRecord{da307af u0 com.cahangir.launcher)
+ 117.0 ok    quick swipes, round 4: the launcher is in front (yRecord{da307af u0 com.cahangir.launcher)
+ 136.9 ok    quick swipes, round 5: the launcher is in front (yRecord{da307af u0 com.cahangir.launcher)
+ 156.1 ok    quick swipes, round 6: the launcher is in front (yRecord{da307af u0 com.cahangir.launcher)
+ 177.6 ok    quick swipes, round 7: the launcher is in front (yRecord{45499c2 u0 com.cahangir.launcher)
+ 196.1 ok    quick swipes, round 8: the launcher is in front (yRecord{45499c2 u0 com.cahangir.launcher)
+ 214.6 ok    quick swipes, round 9: the launcher is in front (yRecord{45499c2 u0 com.cahangir.launcher)
+ 234.5 ok    quick swipes, round 10: the launcher is in front (yRecord{45499c2 u0 com.cahangir.launcher)
+ 254.0 ok    quick swipes, round 11: the launcher is in front (yRecord{da307af u0 com.cahangir.launcher)
+ 272.6 ok    quick swipes, round 12: the launcher is in front (yRecord{da307af u0 com.cahangir.launcher)
+ 290.9 ok    quick swipes, round 13: the launcher is in front (yRecord{da307af u0 com.cahangir.launcher)
+ 313.6 ok    turned to its side and back without a crash
+ 313.7       frames, rush: Total frames rendered 573, Janky frames 541 (94.42%), 50th percentile 200ms, 90th percentile 400ms, 99th percentile 900ms, Number Missed Vsync 394
+ 313.7       opening Devices
+ 325.9       in front: topResumedActivity=ActivityRecord{ebf76b6 u0 com.cahangir.launcher/.ui.CahangirPagesActivity t11}
+Failed to write while dumping service activity: Broken pipe
+ 326.0 ok    Scan, time 1: the launcher is still running
+ 326.0       opening Devices
+ 337.6       in front: topResumedActivity=ActivityRecord{ebf76b6 u0 com.cahangir.launcher/.ui.CahangirPagesActivity t11}
+Failed to write while dumping service activity: Broken pipe
+ 337.6 ok    Scan, time 2: the launcher is still running
+ 337.6       opening Devices
+ 340.6       opening Status
+ 346.1       Java Heap:     9308                          45676 / Native Heap:    23176                          27120 / Graphics:        0                              0 / TOTAL PSS:    57663            TOTAL RSS:   203416      TOTAL SWAP (KB):        0
+ 346.5 ok    no crash in the log
+ 346.5 
+0 wrong
