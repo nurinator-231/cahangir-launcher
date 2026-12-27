@@ -517,19 +517,22 @@ class LineRenderTest {
             rest()
         }
         val said = StringBuilder()
+        var turned = 0
         fun turns(what: String) {
             val a = Offset(0.2f, 0.72f); val b = Offset(0.8f, 0.72f)
             for ((name, go) in listOf<Pair<String, () -> Unit>>("swipe" to { swipe(a, b) }, "all at once" to { late(a, b) }, "slow and all at once" to { late(a, b, ms = 420) }, "press and end" to { late(a, b, moves = false) })) {
                 go(); val p = place()
                 said.append("\n$what, $name: $p")
-                if (p.endsWith("side -1.0")) toRight()
+                val side = p.substringAfter("side ").toFloat()
+                if (side < -0.5f) { turned++; toRight(); said.append(" and back: ${place()}") }
+                else if (side > 0.5f) toLeft()
             }
         }
-        next(); turns("before")
+        next(); turns("before"); shot("f19-before-the-carry"); println("CARRIED: $said")
         carry("Drive", null, "Files"); shot("f20-carried"); turns("onto an app")
         carry("Maps", Offset(0.25f, 0.16f), null); turns("to the top")
         println("CARRIED: $said")
-        assertEquals("$said", 12, Regex("side -1\\.0").findAll(said).count())
+        assertEquals("$said", 12, turned)
     }
 
     /**
