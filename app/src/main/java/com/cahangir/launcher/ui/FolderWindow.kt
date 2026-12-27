@@ -224,7 +224,7 @@ internal class FolderLayout(screenW: Float, screenH: Float, insets: Rect, from: 
         columns = ((roomW - 2 * pad) / cellW).toInt().coerceIn(1, if (wide) 5 else 3).coerceAtMost(maxOf(3, count))
         val need = ((count + columns - 1) / columns).coerceAtLeast(1)
         // Room for the line with the pages is only taken when there are pages.
-        val fit = ((roomH - head - pad - foot) / cellH).toInt().coerceIn(1, 4)
+        val fit = ((roomH - head - foot) / cellH).toInt().coerceIn(1, 4)
         rows = if (need <= most) need else fit
         pages = ((count + columns * rows - 1) / (columns * rows)).coerceAtLeast(1)
         val w = columns * cellW + 2 * pad
