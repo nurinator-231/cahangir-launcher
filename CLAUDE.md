@@ -616,13 +616,22 @@ bump; `enabled=false` = the classic home, untouched).
   its places by name (`wordsX`, `arcY`, `ringX`, `keysY`...), never for design numbers, so it doesn't know how the phone is
   held. `Modifier.sidesPadding()` keeps clear of the camera and the keys; `OverlaySurface` has it already. The Board scrolls there.
 - **Tomorrow on the dial:** the hand held at the end of the day (`LineState.atEdge`, 480 ms) opens tomorrow (`ahead`), at its
-  beginning today again. **Living line** (`LineConfig.alive`): `strum` swings the line when a page lands, `returned` lets the
-  hand draw the time the user was away. Both read while drawing.
+  beginning today again. **Living line** (`LineConfig.alive`): `plugged` fills the
+  line to the battery when the charger comes, the last 15 minutes before an item are drawn as the way to it, letters with an
+  app newer than a day carry a point (`LineState.fresh`), `returned` draws the time the user was away. It never swings: the
+  user disliked that (2026-12-27).
+- **Folders** (`ui/FolderWindow.kt`): one window for every folder (Apps, Folders screen, dock, Board, inside a folder). It grows
+  out of the tapped tile (`FolderDoor`) in the launcher's own window and lies over the pages (`FolderHost`, `LocalFolders`);
+  pages stand still meanwhile. Never open one from a page's own state: Apps clears its state whenever it comes to the front.
 - **Focus from the calendar** (`core/cahangir/FocusMarks`, `data/cahangir/FocusAlarms`, `ItemAlerts.Rule.focus`): `fokus` on a
   line of a `#cahangir v1` list or the switch in an item's editor. Kept on this phone only, one alarm for the next start, each
   item begins once (an emergency exit stays an exit), a running session is only ever made longer.
 - **Memory:** the speaker model of "Hey Cahangir" is read only after the words matched and let go after 20 s, the voice
-  detector 45 s after listening ends; icons are HARDWARE bitmaps (no second copy). Never read pixels from a cached icon.
+  detector 45 s after listening ends; the detector itself is only made while something can be heard (`SoundGate`). **Memory** (user's first priority): icons are plain bitmaps, 6 MB in memory, drawn once into
+  PNG files (`IconFiles`); `Bitmap.copy(HARDWARE)` opens a second graphics connection (+14 MB, #139). Fading a whole page needs
+  `CompositingStrategy.ModulateAlpha`, or each page is drawn into a 10 MB copy first. No `Dialog` where an overlay does: it is a second
+  window with its own buffers. `MemoryProbe.tidy` collects at rest. Measure with a push to `device/mem` (this build against the commit
+  in `scripts/device/mem-old.txt`, 160 fake apps, who holds what); the phone's own numbers are in System Status.
 - Not measured on a phone yet: TalkBack order; frame rate and RAM since #128 (see FrameMeter).
 
 ### Cahangir Liquid (2026-12-19; the glass option and the classic home use it)
