@@ -14,6 +14,7 @@ import com.cahangir.launcher.core.model.AppKey
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.lang.ref.WeakReference
 
 /** How icons are drawn right now: the user's icon settings and the theme colours they use. */
 data class IconStyle(
@@ -47,12 +48,29 @@ class IconCache(context: Context, private val repository: () -> AppRepository) {
         override fun sizeOf(key: Pair<AppKey, Any>, value: ImageBitmap) = value.width * value.height * 4
     }
 
-    fun cached(key: AppKey, style: IconStyle = IconStyle()): ImageBitmap? = cache.get(key to style.cacheKey)
+    /**
+     * Icons that are on the screen (or were a moment ago) though the budget has moved on to others: found here instead of
+     * being read a second time beside the one still shown. Holds nothing by itself.
+     */
+    private val shown = HashMap<Pair<AppKey, Any>, WeakReference<ImageBitmap>>()
+
+    private fun keep(key: Pair<AppKey, Any>, icon: ImageBitmap) {
+        synchronized(shown) {
+            if (shown.size > 400) shown.values.removeAll { it.get() == null }
+            shown[key] = WeakReference(icon)
+        }
+        cache.put(key, icon)
+    }
+
+    fun cached(key: AppKey, style: IconStyle = IconStyle()): ImageBitmap? {
+        val k = key to style.cacheKey
+        return cache.get(k) ?: synchronized(shown) { shown[k]?.get() }?.also { cache.put(k, it) }
+    }
 
     suspend fun load(entry: AppEntry, style: IconStyle = IconStyle()): ImageBitmap? = cached(entry.key, style) ?: withContext(loader) {
         val name = files.name(entry, if (style.plain) 0 else style.toString().hashCode())
         val icon = files.read(name) ?: draw(entry, style)?.also { files.write(name, it) }
-        icon?.asImageBitmap()?.also { cache.put(entry.key to style.cacheKey, it) }
+        icon?.asImageBitmap()?.also { keep(entry.key to style.cacheKey, it) }
     }
 
     private fun draw(entry: AppEntry, style: IconStyle): Bitmap? {
@@ -70,6 +88,7 @@ class IconCache(context: Context, private val repository: () -> AppRepository) {
 
     fun evictPackage(packageName: String) {
         cache.snapshot().keys.filter { it.first.packageName == packageName }.forEach { cache.remove(it) }
+        synchronized(shown) { shown.keys.removeAll { it.first.packageName == packageName } }
         // An icon pack that was updated or removed: read its list again next time.
         packs.forget(packageName)
     }
