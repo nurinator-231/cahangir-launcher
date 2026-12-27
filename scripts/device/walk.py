@@ -111,7 +111,7 @@ def walk_folders():
     if sees("Swipe in any direction"): up()
     a, b = where("Clock"), where("Chrome")
     if not a or not b: return expect(False, "Clock and Chrome are on Apps")
-    sh(f"input draganddrop {a[0]} {a[1]} {b[0]} {b[1]} 2600"); time.sleep(2.5); shot("50-folder-made")
+    sh(f"input draganddrop {a[0]} {a[1] - 100} {b[0]} {b[1] - 100} 2600"); time.sleep(2.5); shot("50-folder-made")
     note("      after the drop: " + " | ".join(v for v, _ in texts())[:300])
     sh("input keyevent BACK") if where("Rename") else None
     right(); shot("51-folders-side")
