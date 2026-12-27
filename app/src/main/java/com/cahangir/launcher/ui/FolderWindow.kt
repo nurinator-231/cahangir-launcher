@@ -102,7 +102,10 @@ import com.cahangir.launcher.designsystem.OptionsItem
 import com.cahangir.launcher.designsystem.OptionsMenu
 import com.cahangir.launcher.designsystem.ThemeTokens
 import com.cahangir.launcher.designsystem.glass
+import com.cahangir.launcher.feature.apps.FACE_EDGE
 import com.cahangir.launcher.feature.apps.MiniGrid
+import com.cahangir.launcher.feature.apps.faceColumns
+import com.cahangir.launcher.feature.apps.faceIcon
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -408,7 +411,7 @@ private fun FolderWindow(
                         val y = (i / at.columns) * at.cellH
                         val sub = inside.getOrNull(n)
                         val app = own.getOrNull(n - inside.size)
-                        val face = if (page == 0 && sub == null) n - inside.size else 9
+                        val face = if (page == 0 && sub == null) n - inside.size else 99
                         key(sub?.id ?: app?.key ?: n) {
                             Box(
                                 Modifier.offset { IntOffset(x.roundToInt(), y.roundToInt()) }.size(with(density) { at.cellW.toDp() }, with(density) { at.cellH.toDp() })
@@ -469,19 +472,20 @@ private fun FolderWindow(
     }
 }
 
-/** One cell on its way: the first four from their small places on the tile, the others out of its middle, a little later the further they go. */
+/** One cell on its way: those on the tile's face from their small places on the tile, the others out of its middle, a little later the further they go. */
 private fun androidx.compose.ui.graphics.GraphicsLayerScope.travel(t: Float, from: Rect, card: Rect, at: FolderLayout, x: Float, y: Float, icon: Float, face: Int) {
-    val onFace = face < 4
+    val columns = faceColumns(from.width.toDp())
+    val onFace = face < columns * columns
     // The icon's middle in this cell, and where it comes from, both in the window's own measure.
     val ix = x + at.cellW / 2
     val iy = at.head + y + 8.dp.toPx() + icon / 2
     val f = from.width
-    val sx = from.left - card.left + if (onFace) f * (if (face % 2 == 0) 0.29f else 0.71f) else f / 2
-    val sy = from.top - card.top + if (onFace) f * (if (face / 2 == 0) 0.29f else 0.71f) else f / 2
+    val sx = from.left - card.left + if (onFace) f * faceCentre(face % columns, columns) else f / 2
+    val sy = from.top - card.top + if (onFace) f * faceCentre(face / columns, columns) else f / 2
     val far = (hypot(ix - sx, iy - sy) / hypot(card.width, card.height)).coerceIn(0f, 1f)
     val late = if (onFace) 0f else 0.2f * far
     val k = if (t >= 1f) t else ((t - late) / (1f - late)).coerceAtLeast(0f)
-    val s = mix(if (onFace) f * 0.34f / icon else 0.24f, 1f, k)
+    val s = mix(if (onFace) f * faceIcon(columns) / icon else 0.24f, 1f, k)
     transformOrigin = TransformOrigin(0.5f, (8.dp.toPx() + icon / 2) / at.cellH)
     scaleX = s; scaleY = s
     translationX = (sx - ix) * (1f - k)
@@ -489,6 +493,9 @@ private fun androidx.compose.ui.graphics.GraphicsLayerScope.travel(t: Float, fro
     compositingStrategy = CompositingStrategy.ModulateAlpha
     alpha = if (onFace) 1f else ramp(0.1f, 0.6f, k)
 }
+
+/** The middle of the small icon number [i] in a row of the face, as a part of the face. */
+private fun faceCentre(i: Int, columns: Int): Float = mix(FACE_EDGE + faceIcon(columns) / 2f, 1f - FACE_EDGE - faceIcon(columns) / 2f, i / (columns - 1f))
 
 /** A folder inside the open one: the same tile as everywhere, and it opens from its own place too. */
 @Composable

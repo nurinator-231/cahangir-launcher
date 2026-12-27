@@ -978,7 +978,13 @@ private fun FolderTile(
     }
 }
 
-/** Up to four apps in a raised glass square: the face of a folder or the Games tile (also while dragged). */
+/** How many apps stand side by side on a folder's face of this size: a large one shows nine, as they stand in the open folder. */
+internal fun faceColumns(size: Dp): Int = if (size >= 72.dp) 3 else 2
+/** The width of a small icon on it, as a part of the face. */
+internal fun faceIcon(columns: Int): Float = if (columns == 3) 0.22f else 0.34f
+internal const val FACE_EDGE = 0.12f
+
+/** Up to four (or nine) apps in a raised glass square: the face of a folder or the Games tile (also while dragged). */
 @Composable
 internal fun MiniGrid(apps: List<AppEntry>, iconSize: Dp, tint: Color? = null) {
     // Always a square: where the cell gives less room than the icon size (a short panel row, a busy home screen) the
@@ -998,15 +1004,14 @@ internal fun MiniGrid(apps: List<AppEntry>, iconSize: Dp, tint: Color? = null) {
                 }
             }
             .size(iconSize).glass(shape, level = GlassLevel.Raised).clip(shape)
-            .then(if (tint != null) Modifier.background(tint) else Modifier).padding(iconSize * 0.12f),
+            .then(if (tint != null) Modifier.background(tint) else Modifier).padding(iconSize * FACE_EDGE),
     ) {
-        val mini = iconSize * 0.34f
-        Column(verticalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxSize()) {
-            apps.take(4).chunked(2).forEach { pair ->
-                Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                    pair.forEach { key(it.key) { AppIcon(it, mini) } }
-                    if (pair.size == 1) Spacer(Modifier.size(mini))
-                }
+        val n = faceColumns(iconSize)
+        val mini = iconSize * faceIcon(n)
+        val gap = (iconSize * (1f - 2 * FACE_EDGE) - mini * n) / (n - 1)
+        Column(verticalArrangement = Arrangement.spacedBy(gap)) {
+            apps.take(n * n).chunked(n).forEach { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(gap)) { row.forEach { key(it.key) { AppIcon(it, mini) } } }
             }
         }
     }
