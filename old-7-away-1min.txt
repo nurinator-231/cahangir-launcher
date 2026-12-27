@@ -1,0 +1,263 @@
+Applications Memory Usage (in Kilobytes):
+Uptime: 324653 Realtime: 324653
+
+** MEMINFO in pid 2818 [com.cahangir.launcher] **
+                   Pss  Private  Private     Swap      Rss     Heap     Heap     Heap
+                 Total    Dirty    Clean    Dirty    Total     Size    Alloc     Free
+                ------   ------   ------   ------   ------   ------   ------   ------
+  Native Heap    44277    44224        0        0    48220    68460    50320    15067
+  Dalvik Heap     8945     8832        0        0    16440    17753     8877     8876
+ Dalvik Other     7092     2820        0        0    12072                           
+        Stack      836      836        0        0      848                           
+       Ashmem       11        0        0        0      580                           
+    Other dev      661        0      660        0      916                           
+     .so mmap     1966      164       68        0    39328                           
+    .jar mmap     1454        0        0        0    41532                           
+    .apk mmap     8279        0     7664        0    10172                           
+    .ttf mmap      319        0      104        0     1184                           
+    .dex mmap      217        4      204        0     1108                           
+    .oat mmap      402        0        0        0    12528                           
+    .art mmap     1193      700        8        0    29612                           
+   Other mmap     2371        4       52        0     6944                           
+      Unknown      587      584        0        0     1440                           
+        TOTAL    78610    58168     8760        0   222924    86213    59197    23943
+ 
+ App Summary
+                       Pss(KB)                        Rss(KB)
+                        ------                         ------
+           Java Heap:     9540                          46052
+         Native Heap:    44224                          48220
+                Code:     8248                         114432
+               Stack:      836                            848
+            Graphics:        0                              0
+       Private Other:     4080
+              System:    11682
+             Unknown:                                   13372
+ 
+           TOTAL PSS:    78610            TOTAL RSS:   222924      TOTAL SWAP (KB):        0
+ 
+ Objects
+               Views:       16         ViewRootImpl:        2
+         AppContexts:        7           Activities:        2
+              Assets:       20        AssetManagers:        0
+       Local Binders:       22        Proxy Binders:       57
+       Parcel memory:       11         Parcel count:       45
+    Death Recipients:        0             WebViews:        0
+ 
+ SQL
+         MEMORY_USED:      261
+  PAGECACHE_OVERFLOW:       80          MALLOC_SIZE:       46
+ 
+ DATABASES
+      pgsz     dbsz   Lookaside(b) cache hits cache misses cache size  Dbname
+PER CONNECTION STATS
+         4       32             24     3    46     2  /data/user/0/com.cahangir.launcher/databases/cahangir_cache.db
+         4       32             48   264    33     3  /data/user/0/com.cahangir.launcher/databases/cahangir_cache.db (3)
+         4       32             40    48    29     2  /data/user/0/com.cahangir.launcher/databases/cahangir_cache.db (4)
+POOL STATS
+     cache hits  cache misses    cache size  Dbname
+            268           139           407  /data/user/0/com.cahangir.launcher/databases/cahangir_cache.db
+
+Applications Graphics Acceleration Info:
+Uptime: 324761 Realtime: 324761
+
+** Graphics info for pid 2818 [com.cahangir.launcher] **
+
+Stats since: 52317429011ns
+Total frames rendered: 1308
+Janky frames: 1296 (99.08%)
+Janky frames (legacy): 1291 (98.70%)
+50th percentile: 150ms
+90th percentile: 200ms
+95th percentile: 250ms
+99th percentile: 600ms
+Number Missed Vsync: 1112
+Number High input latency: 20
+Number Slow UI thread: 817
+Number Slow bitmap uploads: 73
+Number Slow issue draw commands: 1296
+Number Frame deadline missed: 1296
+Number Frame deadline missed (legacy): 1282
+HISTOGRAM: 5ms=0 6ms=0 7ms=0 8ms=0 9ms=1 10ms=0 11ms=0 12ms=0 13ms=0 14ms=0 15ms=0 16ms=8 17ms=3 18ms=5 19ms=0 20ms=0 21ms=1 22ms=0 23ms=0 24ms=0 25ms=1 26ms=0 27ms=0 28ms=0 29ms=0 30ms=0 31ms=0 32ms=6 34ms=9 36ms=3 38ms=0 40ms=1 42ms=1 44ms=0 46ms=1 48ms=12 53ms=5 57ms=5 61ms=6 65ms=17 69ms=20 73ms=14 77ms=17 81ms=11 85ms=24 89ms=20 93ms=21 97ms=26 101ms=13 105ms=33 109ms=41 113ms=35 117ms=49 121ms=53 125ms=70 129ms=57 133ms=35 150ms=512 200ms=99 250ms=34 300ms=11 350ms=7 400ms=0 450ms=1 500ms=1 550ms=1 600ms=6 650ms=0 700ms=0 750ms=1 800ms=1 850ms=0 900ms=3 950ms=1 1000ms=2 1050ms=0 1100ms=0 1150ms=1 1200ms=0 1250ms=0 1300ms=0 1350ms=0 1400ms=0 1450ms=0 1500ms=0 1550ms=0 1600ms=0 1650ms=0 1700ms=0 1750ms=1 1800ms=1 1850ms=1 1900ms=0 1950ms=0 2000ms=0 2050ms=0 2100ms=0 2150ms=0 2200ms=0 2250ms=0 2300ms=0 2350ms=0 2400ms=0 2450ms=0 2500ms=0 2550ms=0 2600ms=0 2650ms=0 2700ms=0 2750ms=0 2800ms=0 2850ms=0 2900ms=0 2950ms=0 3000ms=0 3050ms=0 3100ms=0 3150ms=0 3200ms=0 3250ms=0 3300ms=0 3350ms=0 3400ms=0 3450ms=0 3500ms=0 3550ms=0 3600ms=0 3650ms=0 3700ms=0 3750ms=0 3800ms=0 3850ms=0 3900ms=0 3950ms=0 4000ms=0 4050ms=0 4100ms=0 4150ms=0 4200ms=0 4250ms=0 4300ms=0 4350ms=0 4400ms=0 4450ms=0 4500ms=0 4550ms=0 4600ms=0 4650ms=0 4700ms=0 4750ms=0 4800ms=0 4850ms=0 4900ms=0 4950ms=0
+50th gpu percentile: 4950ms
+90th gpu percentile: 4950ms
+95th gpu percentile: 4950ms
+99th gpu percentile: 4950ms
+GPU HISTOGRAM: 1ms=0 2ms=0 3ms=0 4ms=0 5ms=1 6ms=1 7ms=0 8ms=0 9ms=0 10ms=0 11ms=2 12ms=2 13ms=0 14ms=3 15ms=10 16ms=8 17ms=3 18ms=4 19ms=1 20ms=2 21ms=5 22ms=8 23ms=8 24ms=11 25ms=9 4950ms=1230
+
+Pipeline=Skia (OpenGL)
+Memory policy:
+  Max surface area: 2592000
+  Max resource usage: 124.42MB (x48)
+  Background retention: 50% (altUiHidden = true)
+  GPU Context timeout: 10
+Contexts: 2 (stopped = 2)
+CPU Caches:
+  Glyph Cache: 1.37 MB (1 entry)
+  Glyph Count: 141 
+Total CPU memory usage:
+  1435599 bytes, 1.37 MB (0.00 bytes is purgeable)
+GPU Caches:
+  SW Path Mask:
+    Texture: 338.73 KB (1 entry)
+  Other:
+    Other: 0.00 bytes (1 entry)
+    StencilAttachment: 1.39 MB (11 entries)
+    Buffer Object: 2.94 KB (6 entries)
+  Image:
+    Texture: 17.08 KB (61 entries)
+  Scratch:
+    Texture: 2.00 MB (1 entry)
+    Buffer Object: 78.00 KB (2 entries)
+Total GPU memory usage:
+  3998470 bytes, 3.81 MB (1.74 MB is purgeable)
+
+GraphicBufferAllocator buffers:
+        Handle |        Size |     W (Stride) x H | Layers |   Format |      Usage | Requestor
+0x709966e654a0 |     unknown |  168 (   0) x  168 |      1 |        1 | 0x     100 | AHardwareBuffer pid [2818]
+0x709966e6bb90 |     unknown |  168 (   0) x  168 |      1 |        1 | 0x     100 | AHardwareBuffer pid [2818]
+0x709966e6c9a0 |     unknown |  168 (   0) x  168 |      1 |        1 | 0x     100 | AHardwareBuffer pid [2818]
+0x709966e71a10 |     unknown |  168 (   0) x  168 |      1 |        1 | 0x     100 | AHardwareBuffer pid [2818]
+0x709966e73e10 |     unknown |  168 (   0) x  168 |      1 |        1 | 0x     100 | AHardwareBuffer pid [2818]
+0x709966e77770 |     unknown |  168 (   0) x  168 |      1 |        1 | 0x     100 | AHardwareBuffer pid [2818]
+0x709966e77bf0 |     unknown |  168 (   0) x  168 |      1 |        1 | 0x     100 | AHardwareBuffer pid [2818]
+0x709966e7a500 |     unknown |  168 (   0) x  168 |      1 |        1 | 0x     100 | AHardwareBuffer pid [2818]
+0x709966e7c240 |     unknown |  168 (   0) x  168 |      1 |        1 | 0x     100 | AHardwareBuffer pid [2818]
+0x709966e7c900 |     unknown |  168 (   0) x  168 |      1 |        1 | 0x     100 | AHardwareBuffer pid [2818]
+0x709966e7cc60 |     unknown |  168 (   0) x  168 |      1 |        1 | 0x     100 | AHardwareBuffer pid [2818]
+0x709966e7ce10 |     unknown |  168 (   0) x  168 |      1 |        1 | 0x     100 | AHardwareBuffer pid [2818]
+0x709966e7e0a0 |     unknown |  168 (   0) x  168 |      1 |        1 | 0x     100 | AHardwareBuffer pid [2818]
+0x709966e814f0 |     unknown |  168 (   0) x  168 |      1 |        1 | 0x     100 | AHardwareBuffer pid [2818]
+0x709966e84820 |     unknown |  168 (   0) x  168 |      1 |        1 | 0x     100 | AHardwareBuffer pid [2818]
+0x709966e84af0 |     unknown |  168 (   0) x  168 |      1 |        1 | 0x     100 | AHardwareBuffer pid [2818]
+0x709966e867a0 |     unknown |  168 (   0) x  168 |      1 |        1 | 0x     100 | AHardwareBuffer pid [2818]
+0x709966e87b50 |     unknown |  168 (   0) x  168 |      1 |        1 | 0x     100 | AHardwareBuffer pid [2818]
+0x709966e8a850 |     unknown |  168 (   0) x  168 |      1 |        1 | 0x     100 | AHardwareBuffer pid [2818]
+0x709966e8b150 |     unknown |  168 (   0) x  168 |      1 |        1 | 0x     100 | AHardwareBuffer pid [2818]
+0x709966e8b420 |     unknown |  168 (   0) x  168 |      1 |        1 | 0x     100 | AHardwareBuffer pid [2818]
+0x709966e8d3a0 |     unknown |  168 (   0) x  168 |      1 |        1 | 0x     100 | AHardwareBuffer pid [2818]
+0x709966e8d9d0 |     unknown |  168 (   0) x  168 |      1 |        1 | 0x     100 | AHardwareBuffer pid [2818]
+0x709966e8f050 |     unknown |  168 (   0) x  168 |      1 |        1 | 0x     100 | AHardwareBuffer pid [2818]
+0x709966e90760 |     unknown |  168 (   0) x  168 |      1 |        1 | 0x     100 | AHardwareBuffer pid [2818]
+0x709966e90be0 |     unknown |  168 (   0) x  168 |      1 |        1 | 0x     100 | AHardwareBuffer pid [2818]
+0x709966e91060 |     unknown |  168 (   0) x  168 |      1 |        1 | 0x     100 | AHardwareBuffer pid [2818]
+0x709966e910f0 |     unknown |  168 (   0) x  168 |      1 |        1 | 0x     100 | AHardwareBuffer pid [2818]
+0x709966e91840 |     unknown |  168 (   0) x  168 |      1 |        1 | 0x     100 | AHardwareBuffer pid [2818]
+0x709966e934f0 |     unknown |  168 (   0) x  168 |      1 |        1 | 0x     100 | AHardwareBuffer pid [2818]
+0x709966e95bc0 |     unknown |  168 (   0) x  168 |      1 |        1 | 0x     100 | AHardwareBuffer pid [2818]
+0x709966e964c0 |     unknown |  168 (   0) x  168 |      1 |        1 | 0x     100 | AHardwareBuffer pid [2818]
+0x709966e97900 |     unknown |  168 (   0) x  168 |      1 |        1 | 0x     100 | AHardwareBuffer pid [2818]
+0x709966e98170 |     unknown |  168 (   0) x  168 |      1 |        1 | 0x     100 | AHardwareBuffer pid [2818]
+0x709966e98200 |     unknown |  168 (   0) x  168 |      1 |        1 | 0x     100 | AHardwareBuffer pid [2818]
+0x709966e99490 |     unknown |  168 (   0) x  168 |      1 |        1 | 0x     100 | AHardwareBuffer pid [2818]
+0x709966e9a720 |     unknown |  168 (   0) x  168 |      1 |        1 | 0x     100 | AHardwareBuffer pid [2818]
+0x709966e9be30 |     unknown |  168 (   0) x  168 |      1 |        1 | 0x     100 | AHardwareBuffer pid [2818]
+0x709966e9c220 |     unknown |  168 (   0) x  168 |      1 |        1 | 0x     100 | AHardwareBuffer pid [2818]
+0x709966e9c3d0 |     unknown |  168 (   0) x  168 |      1 |        1 | 0x     100 | AHardwareBuffer pid [2818]
+0x709966e9d9c0 |     unknown |  168 (   0) x  168 |      1 |        1 | 0x     100 | AHardwareBuffer pid [2818]
+0x709966e9dae0 |     unknown |  168 (   0) x  168 |      1 |        1 | 0x     100 | AHardwareBuffer pid [2818]
+0x709966e9dff0 |     unknown |  168 (   0) x  168 |      1 |        1 | 0x     100 | AHardwareBuffer pid [2818]
+0x709966e9ee00 |     unknown |  168 (   0) x  168 |      1 |        1 | 0x     100 | AHardwareBuffer pid [2818]
+0x709966e9ff70 |     unknown |  168 (   0) x  168 |      1 |        1 | 0x     100 | AHardwareBuffer pid [2818]
+0x709966ea0240 |     unknown |  168 (   0) x  168 |      1 |        1 | 0x     100 | AHardwareBuffer pid [2818]
+0x709966ea06c0 |     unknown |  168 (   0) x  168 |      1 |        1 | 0x     100 | AHardwareBuffer pid [2818]
+0x709966ea2f40 |     unknown |  168 (   0) x  168 |      1 |        1 | 0x     100 | AHardwareBuffer pid [2818]
+0x709966ea9090 |     unknown |  168 (   0) x  168 |      1 |        1 | 0x     100 | AHardwareBuffer pid [2818]
+0x709966ea9d80 |     unknown |  168 (   0) x  168 |      1 |        1 | 0x     100 | AHardwareBuffer pid [2818]
+0x709966eaadd0 |     unknown |  168 (   0) x  168 |      1 |        1 | 0x     100 | AHardwareBuffer pid [2818]
+0x709966eacf90 |     unknown |  168 (   0) x  168 |      1 |        1 | 0x     100 | AHardwareBuffer pid [2818]
+0x709966ead410 |     unknown |  168 (   0) x  168 |      1 |        1 | 0x     100 | AHardwareBuffer pid [2818]
+0x709966ead770 |     unknown |  168 (   0) x  168 |      1 |        1 | 0x     100 | AHardwareBuffer pid [2818]
+0x709966eae4f0 |     unknown |  168 (   0) x  168 |      1 |        1 | 0x     100 | AHardwareBuffer pid [2818]
+0x709966eae7c0 |     unknown |  168 (   0) x  168 |      1 |        1 | 0x     100 | AHardwareBuffer pid [2818]
+0x709966eaedf0 |     unknown |  168 (   0) x  168 |      1 |        1 | 0x     100 | AHardwareBuffer pid [2818]
+0x709966eb0a10 |     unknown |  168 (   0) x  168 |      1 |        1 | 0x     100 | AHardwareBuffer pid [2818]
+Total allocated by GraphicBufferAllocator (estimate): 0.00 KB
+GoldfishAllocator::dumpDebugInfo is not implemented
+Profile data in ms:
+
+	com.cahangir.launcher/com.cahangir.launcher.MainActivity/android.view.ViewRootImpl@dc682d (visibility=8)
+	com.cahangir.launcher/com.cahangir.launcher.ui.CahangirPagesActivity/android.view.ViewRootImpl@9334ce6 (visibility=8)
+View hierarchy:
+
+  com.cahangir.launcher/com.cahangir.launcher.MainActivity/android.view.ViewRootImpl@dc682d
+  8 views, 11.32 kB of render nodes
+
+  com.cahangir.launcher/com.cahangir.launcher.ui.CahangirPagesActivity/android.view.ViewRootImpl@9334ce6
+  8 views, 11.32 kB of render nodes
+
+
+Total ViewRootImpl   : 2
+Total attached Views : 16
+Total RenderNode     : 22.64 kB (used) / 22.64 kB (capacity)
+
+16019052   221664    77347    95444    60552     8760    56908        0        0         0         0         0        0        0        0  670 TOTAL
+   45708    27408    26094        0     1332        0    26076        0        0         0         0         0        0        0        0    1 [anon:scudo:secondary]
+   34304    20812    18183        0     2664        0    18148        0        0         0         0         0        0        0        0    1 [anon:scudo:primary]
+    8760     8632     8086     1092        0     7540        0        0        0         0         0         0        0        0        0    1 /data/app/~~Qb2bSoZEuy0szT61X2RITA==/com.cahangir.launcher-JINrtawLAtvgLWU1lYaVSw==/base.apk
+  393216     6764     6764        0        0        0     6764        0        0         0         0         0        0        0        0    1 [anon:dalvik-main space]
+   98304     8572     4306        0     8532        0       40        0        0         0         0         0        0        0        0    1 /memfd:jit-cache (deleted)
+ 2105664     2116     2116        0        0        0     2116        0        0         0         0         0        0        0        0    1 [anon:dalvik-LinearAlloc]
+   32768     4204     2102        0     4204        0        0        0        0         0         0         0        0        0        0    1 [anon_shmem:dalvik-jit-code-cache]
+   42240    26768     1013    26768        0        0        0        0        0         0         0         0        0        0        0    1 /system/framework/framework.jar
+   12296     5672      810     5436      164       64        8        0        0         0         0         0        0        0        0    1 /system/lib64/libhwui.so
+    1016      656      656        0        0      656        0        0        0         0         0         0        0        0        0    1 /dev/binderfs/binder
+    1536     1188      581        0      612        0      576        0        0         0         0         0        0        0        0    1 [anon:dalvik-Pre-zygote-LinearAlloc]
+    8160     8148      475        0     7800        0      348        0        0         0         0         0        0        0        0    1 [anon:dalvik-/system/framework/boot-framework-adservices.art]
+    2208     2168      460        0     1724        0      444        0        0         0         0         0        0        0        0    1 [anon:dalvik-large object space allocation]
+   13584    13584      428        0    13372        0      212        0        0         0         0         0        0        0        0    1 [anon:dalvik-/system/framework/boot-framework.art]
+    6188     6188      401        0     5884        0      304        0        0         0         0         0        0        0        0    1 [anon:dalvik-zygote space]
+    8584     8260      314     8256        4        0        0        0        0         0         0         0        0        0        0    1 /system/framework/x86_64/boot-framework.oat
+    3088      596      264        0      332        0      264        0        0         0         0         0        0        0        0    1 [anon:.bss]
+   54608     1708      220     1688        0       20        0        0        0         0         0         0        0        0        0    1 /apex/com.android.i18n/etc/icu/icudt75l.dat
+   17644     1500      192     1376        0      124        0        0        0         0         0         0        0        0        0    1 /system/framework/framework-res.apk
+    9640      704      169      704        0        0        0        0        0         0         0         0        0        0        0    1 /data/user/0/com.google.android.gms/files/fonts/opentype/Noto_COLR_Emoji_Compat-400-100_0-0_0.ttf
+    5684     4768      149     4768        0        0        0        0        0         0         0         0        0        0        0    1 /apex/com.android.art/javalib/core-oj.jar
+    1056      148      148        0        0        0      148        0        0         0         0         0        0        0        0    1 [anon:stack_and_tls:2861]
+   12304     7716      144     7564      144        0        8        0        0         0         0         0        0        0        0    1 /apex/com.android.art/lib64/libart.so
+    1920      428      135        0      296        0      132        0        0         0         0         0        0        0        0    1 [anon:linker_alloc]
+     132      132      132        0        0      132        0        0        0         0         0         0        0        0        0    1 /data/app/~~Qb2bSoZEuy0szT61X2RITA==/com.cahangir.launcher-JINrtawLAtvgLWU1lYaVSw==/oat/x86_64/base.vdex
+    2896     2888      121        0     2812        0       76        0        0         0         0         0        0        0        0    1 [anon:dalvik-/system/framework/boot.art]
+    2916     1680      116     1680        0        0        0        0        0         0         0         0        0        0        0    1 /apex/com.android.i18n/javalib/core-icu4j.jar
+     108      104      104        0        0      104        0        0        0         0         0         0        0        0        0    1 /system/fonts/DroidSansMono.ttf
+    1020      952       98      944        4        0        4        0        0         0         0         0        0        0        0    1 /system/lib64/libharfbuzz_ng.so
+    1008       88       88        0        0        0       88        0        0         0         0         0        0        0        0    1 [anon:stack_and_tls:2869]
+    1480     1028       76      876      148        0        4        0        0         0         0         0        0        0        0    1 /system/lib64/libgui.so
+     192      192       76        0      116        0       76        0        0         0         0         0        0        0        0    1 [anon:bionic_alloc_small_objects]
+      88       76       76        0        0       72        4        0        0         0         0         0        0        0        0    1 /data/app/~~Qb2bSoZEuy0szT61X2RITA==/com.cahangir.launcher-JINrtawLAtvgLWU1lYaVSw==/oat/x86_64/base.odex
+    8188       84       72        0       12        0       72        0        0         0         0         0        0        0        0    1 [stack]
+    1524      612       69      540       72        0        0        0        0         0         0         0        0        0        0    1 /system/lib64/libinput.so
+     576      500       62      488        8        0        4        0        0         0         0         0        0        0        0    1 /vendor/lib64/libGLESv2_enc.so
+    1056       60       60        0        0        0       60        0        0         0         0         0        0        0        0    1 [anon:thread signal stack]
+    1956     1584       52     1496       84        0        4        0        0         0         0         0        0        0        0    1 /apex/com.android.i18n/lib64/libicuuc.so
+    1944     1524       52     1500       20        0        4        0        0         0         0         0        0        0        0    1 /system/lib64/libsqlite.so
+    2976     2892       48     2888        4        0        0        0        0         0         0         0        0        0        0    1 /system/framework/x86_64/boot.oat
+    2320      376       46      376        0        0        0        0        0         0         0         0        0        0        0    1 /system/fonts/Roboto-Regular.ttf
+     656      524       44      504       20        0        0        0        0         0         0         0        0        0        0    1 /system/lib64/libft2.so
+    1568     1568       41        0     1552        0       16        0        0         0         0         0        0        0        0    1 [anon:dalvik-/system/framework/boot-core-icu4j.art]
+    1272     1012       41     1012        0        0        0        0        0         0         0         0        0        0        0    1 /apex/com.android.wifi/javalib/framework-wifi.jar
+   59348       40       40        0        0        0       40        0        0         0         0         0        0        0        0    1 [anon:dalvik-non moving space]
+    4100       40       40        0        0        0       40        0        0         0         0         0        0        0        0    1 [anon:dalvik-card table]
+    1960      464       38      436       24        0        4        0        0         0         0         0        0        0        0    1 /vendor/lib64/libOpenglSystemCommon.so
+     952      912       35      908        4        0        0        0        0         0         0         0        0        0        0    1 /system/framework/x86_64/boot-core-icu4j.oat
+    1056       32       32        0        0        0       32        0        0         0         0         0        0        0        0    1 [anon:stack_and_tls:2863]
+    1056       32       32        0        0        0       32        0        0         0         0         0        0        0        0    1 [anon:stack_and_tls:2823]
+      32       32       32        0        0       32        0        0        0         0         0         0        0        0        0    1 /data/data/com.cahangir.launcher/databases/cahangir_cache.db-shm
+    2488     1432       31     1304      124        0        4        0        0         0         0         0        0        0        0    1 /system/lib64/libandroid_runtime.so
+    1056       28       28        0        0        0       28        0        0         0         0         0        0        0        0    1 [anon:stack_and_tls:2868]
+    1888     1268       26     1268        0        0        0        0        0         0         0         0        0        0        0    1 /apex/com.android.tethering/javalib/framework-connectivity.jar
+     904      756       26      740       12        0        4        0        0         0         0         0        0        0        0    1 /system/lib64/libandroidfw.so
+    1376     1364       25        0     1360        0        4        0        0         0         0         0        0        0        0    1 [anon:dalvik-/system/framework/boot-telephony-common.art]
+    1600      868       24      804       64        0        0        0        0         0         0         0        0        0        0    1 /apex/com.android.conscrypt/lib64/libcrypto.so
+    1056       24       24        0        0        0       24        0        0         0         0         0        0        0        0    1 [anon:stack_and_tls:2864]
+    1040       24       24        0        0        0       24        0        0         0         0         0        0        0        0    1 [anon:stack_and_tls:2822]
+    1008       24       24        0        0        0       24        0        0         0         0         0        0        0        0    1 [anon:stack_and_tls:5005]
+    1008       24       24        0        0        0       24        0        0         0         0         0        0        0        0    1 [anon:stack_and_tls:4040]
+    1008       24       24        0        0        0       24        0        0         0         0         0        0        0        0    1 [anon:stack_and_tls:2924]
+    1008       24       24        0        0        0       24        0        0         0         0         0        0        0        0    1 [anon:stack_and_tls:2828]
+    1008       24       24        0        0        0       24        0        0         0         0         0        0        0        0    1 [anon:stack_and_tls:2827]
+    2764      736       22      652       80        0        4        0        0         0         0         0        0        0        0    1 /apex/com.android.i18n/lib64/libicui18n.so
+     116      108       22       96        0        0       12        0        0         0         0         0        0        0        0    1 /vendor/lib64/egl/libEGL_emulation.so
+    1008       20       20        0        0        0       20        0        0         0         0         0        0        0        0    1 [anon:stack_and_tls:2912]
+    1008       20       20        0        0        0       20        0        0         0         0         0        0        0        0    1 [anon:stack_and_tls:2835]
+     288      284       20        0      268        0       16        0        0         0         0         0        0        0        0    1 [anon:dalvik-/system/framework/boot-core-libart.art]
