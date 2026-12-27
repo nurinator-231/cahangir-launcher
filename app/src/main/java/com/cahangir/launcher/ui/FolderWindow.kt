@@ -367,7 +367,10 @@ private fun FolderWindow(
             // --- Name and options
             Row(
                 Modifier.fillMaxWidth().height(with(density) { at.head.toDp() }).padding(start = 22.dp, end = 8.dp)
-                    .graphicsLayer { compositingStrategy = CompositingStrategy.ModulateAlpha; alpha = ramp(0.45f, 0.95f, o.rise.value); translationY = (1f - o.rise.value) * 14f * px },
+                    .graphicsLayer { compositingStrategy = CompositingStrategy.ModulateAlpha; alpha = ramp(0.5f, 0.95f, o.rise.value)
+                        // It keeps to the window's top left corner while the window grows.
+                        val away = 1f - o.rise.value; translationX = (from.left - card.left) * away; translationY = (from.top - card.top) * away
+                    },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (renaming) NameField(draft, { draft = it.take(40) }, ::keepName, Modifier.weight(1f))
@@ -437,7 +440,9 @@ private fun FolderWindow(
                 val ink = CahangirColors.TextMuted
                 val dot = CahangirColors.Accent
                 Box(
-                    Modifier.align(Alignment.BottomCenter).size(with(density) { (at.pages * 26).coerceAtMost(150).dp }, with(density) { at.foot.toDp() }).drawBehind {
+                    Modifier.align(Alignment.BottomCenter).size(with(density) { (at.pages * 26).coerceAtMost(150).dp }, with(density) { at.foot.toDp() }).graphicsLayer {
+                        val away = 1f - o.rise.value; translationX = (from.center.x - card.center.x) * away; translationY = (from.bottom - card.bottom) * away
+                    }.drawBehind {
                         val t = ramp(0.5f, 1f, o.rise.value)
                         val y = size.height * 0.46f
                         val half = size.width / 2f * t
@@ -474,7 +479,7 @@ private fun androidx.compose.ui.graphics.GraphicsLayerScope.travel(t: Float, fro
     val sx = from.left - card.left + if (onFace) f * (if (face % 2 == 0) 0.29f else 0.71f) else f / 2
     val sy = from.top - card.top + if (onFace) f * (if (face / 2 == 0) 0.29f else 0.71f) else f / 2
     val far = (hypot(ix - sx, iy - sy) / hypot(card.width, card.height)).coerceIn(0f, 1f)
-    val late = 0.22f * far
+    val late = if (onFace) 0f else 0.2f * far
     val k = if (t >= 1f) t else ((t - late) / (1f - late)).coerceAtLeast(0f)
     val s = mix(if (onFace) f * 0.34f / icon else 0.24f, 1f, k)
     transformOrigin = TransformOrigin(0.5f, (8.dp.toPx() + icon / 2) / at.cellH)
@@ -494,7 +499,7 @@ private fun InnerFolder(folder: AppFolder, apps: List<AppEntry>, icon: Dp, lit: 
             .then(if (lit) Modifier.border(1.5.dp, CahangirColors.Accent, RoundedCornerShape(14.dp)) else Modifier).padding(vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Box(Modifier.folderDoor(door)) { MiniGrid(apps, icon) }
+        Box(Modifier.folderDoor(door)) { MiniGrid(apps, icon, tint = CahangirColors.TextPrimary.copy(alpha = 0.07f)) }
         Text(folder.name, style = MaterialTheme.typography.labelSmall, color = CahangirColors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(top = 6.dp).graphicsLayer { alpha = ramp(0.55f, 1f, rise()) })
     }

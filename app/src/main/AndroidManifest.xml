@@ -265,6 +265,14 @@
             </intent-filter>
         </receiver>
         <!-- Desktop files made by New › Text / Word document: shared one at a time, with a grant, never exported. -->
+        <!-- The phone's own emoji are enough: this one would load a second emoji font (10 MB) after every start. -->
+        <provider
+            android:name="androidx.startup.InitializationProvider"
+            android:authorities="${applicationId}.androidx-startup"
+            android:exported="false"
+            tools:node="merge">
+            <meta-data android:name="androidx.emoji2.text.EmojiCompatInitializer" tools:node="remove" />
+        </provider>
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.files"

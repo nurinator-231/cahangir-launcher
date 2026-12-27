@@ -322,7 +322,7 @@ fun AppIcon(entry: AppEntry, size: Dp, modifier: Modifier = Modifier) {
     if (loaded != null) last[0] = loaded
     val icon = loaded ?: last[0]
     if (icon != null) {
-        Image(icon, contentDescription = null, modifier = modifier.size(size), filterQuality = FilterQuality.Medium)
+        Image(icon, contentDescription = null, modifier = modifier.size(size), filterQuality = if (size < 40.dp) FilterQuality.Medium else FilterQuality.Low)
     } else {
         // Missing or still-loading icon: a quiet placeholder of the same size (no layout jump).
         Box(modifier.size(size).clip(RoundedCornerShape(size / 3)).background(CahangirColors.SurfaceMuted.copy(alpha = 0.5f)))

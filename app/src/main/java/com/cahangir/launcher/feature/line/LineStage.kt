@@ -166,6 +166,15 @@ fun LineStage(
             while (warmSides < 2) { quiet(); warmSides++ }
         }
 
+        // A few seconds after the last movement the leftovers of the pages passed go back to the phone.
+        LaunchedEffect(state) {
+            while (true) {
+                snapshotFlow { state.page.value to state.side(state.current(now).id).value }.first { !state.quiet(now) }
+                do { delay(TIDY_AFTER_MS) } while (!state.quiet(now))
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { com.cahangir.launcher.core.system.MemoryProbe.tidy() }
+            }
+        }
+
         // Which screen is "in front" changes only when it has all but arrived: what that turns on and off (sensors, the
         // keyboard, every app of the grid) must not be done in the middle of a movement.
         var front by remember { mutableStateOf(pages.getOrNull(state.index(line))?.let { it.id to state.side(it.id).target.roundToInt() }) }
@@ -279,6 +288,7 @@ private fun Slot(state: LineState, index: Int, id: String, at: Int, space: LineS
 
 private const val WARM_AFTER_MS = 320L
 private const val STRANDED_MS = 260L
+private const val TIDY_AFTER_MS = 4_000L
 /** Minutes away from which the dial shows them. */
 private const val AWAY_MIN = 15
 

@@ -58,14 +58,10 @@ class WakeListener(context: Context, private val onWake: () -> Unit) {
                 WakeBus.state(WakeState.OFF)
                 return@post
             }
-            if (engine == null || engineHasVoiceCheck != withVoiceCheck) {
-                engine?.close()
-                engine = runCatching { WakeEngine(app, store.speakerModel.takeIf { withVoiceCheck }) }
-                    .onFailure { Log.e(TAG, "Wake engine failed", it) }.getOrNull()
-                engineHasVoiceCheck = withVoiceCheck
-            } else {
-                engine?.reset()
-            }
+            // The engine itself is made when something can be heard (see [SoundGate]).
+            if (engineHasVoiceCheck != withVoiceCheck) { engine?.close(); engine = null } else engine?.reset()
+            engineHasVoiceCheck = withVoiceCheck
+            gate.reset()
             matcher = WakeMatcher(profile)
             Log.i(TAG, "listening (voice check ${if (withVoiceCheck && profile.voiceprint != null) "on" else "off"})")
             openMic()
@@ -76,7 +72,6 @@ class WakeListener(context: Context, private val onWake: () -> Unit) {
     /** On the worker thread. */
     private fun openMic() {
         if (!listening || closed || mic?.isRunning == true) return
-        if (engine == null) { WakeBus.state(WakeState.NO_MICROPHONE); return }
         val m = MicCapture { chunk -> workerHandler.post { onChunk(chunk) } }
         if (!m.start()) { WakeBus.state(WakeState.NO_MICROPHONE); return }
         mic = m
@@ -90,6 +85,10 @@ class WakeListener(context: Context, private val onWake: () -> Unit) {
         if (!isListening) { engine?.close(); engine = null; matcher = null }
     }
     private val forgetVoices = Runnable { engine?.forgetVoices() }
+    private val gate = SoundGate()
+
+    private fun makeEngine(): WakeEngine? = runCatching { WakeEngine(app, store.speakerModel.takeIf { engineHasVoiceCheck }) }
+        .onFailure { Log.e(TAG, "Wake engine failed", it); WakeBus.state(WakeState.NO_MICROPHONE); listening = false }.getOrNull()
 
     /** Closes the microphone. The engine stays for [KEEP_MS], so a quick return starts at once. */
     fun stop(state: WakeState = WakeState.PAUSED) {
@@ -115,9 +114,16 @@ class WakeListener(context: Context, private val onWake: () -> Unit) {
     /** On the worker thread. */
     private fun onChunk(chunk: FloatArray) {
         if (!listening) return
-        val e = engine ?: return
         val m = matcher ?: return
-        for (heard in e.accept(chunk, voices = false)) {
+        if (!gate.hear(chunk)) {
+            // Quiet for a while: the engine goes until there is something to hear again.
+            engine?.let { workerHandler.removeCallbacks(forgetVoices); it.close(); engine = null; Log.i(TAG, "quiet: engine freed") }
+            return
+        }
+        val known = engine
+        val e = known ?: makeEngine()?.also { engine = it; Log.i(TAG, "sound: engine ready") } ?: return
+        val pieces = if (known == null) gate.last() else listOf(chunk)
+        for (heard in pieces.flatMap { e.accept(it, voices = false) }) {
             if (heard.seconds < WakeCalibration.MIN_SECONDS) { Log.i(TAG, "speech %.2fs: too short".format(heard.seconds)); continue }
             val phrase = m.match(heard.features)
             // Who said it is asked only once the words are right: until then the large model stays out of memory.

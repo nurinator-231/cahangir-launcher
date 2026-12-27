@@ -13,6 +13,23 @@ object MemoryProbe {
     @Volatile var atHome = 0; private set
     @Volatile var away = 0; private set
 
+    @Volatile private var usedAfter = 0L
+
+    /**
+     * Gives back what is no longer used: pages that were put together and left, their pictures and texts. Android does
+     * this by itself only when the launcher's share is full, so between two such moments tens of megabytes of leftovers
+     * stay. Called while nothing moves; it runs beside the screen's own work and only when enough has gathered.
+     */
+    fun tidy(always: Boolean = false) {
+        val r = Runtime.getRuntime()
+        if (!always && r.totalMemory() - r.freeMemory() - usedAfter < 5 * 1_048_576L) return
+        r.gc()
+        // Pictures of things just collected are freed in a second round.
+        System.runFinalization()
+        r.gc()
+        usedAfter = r.totalMemory() - r.freeMemory()
+    }
+
     fun note(home: Boolean) { val mb = FrameMeter.memory().total; if (home) atHome = mb else away = mb }
 
     /** Kilobytes by kind, the largest first. */
@@ -60,6 +77,7 @@ object MemoryProbe {
         runCatching { File("/proc/self/smaps").bufferedReader().useLines { parts(it) } }.getOrNull()?.filter { it.second >= 512 }?.let { p ->
             appendLine("Parts: " + p.joinToString(", ") { (k, kb) -> "$k ${mb(kb / 1024f)}" })
         }
+        appendLine("Native in use ${mb(android.os.Debug.getNativeHeapAllocatedSize() / 1_048_576f)} of ${mb(android.os.Debug.getNativeHeapSize() / 1_048_576f)}")
         val b = buffers()
         if (b.isNotEmpty()) appendLine("Buffers: " + b.groupBy { (it / 104_858L) }.toSortedMap(reverseOrder()).entries.take(6).joinToString(", ") { (_, l) -> "${l.size} × ${mb(l[0] / 1_048_576f)}" })
     }.trim()

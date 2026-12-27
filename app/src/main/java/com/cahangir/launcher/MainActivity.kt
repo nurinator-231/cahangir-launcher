@@ -69,6 +69,7 @@ class MainActivity : ComponentActivity() {
         probe?.cancel()
         probe = container.appScopeForJobs.launch {
             kotlinx.coroutines.delay(if (home) 6_000 else 15_000)
+            com.cahangir.launcher.core.system.MemoryProbe.tidy(always = !home)
             com.cahangir.launcher.core.system.MemoryProbe.note(home)
         }
     }
