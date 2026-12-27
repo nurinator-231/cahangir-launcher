@@ -37,9 +37,9 @@ jobs:
         run: ./gradlew assembleFast -Pcahangir.abi=x86_64 --console=plain
       # "mem": the same use by an older build (first line of scripts/device/mem-old.txt) and this one, side by side.
       - name: Build the older APK to compare with
-        if: contains(github.ref, 'mem')
+        if: contains(github.ref, 'mem') || contains(github.ref, 'power')
         run: |
-          OLD=$(head -1 scripts/device/mem-old.txt); [ -n "$OLD" ] || exit 0
+          OLD=$(head -1 scripts/device/${{ contains(github.ref, 'power') && 'power' || 'mem' }}-old.txt); [ -n "$OLD" ] || exit 0
           git fetch -q --depth 1 origin "$OLD" && git worktree add ../old "$OLD"
           cd ../old && ./gradlew assembleFast -Pcahangir.abi=x86_64 --console=plain
       - name: Make a phone full of apps
@@ -60,6 +60,11 @@ jobs:
             echo "== $GPU"
             nohup emulator -avd walk -no-window -no-audio -no-boot-anim -no-snapshot -wipe-data -gpu $GPU -memory 4096 -cores 4 > emulator.log 2>&1 &
             timeout 300 bash -c 'adb wait-for-device; until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 3; done' || { pkill -f qemu || true; sleep 5; continue; }
+            if [[ "$GITHUB_REF" == *power* ]]; then
+              pip install -q pillow; O=$(ls ../old/app/build/outputs/apk/fast/*.apk 2>/dev/null | head -1)
+              python3 scripts/device/power.py out ${O:+old=$O} new="$(ls app/build/outputs/apk/fast/*.apk | head -1)" && exit 0
+              [ -s out/power.txt ] && exit 1; pkill -f qemu || true; sleep 5; continue
+            fi
             if [[ "$GITHUB_REF" == *mem* ]]; then
               adb install many.apk; O=$(ls ../old/app/build/outputs/apk/fast/*.apk 2>/dev/null | head -1)
               python3 scripts/device/mem.py out ${O:+old=$O} new="$(ls app/build/outputs/apk/fast/*.apk | head -1)" && exit 0
