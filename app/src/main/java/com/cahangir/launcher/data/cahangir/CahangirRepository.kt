@@ -1177,13 +1177,23 @@ class CahangirRepository(private val context: Context, private val scope: Corout
         }
     }
 
-    /** Launcher back in front: sync if the last successful sync is older than 15 minutes. */
+    @Volatile private var foregroundTriedAt = 0L
+
+    /**
+     * Launcher back in front: sync if the last one that worked is older than half an hour, and not again while the last
+     * try is that young. Without the second half a server that is off or out of reach was called at every single return
+     * home, eight seconds of radio each time; the retries with growing pauses go on by themselves.
+     */
     fun onForeground() {
         ensureLoaded()
         scope.launch(io) {
             if (_connection.value !is Connection.Paired) return@launch
             val last = dao.meta(META_LAST_SYNC)?.toLongOrNull() ?: 0
-            if (System.currentTimeMillis() - last > FOREGROUND_STALE_MS) SyncScheduler.requestSoon(context, delayMs = 0)
+            val now = android.os.SystemClock.elapsedRealtime()
+            if (System.currentTimeMillis() - last > FOREGROUND_STALE_MS && (foregroundTriedAt == 0L || now - foregroundTriedAt > FOREGROUND_STALE_MS)) {
+                foregroundTriedAt = now
+                SyncScheduler.requestSoon(context, delayMs = 0)
+            }
         }
     }
 

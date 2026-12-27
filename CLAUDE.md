@@ -618,8 +618,7 @@ bump; `enabled=false` = the classic home, untouched).
 - **Tomorrow on the dial:** the hand held at the end of the day (`LineState.atEdge`, 480 ms) opens tomorrow (`ahead`), at its
   beginning today again. **Living line** (`LineConfig.alive`): `plugged` fills the
   line to the battery when the charger comes, the last 15 minutes before an item are drawn as the way to it, letters with an
-  app newer than a day carry a point (`LineState.fresh`), `returned` draws the time the user was away. It never swings: the
-  user disliked that (2026-12-27).
+  app newer than a day carry a point (`LineState.fresh`). It never swings (2026-12-27).
 - **Folders** (`ui/FolderWindow.kt`): one window for every folder (Apps, Folders screen, dock, Board, inside a folder). It grows
   out of the tapped tile (`FolderDoor`) in the launcher's own window and lies over the pages (`FolderHost`, `LocalFolders`);
   pages stand still meanwhile. Never open one from a page's own state: Apps clears its state whenever it comes to the front.
@@ -632,6 +631,15 @@ bump; `enabled=false` = the classic home, untouched).
   `CompositingStrategy.ModulateAlpha`, or each page is drawn into a 10 MB copy first. No `Dialog` where an overlay does: it is a second
   window with its own buffers. `MemoryProbe.tidy` collects at rest. Measure with a push to `device/mem` (this build against the commit
   in `scripts/device/mem-old.txt`, 160 fake apps, who holds what); the phone's own numbers are in System Status.
+- **Coming back home shows nothing being made** (user, 2026-12-27: "Home loads again, other launchers never do"). Nothing may
+  move by itself when home returns; the line draws itself once in its life (`!line.swiped`). Android does end the process, so
+  everything home shows is on this phone: app list (`AppListFile`), icons (`IconFiles`, `IconCache.pin`), today and tomorrow
+  (`HomePlanFile`); `HomeReady` holds the first frame until they are read (700 ms at most). Something new on home must join them.
+- **Battery** (user, 2026-12-27: "a launcher must not use the battery"): at rest no frames, no timers, no sensors. The plan is
+  counted only through `refreshForHome` (something changed, a new day, or 30 min since the server was asked); a sync that failed
+  is not tried again at every return; `NotificationHub` keeps notes one by one and publishes only while home is seen; the horizon
+  rests 25 s after the last touch. `UseLog` counts time, processor, server calls and process ends on the phone and is part of the
+  copied System Status text. Measure with a push to `device/power` (`scripts/device/power.py`, old commit in `power-old.txt`).
 - Not measured on a phone yet: TalkBack order; frame rate and RAM since #128 (see FrameMeter).
 
 ### Cahangir Liquid (2026-12-19; the glass option and the classic home use it)
