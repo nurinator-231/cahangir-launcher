@@ -9,6 +9,7 @@ import json, math, pathlib, re, subprocess, sys, threading, time
 APK, OUT = sys.argv[1], pathlib.Path(sys.argv[2])
 ONLY_SCAN = "scan" in sys.argv[3:]
 ONLY_RUSH = "rush" in sys.argv[3:]
+ONLY_FOLDERS = "folders" in sys.argv[3:]
 OUT.mkdir(parents=True, exist_ok=True)
 PKG = "com.cahangir.launcher"
 notes, wrong = [], []
@@ -100,6 +101,41 @@ sh("input keyevent HOME"); sh(f"am start -W -n {PKG}/.MainActivity"); time.sleep
 first = pid()
 shot("01-home"); frames("start")
 
+def where(word):
+    return next((p for v, p in texts() if v == word), None)
+
+
+def walk_folders():
+    """A folder is made by hand and opened by touch from its three places: Apps, the Folders side, and again after going home."""
+    up()
+    if sees("Swipe in any direction"): up()
+    a, b = where("Clock"), where("Chrome")
+    if not a or not b: return expect(False, "Clock and Chrome are on Apps")
+    sh(f"input draganddrop {a[0]} {a[1]} {b[0]} {b[1]} 2600"); time.sleep(2.5); shot("50-folder-made")
+    note("      after the drop: " + " | ".join(v for v, _ in texts())[:300])
+    sh("input keyevent BACK") if where("Rename") else None
+    right(); shot("51-folders-side")
+    f = where("Folder")
+    if not expect(f, "the folder stands on the Folders side") and not f: return
+    for i in range(3):
+        sh(f"input tap {f[0]} {f[1]}"); time.sleep(0.12); shot(f"52-opening-{i}"); time.sleep(1.4); shot(f"53-open-{i}")
+        expect(sees("Clock", ) and sees("Chrome"), f"a touch opens it, time {i + 1}")
+        sh("input keyevent BACK"); time.sleep(1.6)
+        expect(not sees("Chrome"), "Back closes it, the page stays")
+    sh("input keyevent HOME"); time.sleep(2.5); up(); right()
+    f = where("Folder")
+    if f:
+        sh(f"input tap {f[0]} {f[1]}"); time.sleep(1.6)
+        expect(sees("Clock"), "opens again after home")
+        c = where("Clock")
+        if c:
+            sh(f"input tap {c[0]} {c[1]}"); time.sleep(3); shot("54-app-from-folder")
+            expect("clock" in sh("dumpsys activity activities | grep -m1 topResumed").lower(), "an app starts from inside")
+        sh("input keyevent HOME"); time.sleep(2.5); shot("55-home-after")
+    expect(pid() == first, "folders without a crash")
+    frames("folders")
+
+
 def walk_home():
     # --- Home: the hand follows the finger along the arc
     R = 212 * U
@@ -188,7 +224,8 @@ def rush():
     frames("rush")
 
 
-if ONLY_RUSH: rush()
+if ONLY_FOLDERS: walk_folders()
+elif ONLY_RUSH: rush()
 elif not ONLY_SCAN: walk_home(); rush()
 
 # --- The scanner, twice, as the user did
@@ -197,7 +234,7 @@ def page(name):
     sh(f"am start -n {PKG}/.ui.CahangirPagesActivity -d cahangir-page:{name}"); time.sleep(3)
 page("Devices"); shot("24-devices-page")
 before = pid()
-for i in (1, 2):
+for i in () if ONLY_FOLDERS else (1, 2):
     if not sees("Scan invite") and not tap("Join with a QR code"): break
     tap("Scan invite", True); time.sleep(3); shot(f"25-scan-{i}")
     note("      in front: " + sh("dumpsys activity activities | grep -m1 topResumedActivity"))

@@ -65,7 +65,7 @@ jobs:
               python3 scripts/device/mem.py out ${O:+old=$O} new="$(ls app/build/outputs/apk/fast/*.apk | head -1)" && exit 0
               [ -s out/mem.txt ] && exit 1; pkill -f qemu || true; sleep 5; continue
             fi
-            RESULT=0; python3 scripts/device/walk.py "$(ls app/build/outputs/apk/fast/*.apk | head -1)" out ${{ contains(github.ref, 'scan') && 'scan' || contains(github.ref, 'rush') && 'rush' || '' }} || RESULT=$?
+            RESULT=0; python3 scripts/device/walk.py "$(ls app/build/outputs/apk/fast/*.apk | head -1)" out ${{ contains(github.ref, 'scan') && 'scan' || contains(github.ref, 'rush') && 'rush' || contains(github.ref, 'folders') && 'folders' || '' }} || RESULT=$?
             [ -s out/log.txt ] && exit $RESULT
             pkill -f qemu || true; sleep 5
           done
