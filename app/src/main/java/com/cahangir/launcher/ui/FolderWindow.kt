@@ -367,6 +367,47 @@ private fun FolderWindow(
                 .onGloballyPositioned { drag.card = it.boundsInWindow() }
                 .semantics { paneTitle = folder.name },
         ) {
+            HorizontalPager(
+                // As large as the window, behind the name: a pager cuts off what stands outside of it, and the icons set out from
+                // the tile, which lies where the name will be.
+                pager, Modifier.fillMaxSize(),
+                // A folder has few pages; all of them together keep a drag from one to the next alive.
+                beyondViewportPageCount = at.pages, userScrollEnabled = at.pages > 1,
+            ) { page ->
+                Box(Modifier.fillMaxSize()) {
+                    for (n in page * at.perPage until minOf(count, (page + 1) * at.perPage)) {
+                        val i = n - page * at.perPage
+                        val x = at.pad + (i % at.columns) * at.cellW
+                        val y = (i / at.columns) * at.cellH // below the name
+                        val sub = inside.getOrNull(n)
+                        val app = own.getOrNull(n - inside.size)
+                        val face = if (page == 0 && sub == null) n - inside.size else 99
+                        key(sub?.id ?: app?.key ?: n) {
+                            Box(
+                                Modifier.offset { IntOffset(x.roundToInt(), (at.head + y).roundToInt()) }.size(with(density) { at.cellW.toDp() }, with(density) { at.cellH.toDp() })
+                                    .graphicsLayer { travel(o.rise.value, from, card, at, x, y, icon.toPx(), face) },
+                                contentAlignment = Alignment.TopCenter,
+                            ) {
+                                if (sub != null) {
+                                    DisposableEffect(sub.id) { onDispose { drag.folders.remove(sub.id) } }
+                                    InnerFolder(sub, remember(sub, byKey, membership.hidden) { sub.apps.filter { it !in membership.hidden }.mapNotNull { byKey[it] } }, icon, drag.folder() == sub.id,
+                                        Modifier.onGloballyPositioned { drag.folders[sub.id] = it.boundsInWindow() }) { o.rise.value }
+                                } else if (app != null) {
+                                    DisposableEffect(app.key) { onDispose { drag.cells.remove(app.key) } }
+                                    AppItem(
+                                        app, icon, showLabel = true, membership = membership, actions = actions, onWallpaper = false, labelColor = CahangirColors.TextPrimary, drag = dragFor(app),
+                                        labelShown = { ramp(0.55f, 1f, o.rise.value) },
+                                        modifier = Modifier.fillMaxWidth().onGloballyPositioned { drag.cells[app.key] = it.boundsInWindow() }
+                                            .graphicsLayer { alpha = if (drag.dragged?.key == app.key) 0.25f else 1f }
+                                            .then(if (target == app.key) Modifier.border(1.5.dp, CahangirColors.Accent, RoundedCornerShape(14.dp)) else Modifier),
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
             // --- Name and options
             Row(
                 Modifier.fillMaxWidth().height(with(density) { at.head.toDp() }).padding(start = 22.dp, end = 8.dp)
@@ -399,44 +440,6 @@ private fun FolderWindow(
             // --- What is in it
             if (count == 0) Text(stringResource(R.string.folder_empty_inside), style = MaterialTheme.typography.bodyMedium, color = CahangirColors.TextMuted, textAlign = TextAlign.Center,
                 modifier = Modifier.align(Alignment.Center).padding(horizontal = 22.dp).graphicsLayer { alpha = ramp(0.6f, 1f, o.rise.value) })
-            HorizontalPager(
-                pager, Modifier.offset(y = with(density) { at.head.toDp() }).size(with(density) { card.width.toDp() }, with(density) { (at.rows * at.cellH).toDp() }),
-                // A folder has few pages; all of them together keep a drag from one to the next alive.
-                beyondViewportPageCount = at.pages, userScrollEnabled = at.pages > 1,
-            ) { page ->
-                Box(Modifier.fillMaxSize()) {
-                    for (n in page * at.perPage until minOf(count, (page + 1) * at.perPage)) {
-                        val i = n - page * at.perPage
-                        val x = at.pad + (i % at.columns) * at.cellW
-                        val y = (i / at.columns) * at.cellH
-                        val sub = inside.getOrNull(n)
-                        val app = own.getOrNull(n - inside.size)
-                        val face = if (page == 0 && sub == null) n - inside.size else 99
-                        key(sub?.id ?: app?.key ?: n) {
-                            Box(
-                                Modifier.offset { IntOffset(x.roundToInt(), y.roundToInt()) }.size(with(density) { at.cellW.toDp() }, with(density) { at.cellH.toDp() })
-                                    .graphicsLayer { travel(o.rise.value, from, card, at, x, y, icon.toPx(), face) },
-                                contentAlignment = Alignment.TopCenter,
-                            ) {
-                                if (sub != null) {
-                                    DisposableEffect(sub.id) { onDispose { drag.folders.remove(sub.id) } }
-                                    InnerFolder(sub, remember(sub, byKey, membership.hidden) { sub.apps.filter { it !in membership.hidden }.mapNotNull { byKey[it] } }, icon, drag.folder() == sub.id,
-                                        Modifier.onGloballyPositioned { drag.folders[sub.id] = it.boundsInWindow() }) { o.rise.value }
-                                } else if (app != null) {
-                                    DisposableEffect(app.key) { onDispose { drag.cells.remove(app.key) } }
-                                    AppItem(
-                                        app, icon, showLabel = true, membership = membership, actions = actions, onWallpaper = false, labelColor = CahangirColors.TextPrimary, drag = dragFor(app),
-                                        labelShown = { ramp(0.55f, 1f, o.rise.value) },
-                                        modifier = Modifier.fillMaxWidth().onGloballyPositioned { drag.cells[app.key] = it.boundsInWindow() }
-                                            .graphicsLayer { alpha = if (drag.dragged?.key == app.key) 0.25f else 1f }
-                                            .then(if (target == app.key) Modifier.border(1.5.dp, CahangirColors.Accent, RoundedCornerShape(14.dp)) else Modifier),
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
 
             // --- The pages: one line, and the dot on it is where you are. Both follow the finger.
             if (at.pages > 1) {

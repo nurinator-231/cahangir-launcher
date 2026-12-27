@@ -372,8 +372,15 @@ class LineRenderTest {
     @Test fun foldersOpenWhereTheyLie() = walk(folderSetup()) {
         next(); toLeft(); shot("f01-folders")
         val before = place()
+        // The small icons are never gone, not even in the first frames (a phone's emulator showed an empty tile, 2026-12-27).
+        fun colour(): Int { val b = root().captureToImage().asAndroidBitmap(); var n = 0
+            for (y in 0 until b.height step 3) for (x in 0 until b.width step 3) { val c = b.getPixel(x, y); val l = listOf(c shr 16 and 255, c shr 8 and 255, c and 255); if (l.max() - l.min() > 50) n++ }
+            return n }
+        val still = colour()
         tapOn("Talk")
-        compose.mainClock.advanceTimeBy(80); shot("f02-growing"); compose.mainClock.advanceTimeBy(80); shot("f03-growing-on")
+        val moving = (1..4).map { compose.mainClock.advanceTimeBy(16); colour() }; shot("f02-first-frames")
+        assertTrue("icons on the way: $moving of $still", moving.all { it > still * 0.88f })
+        compose.mainClock.advanceTimeBy(16); shot("f02-growing"); compose.mainClock.advanceTimeBy(80); shot("f03-growing-on")
         rest(1500); shot("f04-open")
         compose.onNodeWithText("Discord").assertExists()
         assertEquals("the Folders screen is still there", before, place())
