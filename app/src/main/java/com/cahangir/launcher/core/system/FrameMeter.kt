@@ -103,6 +103,7 @@ object FrameMeter {
         val hz = runCatching { context.getSystemService(android.hardware.display.DisplayManager::class.java)!!.getDisplay(0).refreshRate }.getOrDefault(0f)
         appendLine("Cahangir $version, ${Build.MODEL}, Android ${Build.VERSION.RELEASE}, ${hz.toInt()} Hz")
         appendLine("Memory ${r.memory.total} MB (java ${r.memory.java}, native ${r.memory.native}, graphics ${r.memory.graphics}, code ${r.memory.code})")
+        MemoryProbe.report().takeIf { it.isNotEmpty() }?.let(::appendLine)
         appendLine("Frames in ${r.minutes} min: ${line(r.all)}")
         r.places.take(14).forEach { (k, s) -> appendLine("- $k: ${line(s)}") }
         // One from before this version was put on the phone is about code that is no longer there.

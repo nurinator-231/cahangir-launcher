@@ -26,6 +26,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -265,6 +266,9 @@ private fun Slot(state: LineState, index: Int, id: String, at: Int, space: LineS
                 layout(p.width, p.height) {
                     if (visible) p.placeWithLayer(0, 0) {
                         alpha = shown()
+                        // Each thing on the page fades by itself. As one picture the page would first be drawn into a copy of the
+                        // whole screen (10 MB each, up to four at once while a page turns).
+                        compositingStrategy = CompositingStrategy.ModulateAlpha
                         translationY = -d() * space.d(230f)
                         translationX = x() * space.w * 0.62f
                     }

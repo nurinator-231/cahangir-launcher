@@ -383,8 +383,9 @@ class LineRenderTest {
         compose.onNodeWithText("Discord").assertDoesNotExist()
         assertEquals(before, place())
         tapOn("Everything else"); rest(1500); shot("f06-many")
-        compose.onAllNodesWithText("Brave").onFirst().performTouchInput { swipe(center, center.copy(x = center.x - 500f), 160) }
+        swipe(Offset(0.85f, 0.3f), Offset(0.4f, 0.3f))
         rest(1500); shot("f07-next-page")
+        compose.onNodeWithText("Play Store").assertIsDisplayed()
         scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }; compose.mainClock.advanceTimeBy(60); shot("f08-going-back"); rest(1200)
         tapOn("Study"); rest(1500); shot("f09-one-inside")
         tapOn("Inside"); rest(1500); shot("f10-inside")

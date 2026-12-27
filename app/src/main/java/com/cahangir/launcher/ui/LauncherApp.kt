@@ -594,7 +594,7 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
     var asked by rememberSaveable { mutableStateOf(false) }
 
     Box(Modifier.fillMaxSize()) {
-        if (lineOn) Box(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - focusCover }) {
+        if (lineOn) Box(Modifier.fillMaxSize().graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.ModulateAlpha; alpha = 1f - focusCover }) {
             LineHome(
                 vm, cahangir,
                 LineHomeData(

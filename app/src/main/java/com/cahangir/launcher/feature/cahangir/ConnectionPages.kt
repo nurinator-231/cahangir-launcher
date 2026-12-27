@@ -60,6 +60,7 @@ import com.cahangir.launcher.designsystem.PillButton
 import com.cahangir.launcher.designsystem.SectionLabel
 import com.cahangir.launcher.designsystem.Spacing
 import com.cahangir.launcher.designsystem.StatusChip
+import kotlinx.coroutines.launch
 
 @Composable
 private fun Line(label: String, value: String) {
@@ -315,6 +316,7 @@ private fun PerformanceCard() {
     val context = LocalContext.current
     var again by remember { mutableStateOf(0) }
     var copied by remember { mutableStateOf(false) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
     val r by androidx.compose.runtime.produceState<FrameMeter.Reading?>(null, again) {
         while (true) {
             value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { FrameMeter.read() }
@@ -328,6 +330,9 @@ private fun PerformanceCard() {
         else {
             Line(stringResource(R.string.perf_memory), stringResource(R.string.perf_mb, now.memory.total))
             Line(stringResource(R.string.perf_memory_parts), "${now.memory.java} / ${now.memory.native} / ${now.memory.graphics}")
+            val probe = com.cahangir.launcher.core.system.MemoryProbe
+            if (probe.atHome > 0) Line(stringResource(R.string.perf_memory_home), stringResource(R.string.perf_mb, probe.atHome))
+            if (probe.away > 0) Line(stringResource(R.string.perf_memory_away), stringResource(R.string.perf_mb, probe.away))
             if (now.all.frames == 0) Text(stringResource(R.string.perf_no_frames), style = MaterialTheme.typography.bodyMedium, color = CahangirColors.TextMuted)
             else {
                 Line(stringResource(R.string.perf_late), stringResource(R.string.perf_late_of, now.all.latePercent, now.all.frames))
@@ -336,8 +341,11 @@ private fun PerformanceCard() {
             Spacer(Modifier.height(Spacing.m))
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
                 PillButton(stringResource(if (copied) R.string.perf_copied else R.string.perf_copy), {
-                    context.getSystemService(android.content.ClipboardManager::class.java)?.setPrimaryClip(android.content.ClipData.newPlainText("Cahangir", FrameMeter.report(context, now)))
-                    copied = true
+                    scope.launch {
+                        val text = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { FrameMeter.report(context, now) }
+                        context.getSystemService(android.content.ClipboardManager::class.java)?.setPrimaryClip(android.content.ClipData.newPlainText("Cahangir", text))
+                        copied = true
+                    }
                 })
                 OutlinePill(stringResource(R.string.perf_reset), { FrameMeter.reset(); copied = false; again++ })
             }

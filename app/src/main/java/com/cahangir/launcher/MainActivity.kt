@@ -63,8 +63,19 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** How much memory home takes in front, and what stays behind another app: measured once things are at rest (System Status). */
+    private var probe: kotlinx.coroutines.Job? = null
+    private fun probe(home: Boolean) {
+        probe?.cancel()
+        probe = container.appScopeForJobs.launch {
+            kotlinx.coroutines.delay(if (home) 6_000 else 15_000)
+            com.cahangir.launcher.core.system.MemoryProbe.note(home)
+        }
+    }
+
     override fun onStart() {
         super.onStart()
+        probe(home = true)
         com.cahangir.launcher.ui.LaunchTrace.started()
         WakeBus.launcherVisible(true)
         container.widgets.startListening() // widgets update only while home is visible
@@ -76,6 +87,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         super.onStop()
+        probe(home = false)
         leftWith = viewModel.hubStack.value.filter { !it.opensAway }
         leftAt = android.os.SystemClock.elapsedRealtime()
         WakeBus.launcherVisible(false)

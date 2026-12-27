@@ -91,6 +91,7 @@ class AppRepository(
                         user = user,
                         category = info.applicationInfo.category,
                         installedAt = info.firstInstallTime,
+                        stamp = info.applicationInfo.sourceDir?.hashCode() ?: 0,
                     )
                 }
         }.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.label })

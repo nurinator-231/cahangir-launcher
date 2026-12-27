@@ -12,4 +12,6 @@ data class AppEntry(
     val category: Int = -1,
     /** When the package was first installed, for the "Newest" sort. */
     val installedAt: Long = 0L,
+    /** Changes with every install and update of the app (its folder on the phone is new then): which saved icon still fits. */
+    val stamp: Int = 0,
 )

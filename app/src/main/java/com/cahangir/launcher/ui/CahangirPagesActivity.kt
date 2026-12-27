@@ -247,7 +247,7 @@ class CahangirPagesActivity : ComponentActivity() {
  * [KEEP] hidden ones stay alive; an older one is closed and opens fresh from its card.
  */
 private object OpenWindows {
-    private const val KEEP = 4
+    private const val KEEP = 1
     private val hidden = ArrayList<CahangirPagesActivity>()
 
     fun opened(a: CahangirPagesActivity) { hidden.remove(a) }

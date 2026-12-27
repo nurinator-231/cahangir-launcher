@@ -523,7 +523,7 @@ private class GridDrag {
 }
 
 /** Pages of apps kept ready on each side of the one in front (one-line home, only while the grid is in front). */
-private const val MAX_AHEAD = 2
+private const val MAX_AHEAD = 1
 
 /** Pages of `columns × rows` cells, swiped left and right, with a page indicator. */
 @Composable
