@@ -105,33 +105,54 @@ def where(word):
     return next((p for v, p in texts() if v == word), None)
 
 
+def carry(a, b, name):
+    """A finger that holds, carries from [a] to [b], waits there (picture) and lets go."""
+    m = lambda what, x, y: sh(f"input motionevent {what} {x:.0f} {y:.0f}")
+    m("DOWN", *a); time.sleep(1.2)
+    for i in range(1, 9): m("MOVE", a[0] + (b[0] - a[0]) * i / 8, a[1] + (b[1] - a[1]) * i / 8)
+    time.sleep(1.5); m("MOVE", b[0] + 1, b[1]); time.sleep(0.8); shot(name)
+    m("UP", *b); time.sleep(2.5)
+
+
 def walk_folders():
-    """A folder is made by hand and opened by touch from its three places: Apps, the Folders side, and again after going home."""
+    """Folders made by hand and opened by touch; after every carry the pages must still turn."""
     up()
     if sees("Swipe in any direction"): up()
-    a, b = where("Clock"), where("Chrome")
-    if not a or not b: return expect(False, "Clock and Chrome are on Apps")
-    sh(f"input draganddrop {a[0]} {a[1] - 100} {b[0]} {b[1] - 100} 2600"); time.sleep(2.5); shot("50-folder-made")
+    icon = lambda w: (lambda p: p and (p[0], p[1] - 60))(where(w))
+    note(f"      names stand at: Clock {where('Clock')}, Drive {where('Drive')}, Files {where('Files')}")
+
+    def turns(after):
+        for i in range(2):
+            right(); shot(f"51-side-{after.split()[0]}-{i}")
+            if sees("Folders"): break
+        expect(sees("Folders"), f"after {after} the page turns to Folders" + (" (second swipe)" if i else ""))
+        return where("Folder")
+
+    a, b = icon("Drive"), icon("Files")
+    if not a or not b: return expect(False, "Drive and Files are on Apps")
+    carry(a, b, "50-over-files"); shot("50-folder-made")
     note("      after the drop: " + " | ".join(v for v, _ in texts())[:300])
-    sh("input keyevent BACK") if where("Rename") else None
-    right(); shot("51-folders-side")
-    f = where("Folder")
-    if not expect(f, "the folder stands on the Folders side") and not f: return
-    for i in range(3):
-        sh(f"input tap {f[0]} {f[1]}"); time.sleep(0.12); shot(f"52-opening-{i}"); time.sleep(1.4); shot(f"53-open-{i}")
-        expect(sees("Clock", ) and sees("Chrome"), f"a touch opens it, time {i + 1}")
-        sh("input keyevent BACK"); time.sleep(1.6)
-        expect(not sees("Chrome"), "Back closes it, the page stays")
-    sh("input keyevent HOME"); time.sleep(2.5); up(); right()
+    f = turns("making a folder"); expect(bool(f), "the folder stands on the Folders side")
+    for i in range(3 if f else 0):
+        sh(f"input tap {f[0]} {f[1]}"); shot(f"52-opening-{i}"); time.sleep(1.4); shot(f"53-open-{i}")
+        expect(sees("Drive", "Files"), f"a touch opens it, time {i + 1}")
+        sh("input keyevent BACK"); time.sleep(1.8); shot(f"53-shut-{i}")
+        expect(sees("Folders") and not where("Drive"), "Back closes it, the page stays")
+    sh("input keyevent HOME"); time.sleep(2.5); up()
+    if not where("Maps"): up()
     f = where("Folder")
     if f:
-        sh(f"input tap {f[0]} {f[1]}"); time.sleep(1.6)
-        expect(sees("Clock"), "opens again after home")
-        c = where("Clock")
+        sh(f"input tap {f[0]} {f[1]}"); time.sleep(1.6); shot("54-open-on-apps")
+        expect(sees("Drive", "Files"), "opens on Apps too")
+        c = where("Files")
         if c:
-            sh(f"input tap {c[0]} {c[1]}"); time.sleep(3); shot("54-app-from-folder")
-            expect("clock" in sh("dumpsys activity activities | grep -m1 topResumed").lower(), "an app starts from inside")
-        sh("input keyevent HOME"); time.sleep(2.5); shot("55-home-after")
+            sh(f"input tap {c[0]} {c[1]}"); time.sleep(3.5); shot("55-app-from-folder")
+            expect("documentsui" in sh("dumpsys activity activities | grep -m1 topResumed").lower(), "an app starts from inside")
+        sh("input keyevent HOME"); time.sleep(2.5); shot("56-home-after"); up()
+        if not where("Maps"): up()
+    # The places at the top take an app to the home screen; the pages must turn afterwards as before.
+    c = icon("Maps")
+    if c: carry(c, (W * 0.25, 385), "57-over-the-top"); shot("57-after-the-top"); turns("a drop at the top")
     expect(pid() == first, "folders without a crash")
     frames("folders")
 
