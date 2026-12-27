@@ -529,7 +529,7 @@ class LineRenderTest {
             }
         }
         next(); turns("before"); shot("f19-before-the-carry"); println("CARRIED: $said")
-        carry("Drive", null, "Files"); shot("f20-carried"); turns("onto an app")
+        carry("Contacts", null, "Files"); shot("f20-carried"); turns("onto an app")
         carry("Maps", Offset(0.25f, 0.16f), null); turns("to the top")
         println("CARRIED: $said")
         assertEquals("$said", 12, turned)
