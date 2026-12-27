@@ -158,6 +158,11 @@ class CahangirRepository(private val context: Context, private val scope: Corout
         }
     }
 
+    private val homeFile get() = java.io.File(context.filesDir, "home_plan.json")
+    /** Home's day as it was last shown ([com.cahangir.launcher.feature.cahangir.HomePlanFile]); "" = none. */
+    fun savedHome(): String = runCatching { homeFile.takeIf { it.exists() }?.readText() }.getOrNull().orEmpty()
+    suspend fun saveHome(text: String) { withContext(io) { runCatching { if (text != savedHome()) homeFile.writeText(text) } } }
+
     private fun api(): CahangirApi? {
         val id = vault.read()
         return if (id.paired) CahangirApi(UrlConnectionTransport(), id.serverUrl!!) { vault.read().token } else null
@@ -1248,7 +1253,7 @@ class CahangirRepository(private val context: Context, private val scope: Corout
 
     /** Server availability for [days] days from [start] (YYYY-MM-DD); null when not paired, offline or an older server. */
     suspend fun availability(start: String?, days: Int): JsonObject? = withContext(io) {
-        try { api()?.availability(start, days) } catch (e: ApiError) { if (e.authLost) onAuthLost(e is ApiError.Forbidden); null }
+        try { api()?.also { com.cahangir.launcher.core.system.UseLog.add(com.cahangir.launcher.core.system.UseLog.What.SERVER) }?.availability(start, days) } catch (e: ApiError) { if (e.authLost) onAuthLost(e is ApiError.Forbidden); null }
     }
 
     suspend fun planningSettings(): JsonObject? = withContext(io) {
@@ -1766,7 +1771,7 @@ class CahangirRepository(private val context: Context, private val scope: Corout
         private const val META_ATTEMPT = "sync_attempt"
         /** Cursor value marking "this device was removed": alarms stay off until it is paired again. */
         const val AUTH_LOST_MARK = -1L
-        const val FOREGROUND_STALE_MS = 15 * 60_000L
+        const val FOREGROUND_STALE_MS = 30 * 60_000L
         private const val META_LAST_PLAN = "plan_last_confirmed_at"
         private const val META_WAKING = "planning_waking"
         private const val META_TIMETABLE_HISTORY = "timetable_history"

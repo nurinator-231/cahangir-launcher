@@ -62,9 +62,16 @@ class IconCache(context: Context, private val repository: () -> AppRepository) {
         cache.put(key, icon)
     }
 
+    /** The icons of home itself: they stay in memory whatever happens to the rest, so home is whole in its first frame. */
+    @Volatile private var pinned: Map<Pair<AppKey, Any>, ImageBitmap> = emptyMap()
+
+    suspend fun pin(entries: List<AppEntry>, style: IconStyle) {
+        pinned = entries.mapNotNull { e -> load(e, style)?.let { (e.key to style.cacheKey) to it } }.toMap()
+    }
+
     fun cached(key: AppKey, style: IconStyle = IconStyle()): ImageBitmap? {
         val k = key to style.cacheKey
-        return cache.get(k) ?: synchronized(shown) { shown[k]?.get() }?.also { cache.put(k, it) }
+        return pinned[k] ?: cache.get(k) ?: synchronized(shown) { shown[k]?.get() }?.also { cache.put(k, it) }
     }
 
     suspend fun load(entry: AppEntry, style: IconStyle = IconStyle()): ImageBitmap? = cached(entry.key, style) ?: withContext(loader) {
@@ -87,6 +94,7 @@ class IconCache(context: Context, private val repository: () -> AppRepository) {
     }
 
     fun evictPackage(packageName: String) {
+        pinned = pinned.filterKeys { it.first.packageName != packageName }
         cache.snapshot().keys.filter { it.first.packageName == packageName }.forEach { cache.remove(it) }
         synchronized(shown) { shown.keys.removeAll { it.first.packageName == packageName } }
         // An icon pack that was updated or removed: read its list again next time.

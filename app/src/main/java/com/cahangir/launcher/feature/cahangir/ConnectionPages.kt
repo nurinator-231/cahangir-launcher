@@ -333,6 +333,15 @@ private fun PerformanceCard() {
             val probe = com.cahangir.launcher.core.system.MemoryProbe
             if (probe.atHome > 0) Line(stringResource(R.string.perf_memory_home), stringResource(R.string.perf_mb, probe.atHome))
             if (probe.away > 0) Line(stringResource(R.string.perf_memory_away), stringResource(R.string.perf_mb, probe.away))
+            val use = com.cahangir.launcher.core.system.UseLog
+            val front = use[com.cahangir.launcher.core.system.UseLog.What.FRONT_MS]
+            if (front > 0) {
+                Line(stringResource(R.string.perf_front), stringResource(R.string.perf_front_of, use.time(front), use[com.cahangir.launcher.core.system.UseLog.What.VISITS].toInt()))
+                Line(stringResource(R.string.perf_still), use.time(use[com.cahangir.launcher.core.system.UseLog.What.STILL_MS]))
+                Line(stringResource(R.string.perf_processor), use.time(use[com.cahangir.launcher.core.system.UseLog.What.CPU_FRONT_MS]) + " / " + use.time(use[com.cahangir.launcher.core.system.UseLog.What.CPU_BEHIND_MS]))
+                if (use.currentInFront > 0) Line(stringResource(R.string.perf_current), stringResource(R.string.perf_ma, use.currentInFront))
+                Line(stringResource(R.string.perf_anew), "${use[com.cahangir.launcher.core.system.UseLog.What.STARTS]} / ${use[com.cahangir.launcher.core.system.UseLog.What.SCREENS]}")
+            }
             if (now.all.frames == 0) Text(stringResource(R.string.perf_no_frames), style = MaterialTheme.typography.bodyMedium, color = CahangirColors.TextMuted)
             else {
                 Line(stringResource(R.string.perf_late), stringResource(R.string.perf_late_of, now.all.latePercent, now.all.frames))

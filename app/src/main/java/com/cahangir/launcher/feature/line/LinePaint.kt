@@ -245,9 +245,6 @@ internal class LinePaint(private val line: LineConfig, pages: List<LinePage>, pr
             stroke(w, a, c, inside, thick, alpha * 0.3f, StrokeCap.Butt)
             stroke(w, c, b, inside, thick, alpha * if (s.planned) 0.72f else 1f, StrokeCap.Butt)
         }
-        // Back after a while: the time that has passed since, behind the hand on its way to now.
-        val gone = state.trail.value
-        if (gone > 0.01f && !day.ahead && t > state.awayFrom) stroke(w, day.u(state.awayFrom), day.u(t), accent, thick, alpha * gone * 0.85f, StrokeCap.Butt)
         // The last quarter of an hour before something begins: the way there, getting shorter.
         if (line.alive && !day.ahead && !state.scrubbing) {
             val next = day.spans.minByOrNull { if (it.from > live.now) it.from else Int.MAX_VALUE }

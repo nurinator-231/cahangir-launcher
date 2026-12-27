@@ -75,7 +75,7 @@ object FrameMeter {
 
     fun stop(activity: Activity) { runCatching { activity.window.removeOnFrameMetricsAvailableListener(listener) } }
 
-    fun reset() = synchronized(sums) { sums.clear(); since = System.nanoTime() }
+    fun reset() { synchronized(sums) { sums.clear(); since = System.nanoTime() }; UseLog.reset() }
 
     class Memory(val total: Int, val java: Int, val native: Int, val graphics: Int, val code: Int)
 
@@ -104,6 +104,7 @@ object FrameMeter {
         appendLine("Cahangir $version, ${Build.MODEL}, Android ${Build.VERSION.RELEASE}, ${hz.toInt()} Hz")
         appendLine("Memory ${r.memory.total} MB (java ${r.memory.java}, native ${r.memory.native}, graphics ${r.memory.graphics}, code ${r.memory.code})")
         MemoryProbe.report().takeIf { it.isNotEmpty() }?.let(::appendLine)
+        appendLine(UseLog.report(context))
         appendLine("Frames in ${r.minutes} min: ${line(r.all)}")
         r.places.take(14).forEach { (k, s) -> appendLine("- $k: ${line(s)}") }
         // One from before this version was put on the phone is about code that is no longer there.

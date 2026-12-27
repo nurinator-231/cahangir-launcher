@@ -42,4 +42,16 @@ class IconFilesTest {
         java.io.File(folder.root, f.name(app(1), 0)).writeText("no picture")
         assertNull(f.read(f.name(app(1), 0)))
     }
+
+    @Test fun theAppListComesBackFromItsFile() {
+        val me = Process.myUserHandle()
+        val list = listOf(
+            AppEntry(AppKey("app.one", "app.one.Main", 0), "One\tand two", me, 4, 123L, -7),
+            AppEntry(AppKey("app.two", "app.two.Main", 10), "Əla", me, -1, 5L, 9),
+        )
+        val back = AppListFile.read(AppListFile.write(list)) { me }
+        assertEquals(list.map { it.copy(label = it.label.replace('\t', ' ')) }, back)
+        assertEquals("a profile that is gone", 1, AppListFile.read(AppListFile.write(list)) { if (it == 0L) me else null }.size)
+        assertEquals(0, AppListFile.read("something else") { me }.size)
+    }
 }

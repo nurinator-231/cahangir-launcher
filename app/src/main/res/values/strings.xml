@@ -1901,7 +1901,7 @@
     <string name="line_hold_tomorrow">Hold here for tomorrow</string>
     <string name="line_hold_today">Hold here for today</string>
     <string name="line_alive">Living line</string>
-    <string name="line_alive_hint">Fills to the battery when you plug in, leads to what begins within 15 minutes, marks new apps and shows how long you were away</string>
+    <string name="line_alive_hint">Fills to the battery when you plug in, leads to what begins within 15 minutes and marks new apps</string>
     <string name="line_tilt">Horizon follows the phone</string>
     <string name="line_tilt_hint">While Copilot sends no flight data</string>
     <string name="line_look">Look</string>
@@ -1952,6 +1952,13 @@
     <string name="perf_memory_parts">Java / native / graphics</string>
     <string name="perf_memory_home">Home in front</string>
     <string name="perf_memory_away">Behind another app</string>
+    <string name="perf_front">Home on the screen</string>
+    <string name="perf_front_of">%1$s, %2$d times</string>
+    <string name="perf_still">Of that untouched</string>
+    <string name="perf_processor">Processor, home / other apps</string>
+    <string name="perf_current">Current with home on the screen</string>
+    <string name="perf_ma">%1$d mA</string>
+    <string name="perf_anew">Process / screen started</string>
     <string name="perf_late">Late frames</string>
     <string name="perf_late_of">%1$.1f%% of %2$d</string>
     <string name="perf_no_frames">Use the home screen for a minute, then come back here.</string>

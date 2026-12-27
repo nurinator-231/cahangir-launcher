@@ -704,7 +704,11 @@ class LauncherViewModel(
      * System Home action: close overlays. An open editor is kept so unsaved work is never lost silently.
      * [instant]: the launcher was not in front (coming back from an app), so nothing animates.
      */
+    /** The one-line home's own way to its first page, without waiting for a frame. */
+    var homeNow: (() -> Unit)? = null
+
     fun goHome(instant: Boolean = false) {
+        if (instant) homeNow?.invoke()
         _homeKey.value = HomeKey(_homeKey.value.count + 1, instant)
         instantClose = instant && backStack.value.lastOrNull() == Screen.Apps
         closeHub()

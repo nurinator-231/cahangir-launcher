@@ -212,7 +212,8 @@ class CahangirViewModel(private val repo: CahangirRepository) : ViewModel() {
     fun clearTimetable() = viewModelScope.launch { repo.clearTimetable(); refreshTimetable(); refreshAgenda(); refreshWorkspace() }
 
     // Home widgets: the next timetable lessons (Next lesson), read off the main thread when home shows that widget.
-    private val _lessons = MutableStateFlow<List<com.cahangir.launcher.data.cahangir.LessonAt>?>(null)
+    private val savedHome = HomePlanFile.read(repo.savedHome(), java.time.LocalDate.now())
+    private val _lessons = MutableStateFlow<List<com.cahangir.launcher.data.cahangir.LessonAt>?>(savedHome.lessons)
     val upcomingLessons: StateFlow<List<com.cahangir.launcher.data.cahangir.LessonAt>?> = _lessons.asStateFlow()
     fun refreshLessons() = viewModelScope.launch(kotlinx.coroutines.Dispatchers.Default) {
         _lessons.value = runCatching { repo.upcomingLessons(System.currentTimeMillis()).take(4) }.getOrElse { _lessons.value.orEmpty() }
@@ -850,7 +851,7 @@ class CahangirViewModel(private val repo: CahangirRepository) : ViewModel() {
     fun clearChat() { _chat.value = ChatUi() }
 
     // ---- Workspace (the C logo) ------------------------------------------------------------------
-    private val _workspace = MutableStateFlow(WorkspaceUi())
+    private val _workspace = MutableStateFlow(WorkspaceUi(today = savedHome.today, tomorrow = savedHome.tomorrow))
     val workspace: StateFlow<WorkspaceUi> = _workspace.asStateFlow()
 
     /**
@@ -858,8 +859,32 @@ class CahangirViewModel(private val repo: CahangirRepository) : ViewModel() {
      * just added here shows at once, also offline. The server's count is used only when it knows everything this phone
      * knows (nothing waiting to sync); the UI says which one is shown.
      */
+    private var homeKey: String? = null
+    private var homeServerAt = 0L
+    private fun dataKey() = "${repo.revision.value} ${java.time.LocalDate.now()} ${java.time.ZoneId.systemDefault()}"
+
+    /**
+     * The plan for home, counted only when it can have changed: something was edited or synced, another day has begun, or
+     * the server was not asked for [HOME_SERVER_MS]. Counting it starts the planner and asks the server; until 2026-12-27
+     * that happened at every return to home, which cost battery for the same answer. Null = nothing to do.
+     */
+    fun refreshForHome(lessons: Boolean): kotlinx.coroutines.Job? {
+        val now = android.os.SystemClock.elapsedRealtime()
+        val ask = connection.value is com.cahangir.launcher.data.cahangir.Connection.Paired && (homeServerAt == 0L || now - homeServerAt > HOME_SERVER_MS)
+        if (!ask && _workspace.value.loaded && homeKey == dataKey()) return null
+        return viewModelScope.launch {
+            if (ask) { homeServerAt = now; loadPlanningSettings().join() }
+            if (lessons) refreshLessons().join()
+            refreshWorkspace().join()
+            val w = _workspace.value
+            repo.saveHome(HomePlanFile.write(w.today, w.tomorrow, _lessons.value))
+        }
+    }
+
     /** Off the main thread: the parsing and the 31-day scan must not compete with taps on the home screen. */
     fun refreshWorkspace() = viewModelScope.launch(kotlinx.coroutines.Dispatchers.Default) {
+        homeKey = dataKey()
+        com.cahangir.launcher.core.system.UseLog.add(com.cahangir.launcher.core.system.UseLog.What.PLANS)
         val zone = java.time.ZoneId.systemDefault()
         val today = java.time.LocalDate.now(zone)
         val birthdays = repo.rows("birthdays")
@@ -1174,3 +1199,6 @@ data class TimetableUi(
         fun key(c: com.cahangir.launcher.core.cahangir.Timetable.Cell) = "${c.day}-${c.start}"
     }
 }
+
+/** How old the server's word on the day may be before home asks again (changes made on this phone show at once). */
+private const val HOME_SERVER_MS = 30 * 60_000L

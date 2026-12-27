@@ -22,15 +22,21 @@ object MemoryProbe {
      */
     fun tidy(always: Boolean = false) {
         val r = Runtime.getRuntime()
-        if (!always && r.totalMemory() - r.freeMemory() - usedAfter < 5 * 1_048_576L) return
-        r.gc()
-        // Pictures of things just collected are freed in a second round.
-        System.runFinalization()
+        if (!always && r.totalMemory() - r.freeMemory() - usedAfter < 12 * 1_048_576L) return
         r.gc()
         usedAfter = r.totalMemory() - r.freeMemory()
     }
 
-    fun note(home: Boolean) { val mb = FrameMeter.memory().total; if (home) atHome = mb else away = mb }
+    private const val EVERY_MS = 6 * 3_600_000L
+    @Volatile private var homeAt = 0L
+    @Volatile private var awayAt = 0L
+
+    /** Not measured for some hours. */
+    fun due(home: Boolean): Boolean = (if (home) homeAt else awayAt).let { it == 0L || android.os.SystemClock.elapsedRealtime() - it > EVERY_MS }
+
+    fun note(home: Boolean) {
+        if (home) homeAt = android.os.SystemClock.elapsedRealtime() else awayAt = android.os.SystemClock.elapsedRealtime()
+        val mb = FrameMeter.memory().total; if (home) atHome = mb else away = mb }
 
     /** Kilobytes by kind, the largest first. */
     fun parts(lines: Sequence<String>): List<Pair<String, Int>> {

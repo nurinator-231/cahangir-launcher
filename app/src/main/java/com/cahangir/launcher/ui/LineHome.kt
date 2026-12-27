@@ -157,7 +157,7 @@ internal fun LineHome(
         if (boardSections && !has) c.line.update("home") { it.copy(left = LineSide.BOARD) } else c.line
     }
     val scope = rememberCoroutineScope()
-    val state = remember { LineState(scope, line).also { it.side(line.startPage).jump(if (line.startPage == "home") line.startSide.toFloat() else 0f) } }
+    val state = remember { LineState(scope, line, Instant.ofEpochMilli(data.now).atZone(ZoneId.systemDefault()).let { it.hour * 60 + it.minute }).also { it.side(line.startPage).jump(if (line.startPage == "home") line.startSide.toFloat() else 0f) } }
     val lineNow by rememberUpdatedState(line)
     val stage = remember { AppsStage() }
     val context = LocalContext.current
@@ -170,6 +170,13 @@ internal fun LineHome(
     // --- the launcher's own ways to a page
     val homeKey by vm.homeKey.collectAsStateWithLifecycle()
     LaunchedEffect(homeKey) { if (homeKey.count > 0 && data.section == null) home(homeKey.instant) }
+    // Back from an app by the Home key: the page changes at that moment, not after the first frame has shown the old one.
+    val sectionNow by rememberUpdatedState(data.section)
+    androidx.compose.runtime.DisposableEffect(vm, state) {
+        val now = { if (sectionNow == null) home(instant = true) }
+        vm.homeNow = now
+        onDispose { if (vm.homeNow === now) vm.homeNow = null }
+    }
     LaunchedEffect(screen, searching) {
         // Quick swipes: by now the finger may be pages further on, and this must not pull it back.
         if (state.touched || vm.screen.value != screen) return@LaunchedEffect

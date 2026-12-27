@@ -137,20 +137,27 @@ class Glide(private val scope: CoroutineScope, initial: Float, /** Closer than t
 
 /** Everything that moves on the one-line home. One instance lives as long as the launcher's screen. */
 @Stable
-class LineState(private val scope: CoroutineScope, line: LineConfig) {
+class LineState(
+    private val scope: CoroutineScope, line: LineConfig,
+    /** The minute it is now: the hand stands there from the first frame. */
+    nowMin: Int = 0,
+) {
     /** Position in the column of pages: 0 = the first one, 1.5 = half way between the second and the third. */
     val page = Glide(scope, line.shown.indexOfFirst { it.id == line.startPage }.coerceAtLeast(0).toFloat())
     private val sides = HashMap<String, Glide>()
     /** How far the screen beside a page is in: -1 its left one, 0 the page, 1 its right one. */
     fun side(id: String): Glide = sides.getOrPut(id) { Glide(scope, 0f) }
 
-    /** The first drawing of the line after the launcher starts (0 → 1). */
-    val enter = Glide(scope, 0f)
+    /**
+     * The line draws itself (0 → 1) once: when home is seen for the very first time after installing. Any later start must
+     * look as if home had always been there (user, 2026-12-27: "Home must not load again").
+     */
+    val enter = Glide(scope, if (line.swiped) 1f else 0f)
     /** Customise: the page steps back to make room for the options. */
     val edit = Glide(scope, 0f)
 
     /** The dial's hand, in minutes of the day. */
-    val time = Glide(scope, 0f, rest = 0.05f)
+    val time = Glide(scope, nowMin.toFloat(), rest = 0.05f)
     var scrubbing by mutableStateOf(false)
         internal set
 
@@ -192,21 +199,6 @@ class LineState(private val scope: CoroutineScope, line: LineConfig) {
     /** Letters with an app that came to the phone in the last day: a point on the line shows where it is. */
     var fresh by mutableStateOf<Set<String>>(emptySet())
 
-    /** Back after a while: the hand comes from the minute it was left at ([awayFrom]) and draws the time that has passed. */
-    val trail = Glide(scope, 0f, rest = 0.004f)
-    var awayFrom = 0f
-        private set
-    private var trailJob: Job? = null
-
-    fun returned(from: Int, now: Int) {
-        awayFrom = from.toFloat()
-        time.jump(awayFrom)
-        time.to(now.toFloat(), stiffness = 22f)
-        trail.jump(1f)
-        trailJob?.cancel()
-        trailJob = scope.launch { kotlinx.coroutines.delay(1700); trail.to(0f, stiffness = 14f) }
-    }
-
     /** The dial shows tomorrow (1) instead of today (0): the hand was held at the end of the day. */
     var ahead by mutableIntStateOf(0)
         private set
@@ -238,6 +230,8 @@ class LineState(private val scope: CoroutineScope, line: LineConfig) {
 
     /** A finger is on the pages: nothing heavy may be put together now. */
     @Volatile internal var touched = false
+    /** Counts the times a finger came down. */
+    internal var touches by mutableIntStateOf(0)
 
     /**
      * The time for a hold is over. On a phone that was busy the finger may have moved or left long before, only that was not

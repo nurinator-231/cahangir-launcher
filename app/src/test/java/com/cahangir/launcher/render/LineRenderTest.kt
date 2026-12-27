@@ -327,7 +327,7 @@ class LineRenderTest {
         go { dismissPendingLaunch(); toggleDistracting("app.whatsapp"); stopFocus() }
     }
 
-    /** Held at the end of the dial the day goes on into tomorrow; let go, it comes back. And the line: the battery when the charger comes, and back after a while. */
+    /** Held at the end of the dial the day goes on into tomorrow; let go, it comes back. And the line: the battery when the charger comes. */
     @Test fun tomorrowAndTheLivingLine() = walk(setup()) {
         go { stopFocus() }
         val s = com.cahangir.launcher.feature.line.LineState.last!!.get()!!
@@ -349,10 +349,8 @@ class LineRenderTest {
         compose.mainClock.advanceTimeBy(900); shot("l4-plugged-in")
         rest(6000)
         assertEquals(0f, s.charging.value, 0f)
-        val now = s.time.value.toInt()
-        scenario.onActivity { s.returned((now - 200).coerceAtLeast(0), now) }
-        compose.mainClock.advanceTimeBy(500); shot("l5-back-after-a-while"); compose.mainClock.advanceTimeBy(900); shot("l6-back")
-        rest(4000); shot("l7-as-before")
+        assertEquals("home was swiped before: the line never draws itself again", 1f, s.enter.value, 0f)
+        shot("l7-as-before")
     }
 
     private fun folderSetup() = setup().let { c ->

@@ -43,23 +43,48 @@ object NotificationHub {
 
     internal fun setConnected(on: Boolean) {
         _connected.value = on
-        if (!on) { _apps.value = emptyMap(); intents.clear() }
+        if (!on) { synchronized(all) { all.clear() }; _apps.value = emptyMap(); intents.clear() }
     }
 
     internal fun remember(key: String, intent: PendingIntent?) { if (intent != null) intents[key] = intent }
 
     internal fun intentFor(key: String): PendingIntent? = intents[key]
 
-    internal fun publish(list: Array<StatusBarNotification>, ownPkg: String) {
-        val shown = list.filter { sbn ->
-            val n = sbn.notification
-            sbn.packageName != ownPkg && !sbn.isOngoing && (n.flags and Notification.FLAG_GROUP_SUMMARY) == 0
-        }
+    /** What is on the phone now, by key. Kept up one by one: asking Android for all of them again at every change is dear. */
+    private val all = HashMap<String, Pair<String, Note>>()
+    private var changed = false
+
+    internal fun replaceAll(list: Array<StatusBarNotification>, ownPkg: String) {
+        synchronized(all) { all.clear() }
+        list.forEach { put(it, ownPkg) }
+        changed(true)
+    }
+
+    private fun put(sbn: StatusBarNotification, ownPkg: String): Boolean {
+        val n = sbn.notification
+        if (sbn.packageName == ownPkg || sbn.isOngoing || (n.flags and Notification.FLAG_GROUP_SUMMARY) != 0) return synchronized(all) { all.remove(sbn.key) != null }
         // Keep what taps open bounded: past a few hundred, only the notifications on screen now.
-        if (intents.size > 400) intents.keys.retainAll(shown.map { it.key }.toSet())
-        shown.forEach { remember(it.key, it.notification.contentIntent) }
-        _apps.value = shown.groupBy { it.packageName }.mapValues { (_, l) ->
-            AppNotes(l.size, l.sortedByDescending { it.postTime }.take(3).map { sbn -> noteOf(sbn) })
+        if (intents.size > 400) synchronized(all) { intents.keys.retainAll(all.keys) }
+        remember(sbn.key, n.contentIntent)
+        val note = noteOf(sbn)
+        return synchronized(all) { all.put(sbn.key, sbn.packageName to note) != sbn.packageName to note }
+    }
+
+    internal fun posted(sbn: StatusBarNotification, ownPkg: String) = changed(put(sbn, ownPkg))
+    internal fun removed(key: String) = changed(synchronized(all) { all.remove(key) != null })
+
+    /** While home is out of sight nothing is put together; [show] does it once on the way back. */
+    private fun changed(really: Boolean) {
+        if (!really) return
+        changed = true
+        if (com.cahangir.launcher.wake.WakeBus.isLauncherVisible) show()
+    }
+
+    fun show() {
+        if (!changed) return
+        changed = false
+        _apps.value = synchronized(all) { all.values.toList() }.groupBy({ it.first }, { it.second }).mapValues { (_, l) ->
+            AppNotes(l.size, l.sortedByDescending { it.postedAt }.take(3))
         }
     }
 
@@ -91,10 +116,17 @@ object NotificationPrefs {
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
 
     fun save(context: Context, cfg: NotificationsConfig) {
+        if (cfg == known) return
+        known = cfg
         context.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit().putString("config", json.encodeToString(NotificationsConfig.serializer(), cfg)).apply()
     }
 
-    fun config(context: Context): NotificationsConfig = context.getSharedPreferences(FILE, Context.MODE_PRIVATE).getString("config", null)
+    /** Read once; every notification asks for it. */
+    @Volatile private var known: NotificationsConfig? = null
+
+    fun config(context: Context): NotificationsConfig = known ?: read(context).also { known = it }
+
+    private fun read(context: Context): NotificationsConfig = context.getSharedPreferences(FILE, Context.MODE_PRIVATE).getString("config", null)
         ?.let { runCatching { json.decodeFromString(NotificationsConfig.serializer(), it) }.getOrNull() } ?: NotificationsConfig()
 
     // Held notifications, on this phone only, until they are delivered.
@@ -130,10 +162,11 @@ class NotificationsService : NotificationListenerService() {
     override fun onListenerDisconnected() = NotificationHub.setConnected(false)
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
+        UseLog.add(UseLog.What.NOTES)
         val n = sbn.notification
         val cfg = NotificationPrefs.config(this)
         val fgs = (n.flags and Notification.FLAG_FOREGROUND_SERVICE) != 0
-        if (focusHides(sbn, fgs)) { refresh(); return }
+        if (focusHides(sbn, fgs)) { NotificationHub.removed(sbn.key); return }
         if (NotificationRules.shouldHold(cfg, sbn.packageName, packageName, n.category, sbn.isOngoing, fgs)) {
             if ((n.flags and Notification.FLAG_GROUP_SUMMARY) == 0) {
                 val note = NotificationHub.noteOf(sbn)
@@ -142,11 +175,13 @@ class NotificationsService : NotificationListenerService() {
             }
             runCatching { cancelNotification(sbn.key) }
             BatchDelivery.schedule(this)
+            NotificationHub.removed(sbn.key)
+            return
         }
-        refresh()
+        NotificationHub.posted(sbn, packageName)
     }
 
-    override fun onNotificationRemoved(sbn: StatusBarNotification) = refresh()
+    override fun onNotificationRemoved(sbn: StatusBarNotification) = NotificationHub.removed(sbn.key)
 
     /**
      * During a locked Focus session: notifications of distracting apps are taken off the screen and kept for the end
@@ -180,7 +215,7 @@ class NotificationsService : NotificationListenerService() {
     }
 
     private fun refresh() {
-        runCatching { NotificationHub.publish(activeNotifications ?: emptyArray(), packageName) }
+        runCatching { NotificationHub.replaceAll(activeNotifications ?: emptyArray(), packageName) }
     }
 }
 

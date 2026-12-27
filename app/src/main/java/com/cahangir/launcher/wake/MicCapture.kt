@@ -36,6 +36,7 @@ class MicCapture(private val onChunk: (FloatArray) -> Unit) {
         running = true
         thread = Thread({
             val buf = ShortArray(CHUNK)
+            val since = android.os.SystemClock.elapsedRealtime()
             try {
                 record.startRecording()
                 while (running) {
@@ -49,6 +50,7 @@ class MicCapture(private val onChunk: (FloatArray) -> Unit) {
                 runCatching { record.stop() }
                 record.release()
                 running = false
+                com.cahangir.launcher.core.system.UseLog.add(com.cahangir.launcher.core.system.UseLog.What.MIC_MS, android.os.SystemClock.elapsedRealtime() - since)
             }
         }, "cahangir-mic").apply { start() }
         previous = thread

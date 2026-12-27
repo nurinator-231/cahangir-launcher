@@ -76,6 +76,7 @@ class SyncJobService : JobService() {
         val container = (application as CahangirApplication).container
         job = container.appScopeForJobs.launch {
             container.cahangir.ensureLoaded()
+            com.cahangir.launcher.core.system.UseLog.add(com.cahangir.launcher.core.system.UseLog.What.SYNCS)
             container.cahangir.syncNow()
             jobFinished(params, false) // failures schedule their own jittered retry
         }

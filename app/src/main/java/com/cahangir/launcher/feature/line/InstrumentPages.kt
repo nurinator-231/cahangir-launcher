@@ -145,12 +145,21 @@ internal fun FocusCentre(state: LineState, space: LineSpace, title: String, focu
     }
 }
 
+private const val HORIZON_AWAKE_MS = 25_000L
+
 /** The phone's own roll and pitch while [on]; level is wherever it was held when the page opened. */
 @Composable
 internal fun TiltHorizon(state: LineState, on: Boolean) {
     val context = LocalContext.current
-    DisposableEffect(on) {
-        if (!on) return@DisposableEffect onDispose { }
+    // Every tremble of a hand would be drawn, a hundred times a second for as long as the page is open. So it rests when
+    // nobody has touched the screen for a while, until the next touch.
+    var awake by remember { mutableStateOf(true) }
+    LaunchedEffect(on, state.touches) {
+        awake = true
+        if (on) { kotlinx.coroutines.delay(HORIZON_AWAKE_MS); awake = false }
+    }
+    DisposableEffect(on && awake) {
+        if (!on || !awake) return@DisposableEffect onDispose { }
         val manager = context.getSystemService(SensorManager::class.java)
         val sensor = manager?.getDefaultSensor(Sensor.TYPE_GRAVITY)
         var level = Float.NaN
@@ -171,8 +180,11 @@ internal fun TiltHorizon(state: LineState, on: Boolean) {
                 val roll = if (flat < 2.2f) 0f else (atan2(x, y) * 180 / PI).toFloat()
                 val pitch = (atan2(z, flat) * 180 / PI).toFloat()
                 level = if (level.isNaN()) pitch else level + (pitch - level) * 0.004f
-                state.bank.to(roll.coerceIn(-60f, 60f), stiffness = 220f)
-                state.pitch.to(((pitch - level) * 3.2f).coerceIn(-150f, 150f), stiffness = 220f)
+                val bank = roll.coerceIn(-60f, 60f)
+                val rise = ((pitch - level) * 3.2f).coerceIn(-150f, 150f)
+                // Less than the eye sees is not drawn: a phone on the table is a still picture.
+                if (kotlin.math.abs(bank - state.bank.target) > 0.25f) state.bank.to(bank, stiffness = 220f)
+                if (kotlin.math.abs(rise - state.pitch.target) > 0.9f) state.pitch.to(rise, stiffness = 220f)
             }
         }
         if (sensor != null) manager.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_UI)

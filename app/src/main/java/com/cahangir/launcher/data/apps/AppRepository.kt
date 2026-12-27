@@ -46,6 +46,7 @@ class AppRepository(
     /** True once the first app list load has finished (the list may legitimately be empty). */
     val loaded: StateFlow<Boolean> = _loaded.asStateFlow()
 
+    private val list = java.io.File(appContext.filesDir, "apps.txt")
     private var started = false
     private var loadJob: Job? = null
 
@@ -63,7 +64,13 @@ class AppRepository(
         if (started) return
         started = true
         launcherApps.registerCallback(callback, Handler(Looper.getMainLooper()))
-        refresh()
+        scope.launch(Dispatchers.IO) {
+            // The list as it was last time is there in a few milliseconds; asking Android for every app and its name takes
+            // many times that, and home would stand without its icons meanwhile.
+            val before = runCatching { AppListFile.read(list.readText()) { userManager.getUserForSerialNumber(it) } }.getOrDefault(emptyList())
+            if (before.isNotEmpty() && !_loaded.value) { _apps.value = before; _loaded.value = true }
+            refresh()
+        }
     }
 
     private fun changed(packageName: String) {
@@ -74,8 +81,11 @@ class AppRepository(
     fun refresh() {
         loadJob?.cancel()
         loadJob = scope.launch(Dispatchers.IO) {
-            _apps.value = load()
+            val now = load()
+            val same = now == _apps.value
+            _apps.value = now
             _loaded.value = true
+            if (!same) runCatching { list.writeText(AppListFile.write(now)) }
         }
     }
 

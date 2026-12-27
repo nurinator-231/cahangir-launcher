@@ -133,16 +133,17 @@ fun LineStage(
 
         LaunchedEffect(Unit) { state.enter.to(1f, stiffness = 38f, damping = 0.93f) }
         LaunchedEffect(editing) { state.edit.to(if (editing) 1f else 0f, stiffness = 210f) }
-        // The hand rests on the time that is now, unless a finger holds it.
+        // The hand rests on the time that is now, unless a finger holds it. The clock stands while the launcher is out of
+        // sight: a step of more than a minute means the user comes back, and then the hand is already there in the first
+        // frame. Nothing may move by itself on the way back: it looks as if home were being loaded.
         val seen = remember { intArrayOf(live.now) }
-        LaunchedEffect(live.now, state.scrubbing) {
-            // The clock stands while the launcher is out of sight: a step this large means the user was somewhere else.
+        androidx.compose.runtime.SideEffect {
             val gone = live.now - seen[0]
-            val from = seen[0]
             seen[0] = live.now
-            if (state.scrubbing) return@LaunchedEffect
-            if (gone >= AWAY_MIN && now.alive && moves()) state.returned(from, live.now)
-            else if (gone != 0 || abs(state.time.target - live.now) > 0.5f) state.time.to(live.now.toFloat(), stiffness = 90f, damping = 0.86f)
+            if (gone !in 0..1 && !state.scrubbing) state.time.jump(live.now.toFloat())
+        }
+        LaunchedEffect(live.now, state.scrubbing) {
+            if (!state.scrubbing && abs(state.time.target - live.now) > 0.5f) state.time.to(live.now.toFloat(), stiffness = 90f, damping = 0.86f)
         }
         // A page that was removed or hidden must not leave the column pointing past its end.
         LaunchedEffect(pages.size) { if (state.page.target > pages.size - 1) state.page.to((pages.size - 1).toFloat()) }
@@ -289,11 +290,6 @@ private fun Slot(state: LineState, index: Int, id: String, at: Int, space: LineS
 private const val WARM_AFTER_MS = 320L
 private const val STRANDED_MS = 260L
 private const val TIDY_AFTER_MS = 4_000L
-/** Minutes away from which the dial shows them. */
-private const val AWAY_MIN = 15
-
-/** Off when the user has turned animations off on the phone. */
-private fun moves() = android.animation.ValueAnimator.areAnimatorsEnabled()
 private const val ARRIVED = 0.06f
 internal const val EDIT_SCALE = 0.38f
 internal const val EDIT_SCALE_WIDE = 0.47f
@@ -440,6 +436,8 @@ private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.stageGes
         val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
         drag.open()
         drag.state.touched = true
+        drag.state.touches++
+        com.cahangir.launcher.core.system.UseLog.touched()
         try {
             stageGesture(down, drag, slop, enabled, editing)
             follow(down, drag)

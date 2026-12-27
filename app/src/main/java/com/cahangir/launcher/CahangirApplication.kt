@@ -23,18 +23,22 @@ class CahangirApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         com.cahangir.launcher.core.system.CrashGuard.install(this)
+        com.cahangir.launcher.core.system.UseLog.processStarted(this)
         container = AppContainer(this)
     }
 
-    /** Give memory back when Android asks: icons are cheap to redraw, so the cache shrinks first. */
+    /**
+     * Give memory back when Android asks. Not merely because another app is in front: the icons are 6 MB at most, and home
+     * must be whole at once when the user comes back (2026-12-27).
+     */
     @Suppress("DEPRECATION")
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
         if (!::container.isInitialized) return
         when {
             level >= android.content.ComponentCallbacks2.TRIM_MEMORY_COMPLETE -> container.iconCache.trim(0f)
-            level >= android.content.ComponentCallbacks2.TRIM_MEMORY_BACKGROUND -> container.iconCache.trim(0.25f)
-            level >= android.content.ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN -> container.iconCache.trim(0.5f)
+            level >= android.content.ComponentCallbacks2.TRIM_MEMORY_BACKGROUND -> container.iconCache.trim(0.5f)
+            level >= android.content.ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN -> Unit
             level >= android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW -> container.iconCache.trim(0.5f)
         }
     }

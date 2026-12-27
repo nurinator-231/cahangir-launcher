@@ -77,6 +77,8 @@ import com.cahangir.launcher.feature.hub.HubActions
 import com.cahangir.launcher.feature.hub.SettingsPage
 import com.cahangir.launcher.feature.hub.ToolsSheet
 import com.cahangir.launcher.core.system.SystemActions
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.sync.withLock
 
 /** Hub pages that cover home completely (home content fades out under them). */
@@ -123,6 +125,15 @@ fun LauncherApp(vm: LauncherViewModel, cahangir: CahangirViewModel) {
             LocalAppBadges provides badges, LocalIconStyle provides iconStyle, LocalHomeFolders provides homeFolders,
             LocalLaunchCard provides launchCard, LocalFolders provides folderHost, LocalSwipeShortcuts provides swipeShortcuts,
         ) {
+            // Home's own icons stay in memory; with them, the settings and the app list home is whole and may be shown.
+            val homeApps by vm.dockApps.collectAsStateWithLifecycle()
+            val appsKnown by vm.appsLoaded.collectAsStateWithLifecycle()
+            val icons = LocalIconCache.current
+            LaunchedEffect(homeApps, iconStyle, appsKnown, config != null) {
+                if (config == null || !appsKnown) return@LaunchedEffect
+                icons.pin(homeApps, iconStyle)
+                com.cahangir.launcher.HomeReady.done = true
+            }
             LauncherContent(vm, cahangir, wallpaperPrimary)
             // Above everything: the app growing out of its icon (LaunchCard.kt).
             LaunchCardOverlay(launchCard)
@@ -429,26 +440,22 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
     val glanceScope = rememberCoroutineScope()
     if (planAware) LifecycleResumeEffect(Unit) {
         cahangir.onPageOpened()
-        // Coming back home is when the next tap comes. Refresh the plan (two server calls + the planner) only if it is
-        // older than a minute, and only after a short wait, so it never lands on top of that tap.
+        // Coming back home is when the next tap comes: the plan is looked at after a short wait, and counted again only
+        // when something in it can have changed (refreshForHome).
         val job = glanceScope.launch {
-            val since = android.os.SystemClock.elapsedRealtime() - GlanceRefresh.lastAt
-            when {
-                // First start, or home was made anew while the app lived on: show the plan at once.
-                GlanceRefresh.lastAt == 0L || !cahangir.workspace.value.loaded -> Unit
-                since < GLANCE_MIN_GAP_MS -> delay(GLANCE_REFRESH_MS - since)
-                else -> delay(GLANCE_RESUME_WAIT_MS)
+            // First what is needed for the screen itself; after a new start the plan is already there as it was last time.
+            delay(if (cahangir.workspace.value.loaded) GLANCE_RESUME_WAIT_MS else GLANCE_START_WAIT_MS)
+            cahangir.refreshForHome(lessonWidget)?.join()
+            launch {
+                cahangir.revision.drop(1).collectLatest { delay(GLANCE_RESUME_WAIT_MS); cahangir.refreshForHome(lessonWidget)?.join() }
             }
-            while (true) {
-                GlanceRefresh.lastAt = android.os.SystemClock.elapsedRealtime()
-                cahangir.loadPlanningSettings()
-                if (lessonWidget) cahangir.refreshLessons()
-                cahangir.refreshWorkspace().join()
-                delay(GLANCE_REFRESH_MS)
-            }
+            while (true) { delay(GLANCE_REFRESH_MS); cahangir.refreshForHome(lessonWidget)?.join() }
         }
         onPauseOrDispose { job.cancel() }
     }
+    // Midnight passed with home in front.
+    val today = remember(now) { java.time.Instant.ofEpochMilli(now).atZone(java.time.ZoneId.systemDefault()).toLocalDate() }
+    LaunchedEffect(today) { if (planAware && cahangir.workspace.value.loaded) cahangir.refreshForHome(lessonWidget) }
     val homeGlance = workspace.today?.takeIf { planAware && it.date == java.time.LocalDate.now() }?.let { d ->
         val t = java.time.Instant.ofEpochMilli(now).atZone(java.time.ZoneId.systemDefault())
         HomeGlance.of(d, t.hour * 60 + t.minute)
@@ -757,12 +764,9 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
     }
 }
 
-private const val GLANCE_REFRESH_MS = 15 * 60_000L
-private const val GLANCE_MIN_GAP_MS = 60_000L
+private const val GLANCE_REFRESH_MS = 30 * 60_000L
+private const val GLANCE_START_WAIT_MS = 2_500L
 private const val GLANCE_RESUME_WAIT_MS = 900L
-
-/** When the home plan was last refreshed (kept across returns home; elapsedRealtime). */
-private object GlanceRefresh { @Volatile var lastAt = 0L }
 
 /** A deep amber: over the screen it both dims and warms (less blue light from this launcher in the evening). */
 private val EVENING_DIM_COLOR = androidx.compose.ui.graphics.Color(0xFF2A1300)

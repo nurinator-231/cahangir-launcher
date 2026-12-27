@@ -53,7 +53,9 @@ class MainActivity : ComponentActivity() {
             }
             return
         }
+        com.cahangir.launcher.core.system.UseLog.add(com.cahangir.launcher.core.system.UseLog.What.SCREENS)
         homeWake = HomeWake(this, lifecycleScope).also { it.attach() }
+        HomeReady.hold(window.decorView)
         setContent {
             CompositionLocalProvider(LocalIconCache provides container.iconCache) {
                 CompositionLocalProvider(com.cahangir.launcher.feature.home.LocalWidgetHost provides container.widgets) {
@@ -67,10 +69,12 @@ class MainActivity : ComponentActivity() {
     private var probe: kotlinx.coroutines.Job? = null
     private fun probe(home: Boolean) {
         probe?.cancel()
+        // Counting memory is itself work: a few times a day is enough for the numbers in System Status.
+        if (home && !com.cahangir.launcher.core.system.MemoryProbe.due(home = true)) return
         probe = container.appScopeForJobs.launch {
             kotlinx.coroutines.delay(if (home) 6_000 else 15_000)
             com.cahangir.launcher.core.system.MemoryProbe.tidy(always = !home)
-            com.cahangir.launcher.core.system.MemoryProbe.note(home)
+            if (com.cahangir.launcher.core.system.MemoryProbe.due(home)) com.cahangir.launcher.core.system.MemoryProbe.note(home)
         }
     }
 
@@ -79,6 +83,7 @@ class MainActivity : ComponentActivity() {
         probe(home = true)
         com.cahangir.launcher.ui.LaunchTrace.started()
         WakeBus.launcherVisible(true)
+        com.cahangir.launcher.core.system.NotificationHub.show()
         container.widgets.startListening() // widgets update only while home is visible
     }
 
@@ -110,8 +115,9 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         com.cahangir.launcher.ui.LaunchTrace.resumed(window.decorView)
         com.cahangir.launcher.core.system.FrameMeter.start(this)
-        // Off the main thread: sync if the last successful sync is older than 15 minutes (no polling).
+        // Off the main thread: sync if the last successful sync is older than 30 minutes (no polling).
         container.cahangir.onForeground()
+        com.cahangir.launcher.core.system.UseLog.front()
         WakeBus.launcherResumed(true)
         // "Hey Cahangir" everywhere (WakeMode.BACKGROUND): Android 14+ only lets the microphone service start while the
         // app is in front, so it starts here; in home-screen mode this stops it.
@@ -125,6 +131,7 @@ class MainActivity : ComponentActivity() {
     override fun onPause() {
         val start = android.os.SystemClock.uptimeMillis()
         WakeBus.launcherResumed(false)
+        com.cahangir.launcher.core.system.UseLog.behind()
         com.cahangir.launcher.core.system.FrameMeter.stop(this)
         super.onPause()
         com.cahangir.launcher.ui.LaunchTrace.paused(android.os.SystemClock.uptimeMillis() - start)

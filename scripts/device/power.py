@@ -118,7 +118,19 @@ for name, apk in APKS:
     note(f"{name:4} another app in use, 6 windows and 6 notifications: {sum(d.values())} ms   " + ", ".join(f"{k} {v}" for k, v in d.most_common(6)))
     sh("input keyevent HOME"); time.sleep(3)
 
+    # A day is made of these: an app for a minute or more, then home for a few seconds.
+    a, t = threads(), time.time()
+    for _ in range(3): other(65); sh("input keyevent HOME"); time.sleep(6)
+    d = threads() - a
+    note(f"{name:4} three short visits, a minute apart: {sum(d.values()) // 3} ms each   " + ", ".join(f"{k} {v // 3}" for k, v in d.most_common(6)))
+    other(5); a = threads()
+    for i in range(30): sh(f"cmd notification post -t Music{i} player text{i}"); time.sleep(.3)
+    d = threads() - a
+    note(f"{name:4} one notification changing 30 times behind another app: {sum(d.values())} ms   " + ", ".join(f"{k} {v}" for k, v in d.most_common(6)))
+    sh("input keyevent HOME"); time.sleep(4)
+
     coming(name, "a short stay", lambda: other(6))
+    coming(name, "an app opened from Apps", lambda: (up(), other(6)))
     def long_stay():
         other(3); sh(f"date @{int(sh('date +%s')) + 47 * 60}"); time.sleep(20)
     coming(name, "47 minutes away", long_stay)
