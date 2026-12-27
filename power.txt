@@ -1,0 +1,44 @@
+old: Success
+old  Home, at rest                frames   10  cpu   5.16 ms/s  wakeups    1.2/s   RenderThread 4.5, Profile Saver 0.3, hangir.launcher 0.2, Jit thread pool 0.2
+old  Home left                    frames   10  cpu   8.98 ms/s  wakeups    3.0/s   RenderThread 8.3, hangir.launcher 0.3, Jit thread pool 0.3
+old  Apps, at rest                frames    1  cpu   0.67 ms/s  wakeups    1.8/s   Profile Saver 0.7
+old  Focus, at rest               frames    0  cpu   0.33 ms/s  wakeups    0.1/s   Profile Saver 0.3
+old  Flight, at rest              frames  531  cpu 526.16 ms/s  wakeups  116.5/s   RenderThread 503.0, hangir.launcher 11.6, binder:3066_1 2.6, binder:3066_5 2.3, Jit thread pool 2.0, binder:3066_4 1.7
+old  Cahangir, at rest            frames    1  cpu   0.67 ms/s  wakeups   -7.4/s   hangir.launcher 0.3, HeapTaskDaemon 0.3
+old  eight page turns: 6260 ms of processor, 207 frames   RenderThread 5280, hangir.launcher 420, Jit thread pool 290, DefaultDispatch 60, HeapTaskDaemon 50, DefaultExecutor 50
+old  behind another app           frames    0  cpu   0.17 ms/s  wakeups   -9.8/s   hangir.launcher 0.2
+old  another app in use, 6 windows and 6 notifications: 30 ms   Profile Saver 20, Jit thread pool 10
+old  three short visits, a minute apart: 330 ms each   RenderThread 230, hangir.launcher 33, Profile Saver 30, Jit thread pool 26, binder:3066_5 6, binder:3066_3 3
+old  one notification changing 30 times behind another app: 0 ms   
+old  back after a short stay           process the same, screen still there; differs from rest (ms: %): 0: 0.0  1032: 0.0  1213: 0.0  1385: 0.0  1558: 0.0  1727: 0.0  1915: 0.0  2090: 0.0  2257: 0.0  2429: 0.0  2596: 0.0  2762: 0.0  2929: 0.0  3100: 0.0  3268: 0.0  3453: 0.0
+old  back after an app opened from Apps process the same, screen still there; differs from rest (ms: %): 0: 97.3  587: 0.1  1088: 0.0  1327: 0.0  1511: 0.0  1667: 0.0  1833: 0.0  2003: 0.0  2171: 0.0  2338: 0.0  2504: 0.0  2682: 0.0  2842: 0.0  3014: 0.0  3176: 0.0  3342: 0.0
+old  back after 47 minutes away        process the same, screen still there; differs from rest (ms: %): 0: 97.4  659: 0.1  1370: 0.0  1894: 0.0  2538: 0.0  2723: 0.0  2888: 0.0  3068: 0.0  3243: 0.0  3428: 0.0  3601: 0.0  3775: 0.0  3936: 0.0  4104: 0.0  4272: 0.0  4445: 0.0
+old  back after memory asked back      process the same, screen still there; differs from rest (ms: %): 0: 97.4  606: 0.1  1029: 0.0  1246: 0.0  1412: 0.0  1576: 0.0  1740: 0.0  1919: 0.0  2087: 0.0  2252: 0.0  2417: 0.0  2579: 0.0  2740: 0.0  2905: 0.0  3089: 0.0  3251: 0.0
+old  back after the process ended      process the same, screen made anew; differs from rest (ms: %): 0: 97.3  407: 28.1  874: 28.1  1569: 27.9  1887: 29.7  2372: 29.3  2751: 28.1  3065: 22.2  3543: 0.9  4101: 0.0  4439: 0.0  4605: 0.0  4802: 0.0  4966: 0.0  5136: 0.0  5299: 0.0  5465: 0.0  5640: 0.0  5807: 0.0  5981: 0.0  6148: 0.0  6312: 0.0  6474: 0.0  6632: 0.0
+old  back after dark mode changed      process the same, screen still there; differs from rest (ms: %): 0: 74.9  639: 0.0  988: 0.0  1152: 0.0  1314: 0.0  1482: 0.0  1645: 0.0  1808: 0.0  1978: 0.0  2144: 0.0  2304: 0.0  2467: 0.0  2630: 0.0  2799: 0.0  2965: 0.0  3134: 0.0
+old  back after text size changed      process the same, screen made anew; differs from rest (ms: %): 0: 75.3  623: 28.6  1072: 12.2  1520: 0.1  2045: 0.0  2209: 0.0  2372: 0.0  2536: 0.0  2698: 0.0  2864: 0.0  3030: 0.0  3193: 0.0  3355: 0.0  3529: 0.0  3694: 0.0  3863: 0.0
+old  back after screen size changed    process the same, screen made anew; differs from rest (ms: %): 0: 75.0  534: 21.2  1103: 0.6  1589: 0.0  1816: 0.0  1981: 0.0  2144: 0.0  2308: 0.0  2470: 0.0  2630: 0.0  2794: 0.0  2976: 0.0  3151: 0.0  3312: 0.0  3472: 0.0  3638: 0.0
+old  back after wallpaper colours      process the same, screen made anew; differs from rest (ms: %): 0: 75.4  638: 19.4  1259: 0.3  1762: 0.0  1967: 0.0  2142: 0.0  2309: 0.0  2476: 0.0  2642: 0.0  2807: 0.0  2975: 0.0  3154: 0.0  3323: 0.0  3490: 0.0  3662: 0.0  3830: 0.0
+old: process=com.cahangir.launcher reason=2 (SIGNALED) subreason=0 (UNKNOWN) status=9
+new: Success
+new  Home, at rest                frames   10  cpu   5.16 ms/s  wakeups    0.8/s   RenderThread 4.5, Profile Saver 0.5, Jit thread pool 0.2
+new  Home left                    frames    0  cpu   0.00 ms/s  wakeups    0.2/s   
+new  Apps, at rest                frames    0  cpu   0.33 ms/s  wakeups    0.0/s   Profile Saver 0.3
+new  Focus, at rest               frames    1  cpu   1.00 ms/s  wakeups    1.7/s   hangir.launcher 0.3, Profile Saver 0.3, RenderThread 0.3
+new  Flight, at rest              frames    0  cpu   2.66 ms/s  wakeups   21.3/s   hangir.launcher 2.3, DefaultExecutor 0.3
+new  Cahangir, at rest            frames    0  cpu   0.00 ms/s  wakeups   -2.7/s   
+new  eight page turns: 4410 ms of processor, 149 frames   RenderThread 3490, hangir.launcher 410, Jit thread pool 290, HeapTaskDaemon 100, binder:7133_1 40, binder:7133_2 40
+new  behind another app           frames    0  cpu   0.00 ms/s  wakeups   -0.1/s   
+new  another app in use, 6 windows and 6 notifications: 40 ms   Profile Saver 40
+new  three short visits, a minute apart: 416 ms each   RenderThread 313, hangir.launcher 30, Jit thread pool 23, Profile Saver 20, DefaultDispatch 16, HeapTaskDaemon 3
+new  one notification changing 30 times behind another app: 0 ms   
+new  back after a short stay           process the same, screen still there; differs from rest (ms: %): 0: 75.5  525: 0.0  800: 0.0  960: 0.0  1123: 0.0  1279: 0.0  1440: 0.0  1601: 0.0  1768: 0.0  1931: 0.0  2094: 0.0  2247: 0.0  2409: 0.0  2565: 0.0  2725: 0.0  2889: 0.0
+new  back after an app opened from Apps process the same, screen still there; differs from rest (ms: %): 0: 1.8  584: 1.8  793: 1.8  992: 1.8  1166: 1.8  1362: 1.8  1525: 1.8  1685: 1.8  1844: 1.8  2002: 1.8  2172: 1.8  2333: 1.8  2502: 1.8  2693: 1.8  2857: 1.8  3016: 1.8
+new  back after 47 minutes away        process the same, screen still there; differs from rest (ms: %): 0: 75.4  534: 0.0  712: 0.0  878: 0.0  1051: 0.0  1206: 0.0  1363: 0.0  1522: 0.0  1688: 0.0  1850: 0.0  2019: 0.0  2188: 0.0  2346: 0.0  2503: 0.0  2667: 0.0  2827: 0.0
+new  back after memory asked back      process the same, screen still there; differs from rest (ms: %): 0: 75.4  596: 0.0  1012: 0.0  1182: 0.0  1350: 0.0  1519: 0.0  1693: 0.0  1875: 0.0  2040: 0.0  2210: 0.0  2377: 0.0  2546: 0.0  2713: 0.0  2883: 0.0  3055: 0.0  3221: 0.0
+new  back after the process ended      process the same, screen made anew; differs from rest (ms: %): 0: 75.4  387: 75.4  599: 75.4  906: 75.4  1266: 75.4  1785: 0.0  2250: 0.0  2594: 0.0  2764: 0.0  2928: 0.0  3124: 0.0  3346: 0.0  3570: 0.0  3735: 0.0  3904: 0.0  4075: 0.0  4245: 0.0  4408: 0.0  4585: 0.0  4761: 0.0  4929: 0.0  5100: 0.0  5263: 0.0  5461: 0.0
+new  back after dark mode changed      process the same, screen still there; differs from rest (ms: %): 0: 0.0  666: 0.0  1013: 0.0  1179: 0.0  1345: 0.0  1512: 0.0  1675: 0.0  1835: 0.0  2007: 0.0  2175: 0.0  2345: 0.0  2504: 0.0  2671: 0.0  2836: 0.0  2996: 0.0  3180: 0.0
+new  back after text size changed      process the same, screen still there; differs from rest (ms: %): 0: 75.9  565: 0.0  1166: 0.0  1344: 0.0  1510: 0.0  1685: 0.0  1852: 0.0  2014: 0.0  2180: 0.0  2347: 0.0  2514: 0.0  2682: 0.0  2869: 0.0  3037: 0.0  3206: 0.0  3376: 0.0
+new  back after screen size changed    process the same, screen still there; differs from rest (ms: %): 0: 75.5  680: 0.0  1150: 0.0  1315: 0.0  1483: 0.0  1652: 0.0  1822: 0.0  1985: 0.0  2161: 0.0  2328: 0.0  2497: 0.0  2665: 0.0  2830: 0.0  3028: 0.0  3218: 0.0  3387: 0.0
+new  back after wallpaper colours      process the same, screen still there; differs from rest (ms: %): 0: 75.5  694: 0.0  950: 0.0  1117: 0.0  1290: 0.0  1466: 0.0  1634: 0.0  1804: 0.0  1973: 0.0  2141: 0.0  2304: 0.0  2484: 0.0  2653: 0.0  2820: 0.0  2988: 0.0  3151: 0.0
+new: process=com.cahangir.launcher reason=2 (SIGNALED) subreason=0 (UNKNOWN) status=9
