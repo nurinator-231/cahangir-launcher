@@ -81,7 +81,7 @@ data class LineConfig(
     val searchKeyboard: Boolean = true,
     /** The horizon on Flight follows the phone while no Copilot data is there. */
     val tiltHorizon: Boolean = true,
-    /** The line swings like a string when a page lands, and shows how long the user was away. */
+    /** The line tells small things by itself: the battery when the charger is connected, the way to what begins soon, letters with a new app, how long the user was away. */
     val alive: Boolean = true,
     val haptics: Boolean = true,
     /** A page was turned once: the first hint is no longer needed. */

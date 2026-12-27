@@ -1663,6 +1663,7 @@
     <string name="icons_pack_missing">The chosen pack is no longer installed, so the apps\' own icons are shown.</string>
     <string name="home_folder_edit_hint">Tap − to take an app out. Drop apps on the folder to add them.</string>
     <string name="folder_edit">Edit</string>
+    <string name="folder_options">Folder options</string>
     <string name="folder_edit_done">Done</string>
     <string name="folder_take_out">Take %1$s out of the folder</string>
     <plurals name="home_folder_count">
@@ -1900,7 +1901,7 @@
     <string name="line_hold_tomorrow">Hold here for tomorrow</string>
     <string name="line_hold_today">Hold here for today</string>
     <string name="line_alive">Living line</string>
-    <string name="line_alive_hint">Swings like a string when a page lands and shows how long you were away</string>
+    <string name="line_alive_hint">Fills to the battery when you plug in, leads to what begins within 15 minutes, marks new apps and shows how long you were away</string>
     <string name="line_tilt">Horizon follows the phone</string>
     <string name="line_tilt_hint">While Copilot sends no flight data</string>
     <string name="line_look">Look</string>

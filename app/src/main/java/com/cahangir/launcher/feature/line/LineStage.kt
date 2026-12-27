@@ -175,13 +175,7 @@ fun LineStage(
                 if (abs(state.page.value - state.index(now)) < ARRIVED && abs(s.value - s.target.roundToInt()) < ARRIVED) p.id to s.target.roundToInt() else null
             }.collect {
                 if (it != null) { FrameMeter.act = ""; FrameMeter.place = if (it.second == 0) it.first else "${it.first} ${if (it.second < 0) "left" else "right"}" }
-                if (it != null && it != front) {
-                    // A page has landed: the line it brought still swings a little.
-                    val before = front?.first?.let { id -> now.shown.indexOfFirst { p -> p.id == id } } ?: -1
-                    val after = now.shown.indexOfFirst { p -> p.id == it.first }
-                    if (before != after && now.alive && moves()) state.strum(if (after > before) -SWING else SWING)
-                    front = it
-                }
+                if (it != null && it != front) front = it
             }
         }
 
@@ -283,7 +277,6 @@ private const val WARM_AFTER_MS = 320L
 private const val STRANDED_MS = 260L
 /** Minutes away from which the dial shows them. */
 private const val AWAY_MIN = 15
-private const val SWING = 4.5f
 
 /** Off when the user has turned animations off on the phone. */
 private fun moves() = android.animation.ValueAnimator.areAnimatorsEnabled()
@@ -375,8 +368,6 @@ internal class LineDrag(
         if (a == 1) {
             val v = -velocity / space.pageTravel
             val goal = LineState.goal(state.page.value, -own / space.pageTravel, v, from, 0.28f, 0, l.shown.size - 1)
-            // Pulled past the first or the last page: let go, the line answers.
-            if (l.alive && moves()) { if (state.page.value < -0.03f) state.strum(6f) else if (state.page.value > l.shown.size - 0.97f) state.strum(-6f) }
             state.page.to(goal.toFloat(), v.coerceIn(-9f, 9f), stiffness = 150f)
             if (goal != from) { tick(HapticFeedbackType.SegmentTick); events().settled(l.shown[goal], state.side(l.shown[goal].id).target.roundToInt()) }
         } else if (a == 2) {

@@ -327,7 +327,7 @@ class LineRenderTest {
         go { dismissPendingLaunch(); toggleDistracting("app.whatsapp"); stopFocus() }
     }
 
-    /** Held at the end of the dial the day goes on into tomorrow; let go, it comes back. And the line: swinging, and back after a while. */
+    /** Held at the end of the dial the day goes on into tomorrow; let go, it comes back. And the line: the battery when the charger comes, and back after a while. */
     @Test fun tomorrowAndTheLivingLine() = walk(setup()) {
         go { stopFocus() }
         val s = com.cahangir.launcher.feature.line.LineState.last!!.get()!!
@@ -345,14 +345,59 @@ class LineRenderTest {
         rest(600); shot("l3-tomorrow-left")
         rest(4500)
         assertEquals("back to today", 0, s.ahead)
-        scenario.onActivity { s.strum(4.5f) }
-        compose.mainClock.advanceTimeBy(48); shot("l4-swing")
-        rest(2000)
-        assertEquals(0f, s.string.value, 0f)
+        scenario.onActivity { s.plugged(0.62f) }
+        compose.mainClock.advanceTimeBy(900); shot("l4-plugged-in")
+        rest(6000)
+        assertEquals(0f, s.charging.value, 0f)
         val now = s.time.value.toInt()
         scenario.onActivity { s.returned((now - 200).coerceAtLeast(0), now) }
         compose.mainClock.advanceTimeBy(500); shot("l5-back-after-a-while"); compose.mainClock.advanceTimeBy(900); shot("l6-back")
         rest(4000); shot("l7-as-before")
+    }
+
+    private fun folderSetup() = setup().let { c ->
+        c.copy(applications = c.applications.copy(folders = listOf(
+            AppFolder("f1", "Study", listOf("Drive", "Codigo", "Notes", "Kindle").map(::key)),
+            AppFolder("f2", "Talk", listOf("WhatsApp", "Telegram", "Discord", "Messages", "Phone").map(::key)),
+            AppFolder("f3", "Everything else", entries.map { it.key }.filter { k -> listOf("Drive", "Codigo", "Notes", "Kindle", "WhatsApp", "Telegram", "Discord", "Messages", "Phone", "Bolt", "Steam", "Spotify").none { key(it) == k } }),
+            AppFolder("f4", "Inside", listOf("Bolt", "Steam").map(::key), parent = "f1"),
+        )))
+    }
+
+    private fun LauncherWalk.tapOn(label: String) {
+        compose.onAllNodesWithText(label).onFirst().performTouchInput { down(center.copy(y = center.y - 60f)); advanceEventTime(50); up() }
+    }
+
+    /** A folder opens where it lies, on the Folders screen too: the page stays, and the window grows out of its tile. */
+    @Test fun foldersOpenWhereTheyLie() = walk(folderSetup()) {
+        next(); toLeft(); shot("f01-folders")
+        val before = place()
+        tapOn("Talk")
+        compose.mainClock.advanceTimeBy(80); shot("f02-growing"); compose.mainClock.advanceTimeBy(80); shot("f03-growing-on")
+        rest(1500); shot("f04-open")
+        compose.onNodeWithText("Discord").assertExists()
+        assertEquals("the Folders screen is still there", before, place())
+        // A swipe beside it closes it and turns nothing.
+        swipe(Offset(0.5f, 0.95f), Offset(0.5f, 0.7f))
+        rest(1200); shot("f05-closed")
+        compose.onNodeWithText("Discord").assertDoesNotExist()
+        assertEquals(before, place())
+        tapOn("Everything else"); rest(1500); shot("f06-many")
+        compose.onAllNodesWithText("Brave").onFirst().performTouchInput { swipe(center, center.copy(x = center.x - 500f), 160) }
+        rest(1500); shot("f07-next-page")
+        go { back() }; compose.mainClock.advanceTimeBy(60); shot("f08-going-back"); rest(1200)
+        tapOn("Study"); rest(1500); shot("f09-one-inside")
+        tapOn("Inside"); rest(1500); shot("f10-inside")
+        compose.onNodeWithText("Steam").assertExists()
+        go { goHome() }
+        compose.onNodeWithText("Steam").assertDoesNotExist()
+        // The same folder from the grid of apps.
+        next(); shot("f11-grid")
+        tapOn("Study"); rest(1500); shot("f12-from-the-grid")
+    }
+
+    @Test @Config(qualifiers = ON_ITS_SIDE) fun foldersOnItsSide() = walk(folderSetup()) {
+        next(); toLeft(); tapOn("Everything else"); rest(1500); shot("wf1-many")
     }
 
     /** The phone on its side: every page and every screen beside it, both other dials, the editor and the sheets. */

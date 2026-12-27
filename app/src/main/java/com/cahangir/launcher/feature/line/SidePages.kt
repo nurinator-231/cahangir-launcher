@@ -83,6 +83,7 @@ import com.cahangir.launcher.ui.AppActions
 import com.cahangir.launcher.ui.AppIcon
 import com.cahangir.launcher.ui.AppItem
 import com.cahangir.launcher.ui.AppMembership
+import com.cahangir.launcher.ui.folderDoor
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.TextStyle as DayStyle
@@ -198,15 +199,16 @@ private fun SpanRow(s: DialSpan, now: Int, h24: Boolean, onOpen: () -> Unit, onS
     )
 }
 
-/** Folders beside Apps: big, and one tap opens the folder over the grid. */
+/** Folders beside Apps: big, and one tap opens the folder where it lies. */
 @Composable
-internal fun FoldersSide(folders: List<Pair<AppFolder, List<AppEntry>>>, onOpen: (String) -> Unit) {
+internal fun FoldersSide(folders: List<Pair<AppFolder, List<AppEntry>>>) {
     SideScreen(stringResource(R.string.line_folders), note = if (folders.isEmpty()) stringResource(R.string.line_no_folders) else null) {
         LazyVerticalGrid(GridCells.Fixed(3), Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = Spacing.l),
             verticalArrangement = Arrangement.spacedBy(Spacing.l), horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
             gridItems(folders, key = { it.first.id }) { (f, apps) ->
-                Column(Modifier.clip(RoundedCornerShape(Radii.small)).clickable(role = Role.Button) { onOpen(f.id) }.padding(vertical = Spacing.s), horizontalAlignment = Alignment.CenterHorizontally) {
-                    MiniGrid(apps, 84.dp)
+                val door = com.cahangir.launcher.ui.rememberFolderDoor(f.id)
+                Column(Modifier.clip(RoundedCornerShape(Radii.small)).clickable(role = Role.Button) { door.open() }.padding(vertical = Spacing.s), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Box(Modifier.folderDoor(door)) { MiniGrid(apps, 84.dp) }
                     Spacer(Modifier.height(Spacing.s))
                     Text(f.name, style = MaterialTheme.typography.bodyMedium, color = CahangirColors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
                 }

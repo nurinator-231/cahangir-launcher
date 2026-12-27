@@ -72,21 +72,22 @@ internal class LinePaint(private val line: LineConfig, pages: List<LinePage>, pr
         return if (x > 0.001f) LineGeometry.mixed(b, sp.rest(if (p.kind == LinePageKind.HOME) 0f else 180f), smooth(0f, 1f, x)) else b
     }
 
-    /** How far the middle of the line swings out of rest now, in pixels; 0 almost always. */
-    private var swing = 0f
-
-    /** The place at [u] of the line as it swings: its ends are held, a closed ring bends to both sides at once. */
-    private fun on(b: Bend, u: Float) {
-        LineGeometry.at(b, u, q)
-        if (swing == 0f || u <= 0f || u >= 1f) return
-        val o = swing * if (abs(b.len * b.k) > 4.4f) 0.6f * sin(2f * PI.toFloat() * u) else sin(PI.toFloat() * u)
-        q.x += q.nx * o; q.y += q.ny * o
-    }
+    /** The place at [u] of the line. */
+    private fun on(b: Bend, u: Float) { LineGeometry.at(b, u, q) }
 
     private fun DrawScope.stroke(b: Bend, u0: Float, u1: Float, color: Color, width: Float, alpha: Float, cap: StrokeCap = StrokeCap.Round) {
         if (alpha <= 0.004f || u1 - u0 <= 0.0004f) return
         val r = if (b.k == 0f) Float.MAX_VALUE else abs(1f / b.k)
-        if (r < sp.d(520f) && swing == 0f) {
+        // Straight: one line. A free shape would be drawn point by point into a picture of its own, for every new position
+        // again, and the phone keeps those pictures for a while.
+        if (b.len * (u1 - u0) * (u1 - u0) * b.len / (8f * r) < 0.4f) {
+            on(b, u0)
+            val x0 = q.x; val y0 = q.y
+            on(b, u1)
+            drawLine(color, Offset(x0, y0), Offset(q.x, q.y), width, cap, alpha = alpha.coerceAtMost(1f))
+            return
+        }
+        if (r < sp.d(6000f)) {
             // A piece of a circle, drawn as one: exact, and much less work for the phone than hundreds of short lines.
             val t = b.a * RAD
             val cx = b.x - sin(t) / b.k
@@ -96,7 +97,7 @@ internal class LinePaint(private val line: LineConfig, pages: List<LinePage>, pr
             return
         }
         path.rewind()
-        val steps = (abs(b.len * (u1 - u0)) / sp.d(if (b.k == 0f && swing == 0f) 160f else 6f)).toInt().coerceIn(1, 160)
+        val steps = (abs(b.len * (u1 - u0)) / sp.d(6f)).toInt().coerceIn(1, 160)
         for (i in 0..steps) {
             on(b, mix(u0, u1, i / steps.toFloat()))
             if (i == 0) path.moveTo(q.x, q.y) else path.lineTo(q.x, q.y)
@@ -113,7 +114,6 @@ internal class LinePaint(private val line: LineConfig, pages: List<LinePage>, pr
         if (inks.isEmpty()) return
         val n = inks.size
         val p = state.page.value
-        swing = state.string.value.let { if (abs(it) < 0.05f) 0f else sp.d(it) }
         val i0 = p.toInt().coerceIn(0, n - 1)
         val i1 = minOf(n - 1, i0 + 1)
         val a0 = inks[i0]
@@ -248,6 +248,15 @@ internal class LinePaint(private val line: LineConfig, pages: List<LinePage>, pr
         // Back after a while: the time that has passed since, behind the hand on its way to now.
         val gone = state.trail.value
         if (gone > 0.01f && !day.ahead && t > state.awayFrom) stroke(w, day.u(state.awayFrom), day.u(t), accent, thick, alpha * gone * 0.85f, StrokeCap.Butt)
+        // The last quarter of an hour before something begins: the way there, getting shorter.
+        if (line.alive && !day.ahead && !state.scrubbing) {
+            val next = day.spans.minByOrNull { if (it.from > live.now) it.from else Int.MAX_VALUE }
+            if (next != null && next.from - live.now in 1..SOON_MIN && day.at(live.now) == null)
+                stroke(w, day.u(t), day.u(next.from.toFloat()), accent, lw + sp.d(1.6f), alpha, StrokeCap.Butt)
+        }
+        // The charger was connected: the battery, along the whole line.
+        val full = state.charging.value
+        if (full > 0.01f) stroke(w, 0f, state.charge.value, accent, thick, alpha * full)
         // While the hand is elsewhere a point stays at the time it is now, so the way there can be seen.
         if (state.scrubbing && !day.ahead) {
             val nu = day.u(live.now.toFloat())
@@ -283,6 +292,8 @@ internal class LinePaint(private val line: LineConfig, pages: List<LinePage>, pr
         for (i in all.indices) {
             val near = on * exp(-(i - at) * (i - at) / 2.4f)
             on(w, (i + 0.5f) / all.size)
+            // Something new lives here since yesterday.
+            if (line.alive && all[i] in state.fresh) drawCircle(p.accent, sp.d(2.6f), Offset(q.x, q.y), alpha * (1f - near))
             val l = text(all[i], letterStyle)
             // In fine steps: every new size of a letter is drawn once by the phone and then kept.
             val s = (mix(rest, 1.25f, near) * 64f).roundToInt() / 64f
@@ -304,6 +315,16 @@ internal class LinePaint(private val line: LineConfig, pages: List<LinePage>, pr
     private fun DrawScope.sky(w: Bend, p: PageInk, alpha: Float) {
         val light = LineTheme.isLight(p.ground)
         val color = if (light) blend(p.accent, Color.White, 0.55f) else blend(p.accent, p.ground, 0.45f)
+        // Level, or tilted by the phone: a turned rectangle, which costs nothing to draw anew for every degree.
+        if (abs(w.k) * sp.d(900f) * sp.d(900f) / 2f < 0.6f) {
+            LineGeometry.at(w, 0.5f, q)
+            val far = sp.d(1400f)
+            withTransform({ rotate(w.a, Offset(q.x, q.y)) }) {
+                // The normal points to the right of the way the line goes: the sky is on that side.
+                drawRect(color, Offset(q.x - far, q.y), Size(2f * far, far), alpha = alpha)
+            }
+            return
+        }
         path.rewind()
         for (i in 0..44) {
             on(w, mix(-0.6f, 1.6f, i / 44f))
@@ -334,5 +355,5 @@ internal class LinePaint(private val line: LineConfig, pages: List<LinePage>, pr
         }
     }
 
-    private companion object { const val RAD = (PI / 180).toFloat(); val LADDER = intArrayOf(-150, -100, -50, 50, 100, 150) }
+    private companion object { const val RAD = (PI / 180).toFloat(); const val SOON_MIN = 15; val LADDER = intArrayOf(-150, -100, -50, 50, 100, 150) }
 }

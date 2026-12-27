@@ -117,9 +117,11 @@ fun LauncherApp(vm: LauncherViewModel, cahangir: CahangirViewModel) {
         val iconConfig = config?.icons ?: com.cahangir.launcher.core.config.IconsConfig()
         val iconStyle = remember(iconConfig, iconColors) { com.cahangir.launcher.data.apps.IconStyle(iconConfig, iconColors) }
         val launchCard = rememberLaunchCard()
+        val folderScope = rememberCoroutineScope()
+        val folderHost = remember { FolderHost(folderScope) }
         androidx.compose.runtime.CompositionLocalProvider(
             LocalAppBadges provides badges, LocalIconStyle provides iconStyle, LocalHomeFolders provides homeFolders,
-            LocalLaunchCard provides launchCard, LocalSwipeShortcuts provides swipeShortcuts,
+            LocalLaunchCard provides launchCard, LocalFolders provides folderHost, LocalSwipeShortcuts provides swipeShortcuts,
         ) {
             LauncherContent(vm, cahangir, wallpaperPrimary)
             // Above everything: the app growing out of its icon (LaunchCard.kt).
@@ -283,14 +285,9 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
             settings = { vm.openEditor(EditorSection.APPLICATIONS) },
             setArranging = vm::setArranging,
             move = vm::moveGridItem,
-            renameFolder = vm::requestRenameFolder,
             deleteFolder = vm::requestDeleteFolder,
             drop = vm::dropOnGridItem,
             update = vm::updateApplications,
-            moveInFolder = vm::moveInFolder,
-            createSubfolder = { parent -> vm.createSubfolder(parent, context.getString(R.string.folder_new_inside_name)) },
-            unnestFolder = vm::unnestFolder,
-            moveToFolder = vm::moveToFolder,
             dropHome = vm::dropFromApps,
             folderHome = vm::toggleFolderHome,
             openPlan = vm::openPlan,
@@ -312,8 +309,6 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
             createFolder = vm::requestCreateFolder,
             chooseFolder = vm::requestChooseFolder,
             removeFromFolder = vm::removeFromFolder,
-            renameFolder = vm::renameFolder,
-            takeOutOfFolder = vm::takeOutOfHomeFolder,
             arrange = {
                 if (!expansion.isVisible) prepareApps(false)
                 vm.setArranging(true)
@@ -580,6 +575,17 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
                 planItems = planItems,
             )
     }
+    // Open folders, wherever their tile is. Home asked for from the launcher itself folds them up; from an app they are gone.
+    val folders = LocalFolders.current
+    val folderActions = remember(vm) {
+        FolderActions(
+            rename = vm::renameFolder, delete = vm::requestDeleteFolder,
+            createInside = { vm.createSubfolder(it, context.getString(R.string.folder_new_inside_name)) },
+            unnest = vm::unnestFolder, move = vm::moveInFolder, moveTo = vm::moveToFolder, takeOut = vm::takeOutOfHomeFolder,
+        )
+    }
+    val homeKey by vm.homeKey.collectAsStateWithLifecycle()
+    LaunchedEffect(homeKey, editor != null) { if (homeKey.instant) folders?.drop() else folders?.closeAll() }
     // Which page Customise changes, whether "Hey Cahangir" may listen on the page in front, and a question typed on
     // Cahangir's page (its answer opens in the panel).
     var linePage by rememberSaveable { mutableStateOf("home") }
@@ -600,6 +606,7 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
                     ),
                     dayMode = dayModeUi, workspace = workspace, planItems = planItems, section = editor?.section,
                     clear = hub == Hub.None && !voiceOpen && !asked && widgetStep == null && folderPrompt == null,
+                    folder = folders?.isOpen == true,
                 ),
                 actions, homeCallbacks,
                 onAsk = { words -> if (!vm.openAppByWords(words)) { cahangir.send(words); asked = true } },
@@ -616,6 +623,8 @@ private fun LauncherContent(vm: LauncherViewModel, cahangir: CahangirViewModel, 
             board(true)
         }
         }
+
+        if (folders != null) FolderWindows(folders, c.applications, apps, membership, actions, folderActions)
 
         AnimatedVisibility(visible = editor != null, enter = enterSheet, exit = exitSheet) {
             val e = editor

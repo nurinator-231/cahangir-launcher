@@ -102,6 +102,8 @@ class LineHomeData(
     val section: EditorSection?,
     /** Nothing lies over the pages. */
     val clear: Boolean,
+    /** A folder is open over them. */
+    val folder: Boolean = false,
 )
 
 /** The day for the dial: today's commitments and sessions, with a lesson's room, and tomorrow's. */
@@ -214,6 +216,7 @@ internal fun LineHome(
     stage.edge = if (line.letters) 34.dp else 0.dp
     stage.searchElsewhere = line.shown.any { it.left == LineSide.SEARCH || it.right == LineSide.SEARCH || it.centre == LineSide.SEARCH }
     LaunchedEffect(stage.letters) { state.letters = stage.letters }
+    LaunchedEffect(stage.fresh) { state.fresh = stage.fresh }
     remember(state, stage) { stage.lit = state::lit; stage.finger = { if (state.picking) state.letter.value else null }; true }
     stage.title = linePageTitle(line.pages.first { it.kind == LinePageKind.APPS })
     // Turning the pages of apps moves the dot along the letters.
@@ -249,7 +252,7 @@ internal fun LineHome(
     }
     val evening = data.dayMode.mode == DayMode.EVENING
     val wrap = data.workspace.wrapUp?.takeIf { evening && c.evening.wrapUp && !it.isEmpty }
-    val hint = rememberHint(c, data.now, h24, wrap, onWrap = callbacks.planTomorrow, onAlarm = { vm.openPage(Hub.Alarms) }, first = !c.line.swiped)
+    val hint = rememberHint(c, data.now, h24, wrap, onWrap = callbacks.planTomorrow, onAlarm = { vm.openPage(Hub.Alarms) }, first = !c.line.swiped, onPlugged = { level -> if (c.line.alive) state.plugged(level) })
 
     val live = LineLive(shownDay, nowMin, focusLeft, choices.size)
     val gesturesNow by rememberUpdatedState(c.gestures)
@@ -286,7 +289,7 @@ internal fun LineHome(
 
     LineStage(
         line = line, theme = c.theme, state = state, live = live, events = events,
-        enabled = data.clear && data.section == null && addAt == null, editing = data.section?.showsPage == true,
+        enabled = data.clear && !data.folder && data.section == null && addAt == null, editing = data.section?.showsPage == true,
     ) { page, what, side, active, space ->
         if (side == 0 && page.kind != LinePageKind.PANEL) when (page.kind) {
             LinePageKind.HOME -> {
@@ -354,7 +357,7 @@ internal fun LineHome(
                     c.applications.folders.filter { f -> f.parent == null || c.applications.folder(f.parent) == null }
                         .map { f -> f to f.apps.filter { it !in hidden }.mapNotNull { by[it] } }
                 }
-                FoldersSide(list) { id -> stage.folder = id; state.go(lineNow, "apps") }
+                FoldersSide(list)
             }
             LineSide.SEARCH -> SearchSide(active, line.searchKeyboard, data.apps, data.recent.apps, data.membership.hidden, data.membership, actions, c.search, data.planItems, vm::openPlan, vm::say)
             LineSide.LIMITS -> {
@@ -431,9 +434,11 @@ private data class Power(val level: Int, val charging: Boolean, val fullIn: Int)
 
 /** The one quiet line under the clock: only what matters now, most urgent first. */
 @Composable
-private fun rememberHint(c: LauncherConfig, now: Long, h24: Boolean, wrap: Evening.WrapUp?, onWrap: () -> Unit, onAlarm: () -> Unit, first: Boolean): Pair<String, () -> Unit>? {
+private fun rememberHint(c: LauncherConfig, now: Long, h24: Boolean, wrap: Evening.WrapUp?, onWrap: () -> Unit, onAlarm: () -> Unit, first: Boolean, onPlugged: (Float) -> Unit): Pair<String, () -> Unit>? {
     val context = LocalContext.current
-    val power by rememberPower(c.line.showHint)
+    val power by rememberPower(c.line.showHint || c.line.alive)
+    val plug = remember { arrayOf<Boolean?>(null) }
+    LaunchedEffect(power?.charging) { power?.let { if (plug[0] == false && it.charging) onPlugged(it.level / 100f); plug[0] = it.charging } }
     if (first) return stringResource(R.string.line_first_hint) to {}
     if (!c.line.showHint) return null
     val battery: () -> Unit = { runCatching { context.startActivity(Intent(Intent.ACTION_POWER_USAGE_SUMMARY).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }

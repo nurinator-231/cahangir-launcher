@@ -176,11 +176,21 @@ class LineState(private val scope: CoroutineScope, line: LineConfig) {
     /** Focus: the minutes on the ring; between two steps of five while a finger turns it. */
     val minutes = Glide(scope, 25f, rest = 0.01f)
 
-    /** The line as a string: how far its middle is out of rest, in design units. */
-    val string = Glide(scope, 0f, rest = 0.03f)
+    /** The charger was just connected: the line fills to the battery's level (0..1 of the line) and then lets it go again. */
+    val charge = Glide(scope, 0f, rest = 0.002f)
+    /** How much of that filling shows. */
+    val charging = Glide(scope, 0f, rest = 0.004f)
+    private var chargeJob: Job? = null
 
-    /** Sets the line swinging, [reach] design units at first, and it comes to rest by itself within a second. */
-    fun strum(reach: Float) = string.to(0f, velocity = reach * 44f, stiffness = 44f * 44f, damping = 0.13f)
+    fun plugged(level: Float) {
+        chargeJob?.cancel()
+        charge.jump(0f); charging.jump(1f)
+        charge.to(level.coerceIn(0f, 1f), stiffness = 26f)
+        chargeJob = scope.launch { kotlinx.coroutines.delay(2400); charging.to(0f, stiffness = 20f) }
+    }
+
+    /** Letters with an app that came to the phone in the last day: a point on the line shows where it is. */
+    var fresh by mutableStateOf<Set<String>>(emptySet())
 
     /** Back after a while: the hand comes from the minute it was left at ([awayFrom]) and draws the time that has passed. */
     val trail = Glide(scope, 0f, rest = 0.004f)
