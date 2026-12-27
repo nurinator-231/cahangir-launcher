@@ -1,0 +1,35 @@
+  10.6 Success
+  11.5 screen 1080x2400, Physical density: 420
+  23.2       frames, start: Total frames rendered 15, Janky frames 15 (100.00%), 50th percentile 850ms, 90th percentile 2050ms, 99th percentile 2250ms, Number Missed Vsync 14
+  31.4       frames, dial: Total frames rendered 28, Janky frames 28 (100.00%), 50th percentile 500ms, 90th percentile 750ms, 99th percentile 850ms, Number Missed Vsync 23
+  40.8 ok    Apps opens
+  47.9       frames, letters: Total frames rendered 40, Janky frames 39 (97.50%), 50th percentile 450ms, 90th percentile 650ms, 99th percentile 850ms, Number Missed Vsync 34
+  72.9 ok    Focus stands on 25 minutes
+  78.7 ok    a swipe that starts on the ring turns the page
+  83.8 ok    and the time is still 25
+  90.0 ok    the ring turns when its knob is pulled
+ 102.7       frames, focus: Total frames rendered 153, Janky frames 148 (96.73%), 50th percentile 450ms, 90th percentile 650ms, 99th percentile 900ms, Number Missed Vsync 105
+ 133.9       frames, flight and cahangir: Total frames rendered 108, Janky frames 103 (95.37%), 50th percentile 300ms, 90th percentile 450ms, 99th percentile 500ms, Number Missed Vsync 72
+ 148.9 ok    every page and side without a crash
+ 154.7 ok    holding an empty place opens Customise
+ 156.6       back from Customise
+ 177.6 ok    quick swipes, round 0: the launcher is in front (yRecord{f7a6426 u0 com.cahangir.launcher)
+ 197.3 ok    quick swipes, round 1: the launcher is in front (yRecord{f7a6426 u0 com.cahangir.launcher)
+ 217.8 ok    quick swipes, round 2: the launcher is in front (yRecord{f7a6426 u0 com.cahangir.launcher)
+ 237.1 ok    quick swipes, round 3: the launcher is in front (yRecord{f7a6426 u0 com.cahangir.launcher)
+ 262.3 ok    turned to its side and back without a crash
+ 262.8       frames, rush: Total frames rendered 326, Janky frames 308 (94.48%), 50th percentile 350ms, 90th percentile 500ms, 99th percentile 650ms, Number Missed Vsync 238
+ 262.9       opening Devices
+ 277.6       in front: topResumedActivity=ActivityRecord{65840f3 u0 com.cahangir.launcher/.ui.CahangirPagesActivity t9}
+Failed to write while dumping service activity: Broken pipe
+ 277.6 ok    Scan, time 1: the launcher is still running
+ 277.6       opening Devices
+ 289.6       in front: topResumedActivity=ActivityRecord{65840f3 u0 com.cahangir.launcher/.ui.CahangirPagesActivity t9}
+Failed to write while dumping service activity: Broken pipe
+ 289.6 ok    Scan, time 2: the launcher is still running
+ 289.7       opening Devices
+ 292.7       opening Status
+ 298.3       Java Heap:     8348                          44716 / Native Heap:    23084                          27100 / Graphics:        0                              0 / TOTAL PSS:    56246            TOTAL RSS:   201304      TOTAL SWAP (KB):        0
+ 298.9 ok    no crash in the log
+ 298.9 
+0 wrong
