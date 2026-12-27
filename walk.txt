@@ -1,0 +1,24 @@
+   9.5 Success
+   9.9 screen 1080x2400, Physical density: 420
+  19.6       frames, start: Total frames rendered 17, Janky frames 16 (94.12%), 50th percentile 450ms, 90th percentile 1250ms, 99th percentile 1300ms, Number Missed Vsync 13
+  31.5       names stand at: Clock (843, 474), Drive (380, 737), Files (611, 737)
+  48.7       after the drop: All | Productivity | Maps &amp; Navigation | Applications options | Calendar | Camera | Chrome | Clock | Contacts | Folder Folder, 2 apps | Folder | Gmail | Google | Maps | Messages | Phone | Photos | Safety | Settings | TMoble | Voice Search | YouTube | YT Music
+  56.1 ok    after making a folder the page turns to Folders
+  58.1 ok    the folder stands on the Folders side
+  62.4 ok    a touch opens it, time 1
+  68.4 ok    Back closes it, the page stays
+  72.6 ok    a touch opens it, time 2
+  78.7 ok    Back closes it, the page stays
+  83.0 ok    a touch opens it, time 3
+  89.0 ok    Back closes it, the page stays
+ 102.0 ok    opens on Apps too
+ 107.8 ok    an app starts from inside
+ 132.6 ok    after a drop at the top the page turns to Folders
+ 134.6 ok    folders without a crash
+ 134.6       frames, folders: Total frames rendered 232, Janky frames 223 (96.12%), 50th percentile 200ms, 90th percentile 400ms, 99th percentile 900ms, Number Missed Vsync 119
+ 134.7       opening Devices
+ 138.4       opening Status
+ 143.7       Java Heap:     9296                          45792 / Native Heap:    19876                          23884 / Graphics:        0                              0 / TOTAL PSS:    53891            TOTAL RSS:   197736      TOTAL SWAP (KB):     1024
+ 144.4 ok    no crash in the log
+ 144.4 
+0 wrong

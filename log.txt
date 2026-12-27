@@ -1,0 +1,818 @@
+12-27 16:26:12.605   590   614 I AppsFilter: interaction: PackageSetting{e49ed8b com.android.microdroid.empty_payload/10189} -> PackageSetting{5cae68 com.cahangir.launcher/10209} BLOCKED
+12-27 16:26:12.606   989  1055 V WindowManagerShell: Transition requested (#10): android.os.BinderProxy@a879ad5 TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=8 displayId=0 isRunning=true baseIntent=Intent { act=android.intent.action.MAIN cat=[android.intent.category.HOME] flg=0x10800100 cmp=com.cahangir.launcher/.MainActivity } baseActivity=ComponentInfo{com.cahangir.launcher/com.cahangir.launcher.MainActivity} topActivity=ComponentInfo{com.cahangir.launcher/com.cahangir.launcher.MainActivity} origActivity=null realActivity=ComponentInfo{com.cahangir.launcher/com.cahangir.launcher.MainActivity} numActivities=1 lastActiveTime=35154 supportsMultiWindow=false resizeMode=0 isResizeable=false minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{android.window.IWindowContainerToken$Stub$Proxy@2a802ea} topActivityType=2 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=null topActivityInfo=ActivityInfo{d68b9db com.cahangir.launcher.MainActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=true isSleeping=false locusId=null displayAreaFeatureId=1 isTopActivityTransparent=false appCompatTaskInfo=AppCompatTaskInfo { topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= falseisLetterboxEducationEnabled= true isLetterboxDoubleTapEnabled= false topActivityEligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=1080 topActivityLetterboxHeight=2400 isUserFullscreenOverrideEnabled=false isSystemFullscreenOverrideEnabled=false cameraCompatTaskInfo=CameraCompatTaskInfo { cameraCompatControlState=hidden freeformCameraCompatMode=inactive}}}, pipTask = null, remoteTransition = null, displayChange = null, flags = 0, debugId = 10 }
+12-27 16:26:12.607   590   614 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cat=[android.intent.category.HOME] flg=0x10000100 cmp=com.cahangir.launcher/.MainActivity (has extras)} with LAUNCH_SINGLE_TASK from uid 0 (BAL_ALLOW_ALLOWLISTED_UID) result code=0
+12-27 16:26:12.613  1241  1241 I TopTaskTracker: onTaskMovedToFront: (moved taskInfo to front) taskId=8, baseIntent=Intent { act=android.intent.action.MAIN cat=[android.intent.category.HOME] flg=0x10800100 cmp=com.cahangir.launcher/.MainActivity }
+12-27 16:26:12.708   590  1928 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=com.cahangir.launcher/.MainActivity} with LAUNCH_SINGLE_TASK from uid 0 (BAL_ALLOW_ALLOWLISTED_UID) result code=3
+12-27 16:26:12.718   590   934 I AppWidgetServiceImpl: Updating package stopped masked state for uid 10209 package com.cahangir.launcher isStopped false
+12-27 16:26:12.719   989  1055 D WindowManagerShell: onActivityRestartAttempt: ComponentInfo{com.cahangir.launcher/com.cahangir.launcher.MainActivity}
+12-27 16:26:12.750   590   626 I ActivityManager: Start proc 3049:com.cahangir.launcher/u0a209 for top-activity {com.cahangir.launcher/com.cahangir.launcher.MainActivity}
+12-27 16:26:12.813   590   590 I AppsFilter: interaction: PackageSetting{e49ed8b com.android.microdroid.empty_payload/10189} -> PackageSetting{5cae68 com.cahangir.launcher/10209} BLOCKED
+12-27 16:26:12.879  1524  2273 I AiAiCaptions: maybeDownloadModelAndUpdateComponents(): model set [en_US] is available to download.
+12-27 16:26:12.935  3049  3049 D nativeloader: Configuring clns-7 for other apk /data/app/~~GavhfM2SEJ98LI0Itg6kQA==/com.cahangir.launcher-Hfd7-AiYigg1D_aGylK2kA==/base.apk. target_sdk_version=37, uses_libraries=, library_path=/data/app/~~GavhfM2SEJ98LI0Itg6kQA==/com.cahangir.launcher-Hfd7-AiYigg1D_aGylK2kA==/lib/x86_64:/data/app/~~GavhfM2SEJ98LI0Itg6kQA==/com.cahangir.launcher-Hfd7-AiYigg1D_aGylK2kA==/base.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/com.cahangir.launcher
+12-27 16:26:13.112   590   952 D ShortcutService: changing package: com.cahangir.launcher userId0
+12-27 16:26:13.112   590   952 D ShortcutService: handlePackageChanged: com.cahangir.launcher user=0
+12-27 16:26:13.112   590   952 D ShortcutService: rescanPackageIfNeeded 0@com.cahangir.launcher, forceRescan=true , isNewApp=true
+12-27 16:26:13.113   590   952 D ShortcutService: Package com.cahangir.launcher has 0 manifest shortcut(s), and 0 share target(s)
+12-27 16:26:13.225  1524  1524 I AiAiEcho: AppFetcherImpl onPackageChanged com.cahangir.launcher.
+12-27 16:26:13.322  1241  1241 I OverviewComponentObserver: updateOverviewTargets: mIsHomeDisabled=false, isDefaultHomeNull=false, mIsDefaultHome=false
+12-27 16:26:13.336  1241  1241 I OverviewComponentObserver: updateOverviewTargets: mIsHomeDisabled=false, isDefaultHomeNull=false, mIsDefaultHome=false
+12-27 16:26:13.437  1524  2289 I AiAiEcho: AppIndexer Package:[com.cahangir.launcher] UserProfile:[0] Enabled:[true].
+12-27 16:26:13.437  1524  2289 I AiAiEcho: AppFetcherImplV2 updateApps package:[com.cahangir.launcher], userId:[0], reason:[package is updated.].
+12-27 16:26:13.446  3049  3049 I CahangirLaunch: --- launcher created (new), instant-app-launch
+12-27 16:26:13.466  1164  1164 D CarrierSvcBindHelper: onPackageAdded: com.cahangir.launcher
+12-27 16:26:13.481  1164  1388 D ImsResolver: maybeAddedImsService, packageName: com.cahangir.launcher
+12-27 16:26:13.482  3049  3049 I CahangirLaunch: launcher visible (onStart)
+12-27 16:26:13.487  3049  3049 I CahangirLaunch: resumed
+12-27 16:26:13.544  3049  3049 I CahangirLaunch: back home: first frame 57 ms after resume
+12-27 16:26:13.544   590  1322 D CoreBackPreview: Window{56c9e56 u0 com.cahangir.launcher/com.cahangir.launcher.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@314c3c4, mPriority=-1, mIsAnimationCallback=false}
+12-27 16:26:13.549  1164  1164 D CarrierSvcBindHelper: onPackageModified: com.cahangir.launcher
+12-27 16:26:13.561  1164  1388 D ImsResolver: maybeAddedImsService, packageName: com.cahangir.launcher
+12-27 16:26:13.683   590  1928 D CoreBackPreview: Window{56c9e56 u0 com.cahangir.launcher/com.cahangir.launcher.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@62a65db, mPriority=0, mIsAnimationCallback=true}
+12-27 16:26:13.707  1164  1164 I Telephony: TelecomAccountRegistry$AccountEntry: registerPstnPhoneAccount: Registering account=[[ ] PhoneAccount: ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, 1, UserHandle{0} Capabilities: CallProvider MultiUser PlaceEmerg SimSub  Audio Routes: BESW Schemes: tel voicemail  Extras: Bundle[{android.telecom.extra.SUPPORTS_VIDEO_CALLING_FALLBACK=true}] GroupId: *** SC Restrictions: [ ]] with Telecom. subId=1
+12-27 16:26:13.719   590  1932 I Telecom : TelecomServiceImpl$1: registerPhoneAccount: account=[[ ] PhoneAccount: ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, 1, UserHandle{0} Capabilities: CallProvider MultiUser PlaceEmerg SimSub  Audio Routes: BESW Schemes: tel voicemail  Extras: Bundle[{android.telecom.extra.SUPPORTS_VIDEO_CALLING_FALLBACK=true}] GroupId: *** SC Restrictions: [ ]]: TSI.rPA(cap)@AJU🔒
+12-27 16:26:13.719   590  1932 I Telecom : PhoneAccountRegistrar: Modify account: [ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, 1, UserHandle{0}]: TSI.rPA(cap)@AJU🔒
+12-27 16:26:13.724   590  1932 I Telecom : CallsManager: handlePhoneAccountChanged: phoneAccount=[[X] PhoneAccount: ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, 1, UserHandle{0} Capabilities: CallProvider MultiUser PlaceEmerg SimSub  Audio Routes: BESW Schemes: tel voicemail  Extras: Bundle[{android.telecom.extra.SUPPORTS_VIDEO_CALLING_FALLBACK=true}] GroupId: *** SC Restrictions: [ ]]: TSI.rPA(cap)@AJU🔒
+12-27 16:26:13.731  1164  1164 I Telephony: TelecomAccountRegistry$AccountEntry: Registered phoneAccount: [[ ] PhoneAccount: ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, 1, UserHandle{0} Capabilities: CallProvider MultiUser PlaceEmerg SimSub  Audio Routes: BESW Schemes: tel voicemail  Extras: Bundle[{android.telecom.extra.SUPPORTS_VIDEO_CALLING_FALLBACK=true}] GroupId: *** SC Restrictions: [ ]] with handle: ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, 1, UserHandle{0}
+12-27 16:26:13.892  1164  1164 I Telephony: TelecomAccountRegistry$AccountEntry: registerPstnPhoneAccount: Registering account=[[ ] PhoneAccount: ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, 1, UserHandle{0} Capabilities: CallProvider MultiUser PlaceEmerg SimSub  Audio Routes: BESW Schemes: tel voicemail  Extras: Bundle[{android.telecom.extra.SUPPORTS_VIDEO_CALLING_FALLBACK=true}] GroupId: *** SC Restrictions: [ ]] with Telecom. subId=1
+12-27 16:26:13.896   590  1932 I Telecom : TelecomServiceImpl$1: registerPhoneAccount: account=[[ ] PhoneAccount: ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, 1, UserHandle{0} Capabilities: CallProvider MultiUser PlaceEmerg SimSub  Audio Routes: BESW Schemes: tel voicemail  Extras: Bundle[{android.telecom.extra.SUPPORTS_VIDEO_CALLING_FALLBACK=true}] GroupId: *** SC Restrictions: [ ]]: TSI.rPA(cap)@AJo🔒
+12-27 16:26:13.898   590  1932 I Telecom : PhoneAccountRegistrar: Modify account: [ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, 1, UserHandle{0}]: TSI.rPA(cap)@AJo🔒
+12-27 16:26:13.917   590  1932 I Telecom : CallsManager: handlePhoneAccountChanged: phoneAccount=[[X] PhoneAccount: ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, 1, UserHandle{0} Capabilities: CallProvider MultiUser PlaceEmerg SimSub  Audio Routes: BESW Schemes: tel voicemail  Extras: Bundle[{android.telecom.extra.SUPPORTS_VIDEO_CALLING_FALLBACK=true}] GroupId: *** SC Restrictions: [ ]]: TSI.rPA(cap)@AJo🔒
+12-27 16:26:13.923  1164  1164 I Telephony: TelecomAccountRegistry$AccountEntry: Registered phoneAccount: [[ ] PhoneAccount: ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, 1, UserHandle{0} Capabilities: CallProvider MultiUser PlaceEmerg SimSub  Audio Routes: BESW Schemes: tel voicemail  Extras: Bundle[{android.telecom.extra.SUPPORTS_VIDEO_CALLING_FALLBACK=true}] GroupId: *** SC Restrictions: [ ]] with handle: ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, 1, UserHandle{0}
+12-27 16:26:14.257  1578  2716 I Blockstore: [DataStoreImpl] Clearing Blockstore Data for package com.cahangir.launcher [CONTEXT service_id=258 ]
+12-27 16:26:14.325  1300  3192 I TrustedTime: Initializing single user components. [CONTEXT service_id=326 ]
+12-27 16:26:14.357  1164  1164 I Telephony: TelecomAccountRegistry$AccountEntry: registerPstnPhoneAccount: Registering account=[[ ] PhoneAccount: ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, 1, UserHandle{0} Capabilities: CallProvider MultiUser PlaceEmerg SimSub  Audio Routes: BESW Schemes: tel voicemail  Extras: Bundle[{android.telecom.extra.SUPPORTS_VIDEO_CALLING_FALLBACK=true}] GroupId: *** SC Restrictions: [ ]] with Telecom. subId=1
+12-27 16:26:14.357   590  1932 I Telecom : TelecomServiceImpl$1: registerPhoneAccount: account=[[ ] PhoneAccount: ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, 1, UserHandle{0} Capabilities: CallProvider MultiUser PlaceEmerg SimSub  Audio Routes: BESW Schemes: tel voicemail  Extras: Bundle[{android.telecom.extra.SUPPORTS_VIDEO_CALLING_FALLBACK=true}] GroupId: *** SC Restrictions: [ ]]: TSI.rPA(cap)@AJ4🔒
+12-27 16:26:14.358   590  1932 I Telecom : PhoneAccountRegistrar: Modify account: [ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, 1, UserHandle{0}]: TSI.rPA(cap)@AJ4🔒
+12-27 16:26:14.362   590  1932 I Telecom : CallsManager: handlePhoneAccountChanged: phoneAccount=[[X] PhoneAccount: ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, 1, UserHandle{0} Capabilities: CallProvider MultiUser PlaceEmerg SimSub  Audio Routes: BESW Schemes: tel voicemail  Extras: Bundle[{android.telecom.extra.SUPPORTS_VIDEO_CALLING_FALLBACK=true}] GroupId: *** SC Restrictions: [ ]]: TSI.rPA(cap)@AJ4🔒
+12-27 16:26:14.362   989  1055 V WindowManagerShell:  Checking filter Pair{{types=[] flags=0x0] notFlags=0x0 checks=[{atype=undefined independent=true modes=[OPEN,TO_FRONT] flags=IN_TASK_WITH_EMBEDDED_ACTIVITY mustBeTask=false order=ANY topActivity=ComponentInfo{com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity} launchCookie=null},{atype=undefined independent=true modes=[CLOSE,TO_BACK] flags=IN_TASK_WITH_EMBEDDED_ACTIVITY mustBeTask=false order=ANY topActivity=null launchCookie=null}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@d911448, appThread = android.app.IApplicationThread$Stub$Proxy@2a3c2e1, debugName = OverlaySwipeBack }}
+12-27 16:26:14.363   989  1055 V WindowManagerShell:  Checking filter Pair{{types=[] flags=0x0] notFlags=0x100 checks=[{atype=home independent=true modes=[OPEN,TO_FRONT] flags=NONE mustBeTask=false order=TOP topActivity=ComponentInfo{com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity} launchCookie=null},{atype=standard independent=true modes=[CLOSE,TO_BACK] flags=NONE mustBeTask=false order=ANY topActivity=null launchCookie=null}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@1124d8b, appThread = android.app.IApplicationThread$Stub$Proxy@ced8e68, debugName = QuickstepLaunchHome }}
+12-27 16:26:14.508   590   613 I ActivityTaskManager: Displayed com.cahangir.launcher/.MainActivity for user 0: +1s762ms
+12-27 16:26:14.509   590   613 V WindowManager: Sent Transition (#10) createdAt=12-27 16:26:12.593 via request=TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=8 displayId=0 isRunning=true baseIntent=Intent { act=android.intent.action.MAIN cat=[android.intent.category.HOME] flg=0x10800100 cmp=com.cahangir.launcher/.MainActivity } baseActivity=ComponentInfo{com.cahangir.launcher/com.cahangir.launcher.MainActivity} topActivity=ComponentInfo{com.cahangir.launcher/com.cahangir.launcher.MainActivity} origActivity=null realActivity=ComponentInfo{com.cahangir.launcher/com.cahangir.launcher.MainActivity} numActivities=1 lastActiveTime=35154 supportsMultiWindow=false resizeMode=0 isResizeable=false minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{RemoteToken{bb412e6 Task{ac1db05 #8 type=home I=com.cahangir.launcher/.MainActivity}}} topActivityType=2 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=null topActivityInfo=ActivityInfo{d525027 com.cahangir.launcher.MainActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=true isSleeping=false locusId=null displayAreaFeatureId=1 isTopActivityTransparent=false appCompatTaskInfo=AppCompatTaskInfo { topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= falseisLetterboxEducationEnabled= true isLetterboxDoubleTapEnabled= false topActivityEligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=1080 topActivityLetterboxHeight=2400 isUserFullscreenOverrideEnabled=false isSystemFullscreenOverrideEnabled=false cameraCompatTaskInfo=CameraCompatTaskInfo { cameraCompatControlState=hidden freeformCameraCompatMode=inactive}}}, pipTask = null, remoteTransition = null, displayChange = null, flags = 0, debugId = 10 }
+12-27 16:26:14.509   590   613 V WindowManager:         {WCT{RemoteToken{bb412e6 Task{ac1db05 #8 type=home I=com.cahangir.launcher/.MainActivity}}} m=OPEN f=SHOW_WALLPAPER leash=Surface(name=Task=8)/@0xaebf4e5 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0 taskParent=-1},
+12-27 16:26:14.528   590   624 D AutofillManagerServiceImpl: Set component for user 0 as ComponentInfo{com.google.android.gms/com.google.android.gms.autofill.service.AutofillService} and info as ServiceInfo{99d0196 com.google.android.gms.autofill.service.AutofillService}
+12-27 16:26:14.689  3130  3130 I CAM_SetActivitiesCamera: component state is 1
+12-27 16:26:14.771  1177  1177 D PrivateSpaceBroadcastReceiver: Setting component ComponentInfo{com.android.settings/com.android.settings.privatespace.PrivateSpaceAuthenticationActivity} state: 1
+12-27 16:26:14.801   590   590 V NotificationManagerService$NotificationListeners: enabling notification listener for 0: ComponentInfo{com.google.android.apps.nexuslauncher/com.android.launcher3.notification.NotificationListener}
+12-27 16:26:14.801   590   590 V NotificationManagerService$NotificationListeners: Not registering ComponentInfo{com.google.android.apps.nexuslauncher/com.android.launcher3.notification.NotificationListener} is already bound
+12-27 16:26:14.801   590   590 V NotificationManagerService$NotificationListeners: enabling notification listener for 0: ComponentInfo{com.google.android.as/com.google.android.apps.miphone.aiai.common.notification.service.AiAiNotificationListenerService}
+12-27 16:26:14.801   590   590 V NotificationManagerService$NotificationListeners: Not registering ComponentInfo{com.google.android.as/com.google.android.apps.miphone.aiai.common.notification.service.AiAiNotificationListenerService} is already bound
+12-27 16:26:14.801   590   590 V NotificationManagerService$NotificationAssistants: enabling notification assistant for 0: ComponentInfo{com.google.android.as/com.google.android.apps.miphone.aiai.common.notification.service.AiAiNotificationAssistantService}
+12-27 16:26:14.801   590   590 V NotificationManagerService$NotificationAssistants: Not registering ComponentInfo{com.google.android.as/com.google.android.apps.miphone.aiai.common.notification.service.AiAiNotificationAssistantService} is already bound
+12-27 16:26:14.816  1241  1286 D ModelWriter: removing items from db . Reason: [removed because the corresponding package or component is removed. mOp=2 removedPackages=[com.google.android.gms.supervision] removedComponents=[]]
+12-27 16:26:14.887   590  1531 D BackupTransportManager: [UserID:0] Transport com.google.android.gms/.backup.component.D2dTransportService registered
+12-27 16:26:14.916  1241  1286 D SessionCommitReceiver: Removing PromiseIcon for package: com.cahangir.launcher, install reason: 0, alreadyAddedPromiseIcon: false
+12-27 16:26:14.917  1241  1286 D PackageUpdatedTask: Package updated: mOp=ADD packages=[com.cahangir.launcher]
+12-27 16:26:15.019   590   624 D ShortcutService: Getting shortcuts for launcher= com.cahangir.launcheruser=0 pkg=com.google.android.googlequicksearchbox
+12-27 16:26:15.569   590   624 D ShortcutService: Getting shortcuts for launcher= com.cahangir.launcheruser=0 pkg=com.google.android.gms
+12-27 16:26:15.587  1241  1286 D PackageUpdatedTask: Package updated: mOp=UPDATE packages=[com.cahangir.launcher]
+12-27 16:26:15.703  3049  3049 I CahangirLaunch: window focus gained
+12-27 16:26:15.704   590   713 I ImeTracker: com.cahangir.launcher:acb1dde5: onRequestHide at ORIGIN_SERVER reason HIDE_ALWAYS_HIDDEN_STATE fromUser false
+12-27 16:26:15.707   590   713 I ImeTracker: com.cahangir.launcher:acb1dde5: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-27 16:26:15.746  1464  1464 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1986 onStartInput(EditorInfo{EditorInfo{packageName=com.cahangir.launcher, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, false)
+12-27 16:26:15.747   590  1922 W PackageConfigPersister: App-specific configuration not found for packageName: com.cahangir.launcher and userId: 0
+12-27 16:26:15.751   590   624 D ShortcutService: Getting shortcuts for launcher= com.cahangir.launcheruser=0 pkg=com.android.settings
+12-27 16:26:16.511   590   590 W system_server: Long monitor contention with owner binder:590_E (1313) at int com.android.server.job.JobSchedulerService.getUidProcState(int)(JobSchedulerService.java:2479) waiters=3 in void com.android.server.job.JobServiceContext.onServiceConnected(android.content.ComponentName, android.os.IBinder) for 206ms
+12-27 16:26:16.545  1241  1247 W s.nexuslauncher: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~GavhfM2SEJ98LI0Itg6kQA==/com.cahangir.launcher-Hfd7-AiYigg1D_aGylK2kA==/base.apk' with 1 weak references
+12-27 16:26:16.734   590   952 D ShortcutService: Saving package item com.cahangir.launcher to /data/system_ce/0/shortcut_service/launchers/com.cahangir.launcher0.xml
+12-27 16:26:16.754  1578  2034 I Icing   : IndexChimeraService.getServiceInterface callingPackage=com.google.android.gms componentName=AppsCorpus serviceId=32
+12-27 16:26:16.889  1578  1968 I Icing   : IndexChimeraService.getServiceInterface callingPackage=com.google.android.gms componentName=IpaAppsCorpus serviceId=32
+12-27 16:26:16.892   590   590 W AutofillManagerServiceImpl: remote service died: RemoteInlineSuggestionRenderService[ComponentInfo{com.google.android.ext.services/android.ext.services.autofill.InlineSuggestionRenderServiceImpl} 125947845 (unbound)]
+12-27 16:26:16.899  1578  2034 I Icing   : IndexChimeraService.getServiceInterface callingPackage=com.google.android.gms componentName=null serviceId=30
+12-27 16:26:16.901  1524  3019 I AiAiEcho: Settings changed for uri: content://settings/secure/dropbox:data_app_anr
+12-27 16:26:17.155     0     0 I servicemanager: Caller(pid=2760,uid=10194,sid=u:r:rkpdapp:s0:c194,c256,c512,c768) Found android.hardware.security.keymint.IRemotelyProvisionedComponent/default in device VINTF manifest.
+12-27 16:26:17.188  2760  3332 I RkpdPeriodicProvisioner: Starting provisioning for com.android.rkpdapp.interfaces.SystemInterface{android.hardware.security.keymint.IRemotelyProvisionedComponent/default}
+12-27 16:26:17.194  2760  3332 I RkpdPeriodicProvisioner: Successfully provisioned com.android.rkpdapp.interfaces.SystemInterface{android.hardware.security.keymint.IRemotelyProvisionedComponent/default}
+12-27 16:26:17.453  1578  1585 W gle.android.gms: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~GavhfM2SEJ98LI0Itg6kQA==/com.cahangir.launcher-Hfd7-AiYigg1D_aGylK2kA==/base.apk' with 1 weak references
+12-27 16:26:17.893   590  1313 W PackageManager: Cannot suspend package "com.cahangir.launcher": contains the active launcher
+12-27 16:26:18.174  1241  1286 D ModelWriter: removing items from db . Reason: [removed because the corresponding package or component is removed. mOp=2 removedPackages=[com.android.nfc] removedComponents=[]]
+12-27 16:26:18.178  1241  1286 D ModelWriter: removing items from db . Reason: [removed because the corresponding package or component is removed. mOp=2 removedPackages=[com.google.android.devicelockcontroller] removedComponents=[]]
+12-27 16:26:18.307  1578  1968 I Icing   : Query from package: com.google.android.gms, component: IpaAppsCorpus, restrict package: com.google.android.gms, start: 0, num: 100
+12-27 16:26:18.308  1578  2034 I Icing   : Query from package: com.google.android.gms, component: AppsCorpus, restrict package: com.google.android.gms, start: 0, num: 100
+12-27 16:26:18.344  1578  2034 I Icing   : IndexChimeraService.getServiceInterface callingPackage=com.google.android.gms componentName=null serviceId=36
+12-27 16:26:18.465  1164  1164 I Telephony: TelecomAccountRegistry$AccountEntry: registerPstnPhoneAccount: Registering account=[[ ] PhoneAccount: ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, 1, UserHandle{0} Capabilities: CallProvider MultiUser PlaceEmerg SimSub  Audio Routes: BESW Schemes: tel voicemail  Extras: Bundle[{android.telecom.extra.SUPPORTS_VIDEO_CALLING_FALLBACK=true}] GroupId: *** SC Restrictions: [ ]] with Telecom. subId=1
+12-27 16:26:18.465   590  1935 I Telecom : TelecomServiceImpl$1: registerPhoneAccount: account=[[ ] PhoneAccount: ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, 1, UserHandle{0} Capabilities: CallProvider MultiUser PlaceEmerg SimSub  Audio Routes: BESW Schemes: tel voicemail  Extras: Bundle[{android.telecom.extra.SUPPORTS_VIDEO_CALLING_FALLBACK=true}] GroupId: *** SC Restrictions: [ ]]: TSI.rPA(cap)@ALI🔒
+12-27 16:26:18.486   590  1935 I Telecom : PhoneAccountRegistrar: Modify account: [ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, 1, UserHandle{0}]: TSI.rPA(cap)@ALI🔒
+12-27 16:26:18.510   590  1935 I Telecom : CallsManager: handlePhoneAccountChanged: phoneAccount=[[X] PhoneAccount: ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, 1, UserHandle{0} Capabilities: CallProvider MultiUser PlaceEmerg SimSub  Audio Routes: BESW Schemes: tel voicemail  Extras: Bundle[{android.telecom.extra.SUPPORTS_VIDEO_CALLING_FALLBACK=true}] GroupId: *** SC Restrictions: [ ]]: TSI.rPA(cap)@ALI🔒
+12-27 16:26:18.519  1164  1164 I Telephony: TelecomAccountRegistry$AccountEntry: Registered phoneAccount: [[ ] PhoneAccount: ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, 1, UserHandle{0} Capabilities: CallProvider MultiUser PlaceEmerg SimSub  Audio Routes: BESW Schemes: tel voicemail  Extras: Bundle[{android.telecom.extra.SUPPORTS_VIDEO_CALLING_FALLBACK=true}] GroupId: *** SC Restrictions: [ ]] with handle: ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, 1, UserHandle{0}
+12-27 16:26:18.758  3049  3430 D ProfileInstaller: Installing profile for com.cahangir.launcher
+12-27 16:26:18.778  1164  1164 I Telephony: TelecomAccountRegistry$AccountEntry: registerPstnPhoneAccount: Registering account=[[ ] PhoneAccount: ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, 1, UserHandle{0} Capabilities: CallProvider MultiUser PlaceEmerg SimSub  Audio Routes: BESW Schemes: tel voicemail  Extras: Bundle[{android.telecom.extra.SUPPORTS_VIDEO_CALLING_FALLBACK=true}] GroupId: *** SC Restrictions: [ ]] with Telecom. subId=1
+12-27 16:26:18.783   590  1928 I Telecom : TelecomServiceImpl$1: registerPhoneAccount: account=[[ ] PhoneAccount: ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, 1, UserHandle{0} Capabilities: CallProvider MultiUser PlaceEmerg SimSub  Audio Routes: BESW Schemes: tel voicemail  Extras: Bundle[{android.telecom.extra.SUPPORTS_VIDEO_CALLING_FALLBACK=true}] GroupId: *** SC Restrictions: [ ]]: TSI.rPA(cap)@ALY🔒
+12-27 16:26:18.785   590  1928 I Telecom : PhoneAccountRegistrar: Modify account: [ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, 1, UserHandle{0}]: TSI.rPA(cap)@ALY🔒
+12-27 16:26:18.785   590  1928 I Telecom : CallsManager: handlePhoneAccountChanged: phoneAccount=[[X] PhoneAccount: ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, 1, UserHandle{0} Capabilities: CallProvider MultiUser PlaceEmerg SimSub  Audio Routes: BESW Schemes: tel voicemail  Extras: Bundle[{android.telecom.extra.SUPPORTS_VIDEO_CALLING_FALLBACK=true}] GroupId: *** SC Restrictions: [ ]]: TSI.rPA(cap)@ALY🔒
+12-27 16:26:19.006  3049  3058 I hangir.launcher: Compiler allocated 11MB to compile void com.cahangir.launcher.ui.LauncherAppKt.LauncherContent(com.cahangir.launcher.ui.LauncherViewModel, com.cahangir.launcher.feature.cahangir.CahangirViewModel, java.lang.Integer, androidx.compose.runtime.GapComposer, int)
+12-27 16:26:19.025  3049  3058 I hangir.launcher: Compiler allocated 4889KB to compile void com.cahangir.launcher.ui.LineHomeKt.LineHome(com.cahangir.launcher.ui.LauncherViewModel, com.cahangir.launcher.feature.cahangir.CahangirViewModel, com.cahangir.launcher.ui.LineHomeData, com.cahangir.launcher.ui.AppActions, com.cahangir.launcher.feature.home.HomeCallbacks, kotlin.jvm.functions.Function1, kotlin.jvm.functions.Function1, java.lang.String, kotlin.jvm.functions.Function0, kotlin.jvm.functions.Function1, androidx.compose.runtime.internal.ComposableLambdaImpl, androidx.compose.runtime.internal.ComposableLambdaImpl, androidx.compose.runtime.GapComposer, int)
+12-27 16:26:19.043  1164  1164 I Telephony: TelecomAccountRegistry$AccountEntry: registerPstnPhoneAccount: Registering account=[[ ] PhoneAccount: ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, 1, UserHandle{0} Capabilities: CallProvider MultiUser PlaceEmerg SimSub  Audio Routes: BESW Schemes: tel voicemail  Extras: Bundle[{android.telecom.extra.SUPPORTS_VIDEO_CALLING_FALLBACK=true}] GroupId: *** SC Restrictions: [ ]] with Telecom. subId=1
+12-27 16:26:19.043   590  1932 I Telecom : TelecomServiceImpl$1: registerPhoneAccount: account=[[ ] PhoneAccount: ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, 1, UserHandle{0} Capabilities: CallProvider MultiUser PlaceEmerg SimSub  Audio Routes: BESW Schemes: tel voicemail  Extras: Bundle[{android.telecom.extra.SUPPORTS_VIDEO_CALLING_FALLBACK=true}] GroupId: *** SC Restrictions: [ ]]: TSI.rPA(cap)@ALk🔒
+12-27 16:26:19.044   590  1932 I Telecom : PhoneAccountRegistrar: Modify account: [ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, 1, UserHandle{0}]: TSI.rPA(cap)@ALk🔒
+12-27 16:26:19.051   590  1932 I Telecom : CallsManager: handlePhoneAccountChanged: phoneAccount=[[X] PhoneAccount: ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, 1, UserHandle{0} Capabilities: CallProvider MultiUser PlaceEmerg SimSub  Audio Routes: BESW Schemes: tel voicemail  Extras: Bundle[{android.telecom.extra.SUPPORTS_VIDEO_CALLING_FALLBACK=true}] GroupId: *** SC Restrictions: [ ]]: TSI.rPA(cap)@ALk🔒
+12-27 16:26:19.065  1241  1247 W s.nexuslauncher: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~GavhfM2SEJ98LI0Itg6kQA==/com.cahangir.launcher-Hfd7-AiYigg1D_aGylK2kA==/base.apk' with 1 weak references
+12-27 16:26:19.078  1164  1164 I Telephony: TelecomAccountRegistry$AccountEntry: Registered phoneAccount: [[ ] PhoneAccount: ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, 1, UserHandle{0} Capabilities: CallProvider MultiUser PlaceEmerg SimSub  Audio Routes: BESW Schemes: tel voicemail  Extras: Bundle[{android.telecom.extra.SUPPORTS_VIDEO_CALLING_FALLBACK=true}] GroupId: *** SC Restrictions: [ ]] with handle: ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, 1, UserHandle{0}
+12-27 16:26:19.419   989   989 D TileServices: Couldn't find tile for ComponentInfo{com.google.android.apps.wellbeing/com.google.android.apps.wellbeing.screen.ui.GrayscaleTileService}(0)
+12-27 16:26:19.447  1164  1164 I Telephony: TelecomAccountRegistry$AccountEntry: registerPstnPhoneAccount: Registering account=[[ ] PhoneAccount: ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, 1, UserHandle{0} Capabilities: CallProvider MultiUser PlaceEmerg SimSub  Audio Routes: BESW Schemes: tel voicemail  Extras: Bundle[{android.telecom.extra.SUPPORTS_VIDEO_CALLING_FALLBACK=true}] GroupId: *** SC Restrictions: [ ]] with Telecom. subId=1
+12-27 16:26:19.450   590  1923 I Telecom : TelecomServiceImpl$1: registerPhoneAccount: account=[[ ] PhoneAccount: ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, 1, UserHandle{0} Capabilities: CallProvider MultiUser PlaceEmerg SimSub  Audio Routes: BESW Schemes: tel voicemail  Extras: Bundle[{android.telecom.extra.SUPPORTS_VIDEO_CALLING_FALLBACK=true}] GroupId: *** SC Restrictions: [ ]]: TSI.rPA(cap)@AL4🔒
+12-27 16:26:19.451   590  1923 I Telecom : PhoneAccountRegistrar: Modify account: [ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, 1, UserHandle{0}]: TSI.rPA(cap)@AL4🔒
+12-27 16:26:19.452   590  1923 I Telecom : CallsManager: handlePhoneAccountChanged: phoneAccount=[[X] PhoneAccount: ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, 1, UserHandle{0} Capabilities: CallProvider MultiUser PlaceEmerg SimSub  Audio Routes: BESW Schemes: tel voicemail  Extras: Bundle[{android.telecom.extra.SUPPORTS_VIDEO_CALLING_FALLBACK=true}] GroupId: *** SC Restrictions: [ ]]: TSI.rPA(cap)@AL4🔒
+12-27 16:26:19.517  1578  3424 I ModuleSetMgr: Download of container feature mlkit.docscan.crop is disabled.
+12-27 16:26:19.517  1578  3424 I ModuleSetMgr: Download of container feature mlkit.docscan.enhance is disabled.
+12-27 16:26:19.517  1578  3424 I ModuleSetMgr: Download of container feature mlkit.docscan.shadow is disabled.
+12-27 16:26:19.517  1578  3424 I ModuleSetMgr: Download of container feature mlkit.segmentation.subject is disabled.
+12-27 16:26:19.641  1300  3188 I Auth    : [AuthManaged, PasswordComplexityHelperImpl] Updating password complexity components state.
+12-27 16:26:19.891  1578  2032 I ModuleSetMgr: Download of container feature mlkit.docscan.crop is disabled.
+12-27 16:26:19.891  1578  2032 I ModuleSetMgr: Download of container feature mlkit.docscan.enhance is disabled.
+12-27 16:26:19.891  1578  2032 I ModuleSetMgr: Download of container feature mlkit.docscan.shadow is disabled.
+12-27 16:26:19.891  1578  2032 I ModuleSetMgr: Download of container feature mlkit.segmentation.subject is disabled.
+12-27 16:26:19.971  1177  1186 W ndroid.settings: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~GavhfM2SEJ98LI0Itg6kQA==/com.cahangir.launcher-Hfd7-AiYigg1D_aGylK2kA==/base.apk' with 1 weak references
+12-27 16:26:20.002  1578  1585 W gle.android.gms: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~GavhfM2SEJ98LI0Itg6kQA==/com.cahangir.launcher-Hfd7-AiYigg1D_aGylK2kA==/base.apk' with 1 weak references
+12-27 16:26:20.090  1177  1186 W ndroid.settings: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~GavhfM2SEJ98LI0Itg6kQA==/com.cahangir.launcher-Hfd7-AiYigg1D_aGylK2kA==/base.apk' with 1 weak references
+12-27 16:26:20.532  1443  1458 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~GavhfM2SEJ98LI0Itg6kQA==/com.cahangir.launcher-Hfd7-AiYigg1D_aGylK2kA==/base.apk' with 1 weak references
+12-27 16:26:20.744   989   989 D TileServices: Couldn't find tile for ComponentInfo{com.google.android.apps.wellbeing/com.google.android.apps.wellbeing.focusmode.quicksettings.FocusModeTileService}(0)
+12-27 16:26:22.110   590   624 D ShortcutService: Getting shortcuts for launcher= com.cahangir.launcheruser=0 pkg=com.google.android.apps.messaging
+12-27 16:26:23.168   590  1922 I RemoteProvisionSysSvc: getRegistration(android.hardware.security.keymint.IRemotelyProvisionedComponent/default)
+12-27 16:26:23.316     0     0 I servicemanager: Caller(pid=201,uid=1017,sid=u:r:keystore:s0) Found android.hardware.security.keymint.IRemotelyProvisionedComponent/default in device VINTF manifest.
+12-27 16:26:23.327     0     0 I servicemanager: Caller(pid=2760,uid=10194,sid=u:r:rkpdapp:s0:c194,c256,c512,c768) Found android.hardware.security.keymint.IRemotelyProvisionedComponent/default in device VINTF manifest.
+12-27 16:26:23.186  2760  2874 I RkpdRegistrationBinder: Key requested for : android.hardware.security.keymint.IRemotelyProvisionedComponent/default, clientUid: 1017, keyId: 10143, callback: 249190060
+12-27 16:26:23.344     0     0 I servicemanager: Caller(pid=201,uid=1017,sid=u:r:keystore:s0) Found android.hardware.security.keymint.IRemotelyProvisionedComponent/default in device VINTF manifest.
+12-27 16:26:23.819  1578  2715 I Auth    : [AuthManaged, PasswordComplexityHelperImpl] Updating password complexity components state.
+12-27 16:26:23.824  1578  2715 I Auth    : [AuthManaged, PasswordComplexityHelperImpl] Updating password complexity components state.
+12-27 16:26:24.177  1578  2692 V Backup  : [ComponentEnabler] Enabling components
+12-27 16:26:24.177  1578  2692 I Backup  : [TargetEnabler] Setting target components to enabled = false
+12-27 16:26:24.182  1578  2692 I Backup  : [SourceEnabler] Setting source components to enabled = true
+12-27 16:26:24.183  1578  2692 W Backup  : [ComponentEnablerUtil] Unable to set component 'com.google.android.gms.backup.component.RestoreSessionV0Service' to enabled=true
+12-27 16:26:24.183  1578  2692 W Backup  : [ComponentEnablerUtil] Unable to set component 'com.google.android.gms.backup.component.CloudRestoreFlowActivity' to enabled=true
+12-27 16:26:24.184  1578  2692 W Backup  : [ComponentEnablerUtil] Unable to set component 'com.google.android.gms.backup.component.D2dMigrateFlowActivity' to enabled=false
+12-27 16:26:24.184  1578  2692 V Backup  : [ComponentEnabler] Scheduling tasks.
+12-27 16:26:25.019  3049  3058 I hangir.launcher: Compiler allocated 4127KB to compile java.lang.Object com.cahangir.launcher.feature.home.DayModeUiKt$$ExternalSyntheticLambda3.invoke(java.lang.Object, java.lang.Object, java.lang.Object)
+12-27 16:26:25.165  3747  3747 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-27 16:26:25.171  3747  3747 I AndroidRuntime: Using default boot image
+12-27 16:26:25.171  3747  3747 I AndroidRuntime: Leaving lock profiling enabled
+12-27 16:26:25.373  3747  3747 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-27 16:26:25.412   590   672 W system_server: Long monitor contention with owner shortcut (952) at void com.android.server.pm.ShortcutService.injectPostToHandlerDebounced(java.lang.Object, java.lang.Runnable)(ShortcutService.java:1785) waiters=0 in java.util.List com.android.server.pm.ShortcutService$LocalService.getShortcuts(int, java.lang.String, long, java.lang.String, java.util.List, java.util.List, android.content.ComponentName, int, int, int, int) for 201ms
+12-27 16:26:25.817  1578  2020 I DckStubModuleInit: Loading stub module components [CONTEXT service_id=289 ]
+12-27 16:26:25.922  1578  1899 I Icing   : IndexChimeraService.getServiceInterface callingPackage=com.google.android.googlequicksearchbox componentName=agsa_icing_connection serviceId=32
+12-27 16:26:25.926  1578  1968 I Icing   : IndexChimeraService.getServiceInterface callingPackage=com.google.android.googlequicksearchbox componentName=agsa_icing_connection serviceId=33
+12-27 16:26:25.938  1578  1585 W gle.android.gms: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~GavhfM2SEJ98LI0Itg6kQA==/com.cahangir.launcher-Hfd7-AiYigg1D_aGylK2kA==/base.apk' with 1 weak references
+12-27 16:26:26.018   590   624 D ShortcutService: Getting shortcuts for launcher= com.cahangir.launcheruser=0 pkg=com.google.android.youtube
+12-27 16:26:26.020   590   624 D ShortcutService: Getting shortcuts for launcher= com.cahangir.launcheruser=0 pkg=com.google.android.apps.messaging
+12-27 16:26:26.020   590   624 D ShortcutService: Getting shortcuts for launcher= com.cahangir.launcheruser=0 pkg=com.google.android.apps.maps
+12-27 16:26:26.021   590   624 D ShortcutService: Getting shortcuts for launcher= com.cahangir.launcheruser=0 pkg=com.google.android.gms
+12-27 16:26:26.037   590   624 D ShortcutService: Getting shortcuts for launcher= com.cahangir.launcheruser=0 pkg=com.android.settings
+12-27 16:26:26.231  3520  3591 I RcsAvailabilityUpdaterL: updateRcsAvailabilityForDefaultCallSim: hint: BOOT_COMPLETE, canReshowWelcomeMessage: false
+12-27 16:26:26.241  1578  3423 I LSRModuleInit: Attempting to change container components state to enabled: true [CONTEXT service_id=277 ]
+12-27 16:26:26.729  3747  3747 D AndroidRuntime: Shutting down VM
+12-27 16:26:26.921  1549  2724 I A       : Initializing all components
+12-27 16:26:27.156  1524  1544 I AiAiEcho: Settings changed for uri: content://settings/secure/dropbox:data_app_anr
+12-27 16:26:27.196  1578  1899 I Icing   : IndexChimeraService.getServiceInterface callingPackage=com.google.android.googlequicksearchbox componentName=null serviceId=36
+12-27 16:26:27.217  1300  2423 I Auth    : [AuthManaged, PasswordComplexityHelperImpl] Updating password complexity components state.
+12-27 16:26:27.238  1578  3171 I ModuleSetMgr: Download of container feature mlkit.docscan.crop is disabled.
+12-27 16:26:27.238  1578  3171 I ModuleSetMgr: Download of container feature mlkit.docscan.enhance is disabled.
+12-27 16:26:27.238  1578  3171 I ModuleSetMgr: Download of container feature mlkit.docscan.shadow is disabled.
+12-27 16:26:27.238  1578  3171 I ModuleSetMgr: Download of container feature mlkit.segmentation.subject is disabled.
+12-27 16:26:27.248  1578  3787 W PeoplePU: android.content.pm.PackageManager$NameNotFoundException: ComponentInfo{com.google.android.gms/com.google.android.gms.people.sync.focus.ContactsSyncAdapterService}
+12-27 16:26:27.317  1578  3171 I GmsDebugLogger: [53] +mlkit.barcode.ui:0
+12-27 16:26:27.347  1578  2034 I ModuleSetMgr: Download of container feature mlkit.docscan.crop is disabled.
+12-27 16:26:27.347  1578  2034 I ModuleSetMgr: Download of container feature mlkit.docscan.enhance is disabled.
+12-27 16:26:27.347  1578  2034 I ModuleSetMgr: Download of container feature mlkit.docscan.shadow is disabled.
+12-27 16:26:27.347  1578  2034 I ModuleSetMgr: Download of container feature mlkit.segmentation.subject is disabled.
+12-27 16:26:27.512     0     0 I servicemanager: Caller(pid=201,uid=1017,sid=u:r:keystore:s0) Found android.hardware.security.keymint.IRemotelyProvisionedComponent/default in device VINTF manifest.
+12-27 16:26:27.373   590  1135 I RemoteProvisionSysSvc: getRegistration(android.hardware.security.keymint.IRemotelyProvisionedComponent/default)
+12-27 16:26:27.539     0     0 I servicemanager: Caller(pid=2760,uid=10194,sid=u:r:rkpdapp:s0:c194,c256,c512,c768) Found android.hardware.security.keymint.IRemotelyProvisionedComponent/default in device VINTF manifest.
+12-27 16:26:27.397  2760  2821 I RkpdRegistrationBinder: Key requested for : android.hardware.security.keymint.IRemotelyProvisionedComponent/default, clientUid: 1017, keyId: 10143, callback: 65810840
+12-27 16:26:27.555     0     0 I servicemanager: Caller(pid=201,uid=1017,sid=u:r:keystore:s0) Found android.hardware.security.keymint.IRemotelyProvisionedComponent/default in device VINTF manifest.
+12-27 16:26:27.417  1443  1458 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~GavhfM2SEJ98LI0Itg6kQA==/com.cahangir.launcher-Hfd7-AiYigg1D_aGylK2kA==/base.apk' with 1 weak references
+12-27 16:26:27.452  3832  3885 I CarrierServices: Creating JibeServiceComponent [CONTEXT thread_id=54 ]
+12-27 16:26:27.499  1549  1800 I A       : Successfully initialized all components
+12-27 16:26:27.672  1524  2273 I AiAiCaptions: ComponentsManagerImpl::update()
+12-27 16:26:27.672  1524  2273 I AiAiCaptions: updateBasicComponents::updateBasicComponents()
+12-27 16:26:27.689  1578  2022 I ThreadNetworkModuleInit: Enable component com.google.android.gms.threadnetwork.ui.ShareCredentialsActivity [CONTEXT service_id=305 ]
+12-27 16:26:27.721  3896  3896 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-27 16:26:27.728  3896  3896 I AndroidRuntime: Using default boot image
+12-27 16:26:27.728  3896  3896 I AndroidRuntime: Leaving lock profiling enabled
+12-27 16:26:27.842  3896  3896 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-27 16:26:27.936  1524  2273 I AiAiCaptions: updateComponents(): Updated components state
+12-27 16:26:28.034  3832  3832 I BugleRcsEngine: Destroying JibeServiceComponent [CONTEXT thread_id=2 ]
+12-27 16:26:28.194  1504  1611 I MediaProvider: Changed PhotoPickerActivity component state to STATE_ENABLED ( 1 )
+12-27 16:26:28.194  1504  1611 I MediaProvider: Changed PhotoPickerGetContentActivity component state to STATE_ENABLED ( 1 )
+12-27 16:26:28.195  1504  1611 I MediaProvider: Changed PhotoPickerUserSelectActivity component state to STATE_ENABLED ( 1 )
+12-27 16:26:28.249   590   590 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-27 16:26:28.548  3832  3951 I BugleRcsEngine: Creating JibeServiceComponent [CONTEXT thread_id=63 ]
+12-27 16:26:28.572  1443  1458 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~GavhfM2SEJ98LI0Itg6kQA==/com.cahangir.launcher-Hfd7-AiYigg1D_aGylK2kA==/base.apk' with 1 weak references
+12-27 16:26:28.840   590   624 D ShortcutService: Getting shortcuts for launcher= com.cahangir.launcheruser=0 pkg=com.google.android.googlequicksearchbox
+12-27 16:26:28.844   590  1254 I RemoteProvisionSysSvc: getRegistration(android.hardware.security.keymint.IRemotelyProvisionedComponent/default)
+12-27 16:26:28.996     0     0 I servicemanager: Caller(pid=201,uid=1017,sid=u:r:keystore:s0) Found android.hardware.security.keymint.IRemotelyProvisionedComponent/default in device VINTF manifest.
+12-27 16:26:29.001     0     0 I servicemanager: Caller(pid=2760,uid=10194,sid=u:r:rkpdapp:s0:c194,c256,c512,c768) Found android.hardware.security.keymint.IRemotelyProvisionedComponent/default in device VINTF manifest.
+12-27 16:26:28.852  2760  2874 I RkpdRegistrationBinder: Key requested for : android.hardware.security.keymint.IRemotelyProvisionedComponent/default, clientUid: 1017, keyId: 10143, callback: 145152087
+12-27 16:26:29.008     0     0 I servicemanager: Caller(pid=201,uid=1017,sid=u:r:keystore:s0) Found android.hardware.security.keymint.IRemotelyProvisionedComponent/default in device VINTF manifest.
+12-27 16:26:28.888  3896  3896 D AndroidRuntime: Shutting down VM
+12-27 16:26:28.906  1549  2724 I A       : Initializing all components
+12-27 16:26:29.013  1549  1840 I A       : Successfully initialized all components
+12-27 16:26:29.073  3832  3832 I BugleRcsEngine: Destroying JibeServiceComponent [CONTEXT thread_id=2 ]
+12-27 16:26:29.362  1578  1899 I Icing   : IndexChimeraService.getServiceInterface callingPackage=com.google.android.googlequicksearchbox componentName=agsa_icing_connection serviceId=33
+12-27 16:26:29.364  1578  2034 I Icing   : IndexChimeraService.getServiceInterface callingPackage=com.google.android.googlequicksearchbox componentName=agsa_icing_connection serviceId=32
+12-27 16:26:29.448   590   590 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-27 16:26:29.470   590   590 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-27 16:26:29.517   590   590 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-27 16:26:29.544   590   590 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-27 16:26:29.558   590  1087 I RemoteProvisionSysSvc: getRegistration(android.hardware.security.keymint.IRemotelyProvisionedComponent/default)
+12-27 16:26:29.708     0     0 I servicemanager: Caller(pid=201,uid=1017,sid=u:r:keystore:s0) Found android.hardware.security.keymint.IRemotelyProvisionedComponent/default in device VINTF manifest.
+12-27 16:26:29.718     0     0 I servicemanager: Caller(pid=2760,uid=10194,sid=u:r:rkpdapp:s0:c194,c256,c512,c768) Found android.hardware.security.keymint.IRemotelyProvisionedComponent/default in device VINTF manifest.
+12-27 16:26:29.574   590   590 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-27 16:26:29.584  2760  2830 I RkpdRegistrationBinder: Key requested for : android.hardware.security.keymint.IRemotelyProvisionedComponent/default, clientUid: 1017, keyId: 10143, callback: 240517474
+12-27 16:26:29.750     0     0 I servicemanager: Caller(pid=201,uid=1017,sid=u:r:keystore:s0) Found android.hardware.security.keymint.IRemotelyProvisionedComponent/default in device VINTF manifest.
+12-27 16:26:29.637   590   590 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-27 16:26:29.660   590   590 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-27 16:26:29.668   590   590 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-27 16:26:29.782   590   590 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-27 16:26:29.862  3985  3985 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-27 16:26:29.865  3985  3985 I AndroidRuntime: Using default boot image
+12-27 16:26:29.865  3985  3985 I AndroidRuntime: Leaving lock profiling enabled
+12-27 16:26:29.975  3985  3985 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-27 16:26:30.312   590   590 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-27 16:26:30.323   590   590 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-27 16:26:30.336   590   590 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-27 16:26:30.365   590   590 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-27 16:26:30.438  1578  2017 W PeoplePU: android.content.pm.PackageManager$NameNotFoundException: ComponentInfo{com.google.android.gms/com.google.android.gms.people.sync.focus.ContactsSyncAdapterService}
+12-27 16:26:30.438  1578  2017 W PeoplePU: getComponentEnabledSetting failed.
+12-27 16:26:30.438  1578  2017 W PeoplePU: java.lang.IllegalArgumentException: Unknown component: ComponentInfo{com.google.android.syncadapters.contacts/com.google.android.syncadapters.contacts.ContactsSyncAdapterService}
+12-27 16:26:30.438  1578  2017 W PeoplePU: 	at android.content.pm.IPackageManager$Stub$Proxy.getComponentEnabledSetting(IPackageManager.java:6361)
+12-27 16:26:30.438  1578  2017 W PeoplePU: 	at android.app.ApplicationPackageManager.getComponentEnabledSetting(ApplicationPackageManager.java:3191)
+12-27 16:26:30.438  1578  2017 W PeoplePU: 	at com.android.server.pm.ComputerEngine.getComponentEnabledSettingInternal(ComputerEngine.java:5265)
+12-27 16:26:30.438  1578  2017 W PeoplePU: 	at com.android.server.pm.ComputerEngine.getComponentEnabledSetting(ComputerEngine.java:5247)
+12-27 16:26:30.438  1578  2017 W PeoplePU: 	at com.android.server.pm.IPackageManagerBase.getComponentEnabledSetting(IPackageManagerBase.java:385)
+12-27 16:26:30.438  1578  2017 I FsaEntryPointSwitcher: setting component enabled=1 for com.google.android.gms.people.sync.focus.ContactsSyncAdapterService
+12-27 16:26:30.443  1578  2017 I FsaEntryPointSwitcher: Setting component enabled succeeds.
+12-27 16:26:30.443  1578  2017 W PeoplePU: getComponentEnabledSetting failed.
+12-27 16:26:30.443  1578  2017 W PeoplePU: java.lang.IllegalArgumentException: Unknown component: ComponentInfo{com.google.android.syncadapters.contacts/com.google.android.syncadapters.contacts.ContactsSyncAdapterService}
+12-27 16:26:30.443  1578  2017 W PeoplePU: 	at android.content.pm.IPackageManager$Stub$Proxy.getComponentEnabledSetting(IPackageManager.java:6361)
+12-27 16:26:30.443  1578  2017 W PeoplePU: 	at android.app.ApplicationPackageManager.getComponentEnabledSetting(ApplicationPackageManager.java:3191)
+12-27 16:26:30.444  1578  2017 W PeoplePU: getComponentEnabledSetting failed.
+12-27 16:26:30.444  1578  2017 W PeoplePU: java.lang.IllegalArgumentException: Unknown component: ComponentInfo{com.google.android.syncadapters.contacts/com.google.android.syncadapters.contacts.ProxyGalProvider}
+12-27 16:26:30.444  1578  2017 W PeoplePU: 	at android.content.pm.IPackageManager$Stub$Proxy.getComponentEnabledSetting(IPackageManager.java:6361)
+12-27 16:26:30.444  1578  2017 W PeoplePU: 	at android.app.ApplicationPackageManager.getComponentEnabledSetting(ApplicationPackageManager.java:3191)
+12-27 16:26:30.464  1578  2017 I GalProviderController: setting component enabled=1 for com.google.android.gms.people.service.galprovider.PeopleGalProvider
+12-27 16:26:30.466  1578  2017 I GalProviderController: Setting component enabled succeeds.
+12-27 16:26:30.647  3832  4004 I BugleRcsEngine: Creating JibeServiceComponent [CONTEXT thread_id=67 ]
+12-27 16:26:30.747   590   590 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-27 16:26:30.754   590   590 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-27 16:26:31.023  3985  3985 D AndroidRuntime: Shutting down VM
+12-27 16:26:31.037  1549  1559 I A       : Initializing all components
+12-27 16:26:31.053  1549  1840 I A       : Successfully initialized all components
+12-27 16:26:31.167  1625  1625 I PhenotypeBackgroundRecv: Skipping googledata.experiments.mobile.assistant.client_packages.component.nlu_ff.user#com.google.android.googlequicksearchbox which doesn't use ProcessStable flags.
+12-27 16:26:31.186  3832  3832 I BugleRcsEngine: Destroying JibeServiceComponent [CONTEXT thread_id=2 ]
+12-27 16:26:31.203  1578  2034 I Icing   : IndexChimeraService.getServiceInterface callingPackage=com.google.android.googlequicksearchbox componentName=agsa_icing_connection serviceId=33
+12-27 16:26:31.204  1578  2034 I Icing   : IndexChimeraService.getServiceInterface callingPackage=com.google.android.googlequicksearchbox componentName=agsa_icing_connection serviceId=32
+12-27 16:26:31.385  1177  1186 W ndroid.settings: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~GavhfM2SEJ98LI0Itg6kQA==/com.cahangir.launcher-Hfd7-AiYigg1D_aGylK2kA==/base.apk' with 1 weak references
+12-27 16:26:31.547  1524  1542 W ogle.android.as: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~GavhfM2SEJ98LI0Itg6kQA==/com.cahangir.launcher-Hfd7-AiYigg1D_aGylK2kA==/base.apk' with 1 weak references
+12-27 16:26:31.814   590   609 W ScanResultUtil: Empty or null ScanResult list
+12-27 16:26:31.814   590   609 W WifiService: Attempt to retrieve WifiConfiguration with invalid scanResult List
+12-27 16:26:31.995  4069  4069 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-27 16:26:31.999  4069  4069 I AndroidRuntime: Using default boot image
+12-27 16:26:31.999  4069  4069 I AndroidRuntime: Leaving lock profiling enabled
+12-27 16:26:32.089  4069  4069 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-27 16:26:32.541  1578  3172 W PeoplePU: getComponentEnabledSetting failed.
+12-27 16:26:32.541  1578  3172 W PeoplePU: java.lang.IllegalArgumentException: Unknown component: ComponentInfo{com.google.android.syncadapters.contacts/com.google.android.syncadapters.contacts.ContactsSyncAdapterService}
+12-27 16:26:32.541  1578  3172 W PeoplePU: 	at android.content.pm.IPackageManager$Stub$Proxy.getComponentEnabledSetting(IPackageManager.java:6361)
+12-27 16:26:32.541  1578  3172 W PeoplePU: 	at android.app.ApplicationPackageManager.getComponentEnabledSetting(ApplicationPackageManager.java:3191)
+12-27 16:26:32.541  1578  3172 W PeoplePU: 	at com.android.server.pm.ComputerEngine.getComponentEnabledSettingInternal(ComputerEngine.java:5265)
+12-27 16:26:32.541  1578  3172 W PeoplePU: 	at com.android.server.pm.ComputerEngine.getComponentEnabledSetting(ComputerEngine.java:5247)
+12-27 16:26:32.541  1578  3172 W PeoplePU: 	at com.android.server.pm.IPackageManagerBase.getComponentEnabledSetting(IPackageManagerBase.java:385)
+12-27 16:26:32.541  1578  3172 I FsaEntryPointSwitcher: setting component enabled=1 for com.google.android.gms.people.sync.focus.ContactsSyncAdapterService
+12-27 16:26:32.542  1578  3172 I FsaEntryPointSwitcher: Setting component enabled succeeds.
+12-27 16:26:32.543  1578  3172 W PeoplePU: getComponentEnabledSetting failed.
+12-27 16:26:32.543  1578  3172 W PeoplePU: java.lang.IllegalArgumentException: Unknown component: ComponentInfo{com.google.android.syncadapters.contacts/com.google.android.syncadapters.contacts.ContactsSyncAdapterService}
+12-27 16:26:32.543  1578  3172 W PeoplePU: 	at android.content.pm.IPackageManager$Stub$Proxy.getComponentEnabledSetting(IPackageManager.java:6361)
+12-27 16:26:32.543  1578  3172 W PeoplePU: 	at android.app.ApplicationPackageManager.getComponentEnabledSetting(ApplicationPackageManager.java:3191)
+12-27 16:26:32.543  1578  3172 W PeoplePU: getComponentEnabledSetting failed.
+12-27 16:26:32.543  1578  3172 W PeoplePU: java.lang.IllegalArgumentException: Unknown component: ComponentInfo{com.google.android.syncadapters.contacts/com.google.android.syncadapters.contacts.ProxyGalProvider}
+12-27 16:26:32.543  1578  3172 W PeoplePU: 	at android.content.pm.IPackageManager$Stub$Proxy.getComponentEnabledSetting(IPackageManager.java:6361)
+12-27 16:26:32.543  1578  3172 W PeoplePU: 	at android.app.ApplicationPackageManager.getComponentEnabledSetting(ApplicationPackageManager.java:3191)
+12-27 16:26:32.566  1578  3172 I GalProviderController: setting component enabled=1 for com.google.android.gms.people.service.galprovider.PeopleGalProvider
+12-27 16:26:32.567  1578  3172 I GalProviderController: Setting component enabled succeeds.
+12-27 16:26:32.661  3832  4106 I BugleRcsEngine: Creating JibeServiceComponent [CONTEXT thread_id=72 ]
+12-27 16:26:32.819  1625  1625 I PhenotypeBackgroundRecv: Skipping googledata.experiments.mobile.assistant.client_packages.component.assistant_suw.user#com.google.android.googlequicksearchbox which doesn't use ProcessStable flags.
+12-27 16:26:33.080   590   590 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-27 16:26:33.154   590   590 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-27 16:26:33.185  3832  3832 I BugleRcsEngine: Destroying JibeServiceComponent [CONTEXT thread_id=2 ]
+12-27 16:26:33.222  4069  4069 D AndroidRuntime: Shutting down VM
+12-27 16:26:33.233  1549  4089 I A       : Initializing all components
+12-27 16:26:33.277  1549  1840 I A       : Successfully initialized all components
+12-27 16:26:33.323   590   590 D AutofillManagerServiceImpl: Set component for user 0 as ComponentInfo{com.google.android.gms/com.google.android.gms.autofill.service.AutofillService} and info as ServiceInfo{833aebb com.google.android.gms.autofill.service.AutofillService}
+12-27 16:26:33.368  1625  1625 I PhenotypeBackgroundRecv: Skipping googledata.experiments.mobile.assistant.client_packages.component.assistant_tng_interactor.device#com.google.android.googlequicksearchbox which doesn't use ProcessStable flags.
+12-27 16:26:33.484   590   590 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-27 16:26:33.510   590   590 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-27 16:26:33.611  1625  1625 I PhenotypeBackgroundRecv: Skipping googledata.experiments.mobile.assistant.client_packages.component.soda_hotword.device#com.google.android.googlequicksearchbox which doesn't use ProcessStable flags.
+12-27 16:26:33.747   590   590 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-27 16:26:34.365  4202  4202 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-27 16:26:34.369  4202  4202 I AndroidRuntime: Using default boot image
+12-27 16:26:34.369  4202  4202 I AndroidRuntime: Leaving lock profiling enabled
+12-27 16:26:34.477  4202  4202 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-27 16:26:34.521  1625  1625 I PhenotypeBackgroundRecv: Skipping googledata.experiments.mobile.assistant.client_packages.component.soda_resourcemanager.device#com.google.android.googlequicksearchbox which doesn't use ProcessStable flags.
+12-27 16:26:34.836  1578  2034 I Icing   : IndexChimeraService.getServiceInterface callingPackage=com.google.android.googlequicksearchbox componentName=agsa_icing_connection serviceId=33
+12-27 16:26:34.839  1578  2034 I Icing   : IndexChimeraService.getServiceInterface callingPackage=com.google.android.googlequicksearchbox componentName=agsa_icing_connection serviceId=32
+12-27 16:26:34.881   590   590 V NotificationManagerService$NotificationListeners: enabling notification listener for 0: ComponentInfo{com.google.android.apps.nexuslauncher/com.android.launcher3.notification.NotificationListener}
+12-27 16:26:34.881   590   590 V NotificationManagerService$NotificationListeners: Not registering ComponentInfo{com.google.android.apps.nexuslauncher/com.android.launcher3.notification.NotificationListener} is already bound
+12-27 16:26:34.881   590   590 V NotificationManagerService$NotificationListeners: enabling notification listener for 0: ComponentInfo{com.google.android.as/com.google.android.apps.miphone.aiai.common.notification.service.AiAiNotificationListenerService}
+12-27 16:26:34.881   590   590 V NotificationManagerService$NotificationListeners: Not registering ComponentInfo{com.google.android.as/com.google.android.apps.miphone.aiai.common.notification.service.AiAiNotificationListenerService} is already bound
+12-27 16:26:34.881   590   590 V NotificationManagerService$NotificationAssistants: enabling notification assistant for 0: ComponentInfo{com.google.android.as/com.google.android.apps.miphone.aiai.common.notification.service.AiAiNotificationAssistantService}
+12-27 16:26:34.881   590   590 V NotificationManagerService$NotificationAssistants: Not registering ComponentInfo{com.google.android.as/com.google.android.apps.miphone.aiai.common.notification.service.AiAiNotificationAssistantService} is already bound
+12-27 16:26:35.050  3832  4221 I BugleRcsEngine: Creating JibeServiceComponent [CONTEXT thread_id=76 ]
+12-27 16:26:35.060   590   624 D ShortcutService: Getting shortcuts for launcher= com.cahangir.launcheruser=0 pkg=com.google.android.googlequicksearchbox
+12-27 16:26:35.092   590   624 D ShortcutService: Getting shortcuts for launcher= com.cahangir.launcheruser=0 pkg=com.google.android.apps.messaging
+12-27 16:26:35.265   590   624 D ShortcutService: Getting shortcuts for launcher= com.cahangir.launcheruser=0 pkg=com.google.android.gms
+12-27 16:26:35.688  1578  2034 I Icing   : IndexChimeraService.getServiceInterface callingPackage=com.google.android.googlequicksearchbox componentName=agsa_icing_connection serviceId=33
+12-27 16:26:35.709  1578  2034 I Icing   : IndexChimeraService.getServiceInterface callingPackage=com.google.android.googlequicksearchbox componentName=agsa_icing_connection serviceId=32
+12-27 16:26:35.856  4202  4202 D AndroidRuntime: Shutting down VM
+12-27 16:26:36.069  1549  2724 I A       : Initializing all components
+12-27 16:26:36.097   590   590 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-27 16:26:36.114  1549  1800 I A       : Successfully initialized all components
+12-27 16:26:36.294   590   590 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-27 16:26:36.471  1578  1899 I Icing   : IndexChimeraService.getServiceInterface callingPackage=com.google.android.googlequicksearchbox componentName=agsa_icing_connection serviceId=32
+12-27 16:26:36.477  1578  2034 I Icing   : IndexChimeraService.getServiceInterface callingPackage=com.google.android.googlequicksearchbox componentName=agsa_icing_connection serviceId=33
+12-27 16:26:36.588  3520  3630 I BugleNetwork: FirebaseRegistrationStartupTask: Enabling Firebase component
+12-27 16:26:36.795  3520  4248 I RcsAvailabilityUpdaterL: updateRcsAvailabilityForDefaultCallSim: hint: NO_HINT, canReshowWelcomeMessage: false
+12-27 16:26:36.853  4258  4258 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-27 16:26:36.858  4258  4258 I AndroidRuntime: Using default boot image
+12-27 16:26:36.858  4258  4258 I AndroidRuntime: Leaving lock profiling enabled
+12-27 16:26:36.954  3520  3590 I RcsAvailabilityUpdaterL: updateRcsAvailabilityForDefaultCallSim: hint: CSLIB_PHENOTYPE_UPDATE, canReshowWelcomeMessage: false
+12-27 16:26:36.959  4258  4258 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-27 16:26:37.215  1524  2273 I AiAiCaptions: ComponentsManagerImpl::update()
+12-27 16:26:37.215  1524  2273 I AiAiCaptions: updateBasicComponents::updateBasicComponents()
+12-27 16:26:37.270  1524  2273 I AiAiCaptions: updateComponents(): Updated components state
+12-27 16:26:37.567   590  1135 I RemoteProvisionSysSvc: getRegistration(android.hardware.security.keymint.IRemotelyProvisionedComponent/default)
+12-27 16:26:37.713     0     0 I servicemanager: Caller(pid=201,uid=1017,sid=u:r:keystore:s0) Found android.hardware.security.keymint.IRemotelyProvisionedComponent/default in device VINTF manifest.
+12-27 16:26:37.728     0     0 I servicemanager: Caller(pid=2760,uid=10194,sid=u:r:rkpdapp:s0:c194,c256,c512,c768) Found android.hardware.security.keymint.IRemotelyProvisionedComponent/default in device VINTF manifest.
+12-27 16:26:37.586  2760  2874 I RkpdRegistrationBinder: Key requested for : android.hardware.security.keymint.IRemotelyProvisionedComponent/default, clientUid: 1017, keyId: 10143, callback: 100375472
+12-27 16:26:37.746     0     0 I servicemanager: Caller(pid=201,uid=1017,sid=u:r:keystore:s0) Found android.hardware.security.keymint.IRemotelyProvisionedComponent/default in device VINTF manifest.
+12-27 16:26:37.787   590  1937 I RemoteProvisionSysSvc: getRegistration(android.hardware.security.keymint.IRemotelyProvisionedComponent/default)
+12-27 16:26:37.935     0     0 I servicemanager: Caller(pid=201,uid=1017,sid=u:r:keystore:s0) Found android.hardware.security.keymint.IRemotelyProvisionedComponent/default in device VINTF manifest.
+12-27 16:26:37.945     0     0 I servicemanager: Caller(pid=2760,uid=10194,sid=u:r:rkpdapp:s0:c194,c256,c512,c768) Found android.hardware.security.keymint.IRemotelyProvisionedComponent/default in device VINTF manifest.
+12-27 16:26:37.806  2760  2821 I RkpdRegistrationBinder: Key requested for : android.hardware.security.keymint.IRemotelyProvisionedComponent/default, clientUid: 1017, keyId: 10143, callback: 74891996
+12-27 16:26:37.965     0     0 I servicemanager: Caller(pid=201,uid=1017,sid=u:r:keystore:s0) Found android.hardware.security.keymint.IRemotelyProvisionedComponent/default in device VINTF manifest.
+12-27 16:26:38.166  4258  4258 D AndroidRuntime: Shutting down VM
+12-27 16:26:38.367  1549  4095 I A       : Initializing all components
+12-27 16:26:38.371   590   590 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-27 16:26:38.509  1549  1800 I A       : Successfully initialized all components
+12-27 16:26:38.534  1504  1611 I MediaProvider: Changed PhotoPickerActivity component state to STATE_ENABLED ( 1 )
+12-27 16:26:38.535  1504  1611 I MediaProvider: Changed PhotoPickerGetContentActivity component state to STATE_ENABLED ( 1 )
+12-27 16:26:38.535  1504  1611 I MediaProvider: Changed PhotoPickerUserSelectActivity component state to STATE_ENABLED ( 1 )
+12-27 16:26:38.555   590   590 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-27 16:26:38.597   590   590 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-27 16:26:38.600   590   590 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-27 16:26:38.672   590   590 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-27 16:26:38.697   590   590 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-27 16:26:39.773   590  1090 D ShortcutService: Getting shortcuts for launcher= com.cahangir.launcheruser=0 pkg=com.google.android.apps.docs
+12-27 16:26:39.859  3049  3058 I hangir.launcher: Compiler allocated 4361KB to compile java.lang.Object com.cahangir.launcher.ui.AppItemKt$$ExternalSyntheticLambda19.invoke(java.lang.Object, java.lang.Object, java.lang.Object)
+12-27 16:26:39.949  3049  3049 I CahangirLaunch: window focus lost
+12-27 16:26:40.868   590   590 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-27 16:26:41.000   590   713 I ImeTracker: com.cahangir.launcher:ac0113a: onRequestHide at ORIGIN_SERVER reason HIDE_UNSPECIFIED_WINDOW fromUser false
+12-27 16:26:41.001   590   713 I ImeTracker: com.cahangir.launcher:ac0113a: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-27 16:26:41.005  1464  1464 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1986 onStartInput(EditorInfo{EditorInfo{packageName=com.cahangir.launcher, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, false)
+12-27 16:26:41.117   590  1933 W PackageConfigPersister: App-specific configuration not found for packageName: com.cahangir.launcher and userId: 0
+12-27 16:26:41.546   590   590 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-27 16:26:41.599  1241  1241 I OverviewComponentObserver: updateOverviewTargets: mIsHomeDisabled=false, isDefaultHomeNull=false, mIsDefaultHome=false
+12-27 16:26:41.933  1578  2020 I DckStubModuleInit: Loading stub module components [CONTEXT service_id=289 ]
+12-27 16:26:42.653  3049  3049 I CahangirLaunch: window focus gained
+12-27 16:26:42.654   590   713 I ImeTracker: com.cahangir.launcher:6251ae7d: onRequestHide at ORIGIN_SERVER reason HIDE_ALWAYS_HIDDEN_STATE fromUser false
+12-27 16:26:42.668   590  1933 I ImeTracker: com.cahangir.launcher:6251ae7d: onFailed at PHASE_WM_HAS_IME_INSETS_CONTROL_TARGET
+12-27 16:26:42.669  1464  1464 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1986 onStartInput(EditorInfo{EditorInfo{packageName=com.cahangir.launcher, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, false)
+12-27 16:26:42.699   590  1933 W PackageConfigPersister: App-specific configuration not found for packageName: com.cahangir.launcher and userId: 0
+12-27 16:26:43.592   590   590 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-27 16:26:43.673   590   590 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-27 16:26:44.111   590   590 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-27 16:26:44.128  1578  2022 W PeoplePU: getComponentEnabledSetting failed.
+12-27 16:26:44.128  1578  2022 W PeoplePU: java.lang.IllegalArgumentException: Unknown component: ComponentInfo{com.google.android.syncadapters.contacts/com.google.android.syncadapters.contacts.ContactsSyncAdapterService}
+12-27 16:26:44.128  1578  2022 W PeoplePU: 	at android.content.pm.IPackageManager$Stub$Proxy.getComponentEnabledSetting(IPackageManager.java:6361)
+12-27 16:26:44.128  1578  2022 W PeoplePU: 	at android.app.ApplicationPackageManager.getComponentEnabledSetting(ApplicationPackageManager.java:3191)
+12-27 16:26:44.128  1578  2022 W PeoplePU: 	at com.android.server.pm.ComputerEngine.getComponentEnabledSettingInternal(ComputerEngine.java:5265)
+12-27 16:26:44.128  1578  2022 W PeoplePU: 	at com.android.server.pm.ComputerEngine.getComponentEnabledSetting(ComputerEngine.java:5247)
+12-27 16:26:44.128  1578  2022 W PeoplePU: 	at com.android.server.pm.IPackageManagerBase.getComponentEnabledSetting(IPackageManagerBase.java:385)
+12-27 16:26:44.128  1578  2022 I FsaEntryPointSwitcher: setting component enabled=1 for com.google.android.gms.people.sync.focus.ContactsSyncAdapterService
+12-27 16:26:44.128  1578  2022 I FsaEntryPointSwitcher: Setting component enabled succeeds.
+12-27 16:26:44.129  1578  2022 W PeoplePU: getComponentEnabledSetting failed.
+12-27 16:26:44.129  1578  2022 W PeoplePU: java.lang.IllegalArgumentException: Unknown component: ComponentInfo{com.google.android.syncadapters.contacts/com.google.android.syncadapters.contacts.ContactsSyncAdapterService}
+12-27 16:26:44.129  1578  2022 W PeoplePU: 	at android.content.pm.IPackageManager$Stub$Proxy.getComponentEnabledSetting(IPackageManager.java:6361)
+12-27 16:26:44.129  1578  2022 W PeoplePU: 	at android.app.ApplicationPackageManager.getComponentEnabledSetting(ApplicationPackageManager.java:3191)
+12-27 16:26:44.129  1578  2022 W PeoplePU: getComponentEnabledSetting failed.
+12-27 16:26:44.129  1578  2022 W PeoplePU: java.lang.IllegalArgumentException: Unknown component: ComponentInfo{com.google.android.syncadapters.contacts/com.google.android.syncadapters.contacts.ProxyGalProvider}
+12-27 16:26:44.129  1578  2022 W PeoplePU: 	at android.content.pm.IPackageManager$Stub$Proxy.getComponentEnabledSetting(IPackageManager.java:6361)
+12-27 16:26:44.129  1578  2022 W PeoplePU: 	at android.app.ApplicationPackageManager.getComponentEnabledSetting(ApplicationPackageManager.java:3191)
+12-27 16:26:44.177  1578  2022 I GalProviderController: setting component enabled=1 for com.google.android.gms.people.service.galprovider.PeopleGalProvider
+12-27 16:26:44.178  1578  2022 I GalProviderController: Setting component enabled succeeds.
+12-27 16:26:44.318  1443  1458 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~GavhfM2SEJ98LI0Itg6kQA==/com.cahangir.launcher-Hfd7-AiYigg1D_aGylK2kA==/base.apk' with 1 weak references
+12-27 16:26:44.341  3520  4284 I RcsAvailabilityUpdaterL: updateRcsAvailabilityForDefaultCallSim: hint: CSLIB_PHENOTYPE_UPDATE, canReshowWelcomeMessage: false
+12-27 16:26:44.894   590  1932 I RemoteProvisionSysSvc: getRegistration(android.hardware.security.keymint.IRemotelyProvisionedComponent/default)
+12-27 16:26:45.043     0     0 I servicemanager: Caller(pid=201,uid=1017,sid=u:r:keystore:s0) Found android.hardware.security.keymint.IRemotelyProvisionedComponent/default in device VINTF manifest.
+12-27 16:26:45.058     0     0 I servicemanager: Caller(pid=2760,uid=10194,sid=u:r:rkpdapp:s0:c194,c256,c512,c768) Found android.hardware.security.keymint.IRemotelyProvisionedComponent/default in device VINTF manifest.
+12-27 16:26:44.909  2760  2829 I RkpdRegistrationBinder: Key requested for : android.hardware.security.keymint.IRemotelyProvisionedComponent/default, clientUid: 1017, keyId: 10143, callback: 193035627
+12-27 16:26:45.066     0     0 I servicemanager: Caller(pid=201,uid=1017,sid=u:r:keystore:s0) Found android.hardware.security.keymint.IRemotelyProvisionedComponent/default in device VINTF manifest.
+12-27 16:26:44.928   590   590 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-27 16:26:44.934   590   590 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-27 16:26:45.237  1578  3119 I Icing   : IndexChimeraService.getServiceInterface callingPackage=com.google.android.googlequicksearchbox componentName=agsa_icing_connection serviceId=33
+12-27 16:26:45.260  1578  2034 I Icing   : IndexChimeraService.getServiceInterface callingPackage=com.google.android.googlequicksearchbox componentName=agsa_icing_connection serviceId=32
+12-27 16:26:45.277   590   590 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-27 16:26:45.626   989   996 I ndroid.systemui: JIT allocated 53KB for compiled code of java.lang.Object com.google.android.systemui.dagger.DaggerSysUIGoogleGlobalRootComponent$WMComponentImpl$SwitchingProvider.get10()
+12-27 16:26:45.626   989   996 I ndroid.systemui: Compiler allocated 6585KB to compile java.lang.Object com.google.android.systemui.dagger.DaggerSysUIGoogleGlobalRootComponent$WMComponentImpl$SwitchingProvider.get10()
+12-27 16:26:45.632   590   590 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-27 16:26:45.742   590   590 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-27 16:26:45.834   590   590 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-27 16:26:45.901   590   590 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-27 16:26:45.919   590   590 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-27 16:26:46.404   590   590 V NotificationManagerService$NotificationListeners: enabling notification listener for 0: ComponentInfo{com.google.android.apps.nexuslauncher/com.android.launcher3.notification.NotificationListener}
+12-27 16:26:46.404   590   590 V NotificationManagerService$NotificationListeners: Not registering ComponentInfo{com.google.android.apps.nexuslauncher/com.android.launcher3.notification.NotificationListener} is already bound
+12-27 16:26:46.404   590   590 V NotificationManagerService$NotificationListeners: enabling notification listener for 0: ComponentInfo{com.google.android.as/com.google.android.apps.miphone.aiai.common.notification.service.AiAiNotificationListenerService}
+12-27 16:26:46.404   590   590 V NotificationManagerService$NotificationListeners: Not registering ComponentInfo{com.google.android.as/com.google.android.apps.miphone.aiai.common.notification.service.AiAiNotificationListenerService} is already bound
+12-27 16:26:46.404   590   590 V NotificationManagerService$NotificationAssistants: enabling notification assistant for 0: ComponentInfo{com.google.android.as/com.google.android.apps.miphone.aiai.common.notification.service.AiAiNotificationAssistantService}
+12-27 16:26:46.404   590   590 V NotificationManagerService$NotificationAssistants: Not registering ComponentInfo{com.google.android.as/com.google.android.apps.miphone.aiai.common.notification.service.AiAiNotificationAssistantService} is already bound
+12-27 16:26:46.418   590   590 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-27 16:26:47.052   590   590 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-27 16:26:47.117   590   624 D ShortcutService: Getting shortcuts for launcher= com.cahangir.launcheruser=0 pkg=com.google.android.apps.messaging
+12-27 16:26:47.117   590   624 D ShortcutService: Getting shortcuts for launcher= com.cahangir.launcheruser=0 pkg=com.google.android.gms
+12-27 16:26:47.249   590   590 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-27 16:26:47.323   590   590 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-27 16:26:48.121  1300  4408 I Auth    : [AuthManaged, PasswordComplexityHelperImpl] Updating password complexity components state.
+12-27 16:26:48.164  1578  3152 I ModuleSetMgr: Download of container feature mlkit.docscan.crop is disabled.
+12-27 16:26:48.164  1578  3152 I ModuleSetMgr: Download of container feature mlkit.docscan.enhance is disabled.
+12-27 16:26:48.164  1578  3152 I ModuleSetMgr: Download of container feature mlkit.docscan.shadow is disabled.
+12-27 16:26:48.164  1578  3152 I ModuleSetMgr: Download of container feature mlkit.segmentation.subject is disabled.
+12-27 16:26:48.500  1578  3787 I ThreadNetworkModuleInit: Enable component com.google.android.gms.threadnetwork.ui.ShareCredentialsActivity [CONTEXT service_id=305 ]
+12-27 16:26:48.740   590  1089 W NotificationService: Toast already killed. pkg=com.cahangir.launcher token=android.os.BinderProxy@5fcda85
+12-27 16:26:49.338  1578  2021 I ChimeraConfigurator: Detected pending changes for urgent request: []. Pending module sets: container:2423359190800+maps_core+mlkit.barcode.ui+vision.barcode,tflite_dynamite:2640104055100800+tflite_dynamite
+12-27 16:26:49.343  4467  4467 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-27 16:26:49.347  4467  4467 I AndroidRuntime: Using default boot image
+12-27 16:26:49.347  4467  4467 I AndroidRuntime: Leaving lock profiling enabled
+12-27 16:26:49.384  1578  2021 W ZappDownloader: No successful Zapp module downloads for requested modules [VisionBarcode.optional:242335100800:permitMetered, MapsCoreDynamite.integ:241610202100800, TfliteDynamiteDynamite.integ:264010405100800, MlkitBarcodeUi.optional:242335100800:permitMetered].
+12-27 16:26:49.384  1578  2021 I GmsDebugLogger: [30] [VisionBarcode.optional:242335100800],[MapsCoreDynamite.integ:241610202100800],[TfliteDynamiteDynamite.integ:264010405100800],[MlkitBarcodeUi.optional:242335100800]
+12-27 16:26:49.441  4467  4467 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-27 16:26:49.769  1578  2021 I ChimeraConfigurator: Starting update, reason: 4 urgentFeatures: mlkit.barcode.ui:0
+12-27 16:26:49.778  1578  2021 I ChimeraConfigurator: Detected pending changes for urgent request: [mlkit.barcode.ui]. Pending module sets: container:2423359190800+mlkit.barcode.ui+vision.barcode,tflite_dynamite:2640104055100800+tflite_dynamite
+12-27 16:26:49.782  1578  2021 W ZappDownloader: No successful Zapp module downloads for requested modules [VisionBarcode.optional:242335100800:permitMetered, TfliteDynamiteDynamite.integ:264010405100800:permitMetered, MlkitBarcodeUi.optional:242335100800:permitMetered].
+12-27 16:26:49.782  1578  2021 I GmsDebugLogger: [30] [VisionBarcode.optional:242335100800],[TfliteDynamiteDynamite.integ:264010405100800],[MlkitBarcodeUi.optional:242335100800]
+12-27 16:26:49.784  1578  2021 I GmsDebugLogger: [83] 1 [mlkit.barcode.ui]
+12-27 16:26:50.117  1504  1611 I MediaProvider: Changed PhotoPickerActivity component state to STATE_ENABLED ( 1 )
+12-27 16:26:50.117  1504  1611 I MediaProvider: Changed PhotoPickerGetContentActivity component state to STATE_ENABLED ( 1 )
+12-27 16:26:50.117  1504  1611 I MediaProvider: Changed PhotoPickerUserSelectActivity component state to STATE_ENABLED ( 1 )
+12-27 16:26:50.121   590   590 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-27 16:26:50.133   590   590 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-27 16:26:50.143   590   590 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-27 16:26:50.157   590   590 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-27 16:26:50.196   590   590 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-27 16:26:50.205   590   590 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-27 16:26:50.223   590   590 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-27 16:26:50.230   590   590 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-27 16:26:50.252   590   590 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-27 16:26:50.291   590   590 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-27 16:26:50.317   590   590 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-27 16:26:50.336   590   590 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-27 16:26:50.356   590   590 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-27 16:26:50.362   590   590 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-27 16:26:50.406   590   590 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-27 16:26:50.444   590   590 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-27 16:26:50.480  4467  4467 D AndroidRuntime: Shutting down VM
+12-27 16:26:50.483   590   590 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-27 16:26:50.493  1549  4100 I A       : Initializing all components
+12-27 16:26:50.505  1549  1840 I A       : Successfully initialized all components
+12-27 16:26:50.587   590   590 D AutofillManagerServiceImpl: Set component for user 0 as ComponentInfo{com.google.android.gms/com.google.android.gms.autofill.service.AutofillService} and info as ServiceInfo{884d3f6 com.google.android.gms.autofill.service.AutofillService}
+12-27 16:26:50.587   590   590 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-27 16:26:50.641   590   590 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-27 16:26:50.690   590   590 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-27 16:26:50.710   590   590 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-27 16:26:50.713   590   590 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-27 16:26:50.804  1504  1611 I MediaProvider: Changed PhotoPickerActivity component state to STATE_ENABLED ( 1 )
+12-27 16:26:50.805  1504  1611 I MediaProvider: Changed PhotoPickerGetContentActivity component state to STATE_ENABLED ( 1 )
+12-27 16:26:50.805  1504  1611 I MediaProvider: Changed PhotoPickerUserSelectActivity component state to STATE_ENABLED ( 1 )
+12-27 16:26:50.805   590   590 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-27 16:26:50.817   590   590 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-27 16:26:50.842   590   590 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-27 16:26:50.850   590   590 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-27 16:26:50.862   590   590 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-27 16:26:50.881   590   590 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-27 16:26:50.915  1241  1241 I OverviewComponentObserver: updateOverviewTargets: mIsHomeDisabled=false, isDefaultHomeNull=false, mIsDefaultHome=false
+12-27 16:26:50.948   590   590 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-27 16:26:51.048   590   590 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-27 16:26:51.067   590   590 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-27 16:26:51.128   989   996 I ndroid.systemui: JIT allocated 54KB for compiled code of java.lang.Object com.google.android.systemui.dagger.DaggerSysUIGoogleGlobalRootComponent$WMComponentImpl$SwitchingProvider.get2()
+12-27 16:26:51.128   989   996 I ndroid.systemui: Compiler allocated 6155KB to compile java.lang.Object com.google.android.systemui.dagger.DaggerSysUIGoogleGlobalRootComponent$WMComponentImpl$SwitchingProvider.get2()
+12-27 16:26:51.138   590   590 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-27 16:26:51.216   590   590 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-27 16:26:51.258   590   590 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-27 16:26:51.283   590   590 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-27 16:26:51.332   590   590 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-27 16:26:51.359   590   590 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-27 16:26:51.367   590   590 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-27 16:26:53.138     0     0 I servicemanager: Caller(pid=201,uid=1017,sid=u:r:keystore:s0) Found android.hardware.security.keymint.IRemotelyProvisionedComponent/default in device VINTF manifest.
+12-27 16:26:52.988   590  1924 I RemoteProvisionSysSvc: getRegistration(android.hardware.security.keymint.IRemotelyProvisionedComponent/default)
+12-27 16:26:53.146     0     0 I servicemanager: Caller(pid=2760,uid=10194,sid=u:r:rkpdapp:s0:c194,c256,c512,c768) Found android.hardware.security.keymint.IRemotelyProvisionedComponent/default in device VINTF manifest.
+12-27 16:26:52.997  2760  2830 I RkpdRegistrationBinder: Key requested for : android.hardware.security.keymint.IRemotelyProvisionedComponent/default, clientUid: 1017, keyId: 10143, callback: 250308742
+12-27 16:26:53.159     0     0 I servicemanager: Caller(pid=201,uid=1017,sid=u:r:keystore:s0) Found android.hardware.security.keymint.IRemotelyProvisionedComponent/default in device VINTF manifest.
+12-27 16:26:53.189  1578  2020 I DckStubModuleInit: Loading stub module components [CONTEXT service_id=289 ]
+12-27 16:26:53.747  1300  4102 I Auth    : [AuthManaged, PasswordComplexityHelperImpl] Updating password complexity components state.
+12-27 16:26:53.821  1578  2017 I ThreadNetworkModuleInit: Enable component com.google.android.gms.threadnetwork.ui.ShareCredentialsActivity [CONTEXT service_id=305 ]
+12-27 16:26:54.412   590   590 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-27 16:26:54.440   590   590 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-27 16:26:54.449   590   590 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-27 16:26:54.472   590   590 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-27 16:26:54.740  1578  2716 I DckStubModuleInit: Loading stub module components [CONTEXT service_id=289 ]
+12-27 16:26:54.758  4518  4518 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-27 16:26:54.765  4518  4518 I AndroidRuntime: Using default boot image
+12-27 16:26:54.765  4518  4518 I AndroidRuntime: Leaving lock profiling enabled
+12-27 16:26:54.852  4518  4518 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-27 16:26:55.213   590   590 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-27 16:26:55.448  1578  4184 I DckStubModuleInit: Loading stub module components [CONTEXT service_id=289 ]
+12-27 16:26:55.714   590   590 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-27 16:26:55.730   590   590 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-27 16:26:55.747   590   590 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-27 16:26:55.898  4518  4518 D AndroidRuntime: Shutting down VM
+12-27 16:26:55.908  1549  4090 I A       : Initializing all components
+12-27 16:26:55.919  1549  1840 I A       : Successfully initialized all components
+12-27 16:26:56.252   590   590 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-27 16:26:56.276   590   590 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-27 16:26:56.808  4535  4535 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-27 16:26:56.811  4535  4535 I AndroidRuntime: Using default boot image
+12-27 16:26:56.811  4535  4535 I AndroidRuntime: Leaving lock profiling enabled
+12-27 16:26:56.887  4535  4535 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-27 16:26:57.875   590   624 D ShortcutService: Getting shortcuts for launcher= com.cahangir.launcheruser=0 pkg=com.google.android.gms
+12-27 16:26:57.902  4535  4535 D AndroidRuntime: Shutting down VM
+12-27 16:26:57.906  1549  4100 I A       : Initializing all components
+12-27 16:26:57.917  1549  1800 I A       : Successfully initialized all components
+12-27 16:26:58.789  4554  4554 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-27 16:26:58.792  4554  4554 I AndroidRuntime: Using default boot image
+12-27 16:26:58.792  4554  4554 I AndroidRuntime: Leaving lock profiling enabled
+12-27 16:26:58.856  4554  4554 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-27 16:26:59.867  4554  4554 D AndroidRuntime: Shutting down VM
+12-27 16:26:59.871  1549  2724 I A       : Initializing all components
+12-27 16:26:59.885  1549  1840 I A       : Successfully initialized all components
+12-27 16:27:00.733  3049  3058 I hangir.launcher: Compiler allocated 4291KB to compile java.lang.Object com.cahangir.launcher.ui.FolderWindowKt$$ExternalSyntheticLambda30.invoke(java.lang.Object, java.lang.Object, java.lang.Object)
+12-27 16:27:03.099  4595  4595 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-27 16:27:03.103  4595  4595 I AndroidRuntime: Using default boot image
+12-27 16:27:03.103  4595  4595 I AndroidRuntime: Leaving lock profiling enabled
+12-27 16:27:03.176  4595  4595 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-27 16:27:04.187  4595  4595 I AccessibilityNodeInfoDumper: Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@cb3a; boundsInParent: Rect(0, 0 - 0, 0); boundsInScreen: Rect(91, 309 - 312, 344); boundsInWindow: Rect(91, 309 - 312, 344); packageName: com.cahangir.launcher; className: android.view.View; text: null; error: null; maxTextLength: -1; stateDescription: null; contentDescription: null; tooltipText: null; containerTitle: null; viewIdResName: null; uniqueId: null; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; granularScrollingSupported: false; importantForAccessibility: false; visible: false; actions: [AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null]; isTextSelectable: false
+12-27 16:27:04.190  4595  4595 D AndroidRuntime: Shutting down VM
+12-27 16:27:04.194  1549  4100 I A       : Initializing all components
+12-27 16:27:04.202  1549  1840 I A       : Successfully initialized all components
+12-27 16:27:07.128  4628  4628 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-27 16:27:07.131  4628  4628 I AndroidRuntime: Using default boot image
+12-27 16:27:07.131  4628  4628 I AndroidRuntime: Leaving lock profiling enabled
+12-27 16:27:07.202  4628  4628 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-27 16:27:08.222  4628  4628 D AndroidRuntime: Shutting down VM
+12-27 16:27:08.225  1549  4100 I A       : Initializing all components
+12-27 16:27:08.239  1549  1840 I A       : Successfully initialized all components
+12-27 16:27:09.115  4645  4645 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-27 16:27:09.118  4645  4645 I AndroidRuntime: Using default boot image
+12-27 16:27:09.118  4645  4645 I AndroidRuntime: Leaving lock profiling enabled
+12-27 16:27:09.190  4645  4645 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-27 16:27:10.218  1549  4100 I A       : Initializing all components
+12-27 16:27:10.225  4645  4645 D AndroidRuntime: Shutting down VM
+12-27 16:27:10.238  1549  1840 I A       : Successfully initialized all components
+12-27 16:27:13.344  4679  4679 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-27 16:27:13.347  4679  4679 I AndroidRuntime: Using default boot image
+12-27 16:27:13.347  4679  4679 I AndroidRuntime: Leaving lock profiling enabled
+12-27 16:27:13.416  4679  4679 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-27 16:27:14.199  1578  4691 I NewModuleOp: Enable component: com.google.android.gms.languageprofile.GcmReceiverService [CONTEXT service_id=167 ]
+12-27 16:27:14.201  1578  4691 I NewModuleOp: Enable component: com.google.android.gms.languageprofile.GcmTaskService [CONTEXT service_id=167 ]
+12-27 16:27:14.213   590  1090 I RemoteProvisionSysSvc: getRegistration(android.hardware.security.keymint.IRemotelyProvisionedComponent/default)
+12-27 16:27:14.365     0     0 I servicemanager: Caller(pid=201,uid=1017,sid=u:r:keystore:s0) Found android.hardware.security.keymint.IRemotelyProvisionedComponent/default in device VINTF manifest.
+12-27 16:27:14.232  1578  1991 I LSRModuleInit: Attempting to change container components state to enabled: true [CONTEXT service_id=277 ]
+12-27 16:27:14.382     0     0 I servicemanager: Caller(pid=2760,uid=10194,sid=u:r:rkpdapp:s0:c194,c256,c512,c768) Found android.hardware.security.keymint.IRemotelyProvisionedComponent/default in device VINTF manifest.
+12-27 16:27:14.246  2760  2874 I RkpdRegistrationBinder: Key requested for : android.hardware.security.keymint.IRemotelyProvisionedComponent/default, clientUid: 1017, keyId: 10143, callback: 228947613
+12-27 16:27:14.417     0     0 I servicemanager: Caller(pid=201,uid=1017,sid=u:r:keystore:s0) Found android.hardware.security.keymint.IRemotelyProvisionedComponent/default in device VINTF manifest.
+12-27 16:27:14.420  1578  4705 W PeoplePU: getComponentEnabledSetting failed.
+12-27 16:27:14.420  1578  4705 W PeoplePU: java.lang.IllegalArgumentException: Unknown component: ComponentInfo{com.google.android.syncadapters.contacts/com.google.android.syncadapters.contacts.ContactsSyncAdapterService}
+12-27 16:27:14.420  1578  4705 W PeoplePU: 	at android.content.pm.IPackageManager$Stub$Proxy.getComponentEnabledSetting(IPackageManager.java:6361)
+12-27 16:27:14.420  1578  4705 W PeoplePU: 	at android.app.ApplicationPackageManager.getComponentEnabledSetting(ApplicationPackageManager.java:3191)
+12-27 16:27:14.420  1578  4705 W PeoplePU: 	at com.android.server.pm.ComputerEngine.getComponentEnabledSettingInternal(ComputerEngine.java:5265)
+12-27 16:27:14.420  1578  4705 W PeoplePU: 	at com.android.server.pm.ComputerEngine.getComponentEnabledSetting(ComputerEngine.java:5247)
+12-27 16:27:14.420  1578  4705 W PeoplePU: 	at com.android.server.pm.IPackageManagerBase.getComponentEnabledSetting(IPackageManagerBase.java:385)
+12-27 16:27:14.420  1578  4705 I FsaEntryPointSwitcher: setting component enabled=1 for com.google.android.gms.people.sync.focus.ContactsSyncAdapterService
+12-27 16:27:14.420  1578  4705 I FsaEntryPointSwitcher: Setting component enabled succeeds.
+12-27 16:27:14.421  1578  4705 W PeoplePU: getComponentEnabledSetting failed.
+12-27 16:27:14.421  1578  4705 W PeoplePU: java.lang.IllegalArgumentException: Unknown component: ComponentInfo{com.google.android.syncadapters.contacts/com.google.android.syncadapters.contacts.ContactsSyncAdapterService}
+12-27 16:27:14.421  1578  4705 W PeoplePU: 	at android.content.pm.IPackageManager$Stub$Proxy.getComponentEnabledSetting(IPackageManager.java:6361)
+12-27 16:27:14.421  1578  4705 W PeoplePU: 	at android.app.ApplicationPackageManager.getComponentEnabledSetting(ApplicationPackageManager.java:3191)
+12-27 16:27:14.422  1578  4705 W PeoplePU: getComponentEnabledSetting failed.
+12-27 16:27:14.422  1578  4705 W PeoplePU: java.lang.IllegalArgumentException: Unknown component: ComponentInfo{com.google.android.syncadapters.contacts/com.google.android.syncadapters.contacts.ProxyGalProvider}
+12-27 16:27:14.422  1578  4705 W PeoplePU: 	at android.content.pm.IPackageManager$Stub$Proxy.getComponentEnabledSetting(IPackageManager.java:6361)
+12-27 16:27:14.422  1578  4705 W PeoplePU: 	at android.app.ApplicationPackageManager.getComponentEnabledSetting(ApplicationPackageManager.java:3191)
+12-27 16:27:14.428  4679  4679 I AccessibilityNodeInfoDumper: Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@cb57; boundsInParent: Rect(0, 0 - 0, 0); boundsInScreen: Rect(91, 309 - 312, 344); boundsInWindow: Rect(91, 309 - 312, 344); packageName: com.cahangir.launcher; className: android.view.View; text: null; error: null; maxTextLength: -1; stateDescription: null; contentDescription: null; tooltipText: null; containerTitle: null; viewIdResName: null; uniqueId: null; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; granularScrollingSupported: false; importantForAccessibility: false; visible: false; actions: [AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null]; isTextSelectable: false
+12-27 16:27:14.432  4679  4679 D AndroidRuntime: Shutting down VM
+12-27 16:27:14.503  1300  1300 I PersonalSafety: enabling createOptionalComponents [CONTEXT service_id=310 ]
+12-27 16:27:14.516  1300  4704 I PersonalSafety: Create createOptionalComponents: true true false false [CONTEXT service_id=310 ]
+12-27 16:27:14.547  1549  1971 I A       : Initializing all components
+12-27 16:27:14.570  1578  4727 I ChimeraConfigurator: Starting update, reason: 4 urgentFeatures: mlkit.barcode.ui:0
+12-27 16:27:14.640  1578  4727 I ChimeraConfigurator: Detected pending changes for urgent request: [mlkit.barcode.ui]. Pending module sets: container:2423359190800+mlkit.barcode.ui+vision.barcode,tflite_dynamite:2640104055100800+tflite_dynamite
+12-27 16:27:14.660  1578  4727 W ZappDownloader: No successful Zapp module downloads for requested modules [VisionBarcode.optional:242335100800:permitMetered, TfliteDynamiteDynamite.integ:264010405100800:permitMetered, MlkitBarcodeUi.optional:242335100800:permitMetered].
+12-27 16:27:14.660  1578  4727 I GmsDebugLogger: [30] [VisionBarcode.optional:242335100800],[TfliteDynamiteDynamite.integ:264010405100800],[MlkitBarcodeUi.optional:242335100800]
+12-27 16:27:14.667  1578  4727 I GmsDebugLogger: [83] 1 [mlkit.barcode.ui]
+12-27 16:27:14.705  1549  1800 I A       : Successfully initialized all components
+12-27 16:27:14.736  1578  4727 I ThreadNetworkModuleInit: Enable component com.google.android.gms.threadnetwork.ui.ShareCredentialsActivity [CONTEXT service_id=305 ]
+12-27 16:27:14.819  1578  1585 W gle.android.gms: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~GavhfM2SEJ98LI0Itg6kQA==/com.cahangir.launcher-Hfd7-AiYigg1D_aGylK2kA==/base.apk' with 1 weak references
+12-27 16:27:15.274   590   624 D ShortcutService: Getting shortcuts for launcher= com.cahangir.launcheruser=0 pkg=com.google.android.gms
+12-27 16:27:17.448  4784  4784 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-27 16:27:17.451  4784  4784 I AndroidRuntime: Using default boot image
+12-27 16:27:17.451  4784  4784 I AndroidRuntime: Leaving lock profiling enabled
+12-27 16:27:17.526  4784  4784 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-27 16:27:18.543  4784  4784 D AndroidRuntime: Shutting down VM
+12-27 16:27:18.547  1549  1971 I A       : Initializing all components
+12-27 16:27:18.569  1549  1840 I A       : Successfully initialized all components
+12-27 16:27:19.429  4802  4802 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-27 16:27:19.432  4802  4802 I AndroidRuntime: Using default boot image
+12-27 16:27:19.432  4802  4802 I AndroidRuntime: Leaving lock profiling enabled
+12-27 16:27:19.499  4802  4802 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-27 16:27:19.740   590  1080 W ScanResultUtil: Empty or null ScanResult list
+12-27 16:27:19.740   590  1080 W WifiService: Attempt to retrieve WifiConfiguration with invalid scanResult List
+12-27 16:27:19.761  1177  1186 W ndroid.settings: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~GavhfM2SEJ98LI0Itg6kQA==/com.cahangir.launcher-Hfd7-AiYigg1D_aGylK2kA==/base.apk' with 1 weak references
+12-27 16:27:20.518  4802  4802 D AndroidRuntime: Shutting down VM
+12-27 16:27:20.521  1549  4722 I A       : Initializing all components
+12-27 16:27:20.529  1549  1840 I A       : Successfully initialized all components
+12-27 16:27:23.751  4842  4842 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-27 16:27:23.754  4842  4842 I AndroidRuntime: Using default boot image
+12-27 16:27:23.754  4842  4842 I AndroidRuntime: Leaving lock profiling enabled
+12-27 16:27:23.827  4842  4842 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-27 16:27:24.840  4842  4842 I AccessibilityNodeInfoDumper: Skipping invisible child: android.view.accessibility.AccessibilityNodeInfo@cb78; boundsInParent: Rect(0, 0 - 0, 0); boundsInScreen: Rect(91, 309 - 312, 344); boundsInWindow: Rect(91, 309 - 312, 344); packageName: com.cahangir.launcher; className: android.view.View; text: null; error: null; maxTextLength: -1; stateDescription: null; contentDescription: null; tooltipText: null; containerTitle: null; viewIdResName: null; uniqueId: null; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; granularScrollingSupported: false; importantForAccessibility: false; visible: false; actions: [AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null]; isTextSelectable: false
+12-27 16:27:24.843  4842  4842 D AndroidRuntime: Shutting down VM
+12-27 16:27:24.845  1549  4722 I A       : Initializing all components
+12-27 16:27:24.855  1549  1800 I A       : Successfully initialized all components
+12-27 16:27:27.778  4874  4874 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-27 16:27:27.781  4874  4874 I AndroidRuntime: Using default boot image
+12-27 16:27:27.781  4874  4874 I AndroidRuntime: Leaving lock profiling enabled
+12-27 16:27:27.849  4874  4874 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-27 16:27:28.862  4874  4874 D AndroidRuntime: Shutting down VM
+12-27 16:27:28.866  1549  1971 I A       : Initializing all components
+12-27 16:27:28.873  1549  1800 I A       : Successfully initialized all components
+12-27 16:27:29.756  4891  4891 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-27 16:27:29.759  4891  4891 I AndroidRuntime: Using default boot image
+12-27 16:27:29.759  4891  4891 I AndroidRuntime: Leaving lock profiling enabled
+12-27 16:27:29.826  4891  4891 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-27 16:27:30.840  4891  4891 D AndroidRuntime: Shutting down VM
+12-27 16:27:30.840  1549  2724 I A       : Initializing all components
+12-27 16:27:30.853  1549  1800 I A       : Successfully initialized all components
+12-27 16:27:31.687   590   614 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cat=[android.intent.category.HOME] flg=0x10000100 cmp=com.cahangir.launcher/.MainActivity (has extras)} with LAUNCH_SINGLE_TASK from uid 0 (BAL_ALLOW_ALLOWLISTED_UID) result code=3
+12-27 16:27:31.687   989  1055 D WindowManagerShell: onActivityRestartAttempt: ComponentInfo{com.cahangir.launcher/com.cahangir.launcher.MainActivity}
+12-27 16:27:31.688  3049  3049 I CahangirLaunch: launcher paused (onPause took 1 ms)
+12-27 16:27:31.688  3049  3049 I CahangirLaunch: home intent (already home)
+12-27 16:27:31.688  3049  3049 I CahangirLaunch: back home: resumed 0 ms after the home intent
+12-27 16:27:31.703  3049  3049 I CahangirLaunch: back home: first frame 15 ms after resume
+12-27 16:27:31.727  1443  1458 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~GavhfM2SEJ98LI0Itg6kQA==/com.cahangir.launcher-Hfd7-AiYigg1D_aGylK2kA==/base.apk' with 1 weak references
+12-27 16:27:36.831  4920  4920 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-27 16:27:36.834  4920  4920 I AndroidRuntime: Using default boot image
+12-27 16:27:36.834  4920  4920 I AndroidRuntime: Leaving lock profiling enabled
+12-27 16:27:36.897  4920  4920 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-27 16:27:37.989  4920  4920 D AndroidRuntime: Shutting down VM
+12-27 16:27:37.990  1549  1971 I A       : Initializing all components
+12-27 16:27:37.998  1549  1840 I A       : Successfully initialized all components
+12-27 16:27:38.910  4938  4938 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-27 16:27:38.912  4938  4938 I AndroidRuntime: Using default boot image
+12-27 16:27:38.912  4938  4938 I AndroidRuntime: Leaving lock profiling enabled
+12-27 16:27:38.986  4938  4938 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-27 16:27:40.011  4938  4938 D AndroidRuntime: Shutting down VM
+12-27 16:27:40.014  1549  4722 I A       : Initializing all components
+12-27 16:27:40.022  1549  1800 I A       : Successfully initialized all components
+12-27 16:27:42.761  5005  5005 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-27 16:27:42.764  5005  5005 I AndroidRuntime: Using default boot image
+12-27 16:27:42.764  5005  5005 I AndroidRuntime: Leaving lock profiling enabled
+12-27 16:27:42.834  5005  5005 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-27 16:27:43.855  5005  5005 D AndroidRuntime: Shutting down VM
+12-27 16:27:43.860  1549  4722 I A       : Initializing all components
+12-27 16:27:43.870  1549  1840 I A       : Successfully initialized all components
+12-27 16:27:44.739  5024  5024 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-27 16:27:44.742  5024  5024 I AndroidRuntime: Using default boot image
+12-27 16:27:44.742  5024  5024 I AndroidRuntime: Leaving lock profiling enabled
+12-27 16:27:44.809  5024  5024 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-27 16:27:45.831  5024  5024 D AndroidRuntime: Shutting down VM
+12-27 16:27:45.833  1549  2724 I A       : Initializing all components
+12-27 16:27:45.843  1549  1800 I A       : Successfully initialized all components
+12-27 16:27:46.671  3049  3049 I CahangirLaunch: opening: launcher card from the icon
+12-27 16:27:46.800  3049  3049 I CahangirLaunch: com.google.android.documentsui: finger up → open request 130 ms (press held 0 ms)
+12-27 16:27:46.811   590  1080 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=com.google.android.documentsui/com.android.documentsui.LauncherActivity bnds=[211,697][348,834]} with LAUNCH_MULTIPLE from uid 10209 (BAL_ALLOW_VISIBLE_WINDOW) result code=0
+12-27 16:27:46.814   989  1055 V WindowManagerShell: Transition requested (#24): android.os.BinderProxy@4c0ea65 TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=9 displayId=0 isRunning=true baseIntent=Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=com.google.android.documentsui/com.android.documentsui.LauncherActivity } baseActivity=ComponentInfo{com.google.android.documentsui/com.android.documentsui.files.LauncherActivity} topActivity=ComponentInfo{com.google.android.documentsui/com.android.documentsui.files.LauncherActivity} origActivity=ComponentInfo{com.google.android.documentsui/com.android.documentsui.LauncherActivity} realActivity=ComponentInfo{com.google.android.documentsui/com.android.documentsui.files.LauncherActivity} numActivities=1 lastActiveTime=129359 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{android.window.IWindowContainerToken$Stub$Proxy@cacc33a} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=null topActivityInfo=ActivityInfo{1e6fbeb com.android.documentsui.LauncherActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isSleeping=false locusId=null displayAreaFeatureId=1 isTopActivityTransparent=true appCompatTaskInfo=AppCompatTaskInfo { topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= falseisLetterboxEducationEnabled= true isLetterboxDoubleTapEnabled= false topActivityEligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=1080 topActivityLetterboxHeight=2400 isUserFullscreenOverrideEnabled=false isSystemFullscreenOverrideEnabled=false cameraCompatTaskInfo=CameraCompatTaskInfo { cameraCompatControlState=hidden freeformCameraCompatMode=inactive}}}, pipTask = null, remoteTransition = null, displayChange = null, flags = 0, debugId = 24 }
+12-27 16:27:46.824  3049  3049 I CahangirLaunch: launcher paused 24 ms after the open request (onPause took 0 ms)
+12-27 16:27:46.907   590  1080 I ActivityTaskManager: START u0 {dat= flg=0x10200000 cmp=com.google.android.documentsui/com.android.documentsui.files.FilesActivity (has extras)} with LAUNCH_MULTIPLE from uid 10096 (BAL_ALLOW_VISIBLE_WINDOW) result code=0
+12-27 16:27:47.140  3049  3049 I CahangirLaunch: window focus lost
+12-27 16:27:47.348   590   613 V WindowManager: Sent Transition (#24) createdAt=12-27 16:27:46.804 via request=TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=9 displayId=0 isRunning=true baseIntent=Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=com.google.android.documentsui/com.android.documentsui.LauncherActivity } baseActivity=ComponentInfo{com.google.android.documentsui/com.android.documentsui.files.LauncherActivity} topActivity=ComponentInfo{com.google.android.documentsui/com.android.documentsui.files.LauncherActivity} origActivity=ComponentInfo{com.google.android.documentsui/com.android.documentsui.LauncherActivity} realActivity=ComponentInfo{com.google.android.documentsui/com.android.documentsui.files.LauncherActivity} numActivities=1 lastActiveTime=129359 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{RemoteToken{531dabd Task{5f629dd #9 type=standard A=10096:com.google.android.documentsui}}} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=null topActivityInfo=ActivityInfo{20de8b2 com.android.documentsui.LauncherActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isSleeping=false locusId=null displayAreaFeatureId=1 isTopActivityTransparent=true appCompatTaskInfo=AppCompatTaskInfo { topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= falseisLetterboxEducationEnabled= true isLetterboxDoubleTapEnabled= false topActivityEligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=1080 topActivityLetterboxHeight=2400 isUserFullscreenOverrideEnabled=false isSystemFullscreenOverrideEnabled=false cameraCompatTaskInfo=CameraCompatTaskInfo { cameraCompatControlState=hidden freeformCameraCompatMode=inactive}}}, pipTask = null, remoteTransition = null, displayChange = null, flags = 0, debugId = 24 }
+12-27 16:27:47.356   989  1055 V WindowManagerShell:  Checking filter Pair{{types=[] flags=0x0] notFlags=0x0 checks=[{atype=undefined independent=true modes=[OPEN,TO_FRONT] flags=IN_TASK_WITH_EMBEDDED_ACTIVITY mustBeTask=false order=ANY topActivity=ComponentInfo{com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity} launchCookie=null},{atype=undefined independent=true modes=[CLOSE,TO_BACK] flags=IN_TASK_WITH_EMBEDDED_ACTIVITY mustBeTask=false order=ANY topActivity=null launchCookie=null}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@8e6669a, appThread = android.app.IApplicationThread$Stub$Proxy@278cbcb, debugName = OverlaySwipeBack }}
+12-27 16:27:47.358   989  1055 V WindowManagerShell:  Checking filter Pair{{types=[] flags=0x0] notFlags=0x100 checks=[{atype=home independent=true modes=[OPEN,TO_FRONT] flags=NONE mustBeTask=false order=TOP topActivity=ComponentInfo{com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity} launchCookie=null},{atype=standard independent=true modes=[CLOSE,TO_BACK] flags=NONE mustBeTask=false order=ANY topActivity=null launchCookie=null}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@e345266, appThread = android.app.IApplicationThread$Stub$Proxy@e4659a7, debugName = QuickstepLaunchHome }}
+12-27 16:27:49.108   590   624 D ShortcutService: Getting shortcuts for launcher= com.cahangir.launcheruser=0 pkg=com.google.android.apps.docs
+12-27 16:27:49.395   590  1313 D CoreBackPreview: Window{56c9e56 u0 com.cahangir.launcher/com.cahangir.launcher.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@fa0fbd5, mPriority=-1, mIsAnimationCallback=false}
+12-27 16:27:49.473   590  1080 I AppWidgetServiceImpl: Pruning host HostId{user:0, app:10209, hostId:51729, pkg:com.cahangir.launcher}
+12-27 16:27:49.474  3049  3049 I CahangirLaunch: launcher hidden 2674 ms after the open request
+12-27 16:27:50.413   989  1055 V WindowManagerShell: Transition requested (#25): android.os.BinderProxy@e8138a2 TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=8 displayId=0 isRunning=true baseIntent=Intent { act=android.intent.action.MAIN cat=[android.intent.category.HOME] flg=0x10800100 cmp=com.cahangir.launcher/.MainActivity } baseActivity=ComponentInfo{com.cahangir.launcher/com.cahangir.launcher.MainActivity} topActivity=ComponentInfo{com.cahangir.launcher/com.cahangir.launcher.MainActivity} origActivity=null realActivity=ComponentInfo{com.cahangir.launcher/com.cahangir.launcher.MainActivity} numActivities=1 lastActiveTime=132959 supportsMultiWindow=false resizeMode=0 isResizeable=false minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{android.window.IWindowContainerToken$Stub$Proxy@b92a933} topActivityType=2 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=null topActivityInfo=ActivityInfo{d71c4f0 com.cahangir.launcher.MainActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=true isVisible=false isVisibleRequested=true isSleeping=false locusId=null displayAreaFeatureId=1 isTopActivityTransparent=false appCompatTaskInfo=AppCompatTaskInfo { topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= falseisLetterboxEducationEnabled= true isLetterboxDoubleTapEnabled= false topActivityEligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=1080 topActivityLetterboxHeight=2400 isUserFullscreenOverrideEnabled=false isSystemFullscreenOverrideEnabled=false cameraCompatTaskInfo=CameraCompatTaskInfo { cameraCompatControlState=hidden freeformCameraCompatMode=inactive}}}, pipTask = null, remoteTransition = null, displayChange = null, flags = 0, debugId = 25 }
+12-27 16:27:50.413  3049  3049 I CahangirLaunch: launcher visible (onStart)
+12-27 16:27:50.413   590   614 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cat=[android.intent.category.HOME] flg=0x10000100 cmp=com.cahangir.launcher/.MainActivity (has extras)} with LAUNCH_SINGLE_TASK from uid 0 (BAL_ALLOW_ALLOWLISTED_UID) result code=2
+12-27 16:27:50.414  1241  1241 I TopTaskTracker: onTaskMovedToFront: (moved taskInfo to front) taskId=8, baseIntent=Intent { act=android.intent.action.MAIN cat=[android.intent.category.HOME] flg=0x10800100 cmp=com.cahangir.launcher/.MainActivity }
+12-27 16:27:50.415   989  1055 D WindowManagerShell: onActivityRestartAttempt: ComponentInfo{com.cahangir.launcher/com.cahangir.launcher.MainActivity}
+12-27 16:27:50.417   590  1080 D CoreBackPreview: Window{56c9e56 u0 com.cahangir.launcher/com.cahangir.launcher.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@cfe1797, mPriority=0, mIsAnimationCallback=true}
+12-27 16:27:50.417  3049  3049 I CahangirLaunch: home intent (back from an app)
+12-27 16:27:50.418  3049  3049 I CahangirLaunch: back home: resumed 1 ms after the home intent
+12-27 16:27:50.426  3049  3049 I CahangirLaunch: back home: first frame 8 ms after resume
+12-27 16:27:50.554   989  1055 V WindowManagerShell:  Checking filter Pair{{types=[] flags=0x0] notFlags=0x0 checks=[{atype=undefined independent=true modes=[OPEN,TO_FRONT] flags=IN_TASK_WITH_EMBEDDED_ACTIVITY mustBeTask=false order=ANY topActivity=ComponentInfo{com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity} launchCookie=null},{atype=undefined independent=true modes=[CLOSE,TO_BACK] flags=IN_TASK_WITH_EMBEDDED_ACTIVITY mustBeTask=false order=ANY topActivity=null launchCookie=null}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@8e6669a, appThread = android.app.IApplicationThread$Stub$Proxy@278cbcb, debugName = OverlaySwipeBack }}
+12-27 16:27:50.554   989  1055 V WindowManagerShell:  Checking filter Pair{{types=[] flags=0x0] notFlags=0x100 checks=[{atype=home independent=true modes=[OPEN,TO_FRONT] flags=NONE mustBeTask=false order=TOP topActivity=ComponentInfo{com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity} launchCookie=null},{atype=standard independent=true modes=[CLOSE,TO_BACK] flags=NONE mustBeTask=false order=ANY topActivity=null launchCookie=null}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@e345266, appThread = android.app.IApplicationThread$Stub$Proxy@e4659a7, debugName = QuickstepLaunchHome }}
+12-27 16:27:50.716  3049  3049 I CahangirLaunch: window focus gained
+12-27 16:27:51.000   590   613 V WindowManager: Sent Transition (#25) createdAt=12-27 16:27:50.409 via request=TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=8 displayId=0 isRunning=true baseIntent=Intent { act=android.intent.action.MAIN cat=[android.intent.category.HOME] flg=0x10800100 cmp=com.cahangir.launcher/.MainActivity } baseActivity=ComponentInfo{com.cahangir.launcher/com.cahangir.launcher.MainActivity} topActivity=ComponentInfo{com.cahangir.launcher/com.cahangir.launcher.MainActivity} origActivity=null realActivity=ComponentInfo{com.cahangir.launcher/com.cahangir.launcher.MainActivity} numActivities=1 lastActiveTime=132959 supportsMultiWindow=false resizeMode=0 isResizeable=false minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{RemoteToken{bb412e6 Task{ac1db05 #8 type=home I=com.cahangir.launcher/.MainActivity}}} topActivityType=2 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=null topActivityInfo=ActivityInfo{d525027 com.cahangir.launcher.MainActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=true isVisible=false isVisibleRequested=true isSleeping=false locusId=null displayAreaFeatureId=1 isTopActivityTransparent=false appCompatTaskInfo=AppCompatTaskInfo { topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= falseisLetterboxEducationEnabled= true isLetterboxDoubleTapEnabled= false topActivityEligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=1080 topActivityLetterboxHeight=2400 isUserFullscreenOverrideEnabled=false isSystemFullscreenOverrideEnabled=false cameraCompatTaskInfo=CameraCompatTaskInfo { cameraCompatControlState=hidden freeformCameraCompatMode=inactive}}}, pipTask = null, remoteTransition = null, displayChange = null, flags = 0, debugId = 25 }
+12-27 16:27:51.022   590   713 I ImeTracker: com.cahangir.launcher:224b5307: onRequestHide at ORIGIN_SERVER reason HIDE_ALWAYS_HIDDEN_STATE fromUser false
+12-27 16:27:51.022   590   713 I ImeTracker: com.cahangir.launcher:224b5307: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-27 16:27:51.028  1464  1464 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1986 onStartInput(EditorInfo{EditorInfo{packageName=com.cahangir.launcher, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, false)
+12-27 16:27:51.031   590  1080 W PackageConfigPersister: App-specific configuration not found for packageName: com.cahangir.launcher and userId: 0
+12-27 16:27:54.989   590   590 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-27 16:27:55.234  1578  5204 W PeoplePU: getComponentEnabledSetting failed.
+12-27 16:27:55.234  1578  5204 W PeoplePU: java.lang.IllegalArgumentException: Unknown component: ComponentInfo{com.google.android.syncadapters.contacts/com.google.android.syncadapters.contacts.ContactsSyncAdapterService}
+12-27 16:27:55.234  1578  5204 W PeoplePU: 	at android.content.pm.IPackageManager$Stub$Proxy.getComponentEnabledSetting(IPackageManager.java:6361)
+12-27 16:27:55.234  1578  5204 W PeoplePU: 	at android.app.ApplicationPackageManager.getComponentEnabledSetting(ApplicationPackageManager.java:3191)
+12-27 16:27:55.234  1578  5204 W PeoplePU: 	at com.android.server.pm.ComputerEngine.getComponentEnabledSettingInternal(ComputerEngine.java:5265)
+12-27 16:27:55.234  1578  5204 W PeoplePU: 	at com.android.server.pm.ComputerEngine.getComponentEnabledSetting(ComputerEngine.java:5247)
+12-27 16:27:55.234  1578  5204 W PeoplePU: 	at com.android.server.pm.IPackageManagerBase.getComponentEnabledSetting(IPackageManagerBase.java:385)
+12-27 16:27:55.238  1578  5204 I FsaEntryPointSwitcher: setting component enabled=1 for com.google.android.gms.people.sync.focus.ContactsSyncAdapterService
+12-27 16:27:55.239  1578  5204 I FsaEntryPointSwitcher: Setting component enabled succeeds.
+12-27 16:27:55.240  1578  5204 W PeoplePU: getComponentEnabledSetting failed.
+12-27 16:27:55.240  1578  5204 W PeoplePU: java.lang.IllegalArgumentException: Unknown component: ComponentInfo{com.google.android.syncadapters.contacts/com.google.android.syncadapters.contacts.ContactsSyncAdapterService}
+12-27 16:27:55.240  1578  5204 W PeoplePU: 	at android.content.pm.IPackageManager$Stub$Proxy.getComponentEnabledSetting(IPackageManager.java:6361)
+12-27 16:27:55.240  1578  5204 W PeoplePU: 	at android.app.ApplicationPackageManager.getComponentEnabledSetting(ApplicationPackageManager.java:3191)
+12-27 16:27:55.244  1578  5204 W PeoplePU: getComponentEnabledSetting failed.
+12-27 16:27:55.244  1578  5204 W PeoplePU: java.lang.IllegalArgumentException: Unknown component: ComponentInfo{com.google.android.syncadapters.contacts/com.google.android.syncadapters.contacts.ProxyGalProvider}
+12-27 16:27:55.244  1578  5204 W PeoplePU: 	at android.content.pm.IPackageManager$Stub$Proxy.getComponentEnabledSetting(IPackageManager.java:6361)
+12-27 16:27:55.244  1578  5204 W PeoplePU: 	at android.app.ApplicationPackageManager.getComponentEnabledSetting(ApplicationPackageManager.java:3191)
+12-27 16:27:55.398   590   590 I ExplicitHealthCheckController: Explicit health check service is connected ComponentInfo{com.google.android.ext.services/android.ext.services.watchdog.ExplicitHealthCheckServiceImpl}
+12-27 16:27:55.476  1578  5229 W ZappDownloader: No successful Zapp module downloads for requested modules [VisionBarcode.optional:242335100800:permitMetered, MapsCoreDynamite.integ:241610202100800, TfliteDynamiteDynamite.integ:264010405100800, MlkitBarcodeUi.optional:242335100800:permitMetered].
+12-27 16:27:55.476  1578  5229 I GmsDebugLogger: [30] [VisionBarcode.optional:242335100800],[MapsCoreDynamite.integ:241610202100800],[TfliteDynamiteDynamite.integ:264010405100800],[MlkitBarcodeUi.optional:242335100800]
+12-27 16:27:55.852  5244  5244 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-27 16:27:55.855  5244  5244 I AndroidRuntime: Using default boot image
+12-27 16:27:55.855  5244  5244 I AndroidRuntime: Leaving lock profiling enabled
+12-27 16:27:55.923  5244  5244 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-27 16:27:56.949  5244  5244 D AndroidRuntime: Shutting down VM
+12-27 16:27:56.954  1549  1558 I A       : Initializing all components
+12-27 16:27:56.962  1549  1800 I A       : Successfully initialized all components
+12-27 16:27:57.839  5264  5264 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-27 16:27:57.841  5264  5264 I AndroidRuntime: Using default boot image
+12-27 16:27:57.841  5264  5264 I AndroidRuntime: Leaving lock profiling enabled
+12-27 16:27:57.908  5264  5264 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-27 16:27:58.936  5264  5264 D AndroidRuntime: Shutting down VM
+12-27 16:27:58.940  1549  1558 I A       : Initializing all components
+12-27 16:27:58.952  1549  1840 I A       : Successfully initialized all components
+12-27 16:28:00.352   590  1313 D ShortcutService: Getting shortcuts for launcher= com.cahangir.launcheruser=0 pkg=com.google.android.apps.maps
+12-27 16:28:00.371  3049  3049 I CahangirLaunch: window focus lost
+12-27 16:28:00.960   590   713 I ImeTracker: com.cahangir.launcher:61d8aec3: onRequestHide at ORIGIN_SERVER reason HIDE_UNSPECIFIED_WINDOW fromUser false
+12-27 16:28:00.960   590   713 I ImeTracker: com.cahangir.launcher:61d8aec3: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-27 16:28:00.963  1464  1464 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1986 onStartInput(EditorInfo{EditorInfo{packageName=com.cahangir.launcher, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, false)
+12-27 16:28:00.968   590  1313 W PackageConfigPersister: App-specific configuration not found for packageName: com.cahangir.launcher and userId: 0
+12-27 16:28:02.027  3049  3049 I CahangirLaunch: window focus gained
+12-27 16:28:02.029   590   713 I ImeTracker: com.cahangir.launcher:1d2debc3: onRequestHide at ORIGIN_SERVER reason HIDE_ALWAYS_HIDDEN_STATE fromUser false
+12-27 16:28:02.030   590   713 I ImeTracker: com.cahangir.launcher:1d2debc3: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-27 16:28:02.033  1464  1464 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1986 onStartInput(EditorInfo{EditorInfo{packageName=com.cahangir.launcher, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, false)
+12-27 16:28:02.036   590  1924 W PackageConfigPersister: App-specific configuration not found for packageName: com.cahangir.launcher and userId: 0
+12-27 16:28:07.909   590  1313 W NotificationService: Toast already killed. pkg=com.cahangir.launcher token=android.os.BinderProxy@2975328
+12-27 16:28:11.364  5370  5370 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-27 16:28:11.367  5370  5370 I AndroidRuntime: Using default boot image
+12-27 16:28:11.367  5370  5370 I AndroidRuntime: Leaving lock profiling enabled
+12-27 16:28:11.436  5370  5370 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-27 16:28:12.449  5370  5370 D AndroidRuntime: Shutting down VM
+12-27 16:28:13.330  5387  5387 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-27 16:28:13.334  5387  5387 I AndroidRuntime: Using default boot image
+12-27 16:28:13.334  5387  5387 I AndroidRuntime: Leaving lock profiling enabled
+12-27 16:28:13.400  5387  5387 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-27 16:28:14.411  5387  5387 D AndroidRuntime: Shutting down VM
+12-27 16:28:14.954   590  1924 I RemoteProvisionSysSvc: getRegistration(android.hardware.security.keymint.IRemotelyProvisionedComponent/default)
+12-27 16:28:15.106     0     0 I servicemanager: Caller(pid=201,uid=1017,sid=u:r:keystore:s0) Found android.hardware.security.keymint.IRemotelyProvisionedComponent/default in device VINTF manifest.
+12-27 16:28:14.974  2760  5406 I RkpdRegistrationBinder: Key requested for : android.hardware.security.keymint.IRemotelyProvisionedComponent/default, clientUid: 1017, keyId: 10143, callback: 31973273
+12-27 16:28:15.125     0     0 I servicemanager: Caller(pid=2760,uid=10194,sid=u:r:rkpdapp:s0:c194,c256,c512,c768) Found android.hardware.security.keymint.IRemotelyProvisionedComponent/default in device VINTF manifest.
+12-27 16:28:15.131     0     0 I servicemanager: Caller(pid=201,uid=1017,sid=u:r:keystore:s0) Found android.hardware.security.keymint.IRemotelyProvisionedComponent/default in device VINTF manifest.
+12-27 16:28:15.304  5417  5417 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-27 16:28:15.307  5417  5417 I AndroidRuntime: Using default boot image
+12-27 16:28:15.307  5417  5417 I AndroidRuntime: Leaving lock profiling enabled
+12-27 16:28:15.375  5417  5417 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-27 16:28:16.393  5417  5417 D AndroidRuntime: Shutting down VM
+12-27 16:28:17.317   989  1055 V WindowManagerShell: Transition requested (#26): android.os.BinderProxy@43047f7 TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=11 displayId=0 isRunning=true baseIntent=Intent { dat=cahangir-page: flg=0x10080000 cmp=com.cahangir.launcher/.ui.CahangirPagesActivity } baseActivity=ComponentInfo{com.cahangir.launcher/com.cahangir.launcher.ui.CahangirPagesActivity} topActivity=ComponentInfo{com.cahangir.launcher/com.cahangir.launcher.ui.CahangirPagesActivity} origActivity=null realActivity=ComponentInfo{com.cahangir.launcher/com.cahangir.launcher.ui.CahangirPagesActivity} numActivities=1 lastActiveTime=159864 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{android.window.IWindowContainerToken$Stub$Proxy@e861664} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=null topActivityInfo=ActivityInfo{f4230cd com.cahangir.launcher.ui.CahangirPagesActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isSleeping=false locusId=null displayAreaFeatureId=1 isTopActivityTransparent=false appCompatTaskInfo=AppCompatTaskInfo { topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= falseisLetterboxEducationEnabled= true isLetterboxDoubleTapEnabled= false topActivityEligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=1080 topActivityLetterboxHeight=2400 isUserFullscreenOverrideEnabled=false isSystemFullscreenOverrideEnabled=false cameraCompatTaskInfo=CameraCompatTaskInfo { cameraCompatControlState=hidden freeformCameraCompatMode=inactive}}}, pipTask = null, remoteTransition = null, displayChange = null, flags = 0, debugId = 26 }
+12-27 16:28:17.317   590  1322 I ActivityTaskManager: START u0 {dat=cahangir-page: flg=0x10000000 cmp=com.cahangir.launcher/.ui.CahangirPagesActivity} with LAUNCH_MULTIPLE from uid 0 (BAL_ALLOW_ALLOWLISTED_UID) result code=0
+12-27 16:28:17.319  3049  3049 I CahangirLaunch: launcher paused (onPause took 0 ms)
+12-27 16:28:17.321  1241  1241 I TopTaskTracker: onTaskMovedToFront: (moved taskInfo to front) taskId=11, baseIntent=Intent { dat=cahangir-page: flg=0x10080000 cmp=com.cahangir.launcher/.ui.CahangirPagesActivity }
+12-27 16:28:17.356   590  1924 D CoreBackPreview: Window{b3ff8c0 u0 com.cahangir.launcher/com.cahangir.launcher.ui.CahangirPagesActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@63c9d3e, mPriority=-1, mIsAnimationCallback=false}
+12-27 16:28:17.372   590  1322 D CoreBackPreview: Window{b3ff8c0 u0 com.cahangir.launcher/com.cahangir.launcher.ui.CahangirPagesActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@68be0ec, mPriority=0, mIsAnimationCallback=true}
+12-27 16:28:17.622   989  1055 V WindowManagerShell:  Checking filter Pair{{types=[] flags=0x0] notFlags=0x0 checks=[{atype=undefined independent=true modes=[OPEN,TO_FRONT] flags=IN_TASK_WITH_EMBEDDED_ACTIVITY mustBeTask=false order=ANY topActivity=ComponentInfo{com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity} launchCookie=null},{atype=undefined independent=true modes=[CLOSE,TO_BACK] flags=IN_TASK_WITH_EMBEDDED_ACTIVITY mustBeTask=false order=ANY topActivity=null launchCookie=null}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@8e6669a, appThread = android.app.IApplicationThread$Stub$Proxy@278cbcb, debugName = OverlaySwipeBack }}
+12-27 16:28:17.622   989  1055 V WindowManagerShell:  Checking filter Pair{{types=[] flags=0x0] notFlags=0x100 checks=[{atype=home independent=true modes=[OPEN,TO_FRONT] flags=NONE mustBeTask=false order=TOP topActivity=ComponentInfo{com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity} launchCookie=null},{atype=standard independent=true modes=[CLOSE,TO_BACK] flags=NONE mustBeTask=false order=ANY topActivity=null launchCookie=null}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@e345266, appThread = android.app.IApplicationThread$Stub$Proxy@e4659a7, debugName = QuickstepLaunchHome }}
+12-27 16:28:17.627   590   613 I ActivityTaskManager: Displayed com.cahangir.launcher/.ui.CahangirPagesActivity for user 0: +301ms
+12-27 16:28:17.627   590   613 V WindowManager: Sent Transition (#26) createdAt=12-27 16:28:17.314 via request=TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=11 displayId=0 isRunning=true baseIntent=Intent { dat=cahangir-page: flg=0x10080000 cmp=com.cahangir.launcher/.ui.CahangirPagesActivity } baseActivity=ComponentInfo{com.cahangir.launcher/com.cahangir.launcher.ui.CahangirPagesActivity} topActivity=ComponentInfo{com.cahangir.launcher/com.cahangir.launcher.ui.CahangirPagesActivity} origActivity=null realActivity=ComponentInfo{com.cahangir.launcher/com.cahangir.launcher.ui.CahangirPagesActivity} numActivities=1 lastActiveTime=159864 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{RemoteToken{dcf6184 Task{8ec7b54 #11 type=standard A=10209:com.cahangir.launcher.pages}}} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=null topActivityInfo=ActivityInfo{11aed6d com.cahangir.launcher.ui.CahangirPagesActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isSleeping=false locusId=null displayAreaFeatureId=1 isTopActivityTransparent=false appCompatTaskInfo=AppCompatTaskInfo { topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= falseisLetterboxEducationEnabled= true isLetterboxDoubleTapEnabled= false topActivityEligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=1080 topActivityLetterboxHeight=2400 isUserFullscreenOverrideEnabled=false isSystemFullscreenOverrideEnabled=false cameraCompatTaskInfo=CameraCompatTaskInfo { cameraCompatControlState=hidden freeformCameraCompatMode=inactive}}}, pipTask = null, remoteTransition = null, displayChange = null, flags = 0, debugId = 26 }
+12-27 16:28:17.627   590   613 V WindowManager:         {WCT{RemoteToken{dcf6184 Task{8ec7b54 #11 type=standard A=10209:com.cahangir.launcher.pages}}} m=OPEN f=SHOW_WALLPAPER leash=Surface(name=Task=11)/@0x86d1616 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0 taskParent=-1},
+12-27 16:28:17.827  3049  3049 I CahangirLaunch: window focus lost
+12-27 16:28:18.015  3049  3058 I hangir.launcher: Compiler allocated 4265KB to compile java.lang.Object com.cahangir.launcher.ui.LineHomeKt$$ExternalSyntheticLambda51.invoke(java.lang.Object, java.lang.Object, java.lang.Object)
+12-27 16:28:18.266   590  1924 D CoreBackPreview: Window{56c9e56 u0 com.cahangir.launcher/com.cahangir.launcher.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@c1c7da2, mPriority=-1, mIsAnimationCallback=false}
+12-27 16:28:18.721   590  1322 I AppWidgetServiceImpl: Pruning host HostId{user:0, app:10209, hostId:51729, pkg:com.cahangir.launcher}
+12-27 16:28:18.723   590   713 I ImeTracker: com.cahangir.launcher:62a8a00b: onRequestHide at ORIGIN_SERVER reason HIDE_UNSPECIFIED_WINDOW fromUser false
+12-27 16:28:18.723   590   713 I ImeTracker: com.cahangir.launcher:62a8a00b: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-27 16:28:18.724  1464  1464 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1986 onStartInput(EditorInfo{EditorInfo{packageName=com.cahangir.launcher, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, false)
+12-27 16:28:18.725   590  1924 W PackageConfigPersister: App-specific configuration not found for packageName: com.cahangir.launcher and userId: 0
+12-27 16:28:21.054   989  1055 V WindowManagerShell: Transition requested (#27): android.os.BinderProxy@dcde094 TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=12 displayId=0 isRunning=true baseIntent=Intent { dat=cahangir-page: flg=0x10080000 cmp=com.cahangir.launcher/.ui.CahangirPagesActivity } baseActivity=ComponentInfo{com.cahangir.launcher/com.cahangir.launcher.ui.CahangirPagesActivity} topActivity=ComponentInfo{com.cahangir.launcher/com.cahangir.launcher.ui.CahangirPagesActivity} origActivity=null realActivity=ComponentInfo{com.cahangir.launcher/com.cahangir.launcher.ui.CahangirPagesActivity} numActivities=1 lastActiveTime=163601 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{android.window.IWindowContainerToken$Stub$Proxy@18de73d} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=null topActivityInfo=ActivityInfo{c0e3b32 com.cahangir.launcher.ui.CahangirPagesActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isSleeping=false locusId=null displayAreaFeatureId=1 isTopActivityTransparent=false appCompatTaskInfo=AppCompatTaskInfo { topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= falseisLetterboxEducationEnabled= true isLetterboxDoubleTapEnabled= false topActivityEligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=1080 topActivityLetterboxHeight=2400 isUserFullscreenOverrideEnabled=false isSystemFullscreenOverrideEnabled=false cameraCompatTaskInfo=CameraCompatTaskInfo { cameraCompatControlState=hidden freeformCameraCompatMode=inactive}}}, pipTask = null, remoteTransition = null, displayChange = null, flags = 0, debugId = 27 }
+12-27 16:28:21.054   590  1924 I ActivityTaskManager: START u0 {dat=cahangir-page: flg=0x10000000 cmp=com.cahangir.launcher/.ui.CahangirPagesActivity} with LAUNCH_MULTIPLE from uid 0 (BAL_ALLOW_ALLOWLISTED_UID) result code=0
+12-27 16:28:21.055  1241  1241 I TopTaskTracker: onTaskMovedToFront: (moved taskInfo to front) taskId=12, baseIntent=Intent { dat=cahangir-page: flg=0x10080000 cmp=com.cahangir.launcher/.ui.CahangirPagesActivity }
+12-27 16:28:21.055  1241  1241 I TopTaskTracker: onTaskMovedToFront: (removing task list overflow) taskId=12, baseIntent=Intent { dat=cahangir-page: flg=0x10080000 cmp=com.cahangir.launcher/.ui.CahangirPagesActivity }
+12-27 16:28:21.068   590  1924 D CoreBackPreview: Window{5546a38 u0 com.cahangir.launcher/com.cahangir.launcher.ui.CahangirPagesActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@2d15776, mPriority=-1, mIsAnimationCallback=false}
+12-27 16:28:21.075   590  1924 D CoreBackPreview: Window{5546a38 u0 com.cahangir.launcher/com.cahangir.launcher.ui.CahangirPagesActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@70c6177, mPriority=0, mIsAnimationCallback=true}
+12-27 16:28:21.333   590   613 I ActivityTaskManager: Displayed com.cahangir.launcher/.ui.CahangirPagesActivity for user 0: +240ms
+12-27 16:28:21.337   989  1055 V WindowManagerShell:  Checking filter Pair{{types=[] flags=0x0] notFlags=0x0 checks=[{atype=undefined independent=true modes=[OPEN,TO_FRONT] flags=IN_TASK_WITH_EMBEDDED_ACTIVITY mustBeTask=false order=ANY topActivity=ComponentInfo{com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity} launchCookie=null},{atype=undefined independent=true modes=[CLOSE,TO_BACK] flags=IN_TASK_WITH_EMBEDDED_ACTIVITY mustBeTask=false order=ANY topActivity=null launchCookie=null}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@8e6669a, appThread = android.app.IApplicationThread$Stub$Proxy@278cbcb, debugName = OverlaySwipeBack }}
+12-27 16:28:21.338   989  1055 V WindowManagerShell:  Checking filter Pair{{types=[] flags=0x0] notFlags=0x100 checks=[{atype=home independent=true modes=[OPEN,TO_FRONT] flags=NONE mustBeTask=false order=TOP topActivity=ComponentInfo{com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity} launchCookie=null},{atype=standard independent=true modes=[CLOSE,TO_BACK] flags=NONE mustBeTask=false order=ANY topActivity=null launchCookie=null}]} RemoteTransition { remoteTransition = android.window.IRemoteTransition$Stub$Proxy@e345266, appThread = android.app.IApplicationThread$Stub$Proxy@e4659a7, debugName = QuickstepLaunchHome }}
+12-27 16:28:21.743   590   613 V WindowManager: Sent Transition (#27) createdAt=12-27 16:28:21.050 via request=TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=12 displayId=0 isRunning=true baseIntent=Intent { dat=cahangir-page: flg=0x10080000 cmp=com.cahangir.launcher/.ui.CahangirPagesActivity } baseActivity=ComponentInfo{com.cahangir.launcher/com.cahangir.launcher.ui.CahangirPagesActivity} topActivity=ComponentInfo{com.cahangir.launcher/com.cahangir.launcher.ui.CahangirPagesActivity} origActivity=null realActivity=ComponentInfo{com.cahangir.launcher/com.cahangir.launcher.ui.CahangirPagesActivity} numActivities=1 lastActiveTime=163601 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{RemoteToken{27df4e Task{ca2454c #12 type=standard A=10209:com.cahangir.launcher.pages}}} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=null topActivityInfo=ActivityInfo{b58086f com.cahangir.launcher.ui.CahangirPagesActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isSleeping=false locusId=null displayAreaFeatureId=1 isTopActivityTransparent=false appCompatTaskInfo=AppCompatTaskInfo { topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= falseisLetterboxEducationEnabled= true isLetterboxDoubleTapEnabled= false topActivityEligibleForUserAspectRatioButton= false topActivityBoundsLetterboxed= false isFromLetterboxDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=1080 topActivityLetterboxHeight=2400 isUserFullscreenOverrideEnabled=false isSystemFullscreenOverrideEnabled=false cameraCompatTaskInfo=CameraCompatTaskInfo { cameraCompatControlState=hidden freeformCameraCompatMode=inactive}}}, pipTask = null, remoteTransition = null, displayChange = null, flags = 0, debugId = 27 }
+12-27 16:28:21.744   590   613 V WindowManager:         {WCT{RemoteToken{27df4e Task{ca2454c #12 type=standard A=10209:com.cahangir.launcher.pages}}} m=OPEN f=SHOW_WALLPAPER leash=Surface(name=Task=12)/@0xfde4850 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0 taskParent=-1},
+12-27 16:28:21.744   590   613 V WindowManager:         {WCT{RemoteToken{dcf6184 Task{8ec7b54 #11 type=standard A=10209:com.cahangir.launcher.pages}}} m=TO_BACK f=SHOW_WALLPAPER leash=Surface(name=Task=11)/@0x86d1616 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0 taskParent=-1}
+12-27 16:28:22.076   590   713 I ImeTracker: com.cahangir.launcher:dde7d0d8: onRequestHide at ORIGIN_SERVER reason HIDE_UNSPECIFIED_WINDOW fromUser false
+12-27 16:28:22.077   590   713 I ImeTracker: com.cahangir.launcher:dde7d0d8: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-27 16:28:22.081  1464  1464 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1986 onStartInput(EditorInfo{EditorInfo{packageName=com.cahangir.launcher, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[]}}, false)
+12-27 16:28:22.086   590  1135 W PackageConfigPersister: App-specific configuration not found for packageName: com.cahangir.launcher and userId: 0
+12-27 16:28:22.222  3049  3049 D VRI[CahangirPagesActivity]: visibilityChanged oldVisibility=true newVisibility=false
+12-27 16:28:22.223   590  1135 D CoreBackPreview: Window{b3ff8c0 u0 com.cahangir.launcher/com.cahangir.launcher.ui.CahangirPagesActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@8b79c14, mPriority=-1, mIsAnimationCallback=false}
+12-27 16:28:22.492  1443  1458 W .apps.wellbeing: ApkAssets: Deleting an ApkAssets object '<empty> and /data/app/~~GavhfM2SEJ98LI0Itg6kQA==/com.cahangir.launcher-Hfd7-AiYigg1D_aGylK2kA==/base.apk' with 1 weak references
