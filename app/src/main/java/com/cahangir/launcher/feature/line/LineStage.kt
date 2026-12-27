@@ -416,7 +416,10 @@ internal class LineDrag(
             spare += available
             val slack = space.d(18f)
             if (abs(spare.y) > slack || abs(spare.x) > slack) {
-                begin(vertical = abs(spare.y) > abs(spare.x))
+                val way = if (abs(spare.y) > abs(spare.x)) spare.y else spare.x
+                begin(vertical = way == spare.y)
+                // On a busy phone a whole swipe arrives as one movement: only the first bit of it is swallowed, not all.
+                move(past(way, slack))
                 flung = true
                 spare = Offset.Zero
             }
