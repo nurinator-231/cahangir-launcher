@@ -75,7 +75,7 @@ object FrameMeter {
 
     fun stop(activity: Activity) { runCatching { activity.window.removeOnFrameMetricsAvailableListener(listener) } }
 
-    fun reset() { synchronized(sums) { sums.clear(); since = System.nanoTime() }; UseLog.reset() }
+    fun reset() = synchronized(sums) { sums.clear(); since = System.nanoTime() }
 
     class Memory(val total: Int, val java: Int, val native: Int, val graphics: Int, val code: Int)
 

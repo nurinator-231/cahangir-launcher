@@ -356,7 +356,7 @@ private fun PerformanceCard() {
                         copied = true
                     }
                 })
-                OutlinePill(stringResource(R.string.perf_reset), { FrameMeter.reset(); copied = false; again++ })
+                OutlinePill(stringResource(R.string.perf_reset), { FrameMeter.reset(); com.cahangir.launcher.core.system.UseLog.reset(); copied = false; again++ })
             }
             Spacer(Modifier.height(Spacing.s))
             Text(stringResource(R.string.perf_hint), style = MaterialTheme.typography.bodySmall, color = CahangirColors.TextMuted)
