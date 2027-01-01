@@ -13,6 +13,8 @@ class Memory(context: Context) {
     data class Name(val label: String, val keys: Set<String>, val person: Person)
 
     private val prefs = context.getSharedPreferences("memory", Context.MODE_PRIVATE)
+    /** Known only to our own notifications: another app can open the screen, but not make it write to someone. */
+    val key: String get() = prefs.getString("key", null) ?: java.util.UUID.randomUUID().toString().also { prefs.edit().putString("key", it).commit() }
     var speaks get() = prefs.getBoolean("speaks", true); set(v) = prefs.edit().putBoolean("speaks", v).apply()
     var used get() = prefs.getBoolean("used", false); set(v) = prefs.edit().putBoolean("used", v).apply()
     var contactSaved get() = prefs.getBoolean("contact", false); set(v) = prefs.edit().putBoolean("contact", v).apply()

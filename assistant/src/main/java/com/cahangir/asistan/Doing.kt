@@ -500,7 +500,8 @@ class Doing(private val a: MainActivity) {
             val uri = i.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java) ?: return false
             a.intent = Intent(); ui.words(true); Pc(a, this).put(uri); return true
         }
-        when (i?.action) {
+        if (i?.getStringExtra("key") != memory.key) return false
+        when (i.action) {
             Notice.SEND -> {
                 a.intent = Intent(); ui.words(true); a.rest()
                 val p = Person(1, s("who"), s("number"))

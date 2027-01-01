@@ -222,6 +222,8 @@ def plans():
     say("gozleyen mesajlar"); expect(sees("Camal Usta", 8) and sees("erman al", 1), "the list of what waits"); shot("plans"); sh("input keyevent KEYCODE_HOME"); time.sleep(1)
     expect(until(lambda: "erman al" in notes_(), 150), "the reminder comes at its minute")
     expect(until(lambda: chat("SENT to Camal Usta: Ad gunun mubarek") or "Camal Usta üçün mesajın vaxtıdır" in notes_(), 30), "the message comes due: " + ("it went by itself" if chat("SENT to Camal Usta: Ad gunun mubarek") else "a notification asks for one touch")); shot("due")
+    sh(f"am start -n {PKG}/.MainActivity -a send --es who Zaur --es number 0505556677 --es text yad"); time.sleep(8); expect(not chat("opened Zaur"), "another app can't make it write to someone"); sh("input keyevent KEYCODE_HOME"); time.sleep(1)
+    sh("cmd statusbar expand-notifications"); time.sleep(2); tap("mesajın vaxtıdır"); expect(until(lambda: re.search(r"opened Camal Usta: Ad gun", sh("logcat -d -s FakeChat:I")), 15), "one touch on the notification opens the message ready"); sh("input keyevent KEYCODE_HOME"); time.sleep(1)
     say("zaur yazanda mene de"); expect(sees("yazanda deyəcəyəm", 8), "waits for someone"); time.sleep(5); sh("input keyevent KEYCODE_HOME"); time.sleep(2); expect(left(), "the reader stays while it waits")
     post("Aysel", "salam"); expect("Aysel yazdı" not in notes_(), "someone else writes: silent"); post("Zaur", "geldim"); expect(until(lambda: "Zaur yazdı" in notes_(), 8), "tells when Zaur writes"); time.sleep(2); expect(not left(), "and the reader is gone again"); shot("wrote")
 

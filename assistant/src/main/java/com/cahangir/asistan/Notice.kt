@@ -34,7 +34,7 @@ object Notice {
     }
 
     private fun open(c: Context, id: Int, action: String?, more: Intent.() -> Unit = {}): PendingIntent =
-        PendingIntent.getActivity(c, id, Intent(c, MainActivity::class.java).setAction(action ?: Intent.ACTION_MAIN).setData(Uri.parse("notice:$id")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).apply(more), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        PendingIntent.getActivity(c, id, Intent(c, MainActivity::class.java).setAction(action ?: Intent.ACTION_MAIN).setData(Uri.parse("notice:$id")).putExtra("key", Memory(c).key).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).apply(more), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
 
     private fun id(p: Plan) = 1000 + p.id
 
