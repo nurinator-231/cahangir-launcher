@@ -53,10 +53,10 @@ def launch(wait=7):
     sh(f"am start -n {PKG}/.MainActivity"); time.sleep(wait)
 
 
-def say(words):
+def say(words, then=""):
     """Types a command (the emulator hears nothing)."""
     if not any("Yaz" == v for v, _ in texts()): sh(f"am force-stop {PKG}"); launch()
-    tap("Yaz"); time.sleep(1.5); sh("input text '" + words.replace(" ", "%s") + "'"); time.sleep(.5); shot("typing") if not (OUT / "typing.png").exists() else None; sh("input keyevent 66")
+    tap("Yaz"); time.sleep(1.5); sh("input text '" + words.replace(" ", "%s") + "'"); time.sleep(.5); shot("typing") if not (OUT / "typing.png").exists() else None; sh("input keyevent 66" + then)
 
 
 def setting(w):
@@ -159,7 +159,7 @@ def ear():
 
 def calls():
     say("anama zeng ele"); expect(sees("Zəng edirəm", 4), "“anama” is found as Mamam"); stop = next((p for v, p in LAST if v == "Dayandır"), None); shot("calling"); expect(until(lambda: state() == 2, 10), "and called when the ring has closed"); shot("incall"); hang_up()
-    say("camala zeng vur"); sees("Dayandır", 3); sh(f"input tap {stop[0]} {stop[1]}"); time.sleep(5); expect(state() == 0, "Dayandır stops a call before it is made"); hang_up()
+    say("camala zeng vur", f"; sleep 1.2; input tap {stop[0]} {stop[1]}"); time.sleep(5); expect(state() == 0, "Dayandır stops a call before it is made"); hang_up()
     say("qardasima zeng ele"); expect(sees("kimdir?"), "asks who “qardaş” is"); shot("who"); tap("Kontakt seç"); time.sleep(1.5); shot("pick"); expect(tap("Zaur"), "Zaur is in the list")
     time.sleep(1.5); shot("picked"); expect(until(lambda: state() == 2, 12), "the picked one is called"); hang_up()
     say("qardasimi yig"); expect(sees("Zaur", 4), "and is remembered in another form of the word"); hang_up(); time.sleep(3); hang_up()
