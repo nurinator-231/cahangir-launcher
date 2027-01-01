@@ -92,7 +92,7 @@ class Mind(private val a: MainActivity) {
         show("Telefondakı AI", "Sərbəst danışığı başa düşmək üçün Google-un açıq modeli, Gemma 4 E2B. Hər şey telefonda qalır, internetsiz işləyir.\n\n" +
             (if (have > 0) "${Fetch.mb(have)} / ${Fetch.mb(SIZE)} MB gəlib, qalanı $left." else "Yükləmə 2,5 GB, Wi-Fi ilə.") + " Boş yer: ${free / 1_000_000_000} GB." + if (!room) " Azı ${need / 1_000_000} MB lazımdır." else "",
             if (!room) arrayOf(back) else arrayOf(back, Button(if (have > 0) "Davam et" else "Yüklə", true) { Fetch.start(a, false); again() }),
-            listOfNotNull(if (room && metered) Row("Mobil internetlə yüklə", left) { Fetch.start(a, true); again() } else null, if (have > 0) Row("Yarımçıq faylı sil") { Fetch.drop(a); again() } else null, if (have > 0) record else null))
+            listOfNotNull(if (room && metered) Row(if (Fetch.onWifi(a)) "Limitli Wi-Fi ilə yüklə" else "Mobil internetlə yüklə", left) { Fetch.start(a, true); again() } else null, if (have > 0) Row("Yarımçıq faylı sil") { Fetch.drop(a); again() } else null, if (have > 0) record else null))
     }
 
     /** The download as it goes: what it does or waits for, and how much has come. */
