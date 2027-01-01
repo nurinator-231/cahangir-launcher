@@ -32,7 +32,8 @@ class Doing(private val a: MainActivity) {
     private val ui get() = a.ui
     private val memory get() = a.memory
     private val phone get() = a.phone
-    val mind by lazy { Mind(a) }
+    private val minds = lazy { Mind(a) }
+    val mind by minds
     private val sender by lazy { Sender(a) }
 
     /** The conversations that were just told, so that "Camala de ki…" and "cavab yaz ki…" answer there. */
@@ -45,7 +46,8 @@ class Doing(private val a: MainActivity) {
     private var said = ""
 
     fun forget() { talks = emptyList(); current = null; queue.clear(); guessed = false }
-    fun closed() { mind.close() }
+    fun closed() { if (minds.isInitialized()) mind.close() }
+    fun ended() { if (minds.isInitialized()) mind.end() }
 
     private val close get() = Button("Bağla") { a.home(false) }
 

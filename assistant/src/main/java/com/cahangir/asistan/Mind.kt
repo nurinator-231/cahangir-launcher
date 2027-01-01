@@ -84,6 +84,9 @@ class Mind(private val a: MainActivity) {
         one.execute { val e = engine; engine = null; try { e?.close() } catch (_: Throwable) {} }
     }
 
+    /** After [close]: its thread ends when the memory is back. */
+    fun end() { close(); one.shutdown() }
+
     // ---- the screen ----
 
     fun screen(d: Doing, show: (String, String, Array<out Button>, List<Row>) -> Unit, back: Button) {
