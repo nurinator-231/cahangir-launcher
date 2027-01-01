@@ -71,7 +71,8 @@ class MainActivity : Activity() {
             ui.insetTop = s.top; ui.insetBottom = maxOf(s.bottom, k.bottom); ui.insetSide = maxOf(s.left, s.right); ui.requestLayout(); ui.stage.invalidate()
             WindowInsets.CONSUMED
         }
-        ui.touch.setOnClickListener { if (opening) skip() else listen() }
+        // While it listens a touch means "that was all"; it never throws away words already heard.
+        ui.touch.setOnClickListener { if (opening) skip() else if (!ear.listening) listen() else if (ear.hasWords) ear.finish() }
         ui.more.setOnClickListener { if (searching != null) home(false) else settings() }
         ui.typed.setOnEditorActionListener { v, _, _ ->
             val t = v.text.toString().trim()
@@ -198,47 +199,89 @@ class MainActivity : Activity() {
 
     // ---- listening ----
 
-    /** [ask]: a question this sentence answers; without it the sentence is a command. */
-    private fun listen(greeting: Boolean = false, ask: ((String) -> Unit)? = null) {
+    /**
+     * Nothing has to be pressed after speaking: [Ear] notices the end of the sentence. When nothing came out of it, it listens
+     * once more by itself. [ask]: a question this sentence answers; without it the sentence is a command. [none]: shown instead
+     * of the usual words when nothing was heard.
+     */
+    private fun listen(greeting: Boolean = false, none: (() -> Unit)? = null, ask: ((String) -> Unit)? = null) {
         if (!phone.can(Manifest.permission.RECORD_AUDIO)) { askPermissions(); return }
         if (!ear.available) { ui.sub.text = "Bu telefonda səs tanıması yoxdur. Yaz."; return }
         if (greeting) { fresh(); ui.sub.text = "Dinləyirəm" } else if (ask == null) { fresh(); ui.center(); ui.buttons(); ui.rows(emptyList()); ui.title.text = "Dinləyirəm"; ui.sub.text = "" } else { voice.stop(); ear.stop() }
         ui.words(true); backWorks(true); hideKeyboard()
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        val mine = turn
+        hearing(turn, false, false, none, ask)
+    }
+
+    private fun hearing(mine: Int, again: Boolean, google: Boolean, none: (() -> Unit)?, ask: ((String) -> Unit)?) {
         waveLevel = 0f
-        // The C moves with the voice; still when it is quiet. At most 15 s: no recognizer listens longer.
+        // The C moves with the voice; still when it is quiet.
         var level = 0.0
-        animate(15_000.0, { x -> level += (waveLevel * .36 - level) * .12; ui.stage.show(9.0, Motion.Live(wave = level, phase = x * 110)) }) { ear.stop(); if (mine == turn) quiet() }
-        ear.start(object : Ear.Events {
+        animate(30_000.0, { x -> level += (waveLevel * .36 - level) * .12; ui.stage.show(9.0, Motion.Live(wave = level, phase = x * 220)) }) { ear.finish() }
+        fun once(google: Boolean) {
+            motion?.cancel(); rest()
+            if (ask == null) { ui.title.text = "Dinləyirəm"; ui.rows(emptyList()) }
+            ui.sub.text = "Eşitmədim, bir də de."
+            // A recognizer that has just been closed answers "busy" when asked at once.
+            main.postDelayed({ if (mine == turn) hearing(mine, true, google, none, ask) }, 350)
+        }
+        ear.start(google, object : Ear.Events {
             override fun loud(level: Float) { waveLevel = level }
             override fun partly(text: String) { if (mine == turn) { if (ask == null) { ui.title.text = text; ui.rows(emptyList()); ui.sub.text = "" } else ui.sub.text = text } }
-            override fun heard(text: String?) { if (mine != turn) return; listened(); if (text == null) quiet() else if (ask != null) ask(text) else run(text) }
+            override fun heard(all: List<String>) {
+                if (mine != turn) return
+                val text = if (ask == null) Commands.best(all, ::knows) else all.firstOrNull()
+                when {
+                    text != null -> { listened(); if (ask != null) ask(text) else run(text, spoken = true) }
+                    !again -> once(google)
+                    none != null -> { listened(); none() }
+                    else -> lost("Eşitmədim. C-yə toxun və ya yaz.")
+                }
+            }
             override fun failed(why: Int) {
                 if (mine != turn) return
-                listened(); home(listen = false)
-                ui.sub.text = when (why) {
+                if (!again && why != SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) { once(true); return }
+                lost(when (why) {
                     SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT, SpeechRecognizer.ERROR_SERVER -> "Səsi tanımaq üçün internet lazımdır. Yaza bilərsən."
                     SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED, SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE -> "Telefonun səs tanıması azərbaycancanı tapmadı. Yaza bilərsən."
                     SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "Mikrofona icazə lazımdır."
                     else -> "Səs tanıması cavab vermədi (kod $why). Bir də toxun və ya yaz."
-                }
+                })
             }
         })
     }
 
+    /** Whether the person in this command is someone we can find. */
+    private fun knows(c: Command) = when (c) {
+        is Command.Call -> c.number != null || (c.who.isNotEmpty() && People.find(c.who, memory.map(), phone.contacts()) != People.Found.None)
+        is Command.Message -> c.who.isNotEmpty() && People.find(c.who, memory.map(), phone.contacts()) != People.Found.None
+        is Command.Open -> Apps.find(c.app, apps.get()) != null
+        else -> true
+    }
+
+    /** Twice nothing. The record says what the recognizer did; it leaves the phone only if the user pastes it somewhere. */
+    private fun lost(why: String) {
+        listened(); home(listen = false); ui.sub.text = why
+        ui.rows(emptyList()); ui.buttons(Button("Qeydi kopyala") { copyRecord() })
+    }
+
+    private fun copyRecord() {
+        getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("dinləmə qeydi", ear.record.toString()))
+        ui.sub.text = "Dinləmə qeydi kopyalandı."
+    }
+
     private fun listened() { motion?.cancel(); rest(); window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
-    private fun quiet() { listened(); home(listen = false); ui.sub.text = "Eşitmədim. C-yə toxun və ya yaz." }
 
     // ---- commands ----
 
-    private fun run(text: String) {
+    /** [spoken]: said, not typed; [second]: already asked to say it again. */
+    private fun run(text: String, spoken: Boolean = false, second: Boolean = false) {
         fresh(); backWorks(true)
         ui.center(); ui.words(true); ui.title.text = text; ui.sub.text = ""; ui.rows(emptyList()); ui.buttons(Button("Bağla") { home(false) })
-        animate(620.0, { x -> ui.stage.show(9.0, Motion.Live(orbit = Motion.io(x) * .999)) }) { rest(); act(Commands.parse(text)) }
+        animate(620.0, { x -> ui.stage.show(9.0, Motion.Live(orbit = Motion.io(x) * .999)) }) { rest(); act(Commands.parse(text), spoken && !second) }
     }
 
-    private fun act(c: Command) {
+    private fun act(c: Command, askAgain: Boolean) {
         when (c) {
             is Command.Open -> {
                 val app = Apps.find(c.app, apps.get())
@@ -250,7 +293,7 @@ class MainActivity : Activity() {
             is Command.Alarm -> { say("Zəngli saat: %02d:%02d".format(c.hour, c.minute), "Saat app-ına ötürüldü."); main.postDelayed({ go(phone.alarm(c.hour, c.minute)) }, 900) }
             is Command.Timer -> { say("Taymer: " + if (c.seconds % 60 == 0) "${c.seconds / 60} dəqiqə" else "${c.seconds} saniyə", "Saat app-ına ötürüldü."); main.postDelayed({ go(phone.timer(c.seconds)) }, 900) }
             is Command.Torch -> if (phone.torch(c.on)) { used(); say(if (c.on) "Fənər yandı" else "Fənər söndü", "") } else say("Fənər işləmədi", "Kamera başqa app-da açıq ola bilər.")
-            is Command.Unknown -> unknown(c.text)
+            is Command.Unknown -> unknown(c.text, askAgain)
         }
     }
 
@@ -264,7 +307,8 @@ class MainActivity : Activity() {
     private fun go(intent: Intent): Boolean = try { startActivity(intent); used(); finishAndRemoveTask(); true }
     catch (_: Exception) { say("Açılmadı", "Telefonda buna uyğun app tapılmadı."); false }
 
-    private fun unknown(text: String) {
+    /** A sentence the recognizer got wrong looks the same as one we can't do, so a spoken one may be said once more, without a touch. */
+    private fun unknown(text: String, askAgain: Boolean) {
         ui.title.text = "Bunu hələ bacarmıram"; ui.sub.text = "“$text”"
         val g = phone.gemini
         if (g == null) ui.buttons(Button("Bağla") { home(false) })
@@ -272,7 +316,10 @@ class MainActivity : Activity() {
             getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("sual", text))
             ui.sub.text = "Sual kopyalandı, orada yapışdır."; main.postDelayed({ go(g) }, 1100)
         })
-        speak("Bunu hələ bacarmıram")
+        if (!askAgain || !canListen) { speak("Bunu hələ bacarmıram"); return }
+        ui.title.text = "Başa düşmədim"; ui.sub.text = "Eşitdiyim: “$text”. Bir də de."
+        val mine = turn
+        speak("Başa düşmədim, bir də de") { if (mine == turn) listen(none = { unknown(text, false) }) { run(it, spoken = true, second = true) } }
     }
 
     // ---- people ----
@@ -414,7 +461,7 @@ class MainActivity : Activity() {
         ui.rows(todo() + listOf(
             Row("Giriş", if (memory.fullOpening) "tam, 3,7 saniyə" else "qısa, 2,3 saniyə") { memory.fullOpening = !memory.fullOpening; settings() },
             Row("Səsli cavab", if (memory.speaks) "yanılı" else "sönülü") { memory.speaks = !memory.speaks; settings() },
-        ) + memory.names().map { n -> Row(n.label, n.person.name) { forget(n) } })
+        ) + (if (ear.record.isEmpty()) emptyList() else listOf(Row("Son dinləmənin qeydi", "kopyala") { copyRecord() })) + memory.names().map { n -> Row(n.label, n.person.name) { forget(n) } })
         if (memory.names().isNotEmpty()) ui.sub.text = "Yadımda qalan adlar aşağıdadır."
     }
 

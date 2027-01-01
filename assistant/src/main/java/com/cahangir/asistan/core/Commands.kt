@@ -19,7 +19,7 @@ sealed interface Command {
  * The first verb decides, so "anama yaz ki, zəng edəcəm" is a message and not a call.
  */
 object Commands {
-    private val CALL = setOf("zeng", "zengi")
+    private val CALL = setOf("zeng", "zengi", "zengele", "zenget", "zengvur")
     private val CALL_ALONE = setOf("yig", "yigin", "yigarsan", "yigsana")
     private val WRITE = setOf("yaz", "yazin", "yazarsan", "yazsana", "yazgilan", "mesaj", "mesaji", "ismaric", "gonder", "yolla")
     private val TELL = setOf("de", "deyin", "deyersen", "deginen")
@@ -61,6 +61,12 @@ object Commands {
             if (app.isNotEmpty()) return Command.Open(app)
         }
         return Command.Unknown(said.trim())
+    }
+
+    /** Of several readings of one sentence, the first that is a command about someone or something we [know]; else any command; else the first. */
+    fun best(all: List<String>, know: (Command) -> Boolean): String? {
+        val able = all.map { it to parse(it) }.filter { it.second !is Command.Unknown }
+        return (able.firstOrNull { know(it.second) } ?: able.firstOrNull())?.first ?: all.firstOrNull()
     }
 
     private fun message(raw: List<String>, w: List<String>, verb: Int): Command {

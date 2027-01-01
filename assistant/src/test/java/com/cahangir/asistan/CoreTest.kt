@@ -110,4 +110,36 @@ class CoreTest {
         }
         assertEquals(192.0 + 111, last.dx, .01); assertEquals(262.0, last.dy, .01); assertEquals(1 / 111.0, last.k, 1e-9)
     }
+
+    private fun end(words: List<Pair<Long, String>>, stopped: (Ending, Long) -> Unit = { _, _ -> }): Pair<Ending.Act, Long> {
+        val e = Ending(0); var t = 0L
+        while (true) {
+            words.filter { it.first == t }.forEach { e.words(it.second, t) }
+            val a = e.next(t)
+            if (a == Ending.Act.STOP) { e.stopped(t); stopped(e, t) } else if (a != Ending.Act.WAIT) return a to t
+            t += 100
+        }
+    }
+
+    @Test fun `a sentence ends by itself when the recognizer stays silent`() {
+        val said = listOf(500L to "Mamama", 900L to "Mamama zəng", 1300L to "Mamama zəng elə")
+        assertEquals(Ending.Act.TAKE to 2900L, end(said))
+        // A pause after the name alone does not cut the sentence.
+        assertEquals(Ending.Act.TAKE to 4100L, end(listOf(500L to "Mamama", 2100L to "Mamama zəng", 2500L to "Mamama zəng elə")))
+        assertEquals(Ending.Act.NOTHING to Ending.SILENCE, end(emptyList()))
+    }
+
+    @Test fun `a noisy room does not hold it open`() {
+        val e = Ending(0); var t = 0L
+        e.level(-2f, 0); e.words("mamama zəng elə", 0)
+        while (e.next(t) == Ending.Act.WAIT) { t += 100; e.level(9f, t) }
+        assertEquals(2400L, t)
+    }
+
+    @Test fun `mamama`() {
+        for (n in listOf("Mamam", "Mama", "Ana", "Anam ❤")) assertEquals(n, (People.find((p("Mamama zəng elə") as Command.Call).who, emptyMap(), listOf(Person(1, n, "050"), Person(2, "Camal", "051"))) as People.Found.One).person.name)
+        assertEquals("mamama zəng elə", Commands.best(listOf("mama zanbaq gələ", "mamama zəng elə")) { true })
+        assertEquals("camala zəng elə", Commands.best(listOf("camada zəng elə", "camala zəng elə")) { it is Command.Call && it.who == "camala" })
+        assertEquals("sabah hava", Commands.best(listOf("sabah hava"), { true }))
+    }
 }

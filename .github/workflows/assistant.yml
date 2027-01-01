@@ -5,7 +5,7 @@ name: Assistant app
 on:
   push:
     branches: ['claude/assistant-**']
-    paths: ['assistant/**', 'gradle/**', 'settings.gradle.kts', '.github/workflows/assistant.yml', 'scripts/device/assistant.py']
+    paths: ['assistant/**', 'assistant-ear/**', 'gradle/**', 'settings.gradle.kts', '.github/workflows/assistant.yml', 'scripts/device/assistant.py']
   workflow_dispatch:
 
 concurrency:
@@ -35,16 +35,16 @@ jobs:
           printf '%s' "$DEBUG_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/k.keystore"
           echo "CAHANGIR_DEBUG_KEYSTORE=$RUNNER_TEMP/k.keystore" >> "$GITHUB_ENV"
       - name: Test and build
-        run: ./gradlew :assistant:testDebugUnitTest :assistant:assembleRelease --console=plain
+        run: ./gradlew :assistant:testDebugUnitTest :assistant:assembleRelease :assistant-ear:assembleDebug --console=plain
       - name: Check the signature
         run: |
           APK=$(ls assistant/build/outputs/apk/release/*.apk | head -1); ls -la "$APK"
           GOT=$("$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$APK" | grep -m1 'certificate SHA-256 digest' | sed 's/.*digest: *//')
           WANT=$(grep -v '^#' .github/signing/debug-cert-sha256.txt | tr -d ' :\n' | tr 'A-F' 'a-f')
           [ "$GOT" = "$WANT" ] || { echo "::error::signed with $GOT, expected $WANT"; exit 1; }
-          cp "$APK" cahangir-asistan.apk
+          cp "$APK" cahangir-asistan.apk; cp assistant-ear/build/outputs/apk/debug/*.apk fake-ear.apk
       - uses: actions/upload-artifact@v4
-        with: { name: 'cahangir-asistan-${{ github.run_number }}', path: cahangir-asistan.apk, if-no-files-found: error, retention-days: 30 }
+        with: { name: 'cahangir-asistan-${{ github.run_number }}', path: '*.apk', if-no-files-found: error, retention-days: 30 }
 
   walk:
     needs: build

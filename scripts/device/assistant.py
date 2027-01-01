@@ -125,6 +125,13 @@ try:
     say("qardasimi yig"); expect(sees("Zaur", 4), "and is remembered in another form of the word"); hang_up(); time.sleep(3); hang_up()
     say("aysele zeng ele"); expect(sees("Hansı?", 9), "two Aysels: it asks which"); shot("which"); tap("Bağla"); time.sleep(1)
     say("camala yaz ki 10 deqiqeye catiram"); expect(sees("WhatsApp tapılmadı"), "says that WhatsApp is missing here")
+    # Spoken commands, with a pretend recognizer that behaves badly. Nothing is touched after the app opens.
+    note("      fake ear: " + adb("install", "-r", "-g", str(pathlib.Path(APK).with_name("fake-ear.apk")))[-60:]); was = sh("settings get secure voice_recognition_service"); sh("settings put secure voice_recognition_service com.cahangir.fakeear/.Ear")
+    for mode, what in (("hang", "a recognizer that never finishes"), ("unstable", "words that are only unstable"), ("deaf", "nothing heard the first time"), ("broken", "an error the first time"), ("readings", "the right reading is the second"), ("wrong", "a wrong sentence the first time")):
+        sh(f"setprop debug.ear {mode}; am force-stop {PKG}; am start -n {PKG}/.MainActivity"); ok = until(lambda: state() == 2, 35)
+        expect(ok, f"no touch, still calls: {what}"); shot("ear-" + mode) if not ok else None; hang_up()
+    sh(f"setprop debug.ear none; am force-stop {PKG}"); launch(13); expect(sees("Eşitmədim", 9) and sees("Qeydi kopyala", 1), "after two silences it says so and offers the record"); shot("ear-none")
+    sh(f"settings put secure voice_recognition_service {was}" if "/" in was else "settings delete secure voice_recognition_service"); sh(f"am force-stop {PKG}")
     say("sabah hava nece olacaq"); expect(sees("bacarmıram"), "says what it can't do"); shot("unknown")
     sh(f"am force-stop {PKG}"); launch(); tap("Ayarlar"); time.sleep(1.5); expect(sees("qardaş") or sees("qardas"), "remembered names stand in the settings"); shot("settings")
     sh("settings put system accelerometer_rotation 0; settings put system user_rotation 1"); time.sleep(2.5); shot("wide"); sh("settings put system user_rotation 0"); time.sleep(2)
@@ -133,5 +140,5 @@ try:
     time.sleep(3); left = sh(f"dumpsys activity activities | grep 'Hist ' | grep {PKG}"); expect(not left, "and is gone itself " + left[:200])
     crash = [l for l in adb("logcat", "-d", "-s", "AndroidRuntime:E").splitlines() if PKG in l]; expect(not crash, "never crashed " + " ".join(crash[:2]))
 finally:
-    (OUT / "log.txt").write_text("\n".join(notes + ["", f"{len(wrong)} wrong"] + wrong)); (OUT / "logcat.txt").write_text("\n".join(l[:400] for l in adb("logcat", "-d").splitlines() if any(k in l for k in ("asistan", "ActivityTaskManager", "Telecom", "AndroidRuntime", "CallRedirection"))))
+    (OUT / "log.txt").write_text("\n".join(notes + ["", f"{len(wrong)} wrong"] + wrong)); (OUT / "logcat.txt").write_text("\n".join(l[:400] for l in adb("logcat", "-d").splitlines() if any(k in l for k in ("asistan", "ActivityTaskManager", "Telecom", "AndroidRuntime", "FakeEar", "CallRedirection"))))
 sys.exit(1 if wrong else 0)
