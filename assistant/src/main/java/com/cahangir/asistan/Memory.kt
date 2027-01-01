@@ -34,7 +34,7 @@ class Memory(context: Context) {
     fun forget(name: Name) = save(names().filter { it.label != name.label })
     fun map(): Map<String, Person> = names().flatMap { n -> n.keys.map { it to n.person } }.toMap()
 
-    private fun save(all: List<Name>) = prefs.edit().putString("names", JSONArray(all.map { n ->
+    private fun save(all: List<Name>): Boolean = prefs.edit().putString("names", JSONArray(all.map { n ->
         JSONObject().put("label", n.label).put("keys", JSONArray(n.keys.toList())).put("id", n.person.id).put("name", n.person.name).put("number", n.person.number)
-    }).toString()).apply()
+    }).toString()).commit()
 }

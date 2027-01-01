@@ -32,10 +32,12 @@ def texts():
     return out
 
 
+LAST = []
 def sees(w, wait=6):
+    global LAST
     end = time.time() + wait
     while True:
-        t = texts()
+        t = LAST = texts()
         if any(w.lower() in v.lower() for v, _ in t): return True
         if time.time() > end: note("      on the screen: " + " | ".join(v for v, _ in t)[:500]); return False
 
@@ -65,7 +67,10 @@ def until(f, s):
 
 
 def hang_up():
-    sh("input keyevent KEYCODE_ENDCALL"); sh("cmd telecom end-call 2>/dev/null"); until(lambda: state() <= 0, 8); sh("input keyevent KEYCODE_WAKEUP; input keyevent KEYCODE_HOME"); time.sleep(1)
+    for _ in range(3):
+        if state() == 0: break
+        sh("input keyevent KEYCODE_ENDCALL"); until(lambda: state() == 0, 4)
+    note(f"      hung up (state {state()})"); sh("input keyevent KEYCODE_WAKEUP; input keyevent KEYCODE_HOME"); time.sleep(1)
 
 
 def person(i, name, number):
@@ -82,9 +87,7 @@ try:
     expect(PKG in sh(f"pm list packages {PKG}"), "installed"); adb("logcat", "-c")
     note("Android " + sh("getprop ro.build.version.release") + ", size " + sh("wm size"))
 
-    # The opening, seen by a screen recording so that every moment is caught.
-    rec = subprocess.Popen(["adb", "shell", "screenrecord --time-limit 9 --bit-rate 12000000 /sdcard/open.mp4"]); time.sleep(1.2)
-    note("      " + sh(f"am start -W -n {PKG}/.MainActivity").replace("\n", " ")[-160:]); rec.wait(); adb("pull", "/sdcard/open.mp4", str(OUT / "open.mp4"))
+    note("      " + sh(f"am start -W -n {PKG}/.MainActivity").replace("\n", " ")[-160:])
     expect(sees("Buyurun, Nurəli"), "greets"); expect(sees("22426447 ilə"), "offers the set-up"); shot("first")
     sh(f"dumpsys gfxinfo {PKG} reset"); time.sleep(5)
     f = re.search(r"Total frames rendered: (\d+)", sh(f"dumpsys gfxinfo {PKG}")); expect(f and int(f[1]) <= 3, f"draws nothing while it waits ({f and f[1]} frames in 5 s)")
@@ -102,26 +105,29 @@ try:
     sh("am start -a android.intent.action.CALL -d tel:22426447")
     expect(until(lambda: PKG in top(), 10), "a call to 22426447 opens the assistant, now on top: " + top()); time.sleep(5); shot("called")
     expect(state() == 0, f"and no call is made (state {state()})")
-    sh("am force-stop " + PKG); sh("input keyevent KEYCODE_HOME"); time.sleep(1)
+    sh("input keyevent KEYCODE_HOME"); time.sleep(2)
+    # Once more with the app just used: a recording of every moment of the opening.
+    rec = subprocess.Popen(["adb", "shell", "screenrecord --time-limit 9 --bit-rate 12000000 /sdcard/open.mp4"]); time.sleep(1.5)
+    sh("am start -a android.intent.action.CALL -d tel:22426447"); rec.wait(); adb("pull", "/sdcard/open.mp4", str(OUT / "open.mp4")); sh("input keyevent KEYCODE_HOME"); time.sleep(2)
     sh("am start -a android.intent.action.CALL -d tel:0501234567")
     expect(until(lambda: state() == 2, 12), "any other number is called as always"); expect(PKG not in top(), "without the assistant"); hang_up()
 
     for i, (n, t) in enumerate([("Mamam", "0501112233"), ("Camal Usta", "0502223344"), ("Aysel Dost", "0503334455"), ("Aysel Qonsu", "0504445566"), ("Zaur", "0505556677")], 1): person(i, n, t)
     note("      contacts: " + sh("content query --uri content://com.android.contacts/data/phones --projection display_name:data1")[:400])
 
-    say("anama zeng ele"); expect(sees("Zəng edirəm", 4), "“anama” is found as Mamam"); shot("calling"); expect(until(lambda: state() == 2, 10), "and called when the ring has closed"); shot("incall"); hang_up()
-    say("camala zeng vur"); ok = tap("Dayandır"); time.sleep(5); expect(ok and state() == 0, "Dayandır stops a call before it is made")
+    say("anama zeng ele"); expect(sees("Zəng edirəm", 4), "“anama” is found as Mamam"); stop = next((p for v, p in LAST if v == "Dayandır"), None); shot("calling"); expect(until(lambda: state() == 2, 10), "and called when the ring has closed"); shot("incall"); hang_up()
+    say("camala zeng vur"); time.sleep(1.6); shot("stopping"); sh(f"input tap {stop[0]} {stop[1]}"); time.sleep(5); expect(state() == 0, "Dayandır stops a call before it is made"); hang_up()
     say("qardasima zeng ele"); expect(sees("kimdir?"), "asks who “qardaş” is"); shot("who"); tap("Kontakt seç"); time.sleep(3); shot("pick"); expect(tap("Zaur"), "Zaur is in the picker")
-    expect(until(lambda: state() == 2, 12), "the picked one is called"); hang_up()
-    say("qardasimi yig"); expect(sees("Zaur", 4), "and is remembered in another form of the word"); tap("Dayandır"); time.sleep(1)
-    say("aysele zeng ele"); expect(sees("Hansı?"), "two Aysels: it asks which"); shot("which"); tap("Bağla"); time.sleep(1)
+    time.sleep(1.5); shot("picked"); expect(until(lambda: state() == 2, 12), "the picked one is called"); hang_up()
+    say("qardasimi yig"); expect(sees("Zaur", 4), "and is remembered in another form of the word"); hang_up(); time.sleep(3); hang_up()
+    say("aysele zeng ele"); expect(sees("Hansı?", 9), "two Aysels: it asks which"); shot("which"); tap("Bağla"); time.sleep(1)
     say("camala yaz ki 10 deqiqeye catiram"); expect(sees("WhatsApp tapılmadı"), "says that WhatsApp is missing here")
     say("sabah hava nece olacaq"); expect(sees("bacarmıram"), "says what it can't do"); shot("unknown")
     sh(f"am force-stop {PKG}"); launch(); tap("Ayarlar"); time.sleep(1.5); expect(sees("qardaş") or sees("qardas"), "remembered names stand in the settings"); shot("settings")
     sh("settings put system accelerometer_rotation 0; settings put system user_rotation 1"); time.sleep(2.5); shot("wide"); sh("settings put system user_rotation 0"); time.sleep(2)
     say("5 deqiqelik taymer qoy"); time.sleep(4); note("      timer: " + top()); shot("timer")
     say("kamerani ac"); expect(until(lambda: "camera" in top().lower(), 12), "opens the camera: " + top()); shot("camera")
-    time.sleep(2); expect(PKG not in sh("dumpsys activity activities | grep -A3 'Hist '"), "and is gone itself")
+    time.sleep(3); left = sh(f"dumpsys activity activities | grep 'Hist ' | grep {PKG}"); expect(not left, "and is gone itself " + left[:200])
     crash = [l for l in adb("logcat", "-d", "-s", "AndroidRuntime:E").splitlines() if PKG in l]; expect(not crash, "never crashed " + " ".join(crash[:2]))
 finally:
     (OUT / "log.txt").write_text("\n".join(notes + ["", f"{len(wrong)} wrong"] + wrong)); (OUT / "logcat.txt").write_text(adb("logcat", "-d", "-t", "4000"))

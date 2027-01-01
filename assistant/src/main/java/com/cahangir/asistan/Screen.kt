@@ -50,6 +50,8 @@ class Screen(context: Context) : ViewGroup(context) {
 
     init {
         setBackgroundColor(StageView.GROUND)
+        // When the keyboard goes, the focus rests here and not on the C, where Android would draw a grey square over it.
+        isFocusableInTouchMode = true; defaultFocusHighlightEnabled = false; touch.defaultFocusHighlightEnabled = false
         for (v in listOf(stage, touch, center, say, list, foot)) addView(v)
     }
 
