@@ -19,10 +19,12 @@ namespace Cahangir {
         [STAThread] static int Main(string[] a) {
             if (a.Length > 0 && a[0].StartsWith("--")) return Checks.Run(a);
             bool first; using (var one = new Mutex(true, "Cahangir.Asistan", out first)) {
-                if (!first) { NativeMethods.PostMessage((IntPtr)0xFFFF, NativeMethods.Show, IntPtr.Zero, IntPtr.Zero); return 0; }
+                var again = new EventWaitHandle(false, EventResetMode.AutoReset, "Cahangir.Asistan.Show");
+                if (!first) { NativeMethods.AllowSetForegroundWindow(-1); again.Set(); return 0; }
                 var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
                 app.DispatcherUnhandledException += (s, e) => { e.Handled = true; };
-                var bar = new Bar(); bar.Begin(); app.Run(); bar.End(); GC.KeepAlive(one); return 0;
+                var bar = new Bar(); bar.Begin();
+                ThreadPool.RegisterWaitForSingleObject(again, (s, late) => bar.Dispatcher.BeginInvoke(new Action(bar.Open)), null, -1, false); app.Run(); bar.End(); GC.KeepAlive(one); return 0;
             }
         }
     }
@@ -30,10 +32,8 @@ namespace Cahangir {
     static class NativeMethods {
         [DllImport("user32.dll")] public static extern bool RegisterHotKey(IntPtr h, int id, uint mod, uint key);
         [DllImport("user32.dll")] public static extern bool UnregisterHotKey(IntPtr h, int id);
-        [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, int m, IntPtr w, IntPtr l);
-        [DllImport("user32.dll")] public static extern int RegisterWindowMessage(string s);
+        [DllImport("user32.dll")] public static extern bool AllowSetForegroundWindow(int process);
         [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
-        public static readonly int Show = RegisterWindowMessage("Cahangir.Show");
     }
 
     /// <summary>One line in the list. Do returns true when the bar may close.</summary>
@@ -78,9 +78,9 @@ namespace Cahangir {
         }
         public void End() { tray.Visible = false; tray.Dispose(); NativeMethods.UnregisterHotKey(hook.Handle, 1); }
 
-        IntPtr Message(IntPtr h, int m, IntPtr w, IntPtr l, ref bool done) { if (m == 0x0312 || m == NativeMethods.Show) { if (IsVisible && m == 0x0312) Away(); else Open(); done = true; } return IntPtr.Zero; }
+        IntPtr Message(IntPtr h, int m, IntPtr w, IntPtr l, ref bool done) { if (m == 0x0312) { if (IsVisible) Away(); else Open(); done = true; } return IntPtr.Zero; }
 
-        void Open() {
+        public void Open() {
             Finder.Refresh(); typed.Text = ""; lines.Clear(); Fill(); Hello();
             var area = WF.Screen.FromPoint(WF.Cursor.Position).WorkingArea; var k = PresentationSource.FromVisual(this)?.CompositionTarget?.TransformFromDevice.M11 ?? hook.CompositionTarget.TransformFromDevice.M11;
             Left = area.Left * k + (area.Width * k - Width) / 2; Top = area.Top * k + area.Height * k * .26;
