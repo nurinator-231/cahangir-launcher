@@ -152,7 +152,7 @@ def ear():
     for mode, what in (("hang", "a recognizer that never finishes"), ("unstable", "words that are only unstable"), ("deaf", "nothing heard the first time"), ("broken", "an error the first time"), ("readings", "the right reading is the second"), ("wrong", "a wrong sentence the first time")):
         sh(f"setprop debug.ear {mode}; am force-stop {PKG}; am start -n {PKG}/.MainActivity"); ok = until(lambda: state() == 2, 35)
         expect(ok, f"no touch, still calls: {what}"); shot("ear-" + mode) if not ok else None; hang_up()
-    sh(f"setprop debug.ear none; am force-stop {PKG}"); launch(13); expect(sees("Eşitmədim", 9) and sees("Qeydi kopyala", 1), "after two silences it says so and offers the record"); shot("ear-none")
+    sh(f"setprop debug.ear none; am force-stop {PKG}"); launch(13); expect(sees("Eşitmədim", 9) and sees("Dinləmənin qeydi", 1), "after two silences it says so and offers the record"); shot("ear-none")
     sh(f"settings put secure voice_recognition_service {was}" if "/" in was else "settings delete secure voice_recognition_service"); sh(f"am force-stop {PKG}")
 
 

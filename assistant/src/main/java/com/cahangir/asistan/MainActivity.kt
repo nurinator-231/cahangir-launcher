@@ -96,7 +96,10 @@ class MainActivity : Activity() {
             override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
             override fun afterTextChanged(s: Editable) { searching?.invoke(s.toString()) }
         })
-        ui.typed.setOnFocusChangeListener { _, on -> if (on && !opening && searching == null && entering == null) { ear.stop(); voice.stop(); listened(); ui.sub.text = "Yaz, sonra Enter bas." } }
+        ui.typed.setOnFocusChangeListener { _, on -> if (on && !opening && searching == null && entering == null) {
+            // A new turn, so that a second listening that was about to begin does not take the line away from the hand.
+            ear.stop(); voice.stop(); turn++; greeted = turn; listened(); ui.title.text = hello; ui.sub.text = "Yaz, sonra Enter bas."
+        } }
         Thread(apps).start()
         open(intent)
     }
@@ -311,7 +314,7 @@ class MainActivity : Activity() {
     /** Twice nothing. The record says what the recognizer did; it leaves the phone only if the user pastes it somewhere. */
     internal fun lost(why: String) {
         listened(); home(listen = false); ui.sub.text = why
-        ui.buttons(Button("Qeydi kopyala") { copyRecord() })
+        ui.rows(todo() + Row("Dinləmənin qeydi", "kopyala") { copyRecord() })
     }
 
     internal fun copyRecord() {
