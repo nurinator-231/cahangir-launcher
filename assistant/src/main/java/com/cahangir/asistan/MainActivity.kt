@@ -170,9 +170,10 @@ class MainActivity : Activity() {
     /** Who wrote, as one line to touch. */
     internal fun news(): List<Inbox.Talk> {
         val talks = if (memory.news > 0) Inbox.talks(InboxReader.notes()) else emptyList()
+        val due = Notice.due(this).map { (title, go) -> Row(title, "göndər") { try { go.send() } catch (_: Exception) {} } }
         // Words already heard are not covered.
-        fun rows() = if (ear.hasWords) Unit else ui.rows((if (talks.isEmpty()) emptyList() else listOf(Row(Inbox.names(talks), "oxu") { doing.missed() })) + listOfNotNull(fromPc) + todo())
-        if (talks.isNotEmpty()) rows()
+        fun rows() = if (ear.hasWords) Unit else ui.rows(due + (if (talks.isEmpty()) emptyList() else listOf(Row(Inbox.names(talks), "oxu") { doing.missed() })) + listOfNotNull(fromPc) + todo())
+        if (talks.isNotEmpty() || due.isNotEmpty()) rows()
         if (fromPc == null) { val mine = turn; Pc.glance(this) { n -> if (mine == turn && greeted == turn) { fromPc = Row("Kompüterdən $n fayl gəlib", "götür") { Pc(this, doing).outbox(true) }; rows() } } }
         val newest = talks.maxOfOrNull { it.last.at } ?: return emptyList()
         return talks.filter { it.last.at > memory.told }.also { memory.told = maxOf(memory.told, newest) }

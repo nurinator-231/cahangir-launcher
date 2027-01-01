@@ -504,6 +504,7 @@ class Doing(private val a: MainActivity) {
         when (i.action) {
             Notice.SEND -> {
                 a.intent = Intent(); ui.words(true); a.rest()
+                a.getSystemService(android.app.NotificationManager::class.java).cancel(i.getIntExtra("id", 0))
                 val p = Person(1, s("who"), s("number"))
                 whatsApp(p, s("text"), "")
             }

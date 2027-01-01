@@ -47,7 +47,13 @@ object Notice {
     /** One touch opens the message ready in WhatsApp (and sends it, where the user has turned that on). */
     fun toSend(c: Context, p: Plan, late: Boolean) = post(c, id(p), if (late) "${p.who}: göndərilmədi" else "${p.who} üçün mesajın vaxtıdır",
         "“${p.text}”\n" + if (late) "${said(p.at)} üçün idi, telefon sönülü olub. Yenə də göndərmək üçün toxun." else "Göndərmək üçün toxun.",
-        open(c, id(p), SEND) { putExtra("who", p.who); putExtra("number", p.number); putExtra("text", p.text) })
+        open(c, id(p), SEND) { putExtra("who", p.who); putExtra("number", p.number); putExtra("text", p.text); putExtra("id", id(p)) }) { addExtras(android.os.Bundle().apply { putBoolean("due", true) }) }
+
+    /** Messages whose minute has come and that still wait for a touch. Android may fold notifications together, and then a touch only opens the app. */
+    fun due(c: Context): List<Pair<String, PendingIntent>> = try {
+        c.getSystemService(NotificationManager::class.java).activeNotifications.filter { it.notification.extras.getBoolean("due") }.sortedBy { it.postTime }
+            .mapNotNull { n -> n.notification.contentIntent?.let { (n.notification.extras.getCharSequence(Notification.EXTRA_TITLE) ?: "").toString() to it } }
+    } catch (_: Exception) { emptyList() }
 
     fun sent(c: Context, p: Plan) = post(c, id(p), "${p.who}: göndərildi", "“${p.text}”", null, loud = false)
     fun studyOver(c: Context, names: String) = post(c, 2, "Dərs bitdi", names.ifEmpty { "Heç kim yazmayıb." }.trimEnd('.') + if (names.isEmpty()) "." else ". Oxumaq üçün toxun.", open(c, 2, MISSED))
