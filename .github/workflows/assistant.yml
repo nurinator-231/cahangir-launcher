@@ -63,6 +63,7 @@ jobs:
       matrix:
         image: ['android-36;google_apis', 'android-37.0;google_apis']
         part: [open, ear, calls, chat, later, day]
+        include: [{ image: 'android-36;google_apis', part: model }]
     env:
       ANDROID_AVD_HOME: /home/runner/avd
     steps:
@@ -73,6 +74,9 @@ jobs:
         with: { name: 'emulator-only-do-not-install', path: test-only }
       - uses: android-actions/setup-android@v3
         with: { packages: 'platform-tools emulator' }
+      - name: The model
+        if: matrix.part == 'model'
+        run: curl -sSLf -o "$RUNNER_TEMP/model" 'https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/resolve/main/gemma-4-E2B-it.litertlm'; ls -la "$RUNNER_TEMP/model"; df -h / | tail -1
       - name: Walk
         run: |
           yes | sdkmanager "system-images;${{ matrix.image }};x86_64" > /dev/null || { sdkmanager --list | grep 'system-images;android-3[67]'; exit 1; }
@@ -84,7 +88,7 @@ jobs:
           nohup emulator -avd walk -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -feature -ReadColorBufferDma -memory 6144 -cores 4 > emulator.log 2>&1 &
           timeout 420 bash -c 'adb wait-for-device; until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 3; done'
           adb shell df -h /data
-          python3 scripts/device/assistant.py test-only/walk.apk out ${{ matrix.part }}
+          python3 scripts/device/assistant.py test-only/walk.apk out ${{ matrix.part }} "$RUNNER_TEMP/model"
       - name: What YouTube gives without an account
         if: matrix.part == 'day'
         run: |

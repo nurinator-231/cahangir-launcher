@@ -59,6 +59,15 @@ def say(words):
     tap("Yaz"); time.sleep(1.5); sh("input text '" + words.replace(" ", "%s") + "'"); time.sleep(.5); shot("typing") if not (OUT / "typing.png").exists() else None; sh("input keyevent 66")
 
 
+def setting(w):
+    """Opens the settings and touches the row [w], scrolling down to it."""
+    sh(f"am force-stop {PKG}"); launch(5); tap("Ayarlar"); time.sleep(2)
+    for _ in range(5):
+        if any(w in v for v, _ in texts()): break
+        sh("input swipe 540 1700 540 900 300"); time.sleep(1)
+    return tap(w)
+
+
 def until(f, s):
     end = time.time() + s
     while time.time() < end:
@@ -225,6 +234,19 @@ def rest():
     time.sleep(3); still = sh(f"dumpsys activity activities | grep 'Hist ' | grep {PKG}"); expect(not still, "and is gone itself " + still[:200])
 
 
+def model():
+    """The real model, put where the app's own download would put it. The emulator has no graphics chip for it, so that way has to fail and the processor stay."""
+    d = f"/sdcard/Android/data/{PKG}/files"; real = f"/data/media/0/Android/data/{PKG}/files"; name = "gemma-4-E2B-it.litertlm"
+    launch(3); adb("root"); time.sleep(4); adb("wait-for-device"); sh(f"mkdir -p {d}"); note("      " + adb("push", sys.argv[4], f"{real}/{name}", wait=400)[-120:])
+    sh(f"chown $(stat -c %u:%g {real}) {real}/{name}; chmod 660 {real}/{name}; restorecon {real}/{name}"); note("      " + sh(f"ls -la {real}")); pathlib.Path(sys.argv[4]).unlink()
+    pss = lambda: int((re.findall(r"TOTAL PSS:\s+(\d+)", sh(f"dumpsys meminfo {PKG}")) or [0])[0]) // 1024
+    setting("Telefondakı AI"); expect(sees("Gemma 4", 90) and sees("Sına", 20), "the file is checked and accepted"); shot("model"); note(f"      memory before {pss()} MB")
+    tap("Sına"); time.sleep(40); shot("modeltest"); note(f"      memory while it thinks {pss()} MB"); expect(sees("Nəticəni kopyala", 420), "its own test ends"); note("      " + " | ".join(v for v, _ in LAST)[:300]); shot("modelresult")
+    time.sleep(3); note(f"      memory after the test {pss()} MB")
+    say("anamla danismaq isteyirem"); expect(sees("Zəng edirəm", 90), "a sentence the rules don't know becomes a call"); shot("modelcall"); hang_up(); time.sleep(4); note(f"      memory after leaving {pss()} MB"); expect(pss() < 400, "and the memory is given back")
+    say("Fransanin paytaxti haradir"); expect(sees("bacarmıram", 60), "a question about the world is not answered by guessing"); shot("modelask")
+
+
 def crashes():
     crash = [l for l in adb("logcat", "-d", "-s", "AndroidRuntime:E").splitlines() if PKG in l]; expect(not crash, "never crashed " + " ".join(crash[:2]))
 
@@ -232,6 +254,7 @@ def crashes():
 PARTS = {
     "open": [first], "ear": [rights, contacts, ear], "calls": [rights, contacts, calls], "chat": [rights, contacts, fake, inbox, by_itself],
     "later": [rights, contacts, fake, plans], "day": [rights, contacts, quiet, rest],
+    "model": [rights, contacts, model],
 }
 try:
     ready()
