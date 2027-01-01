@@ -80,7 +80,7 @@ namespace Cahangir {
                 for (int col = 0; col < w; col++) {
                     double x = (col + .5) / pxl; double cr = .15686, cg = .0902, cb = .03922;
                     tube(x, py, a);
-                    if (f.Land > 0) { double l = f.Land * S(-e, e, clip - py); cr = Mx(cr, .243, l); cg = Mx(cg, .145, l); cb = Mx(cb, .075, l); }
+                    // In the small bar the ground below the horizon stays as it is; only the sun comes up from behind it.
                     double ox = r * .55, oy = -r * .95; tube(x - ox, py - oy, b);
                     double sh = 1 - .5 * f.Ink * S(r * 1.5, r * .25, b[2]) * (1 - f.Land); cr *= sh; cg *= sh; cb *= sh;
                     double vx = x - dx0, vy = py - dy0, dd = Math.Sqrt(vx * vx + vy * vy);

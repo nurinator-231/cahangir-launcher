@@ -45,7 +45,7 @@ namespace Cahangir {
         static Brush B(Color c) { var b = new SolidColorBrush(c); b.Freeze(); return b; }
         static readonly FontFamily Light = new FontFamily(new Uri("pack://application:,,,/Cahangir;component/"), "./#Cahangir Sans Light"), Plain = new FontFamily(new Uri("pack://application:,,,/Cahangir;component/"), "./#Cahangir Sans Regular");
 
-        readonly Stage stage = new Stage { Width = 104, Height = 102 };
+        readonly Stage stage = new Stage { Width = 100, Height = 98, Margin = new Thickness(12, 7, 4, 7) };
         readonly TextBox typed = new TextBox { Background = Brushes.Transparent, BorderThickness = new Thickness(0), FontFamily = Light, FontSize = 27, Foreground = B(Ink), CaretBrush = B(Orange), SelectionBrush = B(Orange), Padding = new Thickness(0), VerticalContentAlignment = VerticalAlignment.Center };
         readonly TextBlock hello = new TextBlock { FontFamily = Light, FontSize = 27, Foreground = B(Ink), IsHitTestVisible = false, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(2, 0, 0, 0) };
         readonly TextBlock note = new TextBlock { FontFamily = Plain, FontSize = 15, Foreground = B(Soft), Margin = new Thickness(2, 1, 24, 0), TextWrapping = TextWrapping.Wrap };
@@ -57,7 +57,7 @@ namespace Cahangir {
             WindowStyle = WindowStyle.None; AllowsTransparency = true; Background = Brushes.Transparent; ShowInTaskbar = false; Topmost = true; ResizeMode = ResizeMode.NoResize; SizeToContent = SizeToContent.Height; Width = 680; Title = "Cahangir"; UseLayoutRounding = true;
             var words = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
             var top = new Grid(); top.Children.Add(hello); top.Children.Add(typed); words.Children.Add(top); words.Children.Add(note);
-            var head = new DockPanel { MinHeight = 102, LastChildFill = true }; DockPanel.SetDock(stage, Dock.Left); head.Children.Add(stage); head.Children.Add(words);
+            var head = new DockPanel { MinHeight = 112, LastChildFill = true }; DockPanel.SetDock(stage, Dock.Left); head.Children.Add(stage); head.Children.Add(words);
             var all = new StackPanel(); all.Children.Add(head); all.Children.Add(list);
             Content = new Border { Background = B(Ground), CornerRadius = new CornerRadius(26), Margin = new Thickness(30, 24, 30, 40), Child = new Border { Child = all, ClipToBounds = true, Margin = new Thickness(8, 0, 0, 0) }, Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 30, ShadowDepth = 8, Opacity = .45, Direction = 270, Color = Color.FromRgb(0x10, 0x08, 0x02) } };
             typed.TextChanged += (s, e) => { hello.Visibility = typed.Text.Length == 0 ? Visibility.Visible : Visibility.Hidden; help = false; Look(); };
