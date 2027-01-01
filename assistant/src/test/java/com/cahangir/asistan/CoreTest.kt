@@ -46,6 +46,7 @@ class CoreTest {
         assertEquals(Command.Timer(600), p("10 deqiqe taymr qoy")); assertEquals(Command.Torch(true), p("feneryandir")); assertEquals(Command.FromPc("fizikani"), p("kampyuterden fizikani getir"))
         assertEquals(Command.Message("camala", "10 dəqiqəyə çatıram"), p("10 dəqiqəyə çatıram camala yaz"))
         // The message's own words stay as they are.
+        assertEquals(Command.Message("camala", "Vatsapa baxsın"), p("camala yaz ki vatsapa baxsın"))
         assertEquals(Command.Message("camala", "Anama deki mesac yazsın"), p("camala yaz ki anama deki mesac yazsın"))
         for (s in listOf("evde deyilem", "salam necesen", "camal kimdir", "niyaz", "piyaz")) assertTrue(s, p(s).let { it is Command.Unknown || it is Command.Recall })
     }

@@ -241,7 +241,7 @@ object Commands {
         val keep = w.indices.filter { it < verb && it !in moment?.used.orEmpty() && w[it] !in FILLER && !CHAT_APP.matches(w[it]) && !(moment != null && w[it] == "saat") && w[it] !in setOf("cavab", "men", "ona", "bunu", "xeber", "mesaj", "mesaji") }
         var at = verb + 1
         // "mesaj yaz ki", "yaz WhatsApp-dan ki": everything up to the message itself.
-        while (at < w.size && (w[at] in WRITE || w[at] in TELL || w[at] == "ki" || w[at] in AFTER || CHAT_APP.matches(w[at]))) at++
+        while (at < w.size && (at == verb + 1 || w[at - 1] != "ki") && (w[at] in WRITE || w[at] in TELL || w[at] == "ki" || w[at] in AFTER || CHAT_APP.matches(w[at]))) at++
         val text = raw.drop(at).joinToString(" ").trim(' ', ',', ':')
         // "yaz Camala ki gəlirəm", "mesaj at Camala: gəlirəm"
         if (keep.isEmpty() && w.subList(verb, at).none { it == "ki" }) {
