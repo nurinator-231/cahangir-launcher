@@ -3,7 +3,7 @@ name: Android debug build
 on:
   push:
     # main plus Claude Code working branches, so every pushed change yields an installable APK.
-    branches: [main, 'claude/**']
+    branches: [main, 'claude/**', '!claude/assistant-**']
     paths-ignore: ['**.md', 'docs/**']
   pull_request:
     paths-ignore: ['**.md', 'docs/**']

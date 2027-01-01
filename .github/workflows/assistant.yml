@@ -1,0 +1,82 @@
+name: Assistant app
+
+# "Cahangir Asistan" (module :assistant): unit tests, a signed APK, and a walk on an emulator.
+# What the walk saw goes to the branch look/assistant (one commit, replaced each time).
+on:
+  push:
+    branches: ['claude/assistant-**']
+    paths: ['assistant/**', 'gradle/**', 'settings.gradle.kts', '.github/workflows/assistant.yml', 'scripts/device/assistant.py']
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '21' }
+      - uses: android-actions/setup-android@v3
+        with: { packages: 'platforms;android-37.0 build-tools;36.0.0 platform-tools' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { validate-wrappers: true }
+      - name: Restore the fixed debug signing key
+        env:
+          DEBUG_KEYSTORE_BASE64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
+        run: |
+          [ -n "$DEBUG_KEYSTORE_BASE64" ] || { echo "::error::DEBUG_KEYSTORE_BASE64 is missing"; exit 1; }
+          printf '%s' "$DEBUG_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/k.keystore"
+          echo "CAHANGIR_DEBUG_KEYSTORE=$RUNNER_TEMP/k.keystore" >> "$GITHUB_ENV"
+      - name: Test and build
+        run: ./gradlew :assistant:testDebugUnitTest :assistant:assembleRelease --console=plain
+      - name: Check the signature
+        run: |
+          APK=$(ls assistant/build/outputs/apk/release/*.apk | head -1); ls -la "$APK"
+          GOT=$("$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$APK" | grep -m1 'certificate SHA-256 digest' | sed 's/.*digest: *//')
+          WANT=$(grep -v '^#' .github/signing/debug-cert-sha256.txt | tr -d ' :\n' | tr 'A-F' 'a-f')
+          [ "$GOT" = "$WANT" ] || { echo "::error::signed with $GOT, expected $WANT"; exit 1; }
+          cp "$APK" cahangir-asistan.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: 'cahangir-asistan-${{ github.run_number }}', path: cahangir-asistan.apk, if-no-files-found: error, retention-days: 30 }
+
+  walk:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ['android-36;google_apis', 'android-37.0;google_apis']
+    env:
+      ANDROID_AVD_HOME: /home/runner/avd
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: 'cahangir-asistan-${{ github.run_number }}' }
+      - uses: android-actions/setup-android@v3
+        with: { packages: 'platform-tools emulator' }
+      - name: Walk
+        run: |
+          yes | sdkmanager "system-images;${{ matrix.image }};x86_64" > /dev/null || { sdkmanager --list | grep 'system-images;android-3[67]'; exit 1; }
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"; mkdir -p "$ANDROID_AVD_HOME"
+          echo no | avdmanager create avd -n walk -k 'system-images;${{ matrix.image }};x86_64' -d pixel_7
+          nohup emulator -avd walk -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 -cores 4 > emulator.log 2>&1 &
+          timeout 420 bash -c 'adb wait-for-device; until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 3; done'
+          python3 scripts/device/assistant.py cahangir-asistan.apk out
+      - name: Keep what was seen
+        if: always()
+        run: |
+          mkdir -p out; cp emulator.log out/ 2>/dev/null || true; [ -f cahangir-asistan.apk ] && cp cahangir-asistan.apk out/
+          I='${{ matrix.image }}'; B="look/assistant-${I%%;*}"
+          cd out && git init -q -b "$B" && git add .
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "Walk of $GITHUB_SHA"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" "$B"

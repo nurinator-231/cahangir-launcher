@@ -1,0 +1,107 @@
+package com.cahangir.asistan
+
+import com.cahangir.asistan.core.*
+import org.junit.Assert.*
+import org.junit.Test
+
+class CoreTest {
+    private fun p(s: String) = Commands.parse(s)
+
+    @Test fun `calls`() {
+        assertEquals(Command.Call("Anama"), p("Anama zəng elə"))
+        assertEquals(Command.Call("Camala"), p("Cahangir, zəhmət olmasa Camala zəng vur"))
+        assertEquals(Command.Call("Elvin müəllimə"), p("Elvin müəllimə zəng et"))
+        assertEquals(Command.Call("Tərlanı"), p("Tərlanı yığ"))
+        assertEquals(Command.Call("anama"), p("zəng elə anama"))
+        assertEquals(Command.Call("Anama"), p("Anama zəng aç"))
+        assertEquals(Command.Call("anama"), p("anama zeng ele"))
+        assertEquals("0501234567", (p("050 123 45 67 zəng elə") as Command.Call).number)
+    }
+
+    @Test fun `messages keep their own words`() {
+        assertEquals(Command.Message("Camala", "10 dəqiqəyə çatıram"), p("Camala yaz ki, 10 dəqiqəyə çatıram"))
+        assertEquals(Command.Message("anama", "Zəng edəcəm"), p("WhatsApp-dan anama yaz ki zəng edəcəm"))
+        assertEquals(Command.Message("Anama", "Gecikirəm"), p("Anama de ki, gecikirəm"))
+        assertEquals(Command.Message("Nigara", "Gecikirəm"), p("Nigara mesaj göndər ki gecikirəm"))
+        assertEquals(Command.Message("Camala", "Faylı göndərsin"), p("Camala vatsapdan mesaj yaz ki faylı göndərsin"))
+        assertEquals(Command.Message("Camala", "İndi gəlirəm"), p("Camala yaz indi gəlirəm"))
+        assertEquals(Command.Message("Camala", ""), p("Camala mesaj yaz"))
+        assertEquals(Command.Message("Camala", "Gəlirəm"), p("Camala gəlirəm yaz"))
+        assertEquals(Command.Message("anama", "Məni 7-də oyat"), p("anama yaz ki məni 7-də oyat"))
+    }
+
+    @Test fun `apps and small things`() {
+        assertEquals(Command.Open("WhatsApp-ı"), p("WhatsApp-ı aç"))
+        assertEquals(Command.Open("instaqramı"), p("mənə instaqramı aç"))
+        assertEquals(Command.Open("kameranı"), p("kameranı işə sal"))
+        assertEquals(Command.Open("YouTube-a"), p("YouTube-a gir"))
+        assertEquals(Command.Timer(600), p("10 dəqiqəlik taymer qoy"))
+        assertEquals(Command.Timer(900), p("on beş dəqiqə taymer qur"))
+        assertEquals(Command.Alarm(7, 30), p("saat 7:30-a zəngli saat qoy"))
+        assertEquals(Command.Alarm(7, 0), p("məni yeddidə oyat"))
+        assertEquals(Command.Torch(true), p("fənəri yandır"))
+        assertEquals(Command.Torch(false), p("fənəri söndür"))
+        assertTrue(p("sabah hava necə olacaq") is Command.Unknown)
+        assertTrue(p("") is Command.Unknown)
+    }
+
+    private val apps = listOf("WhatsApp", "WhatsApp Business", "Instagram", "YouTube", "YouTube Music", "Google Maps", "Maps Me", "Camera", "Birbank", "Cahangir").map { it to it }
+    private fun app(s: String) = Apps.find((p(s) as Command.Open).app, apps)?.second
+
+    @Test fun `finds the app`() {
+        assertEquals("WhatsApp", app("WhatsApp-ı aç")); assertEquals("WhatsApp", app("vatsapı aç"))
+        assertEquals("Instagram", app("İnstaqramı aç")); assertEquals("YouTube", app("yutuba gir"))
+        assertEquals("YouTube Music", app("YouTube Music-i aç")); assertEquals("Camera", app("kameranı işə sal"))
+        assertEquals("Birbank", app("birbankı aç")); assertEquals("Google Maps", app("Google Maps-i aç"))
+        assertNull(Apps.find("Netflix-i", apps))
+    }
+
+    private val book = listOf(Person(1, "Mamam", "+994501112233"), Person(2, "Camal Usta", "0502223344"), Person(3, "Kamal", "0503334455"),
+        Person(4, "Aysel İş", "0504445566"), Person(5, "Aysel Qonşu", "0505556677"), Person(6, "Ana Mariya", "0506667788"), Person(7, "Elvin Müəllim", "0507778899"))
+    private fun who(s: String, mem: Map<String, Person> = emptyMap()) = People.find(s, mem, book)
+
+    @Test fun `finds the person`() {
+        assertEquals("Mamam", (who("anama") as People.Found.One).person.name)
+        assertEquals("Camal Usta", (who("Camala") as People.Found.One).person.name)
+        assertEquals("Elvin Müəllim", (who("Elvin müəllimə") as People.Found.One).person.name)
+        assertEquals(2, (who("Ayselə") as People.Found.Some).people.size)
+        assertEquals(People.Found.None, who("qardaşıma"))
+        assertEquals(People.Found.None, who("Tərlana"))
+        // One letter off is only offered.
+        assertTrue(who("Jamala") is People.Found.Some)
+    }
+
+    @Test fun `remembers a name in every form`() {
+        val zaur = Person(9, "Zaur 2", "0509998877")
+        val mem = People.keys("qardaşıma").associateWith { zaur }
+        for (s in listOf("qardaşıma", "qardaşımı", "qardaşım", "Qardaşıma")) assertEquals(zaur, (who(s, mem) as People.Found.One).person)
+        // A remembered name wins over the phone book.
+        assertEquals(zaur, (who("Camalı", People.keys("Camala").associateWith { zaur }) as People.Found.One).person)
+        assertEquals("ana", People.label("Anama")); assertEquals("camal", People.label("Camala"))
+        assertEquals("qardaş", People.label("qardaşıma"))
+    }
+
+    @Test fun `whatsapp numbers`() {
+        assertEquals("994501234567", People.whatsApp("050 123 45 67")); assertEquals("994501234567", People.whatsApp("+994 50 123-45-67"))
+        assertEquals("905321234567", People.whatsApp("0090 532 123 45 67")); assertNull(People.whatsApp("112"))
+    }
+
+    @Test fun `the number spells the name`() {
+        val keys = listOf("ABC", "DEF", "GHI", "JKL", "MNO", "PQRS", "TUV", "WXYZ")
+        assertEquals(Motion.NUMBER, Motion.NAME.map { c -> '2' + keys.indexOfFirst { c in it } }.joinToString(""))
+    }
+
+    @Test fun `the opening never jumps`() {
+        val at = Motion.Place(384.0, 832.0, 192.0, 262.0, 111.0, 391.0)
+        var last = Motion.frame(1.6, at)
+        var t = 1.6
+        while (t < 4) {
+            t += 1 / 120.0
+            val f = Motion.frame(t, at)
+            assertTrue("line at $t", kotlin.math.hypot(f.mx - last.mx, f.my - last.my) < 9 && kotlin.math.abs(f.half - last.half) < 12)
+            assertTrue("ball at $t", kotlin.math.hypot(f.dx - last.dx, f.dy - last.dy) < 9)
+            last = f
+        }
+        assertEquals(192.0 + 111, last.dx, .01); assertEquals(262.0, last.dy, .01); assertEquals(1 / 111.0, last.k, 1e-9)
+    }
+}

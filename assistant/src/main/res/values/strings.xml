@@ -1,0 +1,4 @@
+<resources>
+    <!-- Not just "Cahangir": that is the launcher's name, and both stand in the same app lists. -->
+    <string name="app_name">Cahangir Asistan</string>
+</resources>

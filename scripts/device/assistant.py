@@ -1,0 +1,128 @@
+#!/usr/bin/env python3
+"""Uses the installed assistant like a person would: assistant.py <apk> <out dir>. Needs one running emulator. Fails when something is wrong."""
+import pathlib, re, subprocess, sys, time
+
+APK, OUT = sys.argv[1], pathlib.Path(sys.argv[2]); OUT.mkdir(parents=True, exist_ok=True)
+PKG = "com.cahangir.asistan"; notes, wrong = [], []; T0 = time.time()
+
+
+def adb(*a, raw=False):
+    try: r = subprocess.run(["adb", *a], capture_output=True, timeout=60)
+    except subprocess.TimeoutExpired: return b"" if raw else "timeout"
+    return r.stdout if raw else (r.stdout + r.stderr).decode(errors="replace").strip()
+def sh(c): return adb("shell", c)
+def note(s): s = f"{time.time() - T0:6.1f} {s}"; print(s, flush=True); notes.append(s)
+def expect(ok, what): note(("ok    " if ok else "WRONG ") + what); ok or wrong.append(what)
+def shot(n): (OUT / f"{n}.png").write_bytes(adb("exec-out", "screencap", "-p", raw=True))
+def top(): return (re.findall(r"(?:topResumedActivity|mResumedActivity|ResumedActivity).*? (\S+/\S+)", sh("dumpsys activity activities")) or ["?"])[0]
+def state(): return max(map(int, re.findall(r"mCallState=(\d)", sh("dumpsys telephony.registry"))) or [0]) if "mCallState" in sh("dumpsys telephony.registry") else -1
+
+
+def texts():
+    for _ in range(4):
+        sh("rm -f /sdcard/w.xml; uiautomator dump /sdcard/w.xml"); x = sh("cat /sdcard/w.xml")
+        if "<node" in x: break
+        time.sleep(.5)
+    out = []
+    for n in re.findall(r"<node [^>]*>", x):
+        b = list(map(int, re.findall(r"\d+", re.search(r'bounds="([^"]*)"', n).group(1))))
+        for k in ("text", "content-desc"):
+            v = (re.search(rf' {k}="([^"]*)"', n) or [0, ""])[1]
+            if v: out.append((v, ((b[0] + b[2]) // 2, (b[1] + b[3]) // 2)))
+    return out
+
+
+def sees(w, wait=6):
+    end = time.time() + wait
+    while True:
+        t = texts()
+        if any(w.lower() in v.lower() for v, _ in t): return True
+        if time.time() > end: note("      on the screen: " + " | ".join(v for v, _ in t)[:500]); return False
+
+
+def tap(w):
+    for v, (x, y) in texts():
+        if w.lower() in v.lower(): sh(f"input tap {x} {y}"); return True
+    note(f"      nothing called “{w}”: " + " | ".join(v for v, _ in texts())[:400]); return False
+
+
+def launch(wait=7):
+    sh(f"am start -n {PKG}/.MainActivity"); time.sleep(wait)
+
+
+def say(words):
+    """Types a command (the emulator hears nothing)."""
+    if not any("Yaz" == v for v, _ in texts()): sh(f"am force-stop {PKG}"); launch()
+    tap("Yaz"); time.sleep(1.5); sh("input text '" + words.replace(" ", "%s") + "'"); time.sleep(.5); shot("typing") if not (OUT / "typing.png").exists() else None; sh("input keyevent 66")
+
+
+def until(f, s):
+    end = time.time() + s
+    while time.time() < end:
+        if f(): return True
+        time.sleep(.4)
+    return False
+
+
+def hang_up():
+    sh("input keyevent KEYCODE_ENDCALL"); sh("cmd telecom end-call 2>/dev/null"); until(lambda: state() <= 0, 8); sh("input keyevent KEYCODE_WAKEUP; input keyevent KEYCODE_HOME"); time.sleep(1)
+
+
+def person(i, name, number):
+    sh("content insert --uri content://com.android.contacts/raw_contacts --bind account_type:n: --bind account_name:n:")
+    sh(f"content insert --uri content://com.android.contacts/data --bind raw_contact_id:i:{i} --bind mimetype:s:vnd.android.cursor.item/name --bind data1:s:'{name}'")
+    sh(f"content insert --uri content://com.android.contacts/data --bind raw_contact_id:i:{i} --bind mimetype:s:vnd.android.cursor.item/phone_v2 --bind data1:s:{number} --bind data2:i:2")
+
+
+try:
+    sh("settings put system screen_off_timeout 1800000; input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard; settings put secure show_ime_with_hard_keyboard 0")
+    for _ in range(20):
+        if "Success" in adb("install", "-r", APK): break
+        time.sleep(3)
+    expect(PKG in sh(f"pm list packages {PKG}"), "installed"); adb("logcat", "-c")
+    note("Android " + sh("getprop ro.build.version.release") + ", size " + sh("wm size"))
+
+    # The opening, seen by a screen recording so that every moment is caught.
+    rec = subprocess.Popen(["adb", "shell", "screenrecord --time-limit 9 --bit-rate 12000000 /sdcard/open.mp4"]); time.sleep(1.2)
+    note("      " + sh(f"am start -W -n {PKG}/.MainActivity").replace("\n", " ")[-160:]); rec.wait(); adb("pull", "/sdcard/open.mp4", str(OUT / "open.mp4"))
+    expect(sees("Buyurun, Nurəli"), "greets"); expect(sees("22426447 ilə"), "offers the set-up"); shot("first")
+    sh(f"dumpsys gfxinfo {PKG} reset"); time.sleep(5)
+    f = re.search(r"Total frames rendered: (\d+)", sh(f"dumpsys gfxinfo {PKG}")); expect(f and int(f[1]) <= 3, f"draws nothing while it waits ({f and f[1]} frames in 5 s)")
+    note("      memory " + " ".join(re.findall(r"(TOTAL PSS:\s+\d+)", sh(f"dumpsys meminfo {PKG}"))))
+
+    tap("Mikrofon, kontakt"); time.sleep(2); expect("permission" in top().lower(), "asks for permissions"); shot("permission")
+    sh("input keyevent 4"); time.sleep(1); sh(f"am force-stop {PKG}")
+    for q in ("RECORD_AUDIO", "READ_CONTACTS", "CALL_PHONE", "POST_NOTIFICATIONS"): sh(f"pm grant {PKG} android.permission.{q}")
+    launch(); tap("22426447 ilə"); time.sleep(2.5); shot("role"); note("      role window: " + top() + " | " + " | ".join(v for v, _ in texts())[:200]); sh("input keyevent 4"); time.sleep(1)
+    sh(f"cmd role add-role-holder android.app.role.CALL_REDIRECTION {PKG}")
+    expect(PKG in sh("cmd role get-role-holders android.app.role.CALL_REDIRECTION"), "can be chosen for the number")
+    sh("am force-stop " + PKG); sh("input keyevent KEYCODE_HOME"); time.sleep(1)
+
+    # The called number, with the app not running.
+    sh("am start -a android.intent.action.CALL -d tel:22426447")
+    expect(until(lambda: PKG in top(), 10), "a call to 22426447 opens the assistant, now on top: " + top()); time.sleep(5); shot("called")
+    expect(state() == 0, f"and no call is made (state {state()})")
+    sh("am force-stop " + PKG); sh("input keyevent KEYCODE_HOME"); time.sleep(1)
+    sh("am start -a android.intent.action.CALL -d tel:0501234567")
+    expect(until(lambda: state() == 2, 12), "any other number is called as always"); expect(PKG not in top(), "without the assistant"); hang_up()
+
+    for i, (n, t) in enumerate([("Mamam", "0501112233"), ("Camal Usta", "0502223344"), ("Aysel Dost", "0503334455"), ("Aysel Qonsu", "0504445566"), ("Zaur", "0505556677")], 1): person(i, n, t)
+    note("      contacts: " + sh("content query --uri content://com.android.contacts/data/phones --projection display_name:data1")[:400])
+
+    say("anama zeng ele"); expect(sees("Zəng edirəm", 4), "“anama” is found as Mamam"); shot("calling"); expect(until(lambda: state() == 2, 10), "and called when the ring has closed"); shot("incall"); hang_up()
+    say("camala zeng vur"); ok = tap("Dayandır"); time.sleep(5); expect(ok and state() == 0, "Dayandır stops a call before it is made")
+    say("qardasima zeng ele"); expect(sees("kimdir?"), "asks who “qardaş” is"); shot("who"); tap("Kontakt seç"); time.sleep(3); shot("pick"); expect(tap("Zaur"), "Zaur is in the picker")
+    expect(until(lambda: state() == 2, 12), "the picked one is called"); hang_up()
+    say("qardasimi yig"); expect(sees("Zaur", 4), "and is remembered in another form of the word"); tap("Dayandır"); time.sleep(1)
+    say("aysele zeng ele"); expect(sees("Hansı?"), "two Aysels: it asks which"); shot("which"); tap("Bağla"); time.sleep(1)
+    say("camala yaz ki 10 deqiqeye catiram"); expect(sees("WhatsApp tapılmadı"), "says that WhatsApp is missing here")
+    say("sabah hava nece olacaq"); expect(sees("bacarmıram"), "says what it can't do"); shot("unknown")
+    sh(f"am force-stop {PKG}"); launch(); tap("Ayarlar"); time.sleep(1.5); expect(sees("qardaş") or sees("qardas"), "remembered names stand in the settings"); shot("settings")
+    sh("settings put system accelerometer_rotation 0; settings put system user_rotation 1"); time.sleep(2.5); shot("wide"); sh("settings put system user_rotation 0"); time.sleep(2)
+    say("5 deqiqelik taymer qoy"); time.sleep(4); note("      timer: " + top()); shot("timer")
+    say("kamerani ac"); expect(until(lambda: "camera" in top().lower(), 12), "opens the camera: " + top()); shot("camera")
+    time.sleep(2); expect(PKG not in sh("dumpsys activity activities | grep -A3 'Hist '"), "and is gone itself")
+    crash = [l for l in adb("logcat", "-d", "-s", "AndroidRuntime:E").splitlines() if PKG in l]; expect(not crash, "never crashed " + " ".join(crash[:2]))
+finally:
+    (OUT / "log.txt").write_text("\n".join(notes + ["", f"{len(wrong)} wrong"] + wrong)); (OUT / "logcat.txt").write_text(adb("logcat", "-d", "-t", "4000"))
+sys.exit(1 if wrong else 0)

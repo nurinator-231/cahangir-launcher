@@ -22,3 +22,5 @@ dependencyResolutionManagement {
 
 rootProject.name = "CahangirLauncher"
 include(":app")
+// The assistant ("Cahangir Asistan"): its own small app, opened by calling 22426447. It does not use or open the launcher.
+include(":assistant")
