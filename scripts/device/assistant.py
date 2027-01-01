@@ -6,8 +6,8 @@ APK, OUT = sys.argv[1], pathlib.Path(sys.argv[2]); OUT.mkdir(parents=True, exist
 PKG = "com.cahangir.asistan"; notes, wrong = [], []; T0 = time.time()
 
 
-def adb(*a, raw=False):
-    try: r = subprocess.run(["adb", *a], capture_output=True, timeout=60)
+def adb(*a, raw=False, wait=60):
+    try: r = subprocess.run(["adb", *a], capture_output=True, timeout=wait)
     except subprocess.TimeoutExpired: return b"" if raw else "timeout"
     return r.stdout if raw else (r.stdout + r.stderr).decode(errors="replace").strip()
 def sh(c): return adb("shell", c)
@@ -81,9 +81,12 @@ def person(i, name, number):
 
 try:
     sh("settings put system screen_off_timeout 1800000; input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard; settings put secure show_ime_with_hard_keyboard 0")
-    for _ in range(20):
-        if "Success" in adb("install", "-r", APK): break
-        time.sleep(3)
+    good, got = 0, ""  # a fresh Android 17 image restarts its own services for minutes: wait until it has been steady for a while
+    while good < 4 and time.time() - T0 < 420:
+        if PKG not in sh(f"pm path {PKG}"): got = adb("install", "-r", APK, wait=180)
+        steady = PKG in sh(f"pm path {PKG}") and "Error" not in (c := sh("content query --uri content://com.android.contacts/data/phones --projection data1")) and "timeout" not in c
+        good = good + 1 if steady else 0; time.sleep(5)
+    note(f"      steady {good}, install: {got[-200:]}")
     expect(PKG in sh(f"pm list packages {PKG}"), "installed"); adb("logcat", "-G", "16M"); adb("logcat", "-c")
     note("Android " + sh("getprop ro.build.version.release") + ", size " + sh("wm size"))
 
