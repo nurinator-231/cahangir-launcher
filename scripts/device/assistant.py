@@ -224,8 +224,9 @@ def quiet():
 
 def rest():
     sh(f"am force-stop {PKG}"); launch(5); tap("Ayarlar"); time.sleep(2); shot("settings1"); sh("input swipe 540 1700 540 900 300"); time.sleep(1); tap("Açan nömrə"); time.sleep(1.5); sh("input text 2864"); sh("input keyevent 66"); expect(sees("2864", 5), "another opening number"); shot("number")
-    sh(f"am force-stop {PKG}"); sh("input keyevent KEYCODE_HOME"); time.sleep(1); rec = subprocess.Popen(["adb", "shell", "screenrecord --time-limit 9 --bit-rate 12000000 /sdcard/number.mp4"]); time.sleep(1)
-    sh("am start -a android.intent.action.CALL -d tel:2864"); expect(until(lambda: PKG in top(), 12), "opens with the new number"); rec.wait(); adb("pull", "/sdcard/number.mp4", str(OUT / "number.mp4")); expect(state() == 0, "without a call")
+    setting("Uzun giriş"); time.sleep(1); sh(f"am force-stop {PKG}"); sh("input keyevent KEYCODE_HOME"); time.sleep(1)
+    rec = subprocess.Popen(["adb", "shell", "for i in 1 2 3 4 5 6 7 8 9 10 11 12; do screencap -p /sdcard/n$i.png; done"])
+    sh("am start -a android.intent.action.CALL -d tel:2864"); expect(until(lambda: PKG in top(), 12), "opens with the new number"); rec.wait(); [adb("pull", f"/sdcard/n{i}.png", str(OUT / f"number{i}.png")) for i in range(1, 13)]; expect(state() == 0, "without a call")
     sh("input keyevent KEYCODE_HOME")
     say("sabah hava nece olacaq"); expect(sees("bacarmıram"), "says what it can't do"); shot("unknown")
     sh(f"am force-stop {PKG}"); launch(); tap("Ayarlar"); time.sleep(1.5); shot("settings")
@@ -238,7 +239,7 @@ def rest():
 def model():
     """The real model, put where the app's own download would put it. The emulator has no graphics chip for it, so that way has to fail and the processor stay."""
     d = f"/sdcard/Android/data/{PKG}/files"; real = f"/data/media/0/Android/data/{PKG}/files"; name = "gemma-4-E2B-it.litertlm"
-    launch(3); adb("root"); time.sleep(4); adb("wait-for-device"); sh(f"mkdir -p {d}"); note("      " + adb("push", sys.argv[4], f"{real}/{name}", wait=400)[-120:])
+    setting("Telefondakı AI"); expect(sees("2,5 GB", 5) and sees("Yüklə", 1), "offers the download"); shot("modeloffer"); sh(f"am force-stop {PKG}"); adb("root"); time.sleep(4); adb("wait-for-device"); note("      " + adb("push", sys.argv[4], f"{real}/{name}", wait=400)[-120:])
     sh(f"chown $(stat -c %u:%g {real}) {real}/{name}; chmod 660 {real}/{name}; restorecon {real}/{name}"); note("      " + sh(f"ls -la {real}")); pathlib.Path(sys.argv[4]).unlink()
     pss = lambda: int((re.findall(r"TOTAL PSS:\s+(\d+)", sh(f"dumpsys meminfo {PKG}")) or [0])[0]) // 1024
     setting("Telefondakı AI"); expect(sees("Gemma 4", 90) and sees("Sına", 20), "the file is checked and accepted"); shot("model"); note(f"      memory before {pss()} MB")

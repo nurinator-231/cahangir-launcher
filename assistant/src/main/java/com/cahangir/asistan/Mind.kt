@@ -123,12 +123,13 @@ class Mind(private val a: MainActivity) {
         a.animate(120_000.0, { x -> a.ui.stage.show(9.0, Motion.Live(orbit = (x * 60) % 1.0)) })
         one.execute {
             val h = MessageDigest.getInstance("SHA-256"); val b = ByteArray(1 shl 20)
-            val ok = try { file.inputStream().use { i -> while (true) { val n = i.read(b); if (n < 0) break; h.update(b, 0, n) } }; h.digest().joinToString("") { "%02x".format(it) } == SHA } catch (_: Exception) { false }
+            // Null when it could not be read: 2.5 GB are not thrown away for that.
+            val ok: Boolean? = try { file.inputStream().use { i -> while (true) { val n = i.read(b); if (n < 0) break; h.update(b, 0, n) } }; h.digest().joinToString("") { "%02x".format(it) } == SHA } catch (_: Exception) { null }
             main.post {
-                if (ok) { prefs.edit().putBoolean("checked", true).apply(); broken = false } else file.delete()
+                if (ok == true) { prefs.edit().putBoolean("checked", true).apply(); broken = false } else if (ok == false) file.delete()
                 if (mine != a.turn) return@post
                 a.rest()
-                if (ok) screen(d, show, back) else show("Fayl yarımçıq gəlib", "Sildim. Yenidən yükləyək.", arrayOf(back, Button("Yüklə", true) { download(); screen(d, show, back) }), emptyList())
+                if (ok == true) screen(d, show, back) else if (ok == null) show("Faylı oxuya bilmədim", "Silmədim. Asistanı bağlayıb yenidən aç, sonra bir də yoxla.", arrayOf(back), emptyList()) else show("Fayl yarımçıq gəlib", "Sildim. Yenidən yükləyək.", arrayOf(back, Button("Yüklə", true) { download(); screen(d, show, back) }), emptyList())
             }
         }
     }
