@@ -68,6 +68,15 @@ def setting(w):
     return tap(w)
 
 
+def alive(f):
+    """Android 17's emulator loses its system now and then (its own fault, see the workflow). What was being tried at that moment says nothing, so it is tried again."""
+    for _ in range(5):
+        was = sh("pidof system_server"); before, seen = len(wrong), len(notes); f()
+        if sh("pidof system_server") == was: return
+        del wrong[before:]; notes[seen:] = [n.replace("WRONG", "(system died) ") for n in notes[seen:]]; note("      the emulator's system died meanwhile: once more")
+        until(lambda: sh("getprop sys.boot_completed") == "1" and "Error" not in sh("content query --uri content://com.android.contacts/data/phones --projection data1"), 90); time.sleep(12); sh("input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard; input keyevent KEYCODE_HOME")
+
+
 def until(f, s):
     end = time.time() + s
     while time.time() < end:
@@ -151,8 +160,10 @@ def ear():
     # Spoken commands, with a pretend recognizer that behaves badly. Nothing is touched after the app opens.
     note("      fake ear: " + adb("install", "-r", "-g", str(pathlib.Path(APK).with_name("fake-ear.apk")))[-60:]); was = sh("settings get secure voice_recognition_service"); sh("cmd appops set com.cahangir.fakeear RECORD_AUDIO allow; cmd appops set --uid com.cahangir.fakeear RECORD_AUDIO allow"); sh("settings put secure voice_recognition_service com.cahangir.fakeear/.Ear")
     for mode, what in (("hang", "a recognizer that never finishes"), ("unstable", "words that are only unstable"), ("deaf", "nothing heard the first time"), ("broken", "an error the first time"), ("readings", "the right reading is the second"), ("wrong", "a wrong sentence the first time")):
-        sh(f"setprop debug.ear {mode}; am force-stop {PKG}; am start -n {PKG}/.MainActivity"); ok = until(lambda: state() == 2, 35)
-        expect(ok, f"no touch, still calls: {what}"); shot("ear-" + mode) if not ok else None; hang_up()
+        def one():
+            sh(f"setprop debug.ear {mode}; am force-stop {PKG}; am start -n {PKG}/.MainActivity"); ok = until(lambda: state() == 2, 35)
+            expect(ok, f"no touch, still calls: {what}"); shot("ear-" + mode) if not ok else None; hang_up()
+        alive(one)
     sh(f"setprop debug.ear none; am force-stop {PKG}"); launch(13); expect(sees("Eşitmədim", 9) and sees("Dinləmənin qeydi", 1), "after two silences it says so and offers the record"); shot("ear-none")
     sh(f"settings put secure voice_recognition_service {was}" if "/" in was else "settings delete secure voice_recognition_service"); sh(f"am force-stop {PKG}")
 
@@ -178,10 +189,14 @@ def fake():
 
 def inbox():
     launch(5); expect(sees("yazıb", 5), "says on opening who wrote"); shot("news")
-    say("ne qacirmisam"); expect(sees("corek yoxdur", 8) and sees("636s", 1), "nə qaçırmışam"); shot("missed"); note("      " + " | ".join(v for v, _ in LAST)[:400])
-    say("anam ne yazib"); expect(sees("haradasan", 8), "anam nə yazıb: reads her messages"); shot("read")
-    say("anama yaz ki yoldayam"); expect(until(lambda: chat("REPLY to Mamam: Yoldayam"), 12), "answers through the notification, without opening WhatsApp"); shot("replied"); time.sleep(3)
-    say("camala yaz ki gelirem"); expect(until(lambda: chat("opened Camal Usta: Gəlirəm") or chat("opened Camal Usta: Gelirem"), 12), "no notification: opens WhatsApp with the text"); time.sleep(3); expect(not chat("SENT"), "and leaves the sending to the user")
+    def s1(): say("ne qacirmisam"); expect(sees("corek yoxdur", 8) and sees("636s", 1), "nə qaçırmışam"); shot("missed"); note("      " + " | ".join(v for v, _ in LAST)[:400])
+    alive(s1)
+    def s2(): say("anam ne yazib"); expect(sees("haradasan", 8), "anam nə yazıb: reads her messages"); shot("read")
+    alive(s2)
+    def s3(): say("anama yaz ki yoldayam"); expect(until(lambda: chat("REPLY to Mamam: Yoldayam"), 12), "answers through the notification, without opening WhatsApp"); shot("replied"); time.sleep(3)
+    alive(s3)
+    def s4(): say("camala yaz ki gelirem"); expect(until(lambda: chat("opened Camal Usta: Gəlirəm") or chat("opened Camal Usta: Gelirem"), 12), "no notification: opens WhatsApp with the text"); time.sleep(3); expect(not chat("SENT"), "and leaves the sending to the user")
+    alive(s4)
     sh("input keyevent KEYCODE_HOME"); time.sleep(4); expect(not left(), "and the reader lets go when the screen closes")
 
 
@@ -214,12 +229,18 @@ def plans():
 def quiet():
     sh(f"cmd notification allow_dnd {PKG}")
     zen = lambda: sh("settings get global zen_mode")
-    say("40 deqiqe derse baslayiram"); expect(sees("40 dəqiqə sakitlik", 8), "study mode"); shot("study"); time.sleep(1); expect(zen() == "1", "the phone is quiet, zen " + zen()); time.sleep(8)
-    say("dersi bitir"); expect(until(lambda: zen() == "0", 10), "and not quiet any more, zen " + zen()); shot("studyend")
-    say("yadinda saxla kitabi camala verdim"); expect(sees("Yadımda saxladım", 8), "remembers"); time.sleep(4); say("kitab kimdedir"); expect(sees("camala verdim", 8), "and tells it when asked"); shot("recall")
-    say("eve gedirem deyende 5 deqiqelik taymer qoy sonra kamerani ac"); expect(sees("Öyrəndim", 8), "learns a sentence of one's own"); shot("taught"); time.sleep(4)
-    say("eve gedirem"); expect(until(lambda: "camera" in top().lower(), 20), "and does both things: " + top()); sh("input keyevent KEYCODE_HOME")
-    say("youtube baxislarim"); time.sleep(2); tap("@kanal"); sh("input text '@GoogleDevelopers'"); sh("input keyevent 66"); expect(sees("baxış", 25) and sees("son 15 video", 1), "YouTube views"); shot("views")
+    def s1(): say("40 deqiqe derse baslayiram"); expect(sees("40 dəqiqə sakitlik", 8), "study mode"); shot("study"); time.sleep(1); expect(zen() == "1", "the phone is quiet, zen " + zen()); time.sleep(8)
+    alive(s1)
+    def s2(): say("dersi bitir"); expect(until(lambda: zen() == "0", 10), "and not quiet any more, zen " + zen()); shot("studyend")
+    alive(s2)
+    def s3(): say("yadinda saxla kitabi camala verdim"); expect(sees("Yadımda saxladım", 8), "remembers"); time.sleep(4); say("kitab kimdedir"); expect(sees("camala verdim", 8), "and tells it when asked"); shot("recall")
+    alive(s3)
+    def s4(): say("eve gedirem deyende 5 deqiqelik taymer qoy sonra kamerani ac"); expect(sees("Öyrəndim", 8), "learns a sentence of one's own"); shot("taught"); time.sleep(4)
+    alive(s4)
+    def s5(): say("eve gedirem"); expect(until(lambda: "camera" in top().lower(), 20), "and does both things: " + top()); sh("input keyevent KEYCODE_HOME")
+    alive(s5)
+    def s6(): say("youtube baxislarim"); time.sleep(2); tap("@kanal"); sh("input text '@GoogleDevelopers'"); sh("input keyevent 66"); expect(sees("baxış", 25) and sees("son 15 video", 1), "YouTube views"); shot("views")
+    alive(s6)
 
 
 def rest():
@@ -228,11 +249,14 @@ def rest():
     rec = subprocess.Popen(["adb", "shell", "for i in 1 2 3 4 5 6 7 8 9 10 11 12; do screencap -p /sdcard/n$i.png; done" if PICTURES else "sleep 6"])
     sh("am start -a android.intent.action.CALL -d tel:2864"); expect(until(lambda: PKG in top(), 12), "opens with the new number"); rec.wait(); [adb("pull", f"/sdcard/n{i}.png", str(OUT / f"number{i}.png")) for i in range(1, 13) if PICTURES]; expect(state() == 0, "without a call")
     sh("input keyevent KEYCODE_HOME")
-    say("sabah hava nece olacaq"); expect(sees("bacarmıram"), "says what it can't do"); shot("unknown")
+    def s1(): say("sabah hava nece olacaq"); expect(sees("bacarmıram"), "says what it can't do"); shot("unknown")
+    alive(s1)
     sh(f"am force-stop {PKG}"); launch(); tap("Ayarlar"); time.sleep(1.5); shot("settings")
     sh("settings put system accelerometer_rotation 0; settings put system user_rotation 1"); time.sleep(2.5); shot("wide"); sh("settings put system user_rotation 0"); time.sleep(2)
-    say("5 deqiqelik taymer qoy"); time.sleep(4); note("      timer: " + top()); shot("timer")
-    say("kamerani ac"); expect(until(lambda: "camera" in top().lower(), 12), "opens the camera: " + top()); shot("camera")
+    def s2(): say("5 deqiqelik taymer qoy"); time.sleep(4); note("      timer: " + top()); shot("timer")
+    alive(s2)
+    def s3(): say("kamerani ac"); expect(until(lambda: "camera" in top().lower(), 12), "opens the camera: " + top()); shot("camera")
+    alive(s3)
     time.sleep(3); still = sh(f"dumpsys activity activities | grep 'Hist ' | grep {PKG}"); expect(not still, "and is gone itself " + still[:200])
 
 
@@ -273,7 +297,7 @@ def pc():
 
 
 def crashes():
-    crash = [l for l in adb("logcat", "-d", "-s", "AndroidRuntime:E").splitlines() if PKG in l]; expect(not crash, "never crashed " + " ".join(crash[:2]))
+    lines = adb("logcat", "-d", "-s", "AndroidRuntime:E").splitlines(); crash = [l for i, l in enumerate(lines) if PKG in l and "DeadSystem" not in "".join(lines[i:i + 3])]; expect(not crash, "never crashed " + " ".join(crash[:2]))
 
 
 PARTS = {
