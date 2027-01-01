@@ -30,6 +30,12 @@ jobs:
           rm -f run/cahangir.ini; SERVE_MS=900000 ./run/Cahangir.exe --serve ABCDEFGHJKMNPQRS "$F" "$F\\gonder.txt" &
           ./gradlew -p lab/pc run --args="ABCDEFGHJKMNPQRS '$F' '$F\\gonder.txt'" --console=plain 2>&1 | tee out/wire.txt; R=${PIPESTATUS[0]}
           taskkill //F //IM Cahangir.exe || true; exit $R
+      - name: Started like a person would
+        if: always()
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force out, real | Out-Null; Copy-Item build-pc/Cahangir.exe real/
+          ./lab/pc/start.ps1 "$PWD\real\Cahangir.exe" "$PWD\out" | Tee-Object out/real.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: 'cahangir-windows-${{ github.run_number }}', path: build-pc/Cahangir.exe, retention-days: 30 }
