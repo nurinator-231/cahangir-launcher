@@ -1,0 +1,24 @@
+ 423.4       steady 0, install: Performing Streamed Install
+adb: failed to install test-only/walk.apk: cmd: Failure calling service package: Broken pipe (32)
+ 423.4 ok    installed
+ 423.7 Android 17, size Physical size: 1080x2400
+ 423.7       g: Intent { cmp=com.cahangir.asistan/.MainActivity } Error type 3 Error: Activity class {com.cahangir.asistan/com.cahangir.asistan.MainActivity} does not exist.
+ 431.3       on the screen: 
+ 431.3 WRONG greets
+ 441.8       on the screen: 
+ 441.8 WRONG offers the set-up
+ 457.2 WRONG draws nothing while it waits (None frames in 5 s)
+ 457.5       memory 
+ 482.0       nothing called “Mikrofon, kontakt”: 
+ 484.2 WRONG asks for permissions
+ 512.2       nothing called “22426447 ilə”: 
+ 521.9       role window: com.google.android.apps.nexuslauncher/.NexusLauncherActivity | 
+ 557.9       nothing called “Cancel”: 
+ 560.1 ok    can be chosen for the number
+ 568.8 ok    a call to 22426447 opens the assistant, now on top: com.cahangir.asistan/.MainActivity
+
+4 wrong
+greets
+offers the set-up
+draws nothing while it waits (None frames in 5 s)
+asks for permissions
