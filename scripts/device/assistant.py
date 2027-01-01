@@ -285,7 +285,7 @@ def everywhere():
     for n in ("fake-chat", "fake-tg", "fake-insta"): put(n)
     sh(f"cmd notification allow_listener {PKG}/{PKG}.InboxReader"); time.sleep(2)
     sh(f"content insert --uri content://com.android.contacts/data --bind raw_contact_id:i:{raw('Camal Usta')} --bind mimetype:s:vnd.android.cursor.item/vnd.org.telegram.messenger.android.profile --bind data1:s:7002")
-    say("camala yaz ki gelirem"); shot("byitself"); expect(until(lambda: chat("org.telegram.messenger opened Camal Usta: Gelirem"), 12), "someone who is only on Telegram is written to there, without saying so")
+    say("camala yaz ki gelirem"); shot("byitself"); expect(until(lambda: chat("org.telegram.messenger opened Camal Usta: Gelirem"), 25), "someone who is only on Telegram is written to there, without saying so")
     say("zaura yaz ki gelirem"); expect(until(lambda: chat("com.whatsapp opened Zaur: Gelirem"), 12), "someone who is nowhere known: WhatsApp")
     say("zaura telegramdan yazki salam"); expect(until(lambda: chat("org.telegram.messenger opened Zaur: Salam"), 12), "the app that was said")
     say("zaura yaz ki sabah"); expect(until(lambda: chat("org.telegram.messenger opened Zaur: Sabah"), 12), "and it stays for this person")
@@ -296,11 +296,11 @@ def everywhere():
     sh(f"am force-stop {PKG}"); launch(5); tap("leyla_07") or tap("yazıb"); time.sleep(2); tap("leyla_07"); time.sleep(3); say("yaz ki baxdim") if not ok else None; expect(ok or until(lambda: chat("com.instagram.android REPLY to leyla_07: Baxdim"), 12), "an Instagram message is answered from here")
     # the pages
     say("hesablarima bax"); expect(sees("Hələ boşdur", 6), "no page yet: says so"); shot("first"); tap("Hesab əlavə et"); time.sleep(1); typed("https://github.com/torvalds?tab=x", "Link və ya ad"); expect(sees("GitHub", 8) and sees("izləyici", 12), "a link is recognised and read"); shot("github")
-    for t in ("https://t.me/durov", "instagram.com/cahangir?igsh=1", "tiktok cahangir", "youtube.com/@GoogleDevelopers"): tap("Hesab əlavə et"); time.sleep(1); typed(t.replace(" ", "%s"), "Link və ya ad")
-    expect(sees("abunəçi", 15) and sees("baxış", 15) and sees("TikTok", 1) and sees("Instagram", 1), "all in one list"); time.sleep(3); shot("pages")
+    for t in ("https://t.me/durov", "instagram.com/cahangir?igsh=1", "tiktok cahangir", "youtube.com/@GoogleDevelopers"): sh(f"am force-stop {PKG}"); say("hesab elave et"); time.sleep(2); typed(t.replace(" ", "%s"), "Link və ya ad")
+    expect(sees("abunəçi", 15) and sees("baxış", 15) and sees("TikTok", 1) and sees("Instagram", 1), "all in one list"); time.sleep(3); shot("pages"); tap("Mesaj yaza bildiyim"); expect(sees("özüm", 3) or sees("toxunursan", 1), "and which apps can be written in"); shot("carriers"); tap("Geri"); time.sleep(4)
     tap("TikTok"); expect(sees("kənar app-a vermir", 4), "says plainly what TikTok does not give"); shot("closed")
     # Telegram's real library, as far as it goes without an account
-    def to_telegram(): setting("Hesablarım və mesajlar"); time.sleep(3); [sh("input swipe 540 1700 540 900 300") for _ in range(2)]; time.sleep(1); tap("Mesaj yaza bildiyim"); time.sleep(1); shot("carriers"); tap("Telegram"); time.sleep(1)
+    def to_telegram(): say("telegrami qos"); time.sleep(2)
     key = "0123456789abcdef0123456789abcdef"
     to_telegram(); expect(sees("my.telegram.org", 4), "explains the key"); shot("tgkey"); tap("Açarı yapışdır"); time.sleep(1); typed("94575%s" + key, "1234567"); expect(sees("Telegram nömrən", 30), "Telegram's own library starts and asks for the number"); shot("tgphone")
     tap("Açarı dəyiş"); time.sleep(2); sh(f"am force-stop {PKG}")

@@ -53,6 +53,8 @@ internal object Tidy {
         fun take(r: String) {
             val f = Az.fold(r)
             if (own || f.isEmpty()) { if (f.isNotEmpty()) put(r, f); return }
+            // "camala ya ki gəlirəm": a letter lost in a hurry.
+            if (f == "ki" && w.size > 1 && w.last() in setOf("ya", "yz", "az", "yas", "yac") && w[w.size - 2].last() in "ae") w[w.lastIndex] = "yaz"
             if (w.isNotEmpty() && f in KI && (f == "ki" || w.last() in setOf("yaz", "mesaj", "gonder", "yolla", "deyin", "xatirlat") || raw.last().lowercase() == "de")) { put(r, "ki"); own = passes(w[w.size - 2]); return }
             if (f.length > 3) for (k in listOf("ki", "kii", "ke", "qi")) if (f.endsWith(k) && passes(f.dropLast(k.length))) { val (a, b) = cut(r, f.length - k.length); take(a); put(b, "ki"); own = true; return }
             if (!known(f)) {

@@ -31,7 +31,7 @@ class CoreTest {
     }
 
     @Test fun `hurried typing and words run together`() {
-        for (s in listOf("camala yazki salam", "camala yazkı salam", "camala yaz kı salam", "camala yaz ke salam", "camala yaz salam", "camala yaz:salam", "camala yazki, salam", "camala deki salam", "camala dəki salam", "camala de ki salam", "camala de salam",
+        for (s in listOf("camala yazki salam", "camala yazkı salam", "camala ya ki salam", "camala yaz kı salam", "camala yaz ke salam", "camala yaz salam", "camala yaz:salam", "camala yazki, salam", "camala deki salam", "camala dəki salam", "camala de ki salam", "camala de salam",
             "camala salam de", "camala salam yaz", "camala yazz ki salam", "camalayaz ki salam", "camalayazki salam", "camala mesac yaz salam", "camala mesaj yazki salam", "camala msj at salam", "camala sms yaz ki salam", "camala mesaj gondər ki salam", "camala mesaj göndar salam",
             "camala salam gonderki", "camala vatsapda yazki salam", "vatsapda camala yazki salam", "yaz camala salam", "yaz camala ki salam", "mesaj at camala ki salam", "mesaj yaz camala salam", "camala soyle ki salam", "camala yazarsanki salam", "camala çatdırki salam"))
             assertEquals(s, Command.Message("camala", "Salam"), (p(s) as Command.Message).copy(app = ""))
