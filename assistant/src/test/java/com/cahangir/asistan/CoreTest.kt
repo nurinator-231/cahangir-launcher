@@ -142,4 +142,34 @@ class CoreTest {
         assertEquals("camala zəng elə", Commands.best(listOf("camada zəng elə", "camala zəng elə")) { it is Command.Call && it.who == "camala" })
         assertEquals("sabah hava", Commands.best(listOf("sabah hava"), { true }))
     }
+
+    @Test fun `asks who wrote`() {
+        fun i(s: String) = (p(s) as Command.Inbox).let { it.app to it.who }
+        assertEquals("" to "", i("Kim yazıb?"))
+        assertEquals("WhatsApp" to "", i("WhatsApp-da mənə kim yazıb"))
+        assertEquals("Instagram" to "", i("İnstaqramda kim yazıb"))
+        assertEquals("" to "Anam", i("Anam nə yazıb"))
+        assertEquals("" to "", i("yeni mesaj var?"))
+        assertEquals("" to "", i("mesajları oxu"))
+        assertEquals("Instagram" to "", i("instagramda yeni bildiriş varmı"))
+        assertTrue(p("Camala yaz ki, anam yazıb") is Command.Message)
+        assertTrue(p("Camala mesaj yaz ki pul var") is Command.Message)
+        assertTrue(p("Camala mesaj göndər, vaxtın var") is Command.Message)
+    }
+
+    private val notes = listOf(Note("WhatsApp", "Mamam", "", "haradasan", 10), Note("WhatsApp", "Mamam", "", "zəng elə", 20), Note("Instagram", "camal_23", "", "reels", 30),
+        Note("WhatsApp", "Zaur", "636s", "dərs var?", 15), Note("WhatsApp", "Aysel", "636s", "yox", 16))
+
+    @Test fun `says who wrote`() {
+        val t = Inbox.talks(notes)
+        assertEquals(listOf("camal_23", "Mamam", "636s"), t.map { it.name })
+        assertEquals("camal_23, Mamam və 636s qrupu yazıb", Inbox.names(t))
+        assertEquals("camal_23 və daha 2 söhbət yazıb", Inbox.names(t, 2))
+        assertEquals("636s qrupunda yazıblar", Inbox.names(t.takeLast(1)))
+        assertEquals("haradasan\nzəng elə", Inbox.read(t[1]))
+        assertEquals("Zaur: dərs var?\nAysel: yox", Inbox.read(t[2]))
+        assertEquals(listOf("Mamam"), Inbox.of("Anam", t, emptyMap(), listOf(Person(1, "Mamam", "050"))).map { it.name })
+        assertEquals(listOf("636s"), Inbox.of("Zaur", t, emptyMap(), emptyList()).map { it.name })
+        assertEquals("Camal", Inbox.plain("Camal (3 messages): ")); assertEquals("Camal (iş)", Inbox.plain("Camal (iş)"))
+    }
 }

@@ -10,6 +10,8 @@ sealed interface Command {
     data class Alarm(val hour: Int, val minute: Int) : Command
     data class Timer(val seconds: Int) : Command
     data class Torch(val on: Boolean) : Command
+    /** Who wrote: [app] and [who] are empty when not said. */
+    data class Inbox(val app: String, val who: String) : Command
     /** Not one of ours. */
     data class Unknown(val text: String) : Command
 }
@@ -42,6 +44,8 @@ object Commands {
         // "zəngli saat qoy", "məni 7-də oyat": not the call verb, because the words there are "zengli" and "oyat".
         val clock = w.indices.firstOrNull { w[it].startsWith("zengli") || w[it].startsWith("budilnik") || w[it].startsWith("oyat") || w[it].startsWith("alarm") || w[it].startsWith("taymer") } ?: Int.MAX_VALUE
         val first = minOf(call, write, clock)
+        val inbox = inbox(w)
+        if (inbox >= 0 && inbox <= first) return inboxOf(raw, w)
 
         if (first == write && write != Int.MAX_VALUE) return message(raw, w, write)
         if (first == clock && clock != Int.MAX_VALUE) clock(w)?.let { return it }
@@ -61,6 +65,24 @@ object Commands {
             if (app.isNotEmpty()) return Command.Open(app)
         }
         return Command.Unknown(said.trim())
+    }
+
+    private val ASKED = setOf("var", "varmi", "gelib", "gelibmi", "oxu", "oxusana", "goster", "ne", "nedir")
+    /** Where "kim yazıb", "mesajları oxu", "bildiriş var" begins; -1 when nothing like it was said. */
+    private fun inbox(w: List<String>): Int {
+        val wrote = w.indexOfFirst { it.startsWith("yazib") || it.startsWith("yazmis") || it == "yazdi" || it == "yazan" }
+        if (wrote >= 0) return wrote
+        if (w.any { it.startsWith("yaz") || it.startsWith("gonder") || it == "yolla" } || w.none { it in ASKED }) return -1
+        return w.indexOfFirst { it.startsWith("mesaj") || it.startsWith("bildiris") || it.startsWith("ismaric") }
+    }
+
+    private val INSTA = Regex("(instaqram|instagram|insta)(da|dan|a|in|i)?")
+    private val INBOX_WORDS = ASKED + setOf("kim", "kimse", "kimler", "yeni", "mene", "son", "axirinci", "bu", "gun", "nece", "dene", "hansi", "oldu", "olub")
+    private fun inboxOf(raw: List<String>, w: List<String>): Command {
+        val app = when { w.any { CHAT_APP.matches(it) } -> com.cahangir.asistan.core.Inbox.WHATSAPP; w.any { INSTA.matches(it) } -> com.cahangir.asistan.core.Inbox.INSTAGRAM; else -> "" }
+        val who = w.indices.filter { i -> w[i] !in INBOX_WORDS && w[i] !in FILLER && !CHAT_APP.matches(w[i]) && !INSTA.matches(w[i]) &&
+            listOf("yaz", "mesaj", "bildiris", "ismaric").none { w[i].startsWith(it) } }
+        return Command.Inbox(app, clean(who.map { raw[it] }))
     }
 
     /** Of several readings of one sentence, the first that is a command about someone or something we [know]; else any command; else the first. */

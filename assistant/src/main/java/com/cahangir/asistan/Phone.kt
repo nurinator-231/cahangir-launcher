@@ -12,6 +12,9 @@ import android.provider.AlarmClock
 import android.provider.ContactsContract.CommonDataKinds.Phone as Book
 import com.cahangir.asistan.core.Person
 
+/** Android's emulator, where the walk speaks and writes through pretend apps. */
+val emulator get() = android.os.Build.HARDWARE == "ranchu" || android.os.Build.HARDWARE == "goldfish"
+
 /** Everything asked of Android: apps, contacts, calls, WhatsApp, clock, torch. */
 class Phone(private val c: Context) {
     fun can(permission: String) = c.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED

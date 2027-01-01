@@ -15,6 +15,8 @@ class Ear : RecognitionService() {
 
     override fun onStartListening(intent: Intent, c: Callback) {
         main.removeCallbacksAndMessages(null)
+        // Tells Android that the caller is looked after here; otherwise it stops us for not using the microphone ourselves.
+        try { createContext(android.content.ContextParams.Builder().setNextAttributionSource(c.callingAttributionSource).build()) } catch (e: Exception) { Log.i("FakeEar", "$e") }
         val mode = Runtime.getRuntime().exec(arrayOf("getprop", "debug.ear")).inputStream.bufferedReader().readText().trim()
         if (mode != last) { last = mode; count = 0 }
         val n = count++

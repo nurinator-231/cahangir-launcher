@@ -15,6 +15,12 @@ class Memory(context: Context) {
     var speaks get() = prefs.getBoolean("speaks", true); set(v) = prefs.edit().putBoolean("speaks", v).apply()
     var used get() = prefs.getBoolean("used", false); set(v) = prefs.edit().putBoolean("used", v).apply()
     var contactSaved get() = prefs.getBoolean("contact", false); set(v) = prefs.edit().putBoolean("contact", v).apply()
+    /** The newest message already announced on opening, so that it is announced once. */
+    var told get() = prefs.getLong("told", 0); set(v) = prefs.edit().putLong("told", v).apply()
+    /** On opening: 2 says who wrote, 1 only shows it, 0 neither. */
+    var news get() = prefs.getInt("news", 2); set(v) = prefs.edit().putInt("news", v).apply()
+    /** "Not needed" was chosen for the notifications. */
+    var noInbox get() = prefs.getBoolean("noInbox", false); set(v) = prefs.edit().putBoolean("noInbox", v).apply()
     val owner = "Nurəli"
 
     fun names(): List<Name> = try {

@@ -19,6 +19,7 @@
         <intent><action android:name="android.intent.action.SET_TIMER" /></intent>
         <package android:name="com.whatsapp" />
         <package android:name="com.whatsapp.w4b" />
+        <package android:name="com.instagram.android" />
         <package android:name="com.google.android.apps.bard" />
     </queries>
 
@@ -48,6 +49,16 @@
             android:exported="true"
             android:permission="android.permission.BIND_CALL_REDIRECTION_SERVICE">
             <intent-filter><action android:name="android.telecom.CallRedirectionService" /></intent-filter>
+        </service>
+
+        <!-- Connected only while the assistant is open; without the first line Android would keep it running all day. -->
+        <service
+            android:name=".InboxReader"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <meta-data android:name="android.service.notification.default_autobind_listenerservice" android:value="false" />
+            <intent-filter><action android:name="android.service.notification.NotificationListenerService" /></intent-filter>
         </service>
     </application>
 </manifest>

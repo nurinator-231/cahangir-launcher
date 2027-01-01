@@ -52,6 +52,7 @@ class Ending(private val start: Long) {
         fun quiet(text: String): Long = when (val c = Commands.parse(text)) {
             is Command.Call -> if (c.who.isEmpty()) 1800 else 900
             is Command.Open, is Command.Torch, is Command.Timer -> 900
+            is Command.Inbox -> 1200
             is Command.Alarm -> 1200
             is Command.Message -> 2000
             is Command.Unknown -> 1800

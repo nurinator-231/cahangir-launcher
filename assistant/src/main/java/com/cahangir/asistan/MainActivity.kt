@@ -26,6 +26,7 @@ import android.window.OnBackInvokedDispatcher
 import com.cahangir.asistan.core.Apps
 import com.cahangir.asistan.core.Command
 import com.cahangir.asistan.core.Commands
+import com.cahangir.asistan.core.Inbox
 import com.cahangir.asistan.core.Motion
 import com.cahangir.asistan.core.People
 import com.cahangir.asistan.core.Person
@@ -95,8 +96,11 @@ class MainActivity : Activity() {
 
     override fun onResume() { super.onResume(); seenAt = SystemClock.elapsedRealtime(); away = false }
 
+    override fun onStart() { super.onStart(); InboxReader.open(this) {} }
+
     override fun onStop() {
         super.onStop()
+        InboxReader.close()
         ear.stop(); voice.stop()
         if (!away && !isChangingConfigurations) finishAndRemoveTask()
     }
@@ -145,8 +149,12 @@ class MainActivity : Activity() {
 
     private fun greet(animate: Boolean) {
         val mine = turn
+        val talks = if (memory.news > 0) Inbox.talks(InboxReader.notes()) else emptyList()
+        if (talks.isNotEmpty()) ui.rows(listOf(Row(Inbox.names(talks), "bax") { inbox("", "") }) + todo())
         ui.words(true, animate)
-        speak("Buyurun, ${memory.owner}") { hear(mine) }
+        val new = talks.filter { it.last.at > memory.told }
+        talks.maxOfOrNull { it.last.at }?.let { if (it > memory.told) memory.told = it }
+        speak("Buyurun, ${memory.owner}" + if (memory.news == 2 && new.isNotEmpty()) ". ${Inbox.names(new)}." else "") { hear(mine) }
     }
 
     /** The microphone opens when the greeting has been said and the C has come to rest. */
@@ -293,12 +301,55 @@ class MainActivity : Activity() {
             is Command.Alarm -> { say("Zəngli saat: %02d:%02d".format(c.hour, c.minute), "Saat app-ına ötürüldü."); main.postDelayed({ go(phone.alarm(c.hour, c.minute)) }, 900) }
             is Command.Timer -> { say("Taymer: " + if (c.seconds % 60 == 0) "${c.seconds / 60} dəqiqə" else "${c.seconds} saniyə", "Saat app-ına ötürüldü."); main.postDelayed({ go(phone.timer(c.seconds)) }, 900) }
             is Command.Torch -> if (phone.torch(c.on)) { used(); say(if (c.on) "Fənər yandı" else "Fənər söndü", "") } else say("Fənər işləmədi", "Kamera başqa app-da açıq ola bilər.")
+            is Command.Inbox -> inbox(c.app, c.who)
             is Command.Unknown -> unknown(c.text, askAgain)
         }
     }
 
     private fun say(title: String, note: String) {
         ui.title.text = title; ui.sub.text = note; ui.buttons(Button("Bağla") { home(false) }); ui.rows(emptyList()); speak(title)
+    }
+
+    // ---- who wrote ----
+
+    private fun inbox(app: String, who: String) {
+        fresh(); rest(); backWorks(true); ui.center(); ui.words(true); ui.rows(emptyList())
+        if (!InboxReader.allowed(this)) { askInbox(); return }
+        if (!InboxReader.connected) {
+            // Android connects the reader a moment after the screen opens.
+            ui.title.text = "Baxıram"; ui.sub.text = ""; ui.buttons(Button("Bağla") { home(false) })
+            val mine = turn; var open = true
+            InboxReader.open(this) { if (open && mine == turn) { open = false; inbox(app, who) } }
+            main.postDelayed({ if (open && mine == turn) { open = false; say("Bildirişləri oxuya bilmədim", "Asistanı bağlayıb yenidən aç.") } }, 4000)
+            return
+        }
+        val all = Inbox.talks(InboxReader.notes()).filter { app.isEmpty() || it.app == app }
+        val talks = if (who.isEmpty()) all else Inbox.of(who, all, memory.map(), phone.contacts())
+        used()
+        if (talks.size == 1 && (who.isNotEmpty() || all.size == 1)) { read(talks[0]); return }
+        // Only what still stands among the notifications can be seen, and the words say so.
+        if (talks.isEmpty()) { say(if (who.isEmpty()) "Yeni mesaj yoxdur" else "${who.replaceFirstChar { if (it == 'i') "İ" else it.uppercase() }}: yeni mesaj yoxdur", "Yalnız silinməmiş bildirişlərə baxıram."); return }
+        ui.title.text = Inbox.names(talks); ui.sub.text = ""; ui.buttons(Button("Bağla") { home(false) })
+        ui.rows(talks.take(30).map { t -> Row(t.name, if (t.notes.size > 1) "${t.app}, ${t.notes.size}" else t.app) { read(t) } })
+        speak(Inbox.names(talks))
+    }
+
+    private fun read(t: Inbox.Talk) {
+        fresh(); rest(); backWorks(true); ui.center(); ui.words(true); ui.rows(emptyList())
+        ui.title.text = t.name; ui.sub.text = Inbox.read(t)
+        ui.buttons(Button("Bağla") { home(false) }, Button("${t.app}-da aç", true) {
+            voice.stop()
+            if (InboxReader.show(t.last.key)) finishAndRemoveTask() else ui.sub.text = "Bu bildiriş artıq yoxdur."
+        })
+        speak(t.name + ". " + Inbox.read(t).replace("\n", ". "))
+    }
+
+    private fun askInbox(tried: Boolean = false) {
+        ui.title.text = "Kim yazıb, oxuyum?"
+        ui.sub.text = if (!tried) "Açılan səhifədə Cahangir Asistana icazə ver. Mesajlar telefondan çıxmır."
+            else "Düymə boz idisə: app məlumatı, sağ yuxarıda üç nöqtə, “Allow restricted settings”. Sonra yenidən yoxla."
+        ui.buttons(Button("Lazım deyil") { memory.noInbox = true; home(false) }, Button(if (tried) "Yenidən" else "İcazə ver", true) { leaveFor { startActivityForResult(InboxReader.settings(this), INBOX) } })
+        if (tried) ui.rows(listOf(Row("App məlumatı", "aç") { leaveFor { startActivityForResult(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)), INBOX) } }))
     }
 
     private fun used() { if (!memory.used) memory.used = true }
@@ -411,7 +462,10 @@ class MainActivity : Activity() {
         if (!permitted) add(Row("Mikrofon, kontakt və zəng icazəsi", "ver") { askPermissions() })
         if (phone.numberPossible && !phone.numberOn) add(Row("22426447 ilə açılsın", "yandır") { askNumber() })
         if (!memory.contactSaved) add(Row("Nömrəni “Cahangir” kimi saxla", "saxla") { saveContact() })
+        if (!memory.noInbox && !InboxReader.allowed(this@MainActivity)) add(Row("WhatsApp və Instagram-da kim yazıb", "qoş") { connectInbox() })
     }
+
+    private fun connectInbox() { fresh(); rest(); backWorks(true); ui.center(); ui.words(true); ui.rows(emptyList()); askInbox() }
 
     private var refused = false
     private fun askPermissions() {
@@ -450,6 +504,7 @@ class MainActivity : Activity() {
             }
             // Contacts apps often answer "cancelled" even after saving, so the line goes away once they were opened.
             CONTACT -> { memory.contactSaved = true; home(false) }
+            INBOX -> if (InboxReader.allowed(this)) { InboxReader.open(this) {}; inbox("", "") } else { connectInbox(); askInbox(tried = true) }
             else -> home(false)
         }
     }
@@ -458,9 +513,11 @@ class MainActivity : Activity() {
         fresh(); rest(); backWorks(true); hideKeyboard(); ui.typed.clearFocus(); ui.center()
         ui.title.text = "Ayarlar"; ui.sub.text = ""
         ui.buttons(Button("Bağla") { home(false) })
-        ui.rows(todo() + listOf(
+        ui.rows(todo().filter { it.note != "qoş" } + listOf(
             Row("Giriş", if (memory.fullOpening) "tam, 3,7 saniyə" else "qısa, 2,3 saniyə") { memory.fullOpening = !memory.fullOpening; settings() },
             Row("Səsli cavab", if (memory.speaks) "yanılı" else "sönülü") { memory.speaks = !memory.speaks; settings() },
+            if (InboxReader.allowed(this)) Row("Açılanda kim yazıb", listOf("demə", "yalnız göstər", "adları de")[memory.news]) { memory.news = (memory.news + 2) % 3; settings() }
+            else Row("WhatsApp və Instagram-da kim yazıb", "qoş") { memory.noInbox = false; connectInbox() },
         ) + (if (ear.record.isEmpty()) emptyList() else listOf(Row("Son dinləmənin qeydi", "kopyala") { copyRecord() })) + memory.names().map { n -> Row(n.label, n.person.name) { forget(n) } })
         if (memory.names().isNotEmpty()) ui.sub.text = "Yadımda qalan adlar aşağıdadır."
     }
@@ -473,7 +530,7 @@ class MainActivity : Activity() {
     private fun hideKeyboard() { getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(ui.windowToken, 0); ui.typed.clearFocus() }
 
     companion object {
-        private const val PICK = 1; private const val ROLE = 2; private const val CONTACT = 3; private const val PERMISSIONS = 4
+        private const val PICK = 1; private const val ROLE = 2; private const val CONTACT = 3; private const val PERMISSIONS = 4; private const val INBOX = 5
         /** When the screen was last opened, for [CallOpener]. */
         @Volatile var seenAt = 0L
     }

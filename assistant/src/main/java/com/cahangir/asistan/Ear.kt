@@ -129,7 +129,6 @@ class Ear(private val context: Context) {
     private fun googleService() = services().firstOrNull { it.packageName == "com.google.android.googlequicksearchbox" }?.let { ComponentName(it.packageName, it.name) }
     private fun default() = try { Settings.Secure.getString(context.contentResolver, "voice_recognition_service") } catch (_: Exception) { null } ?: "?"
     private fun pretendInTheWay() = default().let { it.startsWith(PRETEND) || (it == "?" && found().any { s -> s.packageName == PRETEND }) }
-    private val emulator get() = Build.HARDWARE == "ranchu" || Build.HARDWARE == "goldfish"
     private fun version() = try { context.packageManager.getPackageInfo(context.packageName, 0).versionName } catch (_: Exception) { "?" }
 
     private companion object {
