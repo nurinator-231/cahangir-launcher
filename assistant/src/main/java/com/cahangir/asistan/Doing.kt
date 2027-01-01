@@ -596,8 +596,8 @@ class Doing(private val a: MainActivity) {
             val l = got[x] ?: return "…"
             return l.stat?.let { "${spaced(it.main)} ${it.word}" + if (l.more > 0) "  +${spaced(l.more)}" else if (l.more < 0) "  −${spaced(-l.more)}" else "" } ?: l.problem.ifEmpty { "aç" }
         }
-        fun draw() = ui.rows(all.map { x -> Row("${x.site}\n${x.name}", note(x)) { if (x.site == Sites.YOUTUBE) views() else account(x, got[x]) } } + (if (site.isEmpty()) listOf(Row("Hesab əlavə et", "link və ya ad") { addAccount() }, Row("Mesaj yaza bildiyim app-lar", "bax") { carriers() }) else emptyList()))
-        show(if (site.isEmpty()) "Hesabların" else site, if (all.isEmpty()) "Hələ boşdur. Bir link kifayətdir, hansı sayt olduğunu özüm tanıyıram." else ""); draw(); used()
+        fun draw(stay: Boolean = true) = ui.rows((if (site.isEmpty()) listOf(Row("Mesaj yaza bildiyim app-lar", "bax") { carriers() }) else emptyList()) + all.map { x -> Row("${x.site}\n${x.name}", note(x)) { if (x.site == Sites.YOUTUBE) views() else account(x, got[x]) } } + (if (site.isEmpty()) listOf(Row("Hesab əlavə et", "link və ya ad") { addAccount() }) else emptyList()), stay)
+        show(if (site.isEmpty()) "Hesabların" else site, if (all.isEmpty()) "Hələ boşdur. Bir link kifayətdir, hansı sayt olduğunu özüm tanıyıram." else ""); draw(false); used()
         if (all.isEmpty()) return
         val mine = a.turn; var waits = 1 + if (all.any { it.site == Sites.YOUTUBE }) 1 else 0
         a.animate(30_000.0, { x -> ui.stage.show(9.0, Motion.Live(orbit = (x * 15) % 1.0)) })

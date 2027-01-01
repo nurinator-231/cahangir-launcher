@@ -53,7 +53,10 @@ object Inbox {
             is People.Found.Some -> f.people.map { it.name }
             People.Found.None -> emptyList()
         }
-        return talks.filter { it.name in hit || it.people.any { p -> p in hit } }
+        if (hit.isNotEmpty()) return talks.filter { it.name in hit || it.people.any { p -> p in hit } }
+        // "Leylaya" is leyla_07 on Instagram.
+        val stem = People.keys(said).filter { it.length >= 4 }; fun near(n: String) = Az.fold(n).let { f -> stem.any { f.startsWith(it) } }
+        return talks.filter { near(it.name) || it.people.any(::near) }
     }
 
     /** "Camal (3 mesaj)" is how WhatsApp names a chat with more than one waiting; the count is not part of the name. */

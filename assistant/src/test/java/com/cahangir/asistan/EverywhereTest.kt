@@ -17,6 +17,11 @@ class EverywhereTest {
         assertEquals(Command.Inbox("Instagram", ""), p("instagramda kim yazıb"))
     }
 
+    @Test fun `a name inside a user name`() {
+        val t = Inbox.talks(listOf(Note("Instagram", "leyla_07", "", "bax", 1), Note("Instagram", "nigar.q", "", "gəl", 2)))
+        assertEquals(listOf("leyla_07"), Inbox.of("leylaya", t, emptyMap(), emptyList()).map { it.name }); assertEquals(0, Inbox.of("zaura", t, emptyMap(), emptyList()).size)
+    }
+
     @Test fun `own accounts`() {
         for (s in listOf("hesablarıma bax", "sosial şəbəkələrim necədir", "hesablarim", "neçə izləyicim var")) assertEquals(s, Command.Accounts(), p(s))
         assertEquals(Command.Accounts("Instagram"), p("instagramda neçə izləyicim var")); assertEquals(Command.Accounts("Instagram"), p("instagramıma bax")); assertEquals(Command.Accounts("GitHub"), p("githubıma bax"))

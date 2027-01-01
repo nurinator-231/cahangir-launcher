@@ -84,7 +84,8 @@ class Screen(context: Context) : ViewGroup(context) {
         if (typed.inputType != want) { typed.inputType = want; typed.typeface = face }
     }
 
-    fun rows(all: List<Row>) {
+    /** [stay]: the same list with news in it, so it stays where it was scrolled to. */
+    fun rows(all: List<Row>, stay: Boolean = false) {
         rows.removeAllViews()
         for (r in all) {
             rows.addView(View(context).apply { setBackgroundColor(0xFF4A301C.toInt()) }, LinearLayout.LayoutParams(-1, max(1, px(1))))
@@ -96,7 +97,7 @@ class Screen(context: Context) : ViewGroup(context) {
             }, LinearLayout.LayoutParams(-1, -2))
         }
         list.visibility = if (all.isEmpty()) GONE else VISIBLE
-        list.scrollTo(0, 0)
+        if (!stay) list.scrollTo(0, 0)
     }
 
     fun center(a: String = "", b: String = "") { big.text = a; small.text = b; center.visibility = if (a.isEmpty()) INVISIBLE else VISIBLE }
