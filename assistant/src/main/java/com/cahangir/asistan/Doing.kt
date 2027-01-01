@@ -586,7 +586,7 @@ class Doing(private val a: MainActivity) {
 
     fun accounts(site: String = "") {
         val all = Pages.all(a).filter { site.isEmpty() || it.site == site }
-        if (all.isEmpty()) { addAccount(if (site.isEmpty()) "" else "$site hesabının linkini və ya adını yaz."); return }
+        if (all.isEmpty() && site.isNotEmpty()) { addAccount("$site hesabının linkini və ya adını yaz."); return }
         val got = HashMap<Account, Pages.Look>(); var tube: Views.Result? = null
         fun spaced(n: Long) = Views.spaced(n)
         fun note(x: Account): String {
@@ -597,7 +597,8 @@ class Doing(private val a: MainActivity) {
             return l.stat?.let { "${spaced(it.main)} ${it.word}" + if (l.more > 0) "  +${spaced(l.more)}" else if (l.more < 0) "  −${spaced(-l.more)}" else "" } ?: l.problem.ifEmpty { "aç" }
         }
         fun draw() = ui.rows(all.map { x -> Row("${x.site}\n${x.name}", note(x)) { if (x.site == Sites.YOUTUBE) views() else account(x, got[x]) } } + (if (site.isEmpty()) listOf(Row("Hesab əlavə et", "link və ya ad") { addAccount() }, Row("Mesaj yaza bildiyim app-lar", "bax") { carriers() }) else emptyList()))
-        show(if (site.isEmpty()) "Hesabların" else site, ""); draw(); used()
+        show(if (site.isEmpty()) "Hesabların" else site, if (all.isEmpty()) "Hələ boşdur. Bir link kifayətdir, hansı sayt olduğunu özüm tanıyıram." else ""); draw(); used()
+        if (all.isEmpty()) return
         val mine = a.turn; var waits = 1 + if (all.any { it.site == Sites.YOUTUBE }) 1 else 0
         a.animate(30_000.0, { x -> ui.stage.show(9.0, Motion.Live(orbit = (x * 15) % 1.0)) })
         fun over() { if (--waits > 0 || mine != a.turn) return

@@ -205,10 +205,7 @@ def inbox():
 def by_itself():
     # Sending by itself, once it is allowed.
     sh(f"pm grant {PKG} android.permission.WRITE_SECURE_SETTINGS"); sh(f"am force-stop {PKG}"); launch(5); tap("Ayarlar"); time.sleep(2)
-    for _ in range(4):
-        if any("özü getsin" in v for v, _ in texts()): break
-        sh("input swipe 540 1700 540 900 300"); time.sleep(1)
-    tap("özü getsin"); time.sleep(1.5); shot("sender"); tap("Yandır"); time.sleep(1)
+    setting("Hesablarım və mesajlar"); time.sleep(2); tap("Mesaj yaza bildiyim"); time.sleep(1.5); tap("WhatsApp"); time.sleep(1.5); shot("sender"); tap("Yandır"); time.sleep(1)
     enabled = lambda: sh("settings get secure enabled_accessibility_services")
     say("camala yaz ki mektebden cixdim"); expect(until(lambda: re.search(r"SENT to Camal Usta: .*ixdim", sh("logcat -d -s FakeChat:I")), 20), "the message goes by itself"); time.sleep(2)
     expect("SenderService" not in enabled(), "and the accessibility service is off again: " + enabled()); expect(sh("logcat -d -s FakeChat:I").count("SENT to Camal Usta") == 1, "sent once")
@@ -295,7 +292,7 @@ def everywhere():
     say("instagramdan leylaya yaz ki baxdim"); ok = until(lambda: chat("com.instagram.android REPLY to leyla_07: Baxdim"), 12); note("      a name inside a user name: " + ("found" if ok else "not found"))
     sh(f"am force-stop {PKG}"); launch(5); tap("leyla_07") or tap("yazıb"); time.sleep(2); tap("leyla_07"); time.sleep(3); say("yaz ki baxdim") if not ok else None; expect(ok or until(lambda: chat("com.instagram.android REPLY to leyla_07: Baxdim"), 12), "an Instagram message is answered from here")
     # the pages
-    say("hesablarima bax"); expect(sees("Hansı hesab?", 6), "asks for the first page"); shot("first"); typed("https://github.com/torvalds?tab=x", "Link və ya ad"); expect(sees("GitHub", 8) and sees("izləyici", 12), "a link is recognised and read"); shot("github")
+    say("hesablarima bax"); expect(sees("Hələ boşdur", 6), "no page yet: says so"); shot("first"); tap("Hesab əlavə et"); time.sleep(1); typed("https://github.com/torvalds?tab=x", "Link və ya ad"); expect(sees("GitHub", 8) and sees("izləyici", 12), "a link is recognised and read"); shot("github")
     for t in ("https://t.me/durov", "instagram.com/cahangir?igsh=1", "tiktok cahangir", "youtube.com/@GoogleDevelopers"): tap("Hesab əlavə et"); time.sleep(1); typed(t.replace(" ", "%s"), "Link və ya ad")
     expect(sees("abunəçi", 15) and sees("baxış", 15) and sees("TikTok", 1) and sees("Instagram", 1), "all in one list"); time.sleep(3); shot("pages")
     tap("TikTok"); expect(sees("kənar app-a vermir", 4), "says plainly what TikTok does not give"); shot("closed")
