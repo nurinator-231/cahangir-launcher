@@ -42,7 +42,7 @@ SKIP_DESKTOP=1 SKIP_ANDROID=1 LAUNCHER_DIR=../cahangir-launcher scripts/integrat
 ## Not verified yet
 
 Nothing of this integration has run on a phone (no device or emulator was available). See the device checklist
-in CLAUDE.md §11.
+in docs/HISTORY.md §11.
 
 ## Approving new devices by QR (2026-12-01, CahangirAI 4.2.0 / schema 5)
 
