@@ -1,0 +1,28 @@
+name: TDLib
+
+# Telegram's own open library (Boost licence), built from its source at one fixed commit for the assistant. The result goes to the branch lib/tdlib.
+on:
+  push:
+    branches: ['claude/tdlib-build']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      matrix: { abi: [arm64-v8a, x86_64] }
+    steps:
+      - run: |
+          sudo apt-get update -q; sudo apt-get install -yq gperf php-cli ninja-build
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-34' 'cmake;3.22.1' 'ndk;27.3.13750724' > /dev/null
+          git init -q td; cd td; git remote add origin https://github.com/tdlib/td; git fetch -q --depth 1 origin ee3379b451a1abcbaec374481991b5edcb3e412f; git checkout -q FETCH_HEAD; cd example/android
+          sed -i 's/for ABI in .*; do/for ABI in ${{ matrix.abi }} ; do/' build-openssl.sh
+          ./build-openssl.sh "$ANDROID_HOME" 27.3.13750724 > ssl.log 2>&1 || { tail -40 ssl.log; exit 1; }
+          ls third-party/openssl
+          ./build-tdlib.sh "$ANDROID_HOME" 27.3.13750724 '' '' JSONJava 33 '${{ matrix.abi }}' > td.log 2>&1 || { tail -60 td.log; exit 1; }
+          find tdlib -type f | xargs ls -la; cat tdlib/java/org/drinkless/tdlib/JsonClient.java | grep native
+          mkdir -p "$GITHUB_WORKSPACE/out"; cp tdlib/libs/${{ matrix.abi }}/*.so "$GITHUB_WORKSPACE/out/"; cp tdlib/java/org/drinkless/tdlib/JsonClient.java ../../LICENSE_1_0.txt ../../td/generate/scheme/td_api.tl "$GITHUB_WORKSPACE/out/"
+          cd "$GITHUB_WORKSPACE/out"; echo "tdlib/td ee3379b451a1abcbaec374481991b5edcb3e412f, NDK 27.3.13750724, OpenSSL 1.1.1, API 33" > SOURCE.txt; sha256sum * > SHA256SUMS; ls -la
+          git init -q -b "lib/tdlib-${{ matrix.abi }}"; git add .; git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "TDLib ee3379b451a1abcbaec374481991b5edcb3e412f ${{ matrix.abi }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" "lib/tdlib-${{ matrix.abi }}"
