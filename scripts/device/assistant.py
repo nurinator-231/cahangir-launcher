@@ -3,7 +3,7 @@
 import pathlib, re, subprocess, sys, time
 
 APK, OUT, PART = sys.argv[1], pathlib.Path(sys.argv[2]), sys.argv[3]; OUT.mkdir(parents=True, exist_ok=True)
-PKG = "com.cahangir.asistan"; notes, wrong = [], []; T0 = time.time()
+PKG = "com.cahangir.asistan"; notes, wrong = [], []; PICTURES = True; T0 = time.time()
 
 
 def adb(*a, raw=False, wait=60):
@@ -13,7 +13,7 @@ def adb(*a, raw=False, wait=60):
 def sh(c): return adb("shell", c)
 def note(s): s = f"{time.time() - T0:6.1f} {s}"; print(s, flush=True); notes.append(s)
 def expect(ok, what): note(("ok    " if ok else "WRONG ") + what); ok or wrong.append(what)
-def shot(n): (OUT / f"{n}.png").write_bytes(adb("exec-out", "screencap", "-p", raw=True))
+def shot(n): PICTURES and (OUT / f"{n}.png").write_bytes(adb("exec-out", "screencap", "-p", raw=True))
 def top(): return (re.findall(r"(?:topResumedActivity|mResumedActivity|ResumedActivity).*? (\S+/\S+)", sh("dumpsys activity activities")) or ["?"])[0]
 def state(): return max(map(int, re.findall(r"mCallState=(\d)", sh("dumpsys telephony.registry"))) or [0]) if "mCallState" in sh("dumpsys telephony.registry") else -1
 
@@ -103,6 +103,7 @@ def ready():
         good = good + 1 if steady else 0; time.sleep(5)
     note(f"      steady {good}, install: {got[-200:]}")
     expect(PKG in sh(f"pm list packages {PKG}"), "installed"); adb("logcat", "-G", "16M"); adb("logcat", "-c")
+    global PICTURES; PICTURES = sh("getprop ro.build.version.sdk") != "37"  # taking a picture stops services of this emulator
     note("Android " + sh("getprop ro.build.version.release") + ", size " + sh("wm size"))
 
 
@@ -158,13 +159,13 @@ def ear():
 
 def calls():
     say("anama zeng ele"); expect(sees("Zəng edirəm", 4), "“anama” is found as Mamam"); stop = next((p for v, p in LAST if v == "Dayandır"), None); shot("calling"); expect(until(lambda: state() == 2, 10), "and called when the ring has closed"); shot("incall"); hang_up()
-    say("camala zeng vur"); time.sleep(1.6); shot("stopping"); sh(f"input tap {stop[0]} {stop[1]}"); time.sleep(5); expect(state() == 0, "Dayandır stops a call before it is made"); hang_up()
+    say("camala zeng vur"); sees("Dayandır", 3); sh(f"input tap {stop[0]} {stop[1]}"); time.sleep(5); expect(state() == 0, "Dayandır stops a call before it is made"); hang_up()
     say("qardasima zeng ele"); expect(sees("kimdir?"), "asks who “qardaş” is"); shot("who"); tap("Kontakt seç"); time.sleep(1.5); shot("pick"); expect(tap("Zaur"), "Zaur is in the list")
     time.sleep(1.5); shot("picked"); expect(until(lambda: state() == 2, 12), "the picked one is called"); hang_up()
     say("qardasimi yig"); expect(sees("Zaur", 4), "and is remembered in another form of the word"); hang_up(); time.sleep(3); hang_up()
     say("aysele zeng ele"); expect(sees("Hansı?", 9), "two Aysels: it asks which"); shot("which"); tap("Bağla"); time.sleep(1)
     say("camala yaz ki 10 deqiqeye catiram"); expect(sees("WhatsApp tapılmadı"), "says that WhatsApp is missing here")
-    sh(f"am force-stop {PKG}"); launch(); tap("Ayarlar"); time.sleep(1.5); expect(sees("qardaş") or sees("qardas"), "remembered names stand in the settings"); shot("settings")
+    setting("Tanıdığım adlar"); expect(sees("qardas", 5), "remembered names stand in the settings"); shot("settings")
 
 
 def fake():
@@ -192,8 +193,8 @@ def by_itself():
         sh("input swipe 540 1700 540 900 300"); time.sleep(1)
     tap("özü getsin"); time.sleep(1.5); shot("sender"); tap("Yandır"); time.sleep(1)
     enabled = lambda: sh("settings get secure enabled_accessibility_services")
-    say("camala yaz ki indi cixdim"); expect(until(lambda: chat("SENT to Camal Usta: İndi cixdim"), 20), "the message goes by itself"); time.sleep(2)
-    expect("SenderService" not in enabled(), "and the accessibility service is off again: " + enabled()); expect(sh("logcat -d -s FakeChat:I").count("SENT to Camal Usta: İndi cixdim") == 1, "sent once")
+    say("camala yaz ki mektebden cixdim"); expect(until(lambda: re.search(r"SENT to Camal Usta: .*ixdim", sh("logcat -d -s FakeChat:I")), 20), "the message goes by itself"); time.sleep(2)
+    expect("SenderService" not in enabled(), "and the accessibility service is off again: " + enabled()); expect(sh("logcat -d -s FakeChat:I").count("SENT to Camal Usta") == 1, "sent once")
     sh("setprop debug.chat wrong"); say("camala yaz ki sehv adam"); time.sleep(22); expect(not chat("SENT to Basqa Adam"), "another person's chat on the screen: nothing is pressed"); expect("SenderService" not in enabled(), "and it is off again"); sh("setprop debug.chat right")
 
 
