@@ -265,7 +265,7 @@ class Doing(private val a: MainActivity) {
         a.speak("${p.name}, $t")
         closeRing(4200.0) {
             Plans.add(a, Plan.Kind.MESSAGE, Notice.ms(at), p.name, p.number, text)
-            done("Yadımdadır", "${p.name}, $t: “$text”\nO vaxt ondan gələn mesaj bildirişdə olsa, özüm göndərəcəyəm. Yoxsa bildiriş gələcək, bir dəfə toxunacaqsan.")
+            done("Yadımdadır", "${p.name}, $t: “$text”\n" + if (sender.on) "Telefon o vaxt açıq olsa, özüm göndərəcəyəm. Kilidli olsa, bildiriş gələcək, bir dəfə toxunacaqsan." else "O vaxt ondan gələn mesaj bildirişdə olsa, özüm göndərəcəyəm. Yoxsa bildiriş gələcək, bir dəfə toxunacaqsan.")
         }
     }
 

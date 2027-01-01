@@ -192,8 +192,8 @@ def by_itself():
         sh("input swipe 540 1700 540 900 300"); time.sleep(1)
     tap("özü getsin"); time.sleep(1.5); shot("sender"); tap("Yandır"); time.sleep(1)
     enabled = lambda: sh("settings get secure enabled_accessibility_services")
-    say("camala yaz ki indi cixdim"); expect(until(lambda: chat("SENT to Camal Usta: Indi cixdim"), 20), "the message goes by itself"); time.sleep(2)
-    expect("SenderService" not in enabled(), "and the accessibility service is off again: " + enabled()); expect(sh("logcat -d -s FakeChat:I").count("SENT to Camal Usta: Indi cixdim") == 1, "sent once")
+    say("camala yaz ki indi cixdim"); expect(until(lambda: chat("SENT to Camal Usta: İndi cixdim"), 20), "the message goes by itself"); time.sleep(2)
+    expect("SenderService" not in enabled(), "and the accessibility service is off again: " + enabled()); expect(sh("logcat -d -s FakeChat:I").count("SENT to Camal Usta: İndi cixdim") == 1, "sent once")
     sh("setprop debug.chat wrong"); say("camala yaz ki sehv adam"); time.sleep(22); expect(not chat("SENT to Basqa Adam"), "another person's chat on the screen: nothing is pressed"); expect("SenderService" not in enabled(), "and it is off again"); sh("setprop debug.chat right")
 
 

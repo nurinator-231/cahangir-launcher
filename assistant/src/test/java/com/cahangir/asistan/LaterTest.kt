@@ -119,4 +119,10 @@ class LaterTest {
         assertNull((p("çörəyi sobadan çıxarmalıyam unutdurma") as Command.Remind).at)
         assertEquals("2027-01-01T19:10", (p("yarım saatdan sonra mənə dərsi xatırlat") as Command.Remind).at!!.at.toString())
     }
+
+    @Test fun `a moment is not a person`() {
+        (p("2 deqiqeden sonra xatirlat ki derman al") as Command.Remind).let { assertEquals("Derman al", it.text); assertEquals("2027-01-01T18:42", it.at!!.at.toString()) }
+        (p("2 dəqiqədən sonra Camala yaz ki gəlirəm") as Command.Message).let { assertEquals("Camala", it.who); assertEquals("2027-01-01T18:42", it.at!!.at.toString()) }
+        (p("axşam 8-də Zaura xatırlat ki dərs var") as Command.Message).let { assertEquals("Zaura", it.who); assertEquals("2027-01-01T20:00", it.at!!.at.toString()) }
+    }
 }

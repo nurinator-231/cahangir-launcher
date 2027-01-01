@@ -65,10 +65,12 @@ object Commands {
 
         timer(w)?.let { return it }
         val call = w.indices.firstOrNull { w[it] in CALL || (w[it] == "telefon" && it > 0 && w.getOrNull(it + 1) in setOf("ac", "acarsan", "acsana", "ele", "et", "edersen", "vur")) || (w[it] in CALL_ALONE && it > 0) } ?: Int.MAX_VALUE
+        // "sonra" and "axşama" end like a person who is spoken to, but they are the moment.
+        val moment = When.find(w, now)?.used.orEmpty()
         val write = w.indices.firstOrNull { i ->
-            (w[i] in WRITE && (w.subList(0, i).any { it !in FILLER } || w.getOrNull(i + 1) == "ki")) || (w[i] in TELL && (w.getOrNull(i + 1) == "ki" || (i > 0 && i + 1 < w.size && w[i] != "de" && w[i - 1].last() in "ae"))) ||
+            (w[i] in WRITE && (w.subList(0, i).any { it !in FILLER } || w.getOrNull(i + 1) == "ki")) || (w[i] in TELL && (w.getOrNull(i + 1) == "ki" || (i > 0 && i + 1 < w.size && w[i] != "de" && i - 1 !in moment && w[i - 1].last() in "ae"))) ||
                 // "Zaura xatırlat ki", "Camala at ki": to someone, so a message.
-                (w.getOrNull(i + 1) == "ki" && i > 0 && (w[i].startsWith("xatirlat") || w[i] in setOf("at", "atarsan", "catdir", "bildir", "ele", "ver")) && w.subList(0, i).any { it != "mene" && it !in FILLER && it.last() in "ae" && Az.stems(it).size > 1 && !it.endsWith("da") && !it.endsWith("de") })
+                (w.getOrNull(i + 1) == "ki" && i > 0 && (w[i].startsWith("xatirlat") || w[i] in setOf("at", "atarsan", "catdir", "bildir", "ele", "ver")) && (0 until i).any { k -> k !in moment && w[k].let { it != "mene" && it !in FILLER && it.last() in "ae" && Az.stems(it).size > 1 && !it.endsWith("da") && !it.endsWith("de") } })
         } ?: Int.MAX_VALUE
         val joined = " " + w.joinToString(" ") + " "
         // "zəngli saat qoy", "məni 7-də oyat": not the call verb, because the words there are "zengli" and "oyat".
