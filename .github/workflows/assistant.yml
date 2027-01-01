@@ -87,6 +87,8 @@ jobs:
           sed -i '/disk.dataPartition.size/d' "$ANDROID_AVD_HOME/walk.avd/config.ini"; echo 'disk.dataPartition.size=10G' >> "$ANDROID_AVD_HOME/walk.avd/config.ini"  # Android 17 fills the default one and its services die
           nohup emulator -avd walk -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 6144 -cores 4 > emulator.log 2>&1 &
           timeout 420 bash -c 'adb wait-for-device; until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 3; done'
+          # Android 17's screen service dies on this emulator whenever the gesture bar measures the colours behind it; with three buttons it lives (but takes no pictures).
+          case '${{ matrix.image }}' in *37*) for i in $(seq 1 10); do adb shell cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.threebutton; adb shell cmd overlay list | grep navbar | grep '\[x\]' && break; sleep 3; done; sleep 10 ;; esac
           adb shell df -h /data; python3 -c 'import cryptography' || sudo apt-get install -y python3-cryptography > /dev/null
           python3 scripts/device/assistant.py test-only/walk.apk out ${{ matrix.part }} "$RUNNER_TEMP/model"
       - name: What YouTube gives without an account
