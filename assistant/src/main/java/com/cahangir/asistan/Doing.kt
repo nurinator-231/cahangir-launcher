@@ -120,7 +120,7 @@ class Doing(private val a: MainActivity) {
             is Command.FromPc -> Pc(a, this).bring(c.file)
             Command.Plans -> plans()
             Command.Help -> help()
-            is Command.Say -> { show(c.text, if (guessed) "Telefondakı AI cavab verdi, səhv ola bilər." else ""); a.speak(c.text) }
+            is Command.Say -> { show(c.text, ""); a.speak(c.text) }
             is Command.Unknown -> unknown(c.text, askAgain)
         }
     }
@@ -142,19 +142,23 @@ class Doing(private val a: MainActivity) {
             if (mine != a.turn) return@ask
             a.rest()
             val c = answer?.let { Brain.command(it, text) }
-            if (c == null || c is Command.Unknown) notUnderstood(text, askAgain) else { guessed = true; act(c, false) }
+            if (c == null || c is Command.Unknown) notUnderstood(text, askAgain && answer?.trim()?.startsWith("ASK") != true) else { guessed = true; act(c, false) }
         }
+    }
+
+    /** Questions about the world are Gemini's: a model small enough for the phone states wrong things as facts. */
+    private fun gemini(text: String): Array<Button> {
+        val g = phone.gemini ?: return arrayOf(close)
+        return arrayOf(close, Button("Gemini-də soruş", true) {
+            a.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("sual", text))
+            ui.sub.text = "Sual kopyalandı, orada yapışdır."; a.main.postDelayed({ go(g) }, 1100)
+        })
     }
 
     /** A sentence the recognizer got wrong looks the same as one we can't do, so a spoken one may be said once more, without a touch. */
     private fun notUnderstood(text: String, askAgain: Boolean) {
         queue.clear()
-        val g = phone.gemini
-        val ask = Button("Gemini-də soruş", true) {
-            a.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("sual", text))
-            ui.sub.text = "Sual kopyalandı, orada yapışdır."; a.main.postDelayed({ if (g != null) go(g) }, 1100)
-        }
-        val buttons = if (g == null) arrayOf(close) else arrayOf(close, ask)
+        val buttons = gemini(text)
         if (!askAgain || !a.canListen) { show("Bunu hələ bacarmıram", "“$text”", *buttons); a.speak("Bunu hələ bacarmıram"); return }
         show("Başa düşmədim", "Eşitdiyim: “$text”. Bir də de.", *buttons)
         val mine = a.turn
@@ -436,7 +440,7 @@ class Doing(private val a: MainActivity) {
 
     private fun recall(question: String, askAgain: Boolean) {
         val f = Facts.find(question, memory.facts())
-        if (f.isEmpty()) { if (mind.ready) think(question, askAgain) else if (memory.facts().isEmpty()) notUnderstood(question, askAgain) else say("Bunu mənə deməmisən", "“$question”"); return }
+        if (f.isEmpty()) { if (memory.facts().isEmpty()) notUnderstood(question, askAgain) else { show("Bunu mənə deməmisən", "“$question”", *gemini(question)); a.speak("Bunu mənə deməmisən") }; return }
         val day = When.day(Notice.time(f[0].at), now())
         show("“${f[0].text}”", "${day.replaceFirstChar { it.uppercase() }} demisən.", close, rows = f.drop(1).take(5).map { Row(it.text, When.day(Notice.time(it.at), now())) { fact(it) } })
         a.speak(f[0].text)

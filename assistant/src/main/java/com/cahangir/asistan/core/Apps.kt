@@ -7,8 +7,13 @@ object Apps {
         "whatsap" to "whatsapp", "yutub" to "youtube", "yutup" to "youtube", "feysbuk" to "facebook", "telegramm" to "telegram", "teleqram" to "telegram",
         "tiktak" to "tiktok", "kamera" to "camera", "qalereya" to "gallery", "ayarlar" to "settings", "parametrler" to "settings", "saat" to "clock",
         "teqvim" to "calendar", "xerite" to "maps", "xeriteler" to "maps", "mesajlar" to "messages", "telefon" to "phone", "kontaktlar" to "contacts",
-        "kalkulyator" to "calculator", "xrom" to "chrome", "qugl" to "google", "spotifay" to "spotify", "qeydler" to "notes", "fayllar" to "files",
+        "kalkulyator" to "calculator", "hesablayici" to "calculator", "spotifa" to "spotify", "xrom" to "chrome", "qugl" to "google", "spotifay" to "spotify", "qeydler" to "notes", "fayllar" to "files",
         "cemini" to "gemini", "bolt" to "bolt")
+    /** Words that mean an app and hardly anything else; where such a one stands in the sentence. */
+    private val ONLY_APPS = setOf("instaqram", "insta", "vatsap", "vatsapp", "votsap", "whatsap", "whatsapp", "yutub", "yutup", "youtube", "feysbuk", "telegram", "teleqram", "tiktok", "tiktak", "kamera", "qalereya", "parametrler", "xerite", "teqvim",
+        "kalkulyator", "hesablayici", "xrom", "chrome", "spotifay", "spotify", "spotifa", "cemini", "gemini", "netflix", "gmail")
+    fun named(w: List<String>): Int? = w.indices.filter { i -> Az.stems(w[i]).any { it in ONLY_APPS } }.singleOrNull()
+
     private val EXTRA = setOf("app", "appi", "appini", "proqrami", "proqramini", "proqram", "tetbiqi", "tetbiqini", "oyunu", "oyununu")
 
     fun <K> find(said: String, apps: List<Pair<K, String>>): Pair<K, String>? {

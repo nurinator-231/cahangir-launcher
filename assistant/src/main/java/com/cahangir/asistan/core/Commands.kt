@@ -65,7 +65,7 @@ object Commands {
 
         val call = w.indices.firstOrNull { w[it] in CALL || (w[it] in CALL_ALONE && it > 0) } ?: Int.MAX_VALUE
         val write = w.indices.firstOrNull { i ->
-            (w[i] in WRITE && (w.subList(0, i).any { it !in FILLER } || w.getOrNull(i + 1) == "ki")) || (w[i] in TELL && w.getOrNull(i + 1) == "ki")
+            (w[i] in WRITE && (w.subList(0, i).any { it !in FILLER } || w.getOrNull(i + 1) == "ki")) || (w[i] in TELL && (w.getOrNull(i + 1) == "ki" || (i > 0 && i + 1 < w.size && w[i] != "de" && w[i - 1].last() in "ae")))
         } ?: Int.MAX_VALUE
         val joined = " " + w.joinToString(" ") + " "
         // "zəngli saat qoy", "məni 7-də oyat": not the call verb, because the words there are "zengli" and "oyat".
@@ -93,6 +93,8 @@ object Commands {
             if (app.isNotEmpty()) return Command.Open(app)
         }
         sum(w)?.let { return Command.Say(it) }
+        // "xəritəyə baxmaq lazımdır", "qalereyanı göstər"
+        if (w.size <= 7 && w.any { it in setOf("lazimdir", "goster", "baxim", "baxaq", "baxmaq", "girim", "girmek", "isteyirem", "kecim") }) Apps.named(w)?.let { return Command.Open(raw[it]) }
         return recall(raw, w) ?: Command.Unknown(said.trim())
     }
 
@@ -156,8 +158,10 @@ object Commands {
         // "Camaldan mesaj gəlsə mənə bildir"
         val from = w.indexOfFirst { it.length > 4 && (it.endsWith("dan") || it.endsWith("den")) }
         if (from >= 0 && w.any { it.startsWith("mesaj") || it.startsWith("cavab") || it == "nese" } && w.any { it == "gelse" || it == "gelende" || it == "gozleyirem" }) return Command.Wait(raw[from].trim(',', '.').dropLast(3))
-        val wrote = w.indexOfFirst { it == "yazanda" || it == "yazsa" || it.startsWith("yazan") && it.endsWith("kimi") }
-        if (wrote > 0 && w.drop(wrote).any { it == "de" || it == "deyersen" || it == "xeber" || it == "bildir" }) return Command.Wait(name(raw.subList(0, wrote), w.subList(0, wrote)))
+        // "çay qoymuşam, 5 dəqiqədən sonra de"
+        if (write == Int.MAX_VALUE && w.last() in setOf("de", "deyersen", "denen") && w.size > 3) When.find(w, now)?.let { f -> val t = rest(f.used + w.lastIndex, "mene", "ki"); if (t.isNotEmpty()) return Command.Remind(sentence(t), f) }
+        val wrote = w.indexOfFirst { it == "yazanda" || it == "yazsa" }.let { if (it >= 0) it else w.indices.firstOrNull { i -> (w[i] == "yazan" && w.getOrNull(i + 1) == "kimi") || (w[i] == "cavab" && w.getOrNull(i + 1) in setOf("verse", "verende", "yazsa")) } ?: -1 }
+        if (wrote > 0 && w.drop(wrote).any { it == "de" || it == "deyersen" || it.startsWith("xeber") || it == "bildir" || it == "ses" }) return Command.Wait(name(raw.subList(0, wrote), w.subList(0, wrote)))
         if (w.any { it == "gozle" } && w.any { it.startsWith("cavab") }) return Command.Wait(name(raw, w.map { if (it == "gozle" || it.startsWith("cavab")) "bir" else it }).let { s -> s.split(' ').filter { Az.fold(it) != "bir" && Az.fold(it) != "gozle" && !Az.fold(it).startsWith("cavab") }.joinToString(" ") })
         if (has("qacirmisam", "ne bas ver", "ne var ne yox", "yenilik", "xulase", "ne olub", "neler olub")) return Command.Missed
         if (has("gecen xeyre", "geceniz xeyre", "yatiram", "yatmaga gedirem")) return Command.Night(When.find(w, now)?.let { f -> if (f.other != null && f.other.hour in 4..11) When.Found(f.other, f.used) else f })

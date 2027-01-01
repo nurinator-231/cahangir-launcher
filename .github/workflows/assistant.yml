@@ -85,6 +85,11 @@ jobs:
         run: |
           mkdir -p out; { curl -sS -m 20 -w '\n%{http_code}\n' 'https://www.youtube.com/feeds/videos.xml?channel_id=UC_x5XG1OV2P6uZZ5FSM9Ttw' | tee feed.xml | tail -1; grep -oE 'statistics views="[0-9]+"' feed.xml | head -3
           curl -sSL -m 20 -A 'Mozilla/5.0 (Linux; Android 17)' -w '\n%{http_code} %{url_effective} %{size_download}\n' 'https://www.youtube.com/@GoogleDevelopers' | tee page.html | tail -1; grep -oE '"externalId":"UC[^"]*"|channel_id=UC[A-Za-z0-9_-]{22}' page.html | sort | uniq -c; } > out/youtube.txt 2>&1 || true
+      - name: Why Android's own services stop
+        if: failure()
+        run: |
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"; mkdir -p out
+          timeout 60 adb logcat -b all -d | grep -vE "nexuslauncher|gms|chimera" | grep -E " F |FATAL|Watchdog|WATCHDOG|lowmemory|lmkd|died|Fatal signal|abort|DEBUG  |init  *:|tombstone" | cut -c1-260 | tail -400 > out/services.txt || true
       - name: Keep what was seen
         if: always()
         run: |

@@ -70,7 +70,7 @@ class LaterTest {
         assertEquals(Command.Recall("pasportumu harada qoymuşdum"), b("REMEMBER|x", "pasportumu harada qoymuşdum"))
         assertEquals(Command.Alarm(7, 0), b("REMIND|oyadarsan|səhər 07:00", "mən yatıram səhər yeddidə oyadarsan"))
         assertEquals(Command.FromPc("fizika təqdimatı"), b("PC|fizika təqdimatı noutbukda qalıb onu mənə at", "fizika təqdimatı noutbukda qalıb onu mənə at"))
-        assertNull(b("CALL|Nigar", "anamla danışmaq istəyirəm")); assertNull(b("SAY|Nə etməliyəm?", "x")); assertNull(b("blah", "x"))
+        assertNull(b("CALL|Nigar", "anamla danışmaq istəyirəm")); assertNull(b("ASK", "x")); assertNull(b("blah", "x"))
         assertEquals("2027-01-02T00:00", (b("MESSAGE|Nigar|Ad günün mübarək|00:00", "gecə on ikidə Nigarın ad günüdür") as Command.Message).at?.at.toString())
     }
 
@@ -85,5 +85,17 @@ class LaterTest {
     @Test fun `facts are found`() {
         val f = listOf(Fact("Kitabı Camala verdim", 1), Fact("Maşının açarı şkafdadır", 2), Fact("Kitabı Zaura verdim", 3))
         assertEquals("Kitabı Zaura verdim", Facts.find("kitab kimdədir", f).first().text); assertEquals("Maşının açarı şkafdadır", Facts.find("açar haradadır?", f).single().text); assertTrue(Facts.find("pasport haradadır", f).isEmpty())
+    }
+
+    @Test fun `more ways of saying it`() {
+        assertEquals(Command.Wait("müəllim"), p("müəllim yazan kimi səs ver")); assertEquals(Command.Wait("Nigar"), p("Nigar cavab versə xəbərim olsun"))
+        assertEquals(Command.Message("anama", "Çörək alacağam"), p("anama deyərsən çörək alacağam"))
+        assertEquals(Command.Open("xəritəyə"), p("xəritəyə baxmaq lazımdır")); assertEquals(Command.Open("qalereyanı"), p("şəkillərimə baxım qalereyanı göstər"))
+        (p("çay dəmləyirəm beş dəqiqədən sonra de") as Command.Remind).let { assertEquals("Çay dəmləyirəm", it.text); assertEquals("2027-01-01T18:45", it.at!!.at.toString()) }
+        fun b(a: String, s: String) = Brain.command(a, s, now)
+        assertEquals(Command.Timer(2400), b("TIMER|10", "qırx dəqiqəlik vaxt tut"))
+        (b("REMEMBER", "axşam doqquzda televizorda futbol var qaçırmayım") as Command.Remind).let { assertEquals("Televizorda futbol var", it.text); assertEquals("2027-01-01T21:00", it.at!!.at.toString()) }
+        assertEquals("2027-01-03T09:00", (b("REMEMBER", "bazar günü nənəmgilə getməliyəm yadımdan çıxmasın") as Command.Remind).at!!.at.toString())
+        assertEquals(Command.Message("Camala", "Mən yoldayam on dəqiqəyə çatıram"), b("MESSAGE|Camala|on dəqiqəyə çatıram", "Camala bildir ki mən yoldayam on dəqiqəyə çatıram"))
     }
 }

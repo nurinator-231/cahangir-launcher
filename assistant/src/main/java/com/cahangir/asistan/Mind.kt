@@ -174,6 +174,6 @@ class Mind(private val a: MainActivity) {
         const val SHA = "3bbd6af6e175fec302cf1a0ebbbf13a0dd15a446215e20abec980042d9f27415"
         private val TEST = listOf("anamla danışmaq istəyirəm" to "Call", "Zaura çatdır ki sabah gəlmirəm" to "Message", "gecə on ikidə Nigarın ad günüdür onu təbrik elə" to "Message", "yutuba girmək istəyirəm" to "Open",
             "yumurta qaynadıram səkkiz dəqiqə say" to "Timer", "axşam səkkizdə paltarı yuyucudan çıxarmağı unutmayım" to "Remind", "pasportum rəfin üstündədir bilmiş ol" to "Remember", "Camaldan mesaj gəlsə dərhal mənə bildir" to "Wait",
-            "imtahana hazırlaşacağam heç kim narahat eləməsin" to "Study", "telefona baxmamışam nə baş verib" to "Missed", "kompüterdəki xətti cəbr sənədi lazımdır" to "FromPc", "Yaponiyanın paytaxtı haradır" to "Say")
+            "imtahana hazırlaşacağam heç kim narahat eləməsin" to "Study", "telefona baxmamışam nə baş verib" to "Missed", "kompüterdəki xətti cəbr sənədi lazımdır" to "FromPc", "Camala yaz ki şəklini atsın" to "Message")
     }
 }

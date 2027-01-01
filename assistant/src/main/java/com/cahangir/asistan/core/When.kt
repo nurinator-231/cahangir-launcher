@@ -71,8 +71,9 @@ object When {
         }
         val part = w.indices.filter { w[it] in MORNING || w[it] in NIGHT || w[it] in LATE }
         if (time == null) {
-            if (part.isEmpty() || (day == null && part.none { w[it].startsWith("axsam") })) return null
-            time = when { part.any { w[it] in MORNING } -> LocalTime.of(9, 0); part.any { w[it].startsWith("gun") } -> LocalTime.of(14, 0); else -> LocalTime.of(20, 0) }
+            if (part.isEmpty()) { if (day == null || day == now.toLocalDate()) return null }
+            else if (day == null && part.none { w[it].startsWith("axsam") }) return null
+            time = when { part.isEmpty() -> LocalTime.of(9, 0); part.any { w[it] in MORNING } -> LocalTime.of(9, 0); part.any { w[it].startsWith("gun") } -> LocalTime.of(14, 0); else -> LocalTime.of(20, 0) }
             open = false
         }
         if (part.isNotEmpty()) {

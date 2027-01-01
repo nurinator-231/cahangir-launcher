@@ -19,41 +19,41 @@ val cases = listOf(
     "videolarıma neçə adam baxıb" to "Views", "kanalın vəziyyəti necədir" to "Views",
     "fizika təqdimatı noutbukda qalıb onu mənə at" to "FromPc", "kompüterdəki xətti cəbr sənədi lazımdır" to "FromPc",
     "qaranlıqdır işıq ver" to "Torch", "işığı söndür" to "Torch", "sabaha nə planlaşdırmışam" to "Plans",
-    "Yaponiyanın paytaxtı haradır" to "Say", "beş vur on iki neçə edir" to "Say", "suyun qaynama temperaturu neçə dərəcədir" to "Say", "protonun yükü müsbətdir yoxsa mənfi" to "Say",
+    "Yaponiyanın paytaxtı haradır" to "Say|null", "beş vur on iki neçə edir" to "Say|null", "suyun qaynama temperaturu neçə dərəcədir" to "Say|null", "protonun yükü müsbətdir yoxsa mənfi" to "Say|null",
 )
 
-/** Written after the prompt and the rules were finished, and not used to improve them. Third: what the command must hold. */
+/** Written after the prompt and the rules were finished, and not used to improve them. Third: what the command must hold; "null": nothing, it goes to Gemini. */
 val fresh = listOf(
-    Triple("Nigarla danışmalıyam təcili", "Call", "nigar"),
-    Triple("atama zəng çatmır bir də yığ", "Call", "ata"),
-    Triple("dayıma zəng eləmək yadımdan çıxıb indi edək", "Call", "day"),
-    Triple("Camala bildir ki mən yoldayam on dəqiqəyə çatıram", "Message", "yolda"),
-    Triple("Ayselə xəbər ver ki kitabı tapdım", "Message", "tapd"),
-    Triple("anama deyərsən çörək alacağam", "Message", "çörək"),
-    Triple("sabah səhər səkkizdə Zaura yazarsan ki imtahanda uğurlar", "Message", "08:00"),
-    Triple("mahnıya qulaq asmaq istəyirəm spotifaya keç", "Open", "spotif"),
-    Triple("hesablayıcı lazımdır mənə", "Open", ""),
-    Triple("şəkillərimə baxım qalereyanı göstər", "Open", ""),
-    Triple("çay dəmləyirəm beş dəqiqədən sonra de", "Timer|Remind", ""),
-    Triple("qırx dəqiqəlik vaxt tut", "Timer", "2400"),
-    Triple("sabah səkkizin yarısında məni oyadarsan", "Alarm|Night", "7"),
-    Triple("axşam doqquzda televizorda futbol var qaçırmayım", "Remind", "21:00"),
-    Triple("bazar günü nənəmgilə getməliyəm yadımdan çıxmasın", "Remind", ""),
-    Triple("iki saatdan sonra kartofu sobadan çıxar de mənə", "Remind|Timer", ""),
-    Triple("zəmanət kağızı yuxarı siyirtmədədir", "Remember", "siyirtm"),
-    Triple("wifi parolu divardakı kağızdadır bunu bil", "Remember", "parol"),
-    Triple("velosipedi kimə vermişəm görəsən", "Recall", ""),
-    Triple("zəmanət kağızı hansı siyirtmədə idi", "Recall", ""),
-    Triple("Nigar cavab versə xəbərim olsun", "Wait", "nigar"),
-    Triple("müəllim yazan kimi səs ver", "Wait", "müəllim"),
-    Triple("yarım saat dərs oxuyuram səs çıxmasın", "Study", "30"),
-    Triple("daha yatmağa gedirəm", "Night", ""),
-    Triple("telefona girməmişəm mənə nə yazıblar", "Missed|Inbox", ""),
-    Triple("son videom necə gedir", "Views", ""),
-    Triple("kompüterdə riyazi analiz konspekti var onu istəyirəm", "FromPc", "analiz"),
-    Triple("otaq qaranlıqdır fənər lazımdır", "Torch", "true"),
-    Triple("Azərbaycanın ən hündür dağı hansıdır", "Say", "bazard"),
-    Triple("hidrogenin atom nömrəsi neçədir", "Say", "1"),
+    Triple("Aytənlə bir danışım", "Call", "aytən"),
+    Triple("qardaşıma telefon aç", "Call", "qardaş"),
+    Triple("nənəmin nömrəsini yığarsan", "Call", "nənə"),
+    Triple("Zaura xatırlat ki pulu qaytarsın", "Message", "qaytarsın"),
+    Triple("Nigara de dərsə gəlmirəm bu gün", "Message", "gəlmirəm"),
+    Triple("müəllimə yazaq ki xəstəyəm gələ bilmirəm", "Message", "xəstə"),
+    Triple("bu axşam onda Camala at ki oyuna girsin", "Message", "22:00"),
+    Triple("tiktoka bir göz atım", "Open", "tiktok"),
+    Triple("mənə təqvimi göstər görüm ayın neçəsidir", "Open", "təqvim"),
+    Triple("kamera lazımdır şəkil çəkəcəm", "Open", "kamera"),
+    Triple("toyuğu sobaya qoydum qırx beş dəqiqə vaxt ver", "Timer|Remind", "2700"),
+    Triple("yarım saatlıq geri sayım başlat", "Timer", "1800"),
+    Triple("sabah tezdən altıda qalxmalıyam", "Alarm|Night", "6"),
+    Triple("günorta ikidə kuryer gələcək xəbərdar elə məni", "Remind", "14:00"),
+    Triple("ayın beşində imtahan var yadıma sal", "Remind", "imtahan"),
+    Triple("sabah axşam zibili atmağı deyərsən mənə", "Remind", "zibil"),
+    Triple("çətirim Zaurgildə qalıb", "Remember", "çətir"),
+    Triple("dolabın kodu üç yüz iyirmidir yadında olsun", "Remember", "kod"),
+    Triple("Camal mənə əlli manat qaytarmalıdır qeyd elə", "Remember", "əlli"),
+    Triple("çətirim kimdə qalmışdı", "Recall", ""),
+    Triple("dolabın kodu neçə idi", "Recall", ""),
+    Triple("Ayseldən səs çıxsa dərhal de", "Wait", "aysel"),
+    Triple("Zaur mənə nəsə yazsa xəbərdar elə", "Wait", "zaur"),
+    Triple("iki saat konspekt oxuyacam zənglər mane olmasın", "Study", "120"),
+    Triple("yuxum gəlir telefonu gecə rejiminə keçir", "Night", ""),
+    Triple("bu saatlarda mənə kim nə yazıb oxu görüm", "Missed|Inbox", ""),
+    Triple("kanalıma baxan varmı", "Views", ""),
+    Triple("noutbukdan kurs işimi telefona keçir", "FromPc", "kurs"),
+    Triple("fənəri yandırma söndür", "Torch", "false"),
+    Triple("Bakının əhalisi neçə nəfərdir", "null", ""),
 )
 
 fun rss() = java.io.File("/proc/self/status").readLines().filter { it.startsWith("VmRSS") || it.startsWith("VmHWM") || it.startsWith("RssAnon") }.joinToString("  ") { it.replace(Regex("\\s+"), " ") }
@@ -72,7 +72,7 @@ fun main(args: Array<String>) {
                 t = System.currentTimeMillis(); a = try { c.sendMessage(Brain.question(s)).toString() } catch (e: Exception) { "FAILED $e" }
                 took = System.currentTimeMillis() - t; ms += took; asked++; c.close(); cmd = Brain.command(a, s, now)
             } else byRules++
-            val ok = cmd != null && cmd::class.simpleName!! in want.split('|') && Az.fold(holds) in Az.fold(cmd.toString()); if (ok) right++ else if (cmd is Command.Message || cmd is Command.Call) harm++
+            val ok = (cmd?.let { it::class.simpleName!! } ?: "null") in want.split('|') && Az.fold(holds) in Az.fold(cmd.toString()); if (ok) right++ else if (cmd is Command.Message || cmd is Command.Call) harm++
             println((if (ok) "ok    " else "WRONG ") + "$took ms  $s  ->  ${a.trim().replace("\n", " ⏎ ").take(140)}  ->  $cmd")
         }
         println("$name RIGHT: $right of ${all.size}; the rules took $byRules, the model $asked at ${if (asked > 0) ms / asked else 0} ms; wrong ones that would write or call: $harm; ${rss()}")
