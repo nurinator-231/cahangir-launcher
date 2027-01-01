@@ -29,7 +29,9 @@ object Notice {
             lockscreenVisibility = Notification.VISIBILITY_PRIVATE
         }) else nm.createNotificationChannel(NotificationChannel(channel, "Görülmüş işlər", NotificationManager.IMPORTANCE_LOW))
         nm.notify(id, Notification.Builder(c, channel).setSmallIcon(R.drawable.mark_mono).setColor(StageView.ORANGE).setContentTitle(title).setContentText(text)
-            .setStyle(Notification.BigTextStyle().bigText(text)).setAutoCancel(true).setContentIntent(tap ?: open(c, id, null))
+            .setStyle(Notification.BigTextStyle().bigText(text)).setAutoCancel(true)
+            // Each in a group of its own: Android would otherwise fold two of them into one, and a touch would only open the app.
+            .setGroup("n$id").setContentIntent(tap ?: open(c, id, null))
             .setCategory(if (loud) Notification.CATEGORY_REMINDER else Notification.CATEGORY_STATUS).setVisibility(Notification.VISIBILITY_PRIVATE).apply(more).build())
     }
 
