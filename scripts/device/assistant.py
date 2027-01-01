@@ -119,7 +119,7 @@ try:
     note("      contacts: " + sh("content query --uri content://com.android.contacts/data/phones --projection display_name:data1")[:400])
 
     # Spoken commands, with a pretend recognizer that behaves badly. Nothing is touched after the app opens.
-    note("      fake ear: " + adb("install", "-r", "-g", str(pathlib.Path(APK).with_name("fake-ear.apk")))[-60:]); was = sh("settings get secure voice_recognition_service"); sh("cmd appops set com.cahangir.fakeear RECORD_AUDIO allow; cmd appops set --uid com.cahangir.fakeear RECORD_AUDIO allow"); sh("settings put secure voice_recognition_service com.cahangir.fakeear/.Ear")
+    note("      fake ear: " + adb("install", "-r", "-g", str(pathlib.Path(APK).with_name("test-only") / "fake-ear.apk"))[-60:]); was = sh("settings get secure voice_recognition_service"); sh("cmd appops set com.cahangir.fakeear RECORD_AUDIO allow; cmd appops set --uid com.cahangir.fakeear RECORD_AUDIO allow"); sh("settings put secure voice_recognition_service com.cahangir.fakeear/.Ear")
     for mode, what in (("hang", "a recognizer that never finishes"), ("unstable", "words that are only unstable"), ("deaf", "nothing heard the first time"), ("broken", "an error the first time"), ("readings", "the right reading is the second"), ("wrong", "a wrong sentence the first time")):
         sh(f"setprop debug.ear {mode}; am force-stop {PKG}; am start -n {PKG}/.MainActivity"); ok = until(lambda: state() == 2, 35)
         expect(ok, f"no touch, still calls: {what}"); shot("ear-" + mode) if not ok else None; hang_up()

@@ -42,9 +42,12 @@ jobs:
           GOT=$("$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$APK" | grep -m1 'certificate SHA-256 digest' | sed 's/.*digest: *//')
           WANT=$(grep -v '^#' .github/signing/debug-cert-sha256.txt | tr -d ' :\n' | tr 'A-F' 'a-f')
           [ "$GOT" = "$WANT" ] || { echo "::error::signed with $GOT, expected $WANT"; exit 1; }
-          cp "$APK" cahangir-asistan.apk; cp assistant-ear/build/outputs/apk/debug/*.apk fake-ear.apk
+          cp "$APK" cahangir-asistan.apk; mkdir -p test-only; cp assistant-ear/build/outputs/apk/debug/*.apk test-only/fake-ear.apk
       - uses: actions/upload-artifact@v4
-        with: { name: 'cahangir-asistan-${{ github.run_number }}', path: '*.apk', if-no-files-found: error, retention-days: 30 }
+        with: { name: 'cahangir-asistan-${{ github.run_number }}', path: cahangir-asistan.apk, if-no-files-found: error, retention-days: 30 }
+      # For the emulator only. Kept apart so that nobody installs it on a phone.
+      - uses: actions/upload-artifact@v4
+        with: { name: 'emulator-only-do-not-install', path: test-only/fake-ear.apk, if-no-files-found: error, retention-days: 1 }
 
   walk:
     needs: build
@@ -60,6 +63,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with: { name: 'cahangir-asistan-${{ github.run_number }}' }
+      - uses: actions/download-artifact@v4
+        with: { name: 'emulator-only-do-not-install', path: test-only }
       - uses: android-actions/setup-android@v3
         with: { packages: 'platform-tools emulator' }
       - name: Walk
