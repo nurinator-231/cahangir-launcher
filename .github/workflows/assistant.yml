@@ -57,11 +57,12 @@ jobs:
   walk:
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 55
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
         image: ['android-36;google_apis', 'android-37.0;google_apis']
+        part: [open, ear, calls, chat, later, day]
     env:
       ANDROID_AVD_HOME: /home/runner/avd
     steps:
@@ -83,9 +84,9 @@ jobs:
           nohup emulator -avd walk -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -feature -ReadColorBufferDma -memory 6144 -cores 4 > emulator.log 2>&1 &
           timeout 420 bash -c 'adb wait-for-device; until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 3; done'
           adb shell df -h /data
-          python3 scripts/device/assistant.py test-only/walk.apk out
+          python3 scripts/device/assistant.py test-only/walk.apk out ${{ matrix.part }}
       - name: What YouTube gives without an account
-        if: always()
+        if: matrix.part == 'day'
         run: |
           mkdir -p out; { curl -sS -m 20 -w '\n%{http_code}\n' 'https://www.youtube.com/feeds/videos.xml?channel_id=UC_x5XG1OV2P6uZZ5FSM9Ttw' | tee feed.xml | tail -1; grep -oE 'statistics views="[0-9]+"' feed.xml | head -3
           curl -sSL -m 20 -A 'Mozilla/5.0 (Linux; Android 17)' -w '\n%{http_code} %{url_effective} %{size_download}\n' 'https://www.youtube.com/@GoogleDevelopers' | tee page.html | tail -1; grep -oE '"externalId":"UC[^"]*"|channel_id=UC[A-Za-z0-9_-]{22}' page.html | sort | uniq -c; } > out/youtube.txt 2>&1 || true
@@ -98,7 +99,7 @@ jobs:
         if: always()
         run: |
           mkdir -p out; cp emulator.log out/ 2>/dev/null || true; [ -f cahangir-asistan.apk ] && cp cahangir-asistan.apk out/
-          I='${{ matrix.image }}'; B="look/assistant-${I%%;*}"
+          I='${{ matrix.image }}'; B="look/assistant-${I%%;*}-${{ matrix.part }}"
           cd out && git init -q -b "$B" && git add .
           git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "Walk of $GITHUB_SHA"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" "$B"

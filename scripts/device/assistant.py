@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Uses the installed assistant like a person would: assistant.py <apk> <out dir>. Needs one running emulator. Fails when something is wrong."""
+"""Uses the installed assistant like a person would: assistant.py <apk> <out dir> <part>; the parts stand on their own and may run at the same time on different emulators. Needs one running emulator. Fails when something is wrong."""
 import pathlib, re, subprocess, sys, time
 
-APK, OUT = sys.argv[1], pathlib.Path(sys.argv[2]); OUT.mkdir(parents=True, exist_ok=True)
+APK, OUT, PART = sys.argv[1], pathlib.Path(sys.argv[2]), sys.argv[3]; OUT.mkdir(parents=True, exist_ok=True)
 PKG = "com.cahangir.asistan"; notes, wrong = [], []; T0 = time.time()
 
 
@@ -80,10 +80,15 @@ def person(i, name, number):
     sh(f"content insert --uri content://com.android.contacts/data --bind raw_contact_id:i:{i} --bind mimetype:s:vnd.android.cursor.item/phone_v2 --bind data1:s:{number} --bind data2:i:2")
 
 
-try:
+chat = lambda w: w in sh("logcat -d -s FakeChat:I")
+def post(who, text, group=""): sh(f"am broadcast -n com.whatsapp/com.cahangir.fakeear.Post --es who {who} --es text '{text}'" + (f" --es group {group}" if group else "")); time.sleep(1)
+left = lambda: "InboxReader" in sh(f"dumpsys activity services {PKG}")
+
+
+def ready():
     sh("settings put system screen_off_timeout 1800000; input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard; settings put secure show_ime_with_hard_keyboard 0")
     good, got = 0, ""  # a fresh Android 17 image restarts its own services for minutes: wait until it has been steady for a while
-    while good < 4 and time.time() - T0 < 420:
+    while good < 4 and time.time() - T0 < 240:
         if PKG not in sh(f"pm path {PKG}"): got = adb("install", "-r", APK, wait=180)
         steady = PKG in sh(f"pm path {PKG}") and "Error" not in (c := sh("content query --uri content://com.android.contacts/data/phones --projection data1")) and "timeout" not in c
         good = good + 1 if steady else 0; time.sleep(5)
@@ -91,6 +96,13 @@ try:
     expect(PKG in sh(f"pm list packages {PKG}"), "installed"); adb("logcat", "-G", "16M"); adb("logcat", "-c")
     note("Android " + sh("getprop ro.build.version.release") + ", size " + sh("wm size"))
 
+
+def rights():
+    for q in ("RECORD_AUDIO", "READ_CONTACTS", "CALL_PHONE", "POST_NOTIFICATIONS"): sh(f"pm grant {PKG} android.permission.{q}")
+    sh(f"cmd role add-role-holder android.app.role.CALL_REDIRECTION {PKG}")
+
+
+def first():
     note("      " + sh(f"am start -W -n {PKG}/.MainActivity").replace("\n", " ")[-160:])
     up = sees("Buyurun, Nurəli"); expect(up, "greets")
     if not up and "FATAL EXCEPTION" in (crash := adb("logcat", "-d", "-b", "crash")):
@@ -119,9 +131,13 @@ try:
     sh("am start -a android.intent.action.CALL -d tel:0501234567")
     expect(until(lambda: state() == 2, 12), "any other number is called as always"); expect(PKG not in top(), "without the assistant"); hang_up()
 
+
+def contacts():
     for i, (n, t) in enumerate([("Mamam", "0501112233"), ("Camal Usta", "0502223344"), ("Aysel Dost", "0503334455"), ("Aysel Qonsu", "0504445566"), ("Zaur", "0505556677")], 1): person(i, n, t)
     note("      contacts: " + sh("content query --uri content://com.android.contacts/data/phones --projection display_name:data1")[:400])
 
+
+def ear():
     # Spoken commands, with a pretend recognizer that behaves badly. Nothing is touched after the app opens.
     note("      fake ear: " + adb("install", "-r", "-g", str(pathlib.Path(APK).with_name("fake-ear.apk")))[-60:]); was = sh("settings get secure voice_recognition_service"); sh("cmd appops set com.cahangir.fakeear RECORD_AUDIO allow; cmd appops set --uid com.cahangir.fakeear RECORD_AUDIO allow"); sh("settings put secure voice_recognition_service com.cahangir.fakeear/.Ear")
     for mode, what in (("hang", "a recognizer that never finishes"), ("unstable", "words that are only unstable"), ("deaf", "nothing heard the first time"), ("broken", "an error the first time"), ("readings", "the right reading is the second"), ("wrong", "a wrong sentence the first time")):
@@ -130,6 +146,8 @@ try:
     sh(f"setprop debug.ear none; am force-stop {PKG}"); launch(13); expect(sees("Eşitmədim", 9) and sees("Qeydi kopyala", 1), "after two silences it says so and offers the record"); shot("ear-none")
     sh(f"settings put secure voice_recognition_service {was}" if "/" in was else "settings delete secure voice_recognition_service"); sh(f"am force-stop {PKG}")
 
+
+def calls():
     say("anama zeng ele"); expect(sees("Zəng edirəm", 4), "“anama” is found as Mamam"); stop = next((p for v, p in LAST if v == "Dayandır"), None); shot("calling"); expect(until(lambda: state() == 2, 10), "and called when the ring has closed"); shot("incall"); hang_up()
     say("camala zeng vur"); time.sleep(1.6); shot("stopping"); sh(f"input tap {stop[0]} {stop[1]}"); time.sleep(5); expect(state() == 0, "Dayandır stops a call before it is made"); hang_up()
     say("qardasima zeng ele"); expect(sees("kimdir?"), "asks who “qardaş” is"); shot("who"); tap("Kontakt seç"); time.sleep(1.5); shot("pick"); expect(tap("Zaur"), "Zaur is in the list")
@@ -137,14 +155,18 @@ try:
     say("qardasimi yig"); expect(sees("Zaur", 4), "and is remembered in another form of the word"); hang_up(); time.sleep(3); hang_up()
     say("aysele zeng ele"); expect(sees("Hansı?", 9), "two Aysels: it asks which"); shot("which"); tap("Bağla"); time.sleep(1)
     say("camala yaz ki 10 deqiqeye catiram"); expect(sees("WhatsApp tapılmadı"), "says that WhatsApp is missing here")
+    sh(f"am force-stop {PKG}"); launch(); tap("Ayarlar"); time.sleep(1.5); expect(sees("qardaş") or sees("qardas"), "remembered names stand in the settings"); shot("settings")
+
+
+def fake():
     # A pretend WhatsApp: notifications that can be answered, and a chat screen. What it "sent" stands in the log.
     note("      fake chat: " + adb("install", "-r", "-g", str(pathlib.Path(APK).with_name("fake-chat.apk")))[-40:]); sh("am start -n com.whatsapp/com.cahangir.fakeear.Chat"); time.sleep(3); sh("input keyevent KEYCODE_HOME")
-    chat = lambda w: w in sh("logcat -d -s FakeChat:I")
-    def post(who, text, group=""): sh(f"am broadcast -n com.whatsapp/com.cahangir.fakeear.Post --es who {who} --es text '{text}'" + (f" --es group {group}" if group else "")); time.sleep(1)
     sh(f"cmd notification allow_listener {PKG}/{PKG}.InboxReader; cmd notification allow_dnd {PKG}"); time.sleep(2)
-    left = lambda: "InboxReader" in sh(f"dumpsys activity services {PKG}")
     expect(not left(), "the reader is not running while the assistant is closed")
     post("Mamam", "haradasan"); post("Mamam", "evde corek yoxdur"); post("Zaur", "sabah ders var", "636s")
+
+
+def inbox():
     launch(5); expect(sees("yazıb", 5), "says on opening who wrote"); shot("news")
     say("ne qacirmisam"); expect(sees("corek yoxdur", 8) and sees("636s", 1), "nə qaçırmışam"); shot("missed"); note("      " + " | ".join(v for v, _ in LAST)[:400])
     say("anam ne yazib"); expect(sees("haradasan", 8), "anam nə yazıb: reads her messages"); shot("read")
@@ -152,6 +174,8 @@ try:
     say("camala yaz ki gelirem"); expect(until(lambda: chat("opened Camal Usta: Gəlirəm") or chat("opened Camal Usta: Gelirem"), 12), "no notification: opens WhatsApp with the text"); time.sleep(3); expect(not chat("SENT"), "and leaves the sending to the user")
     sh("input keyevent KEYCODE_HOME"); time.sleep(4); expect(not left(), "and the reader lets go when the screen closes")
 
+
+def by_itself():
     # Sending by itself, once it is allowed.
     sh(f"pm grant {PKG} android.permission.WRITE_SECURE_SETTINGS"); sh(f"am force-stop {PKG}"); launch(5); tap("Ayarlar"); time.sleep(2)
     for _ in range(4):
@@ -163,6 +187,9 @@ try:
     expect("SenderService" not in enabled(), "and the accessibility service is off again: " + enabled()); expect(sh("logcat -d -s FakeChat:I").count("SENT to Camal Usta: Indi cixdim") == 1, "sent once")
     sh("setprop debug.chat wrong"); say("camala yaz ki sehv adam"); time.sleep(22); expect(not chat("SENT to Basqa Adam"), "another person's chat on the screen: nothing is pressed"); expect("SenderService" not in enabled(), "and it is off again"); sh("setprop debug.chat right")
 
+
+def plans():
+    sh(f"pm grant {PKG} android.permission.WRITE_SECURE_SETTINGS")
     # Plans, two minutes ahead.
     notes_ = lambda: sh("dumpsys notification --noredact | grep -E 'android.title=|android.text='")
     say("2 deqiqeden sonra camala yaz ki ad gunun mubarek"); expect(sees("Camal Usta", 8), "a message for later: shows who, when and what"); shot("later"); expect(sees("Yadımdadır", 12), "and keeps it"); shot("kept")
@@ -172,6 +199,10 @@ try:
     expect(until(lambda: chat("SENT to Camal Usta: Ad gunun mubarek") or "Camal Usta üçün mesajın vaxtıdır" in notes_(), 30), "the message comes due: " + ("it went by itself" if chat("SENT to Camal Usta: Ad gunun mubarek") else "a notification asks for one touch")); shot("due")
     say("zaur yazanda mene de"); expect(sees("yazanda deyəcəyəm", 8), "waits for someone"); time.sleep(5); sh("input keyevent KEYCODE_HOME"); time.sleep(2); expect(left(), "the reader stays while it waits")
     post("Aysel", "salam"); expect("Aysel yazdı" not in notes_(), "someone else writes: silent"); post("Zaur", "geldim"); expect(until(lambda: "Zaur yazdı" in notes_(), 8), "tells when Zaur writes"); time.sleep(2); expect(not left(), "and the reader is gone again"); shot("wrote")
+
+
+def quiet():
+    sh(f"cmd notification allow_dnd {PKG}")
     zen = lambda: sh("settings get global zen_mode")
     say("40 deqiqe derse baslayiram"); expect(sees("40 dəqiqə sakitlik", 8), "study mode"); shot("study"); time.sleep(1); expect(zen() == "1", "the phone is quiet, zen " + zen()); time.sleep(8)
     say("dersi bitir"); expect(until(lambda: zen() == "0", 10), "and not quiet any more, zen " + zen()); shot("studyend")
@@ -179,17 +210,33 @@ try:
     say("eve gedirem deyende 5 deqiqelik taymer qoy sonra kamerani ac"); expect(sees("Öyrəndim", 8), "learns a sentence of one's own"); shot("taught"); time.sleep(4)
     say("eve gedirem"); expect(until(lambda: "camera" in top().lower(), 20), "and does both things: " + top()); sh("input keyevent KEYCODE_HOME")
     say("youtube baxislarim"); time.sleep(2); tap("@kanal"); sh("input text '@GoogleDevelopers'"); sh("input keyevent 66"); expect(sees("baxış", 25) and sees("son 15 video", 1), "YouTube views"); shot("views")
+
+
+def rest():
     sh(f"am force-stop {PKG}"); launch(5); tap("Ayarlar"); time.sleep(2); shot("settings1"); sh("input swipe 540 1700 540 900 300"); time.sleep(1); tap("Açan nömrə"); time.sleep(1.5); sh("input text 2864"); sh("input keyevent 66"); expect(sees("2864", 5), "another opening number"); shot("number")
     sh(f"am force-stop {PKG}"); sh("input keyevent KEYCODE_HOME"); time.sleep(1); rec = subprocess.Popen(["adb", "shell", "screenrecord --time-limit 9 --bit-rate 12000000 /sdcard/number.mp4"]); time.sleep(1)
     sh("am start -a android.intent.action.CALL -d tel:2864"); expect(until(lambda: PKG in top(), 12), "opens with the new number"); rec.wait(); adb("pull", "/sdcard/number.mp4", str(OUT / "number.mp4")); expect(state() == 0, "without a call")
     sh("input keyevent KEYCODE_HOME")
     say("sabah hava nece olacaq"); expect(sees("bacarmıram"), "says what it can't do"); shot("unknown")
-    sh(f"am force-stop {PKG}"); launch(); tap("Ayarlar"); time.sleep(1.5); expect(sees("qardaş") or sees("qardas"), "remembered names stand in the settings"); shot("settings")
+    sh(f"am force-stop {PKG}"); launch(); tap("Ayarlar"); time.sleep(1.5); shot("settings")
     sh("settings put system accelerometer_rotation 0; settings put system user_rotation 1"); time.sleep(2.5); shot("wide"); sh("settings put system user_rotation 0"); time.sleep(2)
     say("5 deqiqelik taymer qoy"); time.sleep(4); note("      timer: " + top()); shot("timer")
     say("kamerani ac"); expect(until(lambda: "camera" in top().lower(), 12), "opens the camera: " + top()); shot("camera")
-    time.sleep(3); left = sh(f"dumpsys activity activities | grep 'Hist ' | grep {PKG}"); expect(not left, "and is gone itself " + left[:200])
+    time.sleep(3); still = sh(f"dumpsys activity activities | grep 'Hist ' | grep {PKG}"); expect(not still, "and is gone itself " + still[:200])
+
+
+def crashes():
     crash = [l for l in adb("logcat", "-d", "-s", "AndroidRuntime:E").splitlines() if PKG in l]; expect(not crash, "never crashed " + " ".join(crash[:2]))
+
+
+PARTS = {
+    "open": [first], "ear": [rights, contacts, ear], "calls": [rights, contacts, calls], "chat": [rights, contacts, fake, inbox, by_itself],
+    "later": [rights, contacts, fake, plans], "day": [rights, contacts, quiet, rest],
+}
+try:
+    ready()
+    for step in PARTS[PART]: step()
+    crashes()
 finally:
     (OUT / "log.txt").write_text("\n".join(notes + ["", f"{len(wrong)} wrong"] + wrong)); (OUT / "logcat.txt").write_text("\n".join(l[:400] for l in adb("logcat", "-d").splitlines() if any(k in l for k in ("asistan", "ActivityTaskManager", "Telecom", "AndroidRuntime", "FakeEar", "FakeChat", "CallRedirection"))))
 sys.exit(1 if wrong else 0)
