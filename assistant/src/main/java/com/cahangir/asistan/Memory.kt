@@ -1,7 +1,9 @@
 package com.cahangir.asistan
 
 import android.content.Context
+import com.cahangir.asistan.core.Fact
 import com.cahangir.asistan.core.People
+import com.cahangir.asistan.core.Phrase
 import com.cahangir.asistan.core.Person
 import org.json.JSONArray
 import org.json.JSONObject
@@ -11,7 +13,6 @@ class Memory(context: Context) {
     data class Name(val label: String, val keys: Set<String>, val person: Person)
 
     private val prefs = context.getSharedPreferences("memory", Context.MODE_PRIVATE)
-    var fullOpening get() = prefs.getBoolean("full", true); set(v) = prefs.edit().putBoolean("full", v).apply()
     var speaks get() = prefs.getBoolean("speaks", true); set(v) = prefs.edit().putBoolean("speaks", v).apply()
     var used get() = prefs.getBoolean("used", false); set(v) = prefs.edit().putBoolean("used", v).apply()
     var contactSaved get() = prefs.getBoolean("contact", false); set(v) = prefs.edit().putBoolean("contact", v).apply()
@@ -21,6 +22,35 @@ class Memory(context: Context) {
     var news get() = prefs.getInt("news", 2); set(v) = prefs.edit().putInt("news", v).apply()
     /** "Not needed" was chosen for the notifications. */
     var noInbox get() = prefs.getBoolean("noInbox", false); set(v) = prefs.edit().putBoolean("noInbox", v).apply()
+    /** The number that opens the assistant when it is called. */
+    var number: String get() = prefs.getString("number", null) ?: com.cahangir.asistan.core.Motion.NUMBER; set(v) = prefs.edit().putString("number", v).apply()
+    /** The long opening: 0 once a day, 1 every time, 2 never. */
+    var opening get() = prefs.getInt("opening", 0); set(v) = prefs.edit().putInt("opening", v).apply()
+    var openedOn get() = prefs.getLong("openedOn", 0); set(v) = prefs.edit().putLong("openedOn", v).apply()
+    var studyMinutes get() = prefs.getInt("studyMinutes", 45); set(v) = prefs.edit().putInt("studyMinutes", v).apply()
+    /** The file that opens with the study mode: address and name. */
+    var studyFile: Pair<String, String>? get() = prefs.getString("studyFile", null)?.split('\n', limit = 2)?.takeIf { it.size == 2 }?.let { it[0] to it[1] }
+        set(v) = prefs.edit().putString("studyFile", v?.let { "${it.first}\n${it.second}" }).apply()
+    /** What the phone was set to before we made it quiet; -1 when it is not us who made it quiet. */
+    var quietBefore get() = prefs.getInt("quietBefore", -1); set(v) = prefs.edit().putInt("quietBefore", v).apply()
+    var wakeAt get() = prefs.getString("wakeAt", null); set(v) = prefs.edit().putString("wakeAt", v).apply()
+    /** Set by "gecən xeyrə": the next opening says good morning. */
+    var slept get() = prefs.getBoolean("slept", false); set(v) = prefs.edit().putBoolean("slept", v).apply()
+    /** YouTube: what the user wrote, the channel's id, its name, and the views seen last time. */
+    var channel: String? get() = prefs.getString("channel", null); set(v) = prefs.edit().putString("channel", v).apply()
+    var views: String? get() = prefs.getString("views", null); set(v) = prefs.edit().putString("views", v).apply()
+    /** WhatsApp messages are sent without a touch in WhatsApp. Off until the user turns it on. */
+    var selfSend get() = prefs.getBoolean("selfSend", false); set(v) = prefs.edit().putBoolean("selfSend", v).apply()
+    var pc: String? get() = prefs.getString("pc", null); set(v) = prefs.edit().putString("pc", v).apply()
+
+    fun facts(): List<Fact> = list("facts") { Fact(it.getString("text"), it.getLong("at")) }
+    fun facts(all: List<Fact>) = save("facts", all.takeLast(500)) { JSONObject().put("text", it.text).put("at", it.at) }
+    fun phrases(): List<Phrase> = list("phrases") { o -> Phrase(o.getString("said"), o.getJSONArray("steps").let { a -> (0 until a.length()).map(a::getString) }) }
+    fun phrases(all: List<Phrase>) = save("phrases", all) { JSONObject().put("said", it.said).put("steps", JSONArray(it.steps)) }
+
+    private fun <T> list(key: String, make: (JSONObject) -> T): List<T> = try { val a = JSONArray(prefs.getString(key, "[]")); (0 until a.length()).map { make(a.getJSONObject(it)) } } catch (_: Exception) { emptyList() }
+    private fun <T> save(key: String, all: List<T>, make: (T) -> JSONObject) { prefs.edit().putString(key, JSONArray(all.map(make)).toString()).commit() }
+
     val owner = "Nurəli"
 
     fun names(): List<Name> = try {

@@ -46,6 +46,13 @@ object Az {
         return out
     }
 
+    /** "Camal" → "Camala", "Mama" → "Mamaya", "Nərmin" → "Nərminə": to whom. */
+    fun dative(name: String): String {
+        val last = name.lowercase(Locale.forLanguageTag("az")).lastOrNull { it in "aıouəeiöü" } ?: return name
+        val back = last in "aıou"
+        return name + (if (name.last().lowercaseChar() in "aıouəeiöü") "y" else "") + if (back) "a" else "ə"
+    }
+
     /** True when [a] and [b] differ by one letter at most (a slip of the recognizer). Only for words of 5 letters and more. */
     fun near(a: String, b: String): Boolean {
         if (a == b) return true

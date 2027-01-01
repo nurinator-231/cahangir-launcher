@@ -4,30 +4,47 @@ import android.app.ActivityOptions
 import android.app.Notification
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.app.RemoteInput
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
+import com.cahangir.asistan.core.Az
 import com.cahangir.asistan.core.Inbox
 import com.cahangir.asistan.core.Note
 
 /**
  * Reads the WhatsApp and Instagram notifications that are on the phone now. Android connects it only while the assistant is open
  * (see the manifest: no automatic connection) and it lets go when the screen closes, so nothing runs or listens in between.
+ * The one exception is asked for by the user: while "Camal yazanda mənə de" waits, it stays connected, and looks only for that name.
  * Nothing it reads is saved or sent anywhere.
  */
 class InboxReader : NotificationListenerService() {
     private val main = Handler(Looper.getMainLooper())
 
-    override fun onListenerConnected() { main.post { live = this; if (wanted) { ready?.invoke() } else letGo() } }
+    override fun onListenerConnected() { main.post { live = this; ready?.let { ready = null; it() }; look(); if (!wanted && Plans.waiting(this).isEmpty()) letGo() } }
     override fun onListenerDisconnected() { main.post { if (live === this) live = null } }
     override fun onDestroy() { if (live === this) live = null; super.onDestroy() }
-    override fun onNotificationPosted(n: StatusBarNotification?) {}
+    override fun onNotificationPosted(n: StatusBarNotification?) { if (n != null && n.packageName in APPS) main.post { look() } }
+
+    /** Whether someone who is waited for has written since. */
+    private fun look() {
+        val waited = Plans.waiting(this)
+        if (waited.isEmpty()) return
+        val talks = Inbox.talks(all().flatMap(::messages))
+        for (p in waited) {
+            val since = p.text.toLongOrNull() ?: 0
+            val note = talks.flatMap { it.notes }.filter { it.at > since && (Az.fold(it.from) == Az.fold(p.who) || (it.chat.isNotEmpty() && Az.fold(it.chat) == Az.fold(p.who))) }.maxByOrNull { it.at } ?: continue
+            if (Plans.take(this, p.id) != null) Notice.wrote(this, p, note.text)
+        }
+        if (!wanted && Plans.waiting(this).isEmpty()) letGo()
+    }
     override fun onNotificationRemoved(n: StatusBarNotification?) {}
 
     private fun letGo() { live = null; try { requestUnbind() } catch (_: Exception) {} }
@@ -46,14 +63,37 @@ class InboxReader : NotificationListenerService() {
         fun settings(c: Context): Intent = Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS).putExtra(Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME, me(c).flattenToString())
         val connected get() = live != null
 
+        /** While someone is waited for the reader stays, also after the screen closes. */
+        fun keep(c: Context) { if (live == null && allowed(c)) try { requestRebind(me(c)) } catch (_: Exception) {} }
+        fun loosen(c: Context) { if (!wanted && Plans.waiting(c).isEmpty()) live?.letGo() }
+
         /** [then] runs when the notifications can be read. */
         fun open(c: Context, then: () -> Unit) {
             wanted = true; ready = then
-            if (live != null) then() else if (allowed(c)) try { requestRebind(me(c)) } catch (_: Exception) {}
+            if (live != null) { ready = null; then() } else if (allowed(c)) try { requestRebind(me(c)) } catch (_: Exception) {}
         }
-        fun close() { wanted = false; ready = null; live?.letGo() }
+        fun close() { wanted = false; ready = null; live?.let { if (Plans.waiting(it).isEmpty()) it.letGo() } }
+        /** After a moment's reading in the background; the screen may have opened meanwhile. */
+        fun closeQuietly() { if (MainActivity.visible) return; close() }
 
         fun notes(): List<Note> = live?.all().orEmpty().flatMap(::messages)
+
+        private fun answer(key: String): Pair<Notification.Action, RemoteInput>? = live?.all()?.firstOrNull { it.key == key }?.notification?.actions.orEmpty().firstNotNullOfOrNull { a ->
+            // An action that asks for the phone's lock first is left to the user.
+            if (Build.VERSION.SDK_INT >= 31 && a.isAuthenticationRequired) null else a.remoteInputs?.firstOrNull { it.allowFreeFormInput }?.let { a to it }
+        }
+        fun canReply(key: String) = answer(key) != null
+
+        /** Answers with the notification's own reply field, as the user could from the notification shade. */
+        fun reply(c: Context, key: String, text: String): Boolean {
+            val (a, field) = answer(key) ?: return false
+            return try {
+                val i = Intent().addFlags(Intent.FLAG_RECEIVER_FOREGROUND)
+                RemoteInput.addResultsToIntent(a.remoteInputs, i, Bundle().apply { putCharSequence(field.resultKey, text) })
+                RemoteInput.setResultsSource(i, RemoteInput.SOURCE_FREE_FORM_INPUT)
+                a.actionIntent.send(c, 0, i); true
+            } catch (_: PendingIntent.CanceledException) { false }
+        }
 
         /** Opens what the notification itself would open: the conversation. */
         fun show(key: String): Boolean {

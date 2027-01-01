@@ -22,6 +22,8 @@ class StageView(context: Context) : View(context) {
     var place = Motion.Place(1.0, 1.0, 1.0, 1.0, 1.0, 1.0)
     private var t = 0.0
     private var live = Motion.Live()
+    /** The number that turns into the name. */
+    var number = Motion.NUMBER
 
     fun show(seconds: Double, now: Motion.Live = Motion.Live()) { t = seconds; live = now; invalidate() }
 
@@ -40,22 +42,23 @@ class StageView(context: Context) : View(context) {
         if (alpha > 0) word(c, alpha)
     }
 
-    /** 22426447 rolling into CAHANGIR, each letter in its own window. */
+    /** The called digits rolling into CAHANGIR, each letter in its own window; with 8 digits each one becomes its letter. */
     private fun word(c: Canvas, alpha: Double) {
         val size = (minOf(place.w / 9.4, 46.0) * dp).toFloat()
         glyph.textSize = size; glyph.alpha = (alpha * 255).toInt()
         val step = size * .92f; val tall = size * 1.3f
         val y = (place.line * dp).toFloat(); val x0 = (place.w * dp / 2).toFloat() - step * 3.5f
         val squash = Motion.squash(t).toFloat(); val base = -(glyph.ascent() + glyph.descent()) / 2
-        for (i in 0 until 8) {
-            val x = x0 + i * step; val roll = Motion.roll(t, i).toFloat()
+        fun cell(s: String, i: Int, x: Float, wide: Float, dy: Float) {
             c.save()
             c.scale(1f, squash, x, y)
-            c.clipRect(x - step / 2, y - tall / 2, x + step / 2, y + tall / 2)
-            if (roll < 1) c.drawText(Motion.NUMBER, i, i + 1, x, y + base - roll * tall, glyph)
-            if (roll > 0) c.drawText(Motion.NAME, i, i + 1, x, y + base + (1 - roll) * tall, glyph)
+            c.clipRect(x - wide / 2, y - tall / 2, x + wide / 2, y + tall / 2)
+            c.drawText(s, i, i + 1, x, y + base + dy, glyph)
             c.restore()
         }
+        for (i in 0 until 8) { val roll = Motion.roll(t, i).toFloat(); if (roll > 0) cell(Motion.NAME, i, x0 + i * step, step, (1 - roll) * tall) }
+        val n = number.length; val apart = minOf(step, (place.w * dp).toFloat() * .9f / n)
+        for (i in 0 until n) { val roll = Motion.roll(t, if (n == 1) 4 else i * 7 / (n - 1)).toFloat(); if (roll < 1) cell(number, i, (place.w * dp / 2).toFloat() + (i - (n - 1) / 2f) * apart, apart, -roll * tall) }
     }
 
     companion object {

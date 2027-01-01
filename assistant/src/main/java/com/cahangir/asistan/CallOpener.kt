@@ -11,15 +11,14 @@ import android.os.Looper
 import android.os.SystemClock
 import android.telecom.CallRedirectionService
 import android.telecom.PhoneAccountHandle
-import com.cahangir.asistan.core.Motion
 
 /**
- * Android asks here before each call the user places. The call to 22426447 is stopped before it reaches the network and the
+ * Android asks here before each call the user places. The call to the user's Cahangir number is stopped before it reaches the network and the
  * assistant opens instead; every other call goes on untouched, at once. Nothing is read, kept or sent.
  */
 class CallOpener : CallRedirectionService() {
     override fun onPlaceCall(handle: Uri, account: PhoneAccountHandle, interactive: Boolean) {
-        if (handle.schemeSpecificPart.orEmpty().filter { it.isDigit() } != Motion.NUMBER) { placeCallUnmodified(); return }
+        if (handle.schemeSpecificPart.orEmpty().filter { it.isDigit() } != Memory(this).number) { placeCallUnmodified(); return }
         val open = Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         val asked = SystemClock.elapsedRealtime()
         try { startActivity(open) } catch (_: Exception) {}

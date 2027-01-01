@@ -26,6 +26,7 @@ sealed interface Command {
     data class Teach(val phrase: String, val steps: List<String>) : Command
     data object Views : Command
     data class FromPc(val file: String) : Command
+    data object Help : Command
     /** An answer of the model on the phone. */
     data class Say(val text: String) : Command
     /** What is set to happen later. */
@@ -165,6 +166,7 @@ object Commands {
         if (pc >= 0 && write == Int.MAX_VALUE && w.any { it in setOf("getir", "gonder", "tap", "yukle", "cek", "getirsene", "ver") }) {
             return Command.FromPc(rest(setOf(pc), "getir", "gonder", "tap", "yukle", "cek", "getirsene", "ver", "mene", "fayli", "faylini", "faylimi", "fayl", "telefona"))
         }
+        if (has("ne ede bilirsen", "neler bacarirsan", "ne bacarirsan", "komek ele")) return Command.Help
         if (has("planlarim", "gozleyen mesaj", "planlasdirilmis", "xatirlatmalar", "ne planlas")) return Command.Plans
         return null
     }

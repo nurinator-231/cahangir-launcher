@@ -29,6 +29,16 @@ object Inbox {
         return if (parts.size == 1 && talks.first().group) "${who}nda yazıblar" else "$who yazıb"
     }
 
+    /** Who wrote and what, short enough to listen to: the newest three with their last words, the others by name. */
+    fun aloud(talks: List<Talk>): String {
+        fun cut(s: String) = s.replace('\n', ' ').let { if (it.length > 140) it.take(140).substringBeforeLast(' ') + " və davamı" else it }
+        val people = talks.filter { !it.group }; val groups = talks.filter { it.group }
+        val first = people.take(3).joinToString(" ") { t -> "${t.name} yazır: ${t.notes.takeLast(2).joinToString(". ") { cut(it.text) }.trimEnd('.')}." }
+        val more = if (people.size > 3) " Daha ${people.size - 3} nəfər də yazıb: ${people.drop(3).take(3).joinToString(", ") { it.name }}." else ""
+        val g = if (groups.isEmpty()) "" else " " + groups.take(3).joinToString(" ") { "${it.name} qrupunda ${it.notes.size} mesaj var." }
+        return (first + more + g).trim()
+    }
+
     /** The last few messages of one conversation, as they are read out and shown. */
     fun read(t: Talk, most: Int = 4): String = t.notes.takeLast(most).joinToString("\n") { if (t.group) "${it.from}: ${it.text}" else it.text }
 
