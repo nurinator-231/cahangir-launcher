@@ -153,6 +153,19 @@ class Pc(private val a: MainActivity, private val d: Doing) {
             }
         } catch (_: Exception) { emptyList() }
 
+        /** On opening: how many files wait on the computer. Quick and silent; nothing happens when it is not there. */
+        fun glance(c: Context, then: (Int) -> Unit) {
+            val pc = saved(c) ?: return
+            if (Build.VERSION.SDK_INT >= 37 && !Phone(c).can(LOCAL)) return
+            val main = Handler(Looper.getMainLooper())
+            Thread {
+                try {
+                    val ips = pc.getJSONArray("ips").let { l -> (0 until l.length()).map(l::getString) }
+                    connect(ips, Base64.decode(pc.getString("key"), Base64.NO_WRAP), 900)?.use { w -> w.send("{\"do\":\"hello\"}"); val n = JSONObject(w.takeText()).optInt("outbox"); if (n > 0) main.post { then(n) } }
+                } catch (_: Exception) {}
+            }.start()
+        }
+
         /** Every address at once; the first that answers with the right code wins. */
         private fun connect(hosts: List<String>, key: ByteArray, wait: Int = 2500): Wire? {
             if (hosts.isEmpty()) return null

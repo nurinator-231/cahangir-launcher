@@ -61,6 +61,7 @@ class MainActivity : Activity() {
     internal var waveLevel = 0f
     /** The turn in which the greeting stands on the screen. */
     internal var greeted = -1
+    private var fromPc: Row? = null
     /** Reading 200 names takes a moment, so it is done while the opening plays. */
     internal val apps = java.util.concurrent.FutureTask { phone.apps() }
     private val back = OnBackInvokedCallback { home(listen = false) }
@@ -133,7 +134,7 @@ class MainActivity : Activity() {
      * so that saying something is never slower than doing it by hand. A touched notification goes straight to its matter.
      */
     internal fun open(from: Intent?) {
-        fresh(); doing.forget(); ui.words(false); ui.center(); ui.stage.number = memory.number
+        fresh(); fromPc = null; doing.forget(); ui.words(false); ui.center(); ui.stage.number = memory.number
         greeting()
         if (doing.touched(from)) return
         val today = java.time.LocalDate.now().toEpochDay()
@@ -166,7 +167,9 @@ class MainActivity : Activity() {
     /** Who wrote, as one line to touch. */
     internal fun news(): List<Inbox.Talk> {
         val talks = if (memory.news > 0) Inbox.talks(InboxReader.notes()) else emptyList()
-        if (talks.isNotEmpty()) ui.rows(listOf(Row(Inbox.names(talks), "oxu") { doing.missed() }) + todo())
+        fun rows() = ui.rows((if (talks.isEmpty()) emptyList() else listOf(Row(Inbox.names(talks), "oxu") { doing.missed() })) + listOfNotNull(fromPc) + todo())
+        if (talks.isNotEmpty()) rows()
+        if (fromPc == null) { val mine = turn; Pc.glance(this) { n -> if (mine == turn && greeted == turn) { fromPc = Row("Kompüterdən $n fayl gəlib", "götür") { Pc(this, doing).outbox(true) }; rows() } } }
         val newest = talks.maxOfOrNull { it.last.at } ?: return emptyList()
         return talks.filter { it.last.at > memory.told }.also { memory.told = maxOf(memory.told, newest) }
     }

@@ -318,7 +318,8 @@ class Doing(private val a: MainActivity) {
         if (w.size <= 3 && w.any { it in setOf("yox", "lazim", "sonra", "bagla", "besdir", "dayan") } && w.none { it == "gelirem" }) { a.home(false); return }
         when (val c = Commands.parse(heard)) {
             is Command.Reply -> answer(t, c.text)
-            is Command.Unknown, is Command.Recall, is Command.Say -> answer(t, heard.trim().replaceFirstChar { if (it == 'i') "İ" else it.uppercase() })
+            // Whatever was heard becomes the message, so it is read back and there is more time to stop it.
+            is Command.Unknown, is Command.Recall, is Command.Say -> { guessed = true; answer(t, heard.trim().replaceFirstChar { if (it == 'i') "İ" else it.uppercase() }) }
             else -> a.run(heard, spoken = true)
         }
     }
