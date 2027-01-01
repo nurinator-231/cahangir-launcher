@@ -18,9 +18,10 @@ import android.service.notification.StatusBarNotification
 import com.cahangir.asistan.core.Az
 import com.cahangir.asistan.core.Inbox
 import com.cahangir.asistan.core.Note
+import com.cahangir.asistan.core.Ways
 
 /**
- * Reads the WhatsApp and Instagram notifications that are on the phone now. Android connects it only while the assistant is open
+ * Reads the messages that stand among the notifications now, of whatever app. Android connects it only while the assistant is open
  * (see the manifest: no automatic connection) and it lets go when the screen closes, so nothing runs or listens in between.
  * The one exception is asked for by the user: while "Camal yazanda mənə de" waits, it stays connected, and looks only for that name.
  * Nothing it reads is saved or sent anywhere.
@@ -31,7 +32,7 @@ class InboxReader : NotificationListenerService() {
     override fun onListenerConnected() { main.post { live = this; ready?.let { ready = null; it() }; look(); if (!wanted && Plans.waiting(this).isEmpty()) letGo() } }
     override fun onListenerDisconnected() { main.post { if (live === this) live = null } }
     override fun onDestroy() { if (live === this) live = null; super.onDestroy() }
-    override fun onNotificationPosted(n: StatusBarNotification?) { if (n != null && n.packageName in APPS) main.post { look() } }
+    override fun onNotificationPosted(n: StatusBarNotification?) { if (n != null && n.packageName != packageName) main.post { look() } }
 
     /** Whether someone who is waited for has written since. */
     private fun look() {
@@ -49,10 +50,17 @@ class InboxReader : NotificationListenerService() {
 
     private fun letGo() { live = null; try { requestUnbind() } catch (_: Exception) {} }
 
-    private fun all(): List<StatusBarNotification> = try { activeNotifications.orEmpty().filter { it.packageName in APPS } } catch (_: Exception) { emptyList() }
+    private fun all(): List<StatusBarNotification> = try { activeNotifications.orEmpty().filter { it.packageName != packageName } } catch (_: Exception) { emptyList() }
 
     companion object {
-        private val APPS = mapOf("com.whatsapp" to Inbox.WHATSAPP, "com.whatsapp.w4b" to Inbox.WHATSAPP, "com.instagram.android" to Inbox.INSTAGRAM)
+        /** What the app calls itself; the known ones by one name. */
+        private val names = HashMap<String, String>()
+        private fun app(pkg: String): String = names.getOrPut(pkg) { Ways.byPackage(pkg)?.name ?: live?.packageManager?.let { pm -> try { pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString() } catch (_: Exception) { null } } ?: pkg.substringAfterLast('.') }
+        /** An SMS counts only from someone in the contacts: codes of banks and shops are nobody's message, and are never read out. */
+        private fun known(c: Context, name: String): Boolean { if (System.currentTimeMillis() - bookAt > 60_000) { book = Phone(c).contacts().map { Az.fold(it.name) }.toSet(); bookAt = System.currentTimeMillis() }; return Az.fold(name) in book }
+        private var book = emptySet<String>(); private var bookAt = 0L
+        /** How many notifications each app has now. */
+        fun count(packages: List<String>): Int = live?.all().orEmpty().count { it.packageName in packages && it.notification.flags and Notification.FLAG_GROUP_SUMMARY == 0 && !it.isOngoing }
         private var live: InboxReader? = null
         private var wanted = false
         private var ready: (() -> Unit)? = null
@@ -107,20 +115,22 @@ class InboxReader : NotificationListenerService() {
         private fun messages(s: StatusBarNotification): List<Note> {
             val n = s.notification; val e = n.extras
             if (s.isOngoing || n.flags and Notification.FLAG_GROUP_SUMMARY != 0 || n.visibility == Notification.VISIBILITY_SECRET) return emptyList()
-            val app = APPS.getValue(s.packageName)
+            val me = live ?: return emptyList()
+            val sms = s.packageName == android.provider.Telephony.Sms.getDefaultSmsPackage(me)
+            val app = if (sms) Ways.SMS else app(s.packageName)
             val title = Inbox.plain((e.getCharSequence(Notification.EXTRA_TITLE) ?: "").toString())
             val style = e.getParcelableArray(Notification.EXTRA_MESSAGES, android.os.Parcelable::class.java)?.let { Notification.MessagingStyle.Message.getMessagesFromBundleArray(it) }.orEmpty()
             if (style.isNotEmpty()) {
                 val named = (e.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE) ?: "").toString().let(Inbox::plain)
                 val group = e.getBoolean(Notification.EXTRA_IS_GROUP_CONVERSATION)
                 // A message without a sender is the user's own answer.
-                return style.filter { it.senderPerson != null && !it.text.isNullOrBlank() }.map {
+                return style.filter { !sms || known(me, it.senderPerson?.name?.toString() ?: title) }.filter { it.senderPerson != null && !it.text.isNullOrBlank() }.map {
                     Note(app, it.senderPerson?.name?.toString()?.ifBlank { null } ?: title, if (group) named.ifEmpty { title } else "", it.text.toString().trim(), it.timestamp, s.key)
                 }
             }
             val text = (e.getCharSequence(Notification.EXTRA_BIG_TEXT) ?: e.getCharSequence(Notification.EXTRA_TEXT) ?: "").toString().trim()
             // Without the messages themselves only what calls itself a message counts; "WhatsApp Web is active" and likes don't.
-            return if (n.category == Notification.CATEGORY_MESSAGE && title.isNotEmpty() && text.isNotEmpty()) listOf(Note(app, title, "", text, s.postTime, s.key)) else emptyList()
+            return if (n.category == Notification.CATEGORY_MESSAGE && (!sms || known(me, title)) && title.isNotEmpty() && text.isNotEmpty()) listOf(Note(app, title, "", text, s.postTime, s.key)) else emptyList()
         }
     }
 }

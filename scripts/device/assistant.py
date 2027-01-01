@@ -176,8 +176,8 @@ def calls():
     time.sleep(1.5); shot("picked"); expect(until(lambda: state() == 2, 12), "the picked one is called"); hang_up()
     say("qardasimi yig"); expect(sees("Zaur", 4), "and is remembered in another form of the word"); hang_up(); time.sleep(3); hang_up()
     say("aysele zeng ele"); expect(sees("Hansı?", 9), "two Aysels: it asks which"); shot("which"); tap("Bağla"); time.sleep(1)
-    say("camala yaz ki 10 deqiqeye catiram"); expect(sees("WhatsApp tapılmadı"), "says that WhatsApp is missing here")
-    say("camala yazki salam"); expect(sees("WhatsApp tapılmadı"), "yazki is yaz ki")
+    say("camala yaz ki 10 deqiqeye catiram"); expect(sees("SMS"), "no messaging app here: the SMS stands ready"); time.sleep(4); sh(f"am force-stop {PKG}")
+    say("camala yazki salam"); expect(sees("“Salam”") and sees("Camal Usta", 1), "yazki is yaz ki"); time.sleep(4); sh(f"am force-stop {PKG}")
     setting("Tanıdığım adlar"); expect(sees("qardas", 5), "remembered names stand in the settings"); shot("settings")
 
 
@@ -243,7 +243,7 @@ def quiet():
     alive(s4)
     def s5(): say("eve gedirem"); expect(until(lambda: "camera" in top().lower(), 20), "and does both things: " + top()); sh("input keyevent KEYCODE_HOME")
     alive(s5)
-    def s6(): say("youtube baxislarim"); time.sleep(2); tap("@kanal"); sh("input text '@GoogleDevelopers'"); sh("input keyevent 66"); expect(sees("baxış", 25) and sees("son 15 video", 1), "YouTube views"); shot("views")
+    def s6(): say("youtube baxislarim"); time.sleep(2); tap("Link və ya ad"); sh("input text '@GoogleDevelopers'"); sh("input keyevent 66"); expect(sees("baxış", 25) and sees("son 15 video", 1), "YouTube views"); shot("views")
     alive(s6)
 
 
@@ -275,6 +275,47 @@ def model():
     time.sleep(3); note(f"      memory after the test {pss()} MB")
     say("anamla danismaq isteyirem"); ok = sees("Zəng edirəm", 60); note("      a sentence the rules don't know: " + ("becomes a call" if ok else "no answer in 40 s on this slow machine, and it says so")); shot("modelcall"); hang_up(); time.sleep(4); note(f"      memory after leaving {pss()} MB"); expect(pss() < 400, "and the memory is given back")
     say("Fransanin paytaxti haradir"); expect(sees("bacarmıram", 60), "a question about the world is not answered by guessing"); shot("modelask")
+
+
+def everywhere():
+    """Messages in any app, and the user's pages. Telegram is a pretend app, and behind the app's own line to it a pretend Telegram that knows the library's rules."""
+    here = pathlib.Path(APK).parent; put = lambda n: note(f"      {n}: " + adb("install", "-r", "-g", str(here / f"{n}.apk"))[-20:])
+    raw = lambda name: (re.findall(r"raw_contact_id=(\d+), display_name=" + name, sh("content query --uri content://com.android.contacts/data --projection raw_contact_id:display_name")) or [0])[0]
+    def typed(t, hint): tap(hint); time.sleep(1); sh(f"input text '{t}'"); time.sleep(.5); sh("input keyevent 66"); time.sleep(2)
+    for n in ("fake-chat", "fake-tg", "fake-insta"): put(n)
+    sh(f"cmd notification allow_listener {PKG}/{PKG}.InboxReader"); time.sleep(2)
+    sh(f"content insert --uri content://com.android.contacts/data --bind raw_contact_id:i:{raw('Camal Usta')} --bind mimetype:s:vnd.android.cursor.item/vnd.org.telegram.messenger.android.profile --bind data1:s:7002")
+    say("camala yaz ki gelirem"); shot("byitself"); expect(until(lambda: chat("org.telegram.messenger opened Camal Usta: Gelirem"), 12), "someone who is only on Telegram is written to there, without saying so")
+    say("zaura yaz ki gelirem"); expect(until(lambda: chat("com.whatsapp opened Zaur: Gelirem"), 12), "someone who is nowhere known: WhatsApp")
+    say("zaura telegramdan yazki salam"); expect(until(lambda: chat("org.telegram.messenger opened Zaur: Salam"), 12), "the app that was said")
+    say("zaura yaz ki sabah"); expect(until(lambda: chat("org.telegram.messenger opened Zaur: Sabah"), 12), "and it stays for this person")
+    say("anama instagramdan yaz ki salam"); expect(sees("adamı özü soruşur", 4), "says what Instagram leaves to the user"); shot("insta"); expect(until(lambda: chat("com.instagram.android opened : shared: Salam"), 12), "and gives it the words")
+    sh("am broadcast -n org.telegram.messenger/com.cahangir.fakeear.Post --es who 'nigar.q' --es text 'gelirsen'"); sh("am broadcast -n com.instagram.android/com.cahangir.fakeear.Post --es who 'leyla_07' --es text 'bax'"); time.sleep(2)
+    say("ne qacirmisam"); expect(sees("nigar.q", 8) and sees("leyla_07", 1), "who wrote, in any app"); shot("news")
+    say("instagramdan leylaya yaz ki baxdim"); ok = until(lambda: chat("com.instagram.android REPLY to leyla_07: Baxdim"), 12); note("      a name inside a user name: " + ("found" if ok else "not found"))
+    sh(f"am force-stop {PKG}"); launch(5); tap("leyla_07") or tap("yazıb"); time.sleep(2); tap("leyla_07"); time.sleep(3); say("yaz ki baxdim") if not ok else None; expect(ok or until(lambda: chat("com.instagram.android REPLY to leyla_07: Baxdim"), 12), "an Instagram message is answered from here")
+    # the pages
+    say("hesablarima bax"); expect(sees("Hansı hesab?", 6), "asks for the first page"); shot("first"); typed("https://github.com/torvalds?tab=x", "Link və ya ad"); expect(sees("GitHub", 8) and sees("izləyici", 12), "a link is recognised and read"); shot("github")
+    for t in ("https://t.me/durov", "instagram.com/cahangir?igsh=1", "tiktok cahangir", "youtube.com/@GoogleDevelopers"): tap("Hesab əlavə et"); time.sleep(1); typed(t.replace(" ", "%s"), "Link və ya ad")
+    expect(sees("abunəçi", 15) and sees("baxış", 15) and sees("TikTok", 1) and sees("Instagram", 1), "all in one list"); time.sleep(3); shot("pages")
+    tap("TikTok"); expect(sees("kənar app-a vermir", 4), "says plainly what TikTok does not give"); shot("closed")
+    # Telegram's real library, as far as it goes without an account
+    def to_telegram(): setting("Hesablarım və mesajlar"); time.sleep(3); [sh("input swipe 540 1700 540 900 300") for _ in range(2)]; time.sleep(1); tap("Mesaj yaza bildiyim"); time.sleep(1); shot("carriers"); tap("Telegram"); time.sleep(1)
+    key = "0123456789abcdef0123456789abcdef"
+    to_telegram(); expect(sees("my.telegram.org", 4), "explains the key"); shot("tgkey"); tap("Açarı yapışdır"); time.sleep(1); typed("94575%s" + key, "1234567"); expect(sees("Telegram nömrən", 30), "Telegram's own library starts and asks for the number"); shot("tgphone")
+    tap("Açarı dəyiş"); time.sleep(2); sh(f"am force-stop {PKG}")
+    server = subprocess.Popen([sys.executable, str(pathlib.Path(__file__).with_name("faketg.py")), str(here / "td_api.tl")], stdout=open(OUT / "faketg.txt", "w"), stderr=subprocess.STDOUT); tg = lambda w: w in (OUT / "faketg.txt").read_text()
+    try:
+        sh("setprop debug.tg 7788"); time.sleep(1); to_telegram(); tap("Açarı yapışdır"); time.sleep(1); typed("1234567%s" + key, "1234567"); expect(sees("Telegram nömrən", 12), "asks for the number"); typed("050", "+994"); expect(sees("Nömrə düz deyil", 8), "a wrong number is said")
+        typed("0501110000", "+994"); expect(sees("Telegram kodu", 8), "asks for the code"); shot("tgcode"); sh("input keyevent KEYCODE_HOME"); time.sleep(2); sh(f"am start -n {PKG}/.MainActivity"); time.sleep(4)
+        if not sees("Telegram kodu", 1): to_telegram()
+        expect(sees("Telegram kodu", 8), "still there after looking the code up"); typed("11111", "Kod"); expect(sees("Kod düz deyil", 8), "a wrong code is said"); typed("12345", "Kod"); expect(sees("Telegram parolu", 8), "asks for the password"); typed("sirli", "Parol"); expect(sees("Telegram qoşuldu", 8), "signed in"); shot("tgin")
+        say("camala telegramdan yazki axsam gelirem"); expect(until(lambda: tg("SENT 7002 Axsam gelirem"), 15), "sent by itself, no app opens"); expect(sees("Göndərildi", 6), "and said so"); shot("tgsent")
+        say("zaura telegramdan yaz ki salam"); expect(sees("Telegram-da görünmür", 15), "someone who isn't on Telegram: said"); shot("tgnobody")
+        say("20 deqiqeden sonra camala telegramdan yaz ki ad gunun mubarek"); expect(until(lambda: tg("SCHEDULED"), 20), "a later message is given to Telegram"); expect(sees("telefon sönülü olsa da", 6), "and said so"); shot("tglater"); time.sleep(6)
+        say("gozleyen mesajlar"); time.sleep(3); tap("Camal Usta"); time.sleep(2); tap("Sil"); expect(until(lambda: tg("DELETED"), 15), "and can be taken back"); expect(tg("left 0"), "nothing stays there")
+        expect(not tg("BAD"), "every request is one the library knows")
+    finally: server.kill(); sh("setprop debug.tg ''")
 
 
 def fetch():
@@ -327,7 +368,7 @@ def crashes():
 PARTS = {
     "open": [first], "ear": [rights, contacts, ear], "calls": [rights, contacts, calls], "chat": [rights, contacts, fake, inbox, by_itself],
     "later": [rights, contacts, fake, plans], "day": [rights, contacts, quiet, rest],
-    "model": [rights, contacts, model], "fetch": [rights, fetch], "pc": [rights, pc],
+    "model": [rights, contacts, model], "fetch": [rights, fetch], "all": [rights, contacts, everywhere], "pc": [rights, pc],
 }
 try:
     ready()

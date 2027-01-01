@@ -43,6 +43,9 @@ class Memory(context: Context) {
     var views: String? get() = prefs.getString("views", null); set(v) = prefs.edit().putString("views", v).apply()
     /** WhatsApp messages are sent without a touch in WhatsApp. Off until the user turns it on. */
     var selfSend get() = prefs.getBoolean("selfSend", false); set(v) = prefs.edit().putBoolean("selfSend", v).apply()
+    /** The app each person is written to, once one was named. */
+    fun way(name: String): String = prefs.getString("way " + com.cahangir.asistan.core.Az.fold(name), "").orEmpty()
+    fun way(name: String, w: String) = prefs.edit().putString("way " + com.cahangir.asistan.core.Az.fold(name), w).apply()
     var pc: String? get() = prefs.getString("pc", null); set(v) = prefs.edit().putString("pc", v).apply()
 
     fun facts(): List<Fact> = list("facts") { Fact(it.getString("text"), it.getLong("at")) }

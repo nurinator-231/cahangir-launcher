@@ -24,6 +24,10 @@ import com.cahangir.asistan.core.People
 import com.cahangir.asistan.core.Person
 import com.cahangir.asistan.core.Phrase
 import com.cahangir.asistan.core.Phrases
+import com.cahangir.asistan.core.Account
+import com.cahangir.asistan.core.Sites
+import com.cahangir.asistan.core.Way
+import com.cahangir.asistan.core.Ways
 import com.cahangir.asistan.core.When
 import java.time.LocalDateTime
 
@@ -103,7 +107,8 @@ class Doing(private val a: MainActivity) {
             is Command.Message -> {
                 val t = current
                 if (c.who.isEmpty() && t != null && c.at == null) answer(t, c.text)
-                else find(c.who, "Kimə yazım?") { p, w -> if (c.text.isEmpty()) askText(p) { message(p, it, c.at, w) } else message(p, c.text, c.at, w) }
+                else if (c.app.isNotEmpty() && stranger(c)) Unit
+                else find(c.who, "Kimə yazım?") { p, w -> if (c.text.isEmpty()) askText(p) { message(p, it, c.at, w, c.app) } else message(p, c.text, c.at, w, c.app) }
             }
             is Command.Reply -> current?.let { answer(it, c.text) } ?: find("", "Kimə yazım?") { p, w -> message(p, c.text, null, w) }
             is Command.Alarm -> clock(phone.alarm(c.hour, c.minute), "Zəngli saat %02d:%02d".format(c.hour, c.minute))
@@ -120,6 +125,7 @@ class Doing(private val a: MainActivity) {
             is Command.Recall -> recall(c.question, askAgain)
             is Command.Teach -> teach(c)
             Command.Views -> views()
+            is Command.Accounts -> accounts(c.site)
             is Command.FromPc -> Pc(a, this).bring(c.file)
             Command.Plans -> plans()
             Command.Help -> help()
@@ -234,18 +240,74 @@ class Doing(private val a: MainActivity) {
         a.speak("Nə yazım?") { if (mine == a.turn) a.listen { then(it) } }
     }
 
-    private fun message(p: Person, text: String, at: When.Found?, said: String) {
-        if (at != null) { schedule(p, text, at.at, at.other, said); return }
-        // A notification from this person can be answered as it is, without opening WhatsApp.
-        val talk = (talks + Inbox.talks(InboxReader.notes())).firstOrNull { !it.group && Az.fold(it.name) == Az.fold(p.name) && InboxReader.canReply(it.last.key) }
-        if (talk != null) answer(talk, text) else whatsApp(p, text, said)
+    /** Someone who is no contact but has just written in the app that was named, like a friend on Instagram. */
+    private fun stranger(c: Command.Message): Boolean {
+        if (c.at != null || c.text.isEmpty() || c.who.isEmpty()) return false
+        val t = Inbox.of(c.who, Inbox.talks(InboxReader.notes()).filter { it.app == c.app && !it.group }, memory.map(), phone.contacts()).singleOrNull() ?: return false
+        answer(t, c.text); return true
+    }
+
+    /** [app]: the one that was said. Otherwise the one this person is always written to in, or where they have just written, or where they can be found. */
+    private fun message(p: Person, text: String, at: When.Found?, said: String, app: String = "") {
+        if (app.isNotEmpty()) memory.way(p.name, app)
+        val use = app.ifEmpty { memory.way(p.name) }
+        if (at != null) { schedule(p, text, at.at, at.other, said, use); return }
+        // A notification from this person can be answered as it is, without opening anything.
+        val talk = (talks + Inbox.talks(InboxReader.notes())).firstOrNull { !it.group && (app.isEmpty() || it.app == app) && Az.fold(it.name) == Az.fold(p.name) && InboxReader.canReply(it.last.key) }
+        if (talk != null) answer(talk, text) else write(p, text, said, use)
+    }
+
+    /** The apps [p] can be written to in, the best first. */
+    private fun ways(p: Person, use: String): List<Way> {
+        val known = phone.reach(p).keys; val here = phone.installed()
+        val first = Ways.of(use)?.takeIf { it in here || (it.name == Ways.TELEGRAM && Tele.ready(a)) }
+        return (listOfNotNull(first) + here.filter { it in known } + here.filter { known.isEmpty() && it.name == Ways.WHATSAPP } + listOfNotNull(Ways.of(Ways.TELEGRAM)?.takeIf { Tele.ready(a) }) + listOfNotNull(Ways.of(Ways.SMS))).distinct()
+    }
+
+    private fun write(p: Person, text: String, said: String, use: String) {
+        if (use.isNotEmpty() && Ways.of(use)?.let { w -> phone.pkg(w) == null && w.packages.isNotEmpty() && !(w.name == Ways.TELEGRAM && Tele.ready(a)) } == true) {
+            val other = ways(p, "").firstOrNull()
+            show("$use tapılmadı", "Telefonda $use quraşdırılmayıb.", *listOfNotNull(close, other?.let { Button("${it.name} ilə", true) { memory.way(p.name, it.name); write(p, text, said, it.name) } }).toTypedArray()); a.speak("$use tapılmadı"); return
+        }
+        val all = ways(p, use); val w = all.firstOrNull() ?: return say("Yazmağa app tapılmadı", "Telefonda mesaj app-ı yoxdur.")
+        // Only where nothing was said: the other ways stand there, one touch away, and the choice stays for this person.
+        val rows = if (use.isNotEmpty()) emptyList() else all.drop(1).filter { it.name != Ways.SMS }.take(2).map { o -> Row("${o.name} ilə", "həmişə") { memory.way(p.name, o.name); write(p, text, said, o.name) } }
+        if (w.name == Ways.TELEGRAM && Tele.ready(a)) { telegram(p, text, said, rows); return }
+        if (w.name == Ways.WHATSAPP) { whatsApp(p, text, said, rows); return }
+        val (go, far) = phone.way(w, p, text) ?: return say(if (w.name == Ways.MAIL) "E-poçt ünvanı yoxdur" else "${w.name} bu adam üçün açılmadı", p.name)
+        ringTo(p, text, w.name, said, rows, when (far) { Phone.Far.READY -> "Mətn hazır gəlir, göndəri ${w.name}-da sən basırsan."; Phone.Far.COPIED -> "${w.name} mətni özü qəbul etmir, kopyalayıram: söhbətdə yapışdır."; Phone.Far.PICK -> "${w.name} adamı özü soruşur: ${short(p.name)} seç, mətn hazırdır." }, 1800.0) {
+            if (far == Phone.Far.COPIED) copy(text); this.go(go)
+        }
+    }
+    private fun copy(t: String) = a.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("mesaj", t))
+
+    private fun ringTo(p: Person, text: String, app: String, said: String, rows: List<Row>, note: String, ms: Double, then: () -> Unit) {
+        val b = if (said.isEmpty()) arrayOf(stop) else arrayOf(wrong(said) { q, s -> write(q, text, s, app) }, stop)
+        show("“$text”", "Kimə: ${p.name}, $app. $note", *b, rows = rows)
+        ui.center(short(p.name), app)
+        a.speak(if ("özüm" in note) "${p.name} üçün göndərirəm" else "${p.name} üçün hazırdır")
+        closeRing(if (rows.isEmpty()) ms else ms + 900, then)
+    }
+
+    private fun telegram(p: Person, text: String, said: String, rows: List<Row>) {
+        val digits = People.whatsApp(p.number) ?: return say("Nömrə Telegram üçün uyğun deyil", "${p.name}: ${p.number}")
+        ringTo(p, text, Ways.TELEGRAM, said, rows, "Halqa bağlananda özüm göndərirəm.", 2400.0) {
+            show("Göndərirəm", "${p.name}, Telegram"); val mine = a.turn
+            a.animate(60_000.0, { x -> ui.stage.show(9.0, Motion.Live(orbit = (x * 30) % 1.0)) })
+            Tele.send(a, digits, text) { ok, why ->
+                if (mine != a.turn) { if (!ok) Notice.toSend(a, Plan(90_000 + (System.currentTimeMillis() % 9000).toInt(), Plan.Kind.MESSAGE, System.currentTimeMillis(), p.name, p.number, text, Ways.TELEGRAM), true); return@send }
+                a.rest()
+                if (ok) { a.sound.done(); done("Göndərildi", "${p.name}, Telegram: “$text”") }
+                else { show("Göndərilmədi", why, close, Button("Telegram-da aç", true) { phone.way(Ways.of(Ways.TELEGRAM)!!, p, text)?.let { go(it.first) } ?: say("Telegram tapılmadı") }); a.speak("Göndərilmədi") }
+            }
+        }
     }
 
     /** Sends through the notification's own reply. */
     private fun answer(t: Inbox.Talk, text: String) {
         if (!InboxReader.canReply(t.last.key)) {
             val p = (People.find(t.name, memory.map(), phone.contacts()) as? People.Found.One)?.person
-            if (p != null && t.app == Inbox.WHATSAPP && !t.group) whatsApp(p, text, "")
+            if (p != null && Ways.of(t.app) != null && !t.group) write(p, text, "", t.app)
             else show("Buradan cavab olmur", "${t.name}: bildiriş bağlanıb. Söhbəti aç, orada yaz.", close, Button("${t.app}-da aç", true) { open(t) })
             return
         }
@@ -259,27 +321,41 @@ class Doing(private val a: MainActivity) {
     }
     private fun whatsAppOr(t: Inbox.Talk, text: String) { say("Göndərilmədi", "${t.name}: bildiriş artıq yoxdur. Mətn: “$text”") }
 
-    private fun whatsApp(p: Person, text: String, said: String) {
+    private fun whatsApp(p: Person, text: String, said: String, rows: List<Row> = emptyList()) {
         val app = phone.whatsApp ?: return say("WhatsApp tapılmadı", "Telefonda WhatsApp quraşdırılmayıb.")
         val digits = People.whatsApp(p.number) ?: return say("Nömrə WhatsApp üçün uyğun deyil", "${p.name}: ${p.number}")
         val alone = sender.on
         val b = if (said.isEmpty()) arrayOf(stop) else arrayOf(wrong(said) { q, s -> whatsApp(q, text, s) }, stop)
-        show("“$text”", "Kimə: ${p.name}. " + if (alone) "Halqa bağlananda özüm göndərirəm." else "Göndəri WhatsApp-da sən basırsan.", *b)
+        show("“$text”", "Kimə: ${p.name}. " + if (alone) "Halqa bağlananda özüm göndərirəm." else "Göndəri WhatsApp-da sən basırsan.", *b, rows = rows)
         ui.center(short(p.name), "WhatsApp")
         a.speak(if (alone) "${p.name} üçün göndərirəm" else "${p.name} üçün hazırdır")
-        closeRing(if (alone) 3000.0 else 1800.0) { if (alone) sender.expect(app, p.name, digits, text); go(phone.chat(app, digits, text)) }
+        closeRing((if (alone) 3000.0 else 1800.0) + if (rows.isEmpty()) 0 else 900) { if (alone) sender.expect(app, p.name, digits, text); go(phone.chat(app, digits, text)) }
     }
 
-    private fun schedule(p: Person, text: String, at: LocalDateTime, other: LocalDateTime?, said: String) {
-        if (People.whatsApp(p.number) == null) return say("Nömrə WhatsApp üçün uyğun deyil", "${p.name}: ${p.number}")
+    private fun schedule(p: Person, text: String, at: LocalDateTime, other: LocalDateTime?, said: String, use: String = "") {
+        val w = ways(p, use).firstOrNull() ?: return say("Yazmağa app tapılmadı", "Telefonda mesaj app-ı yoxdur.")
+        val digits = People.whatsApp(p.number) ?: if (w.byNumber && w.name != Ways.SMS) return say("Nömrə ${w.name} üçün uyğun deyil", "${p.name}: ${p.number}") else ""
         val t = When.say(at, now())
-        show("“$text”", "${p.name}, $t", *(if (said.isEmpty()) arrayOf(stop) else arrayOf(wrong(said) { q, s -> schedule(q, text, at, other, s) }, stop)),
-            rows = other?.takeIf { it > now() }?.let { o -> listOf(Row("Yox, ${When.say(o, now())}", "dəyiş") { schedule(p, text, o, at, said) }) }.orEmpty())
+        show("“$text”", "${p.name}, $t, ${w.name}", *(if (said.isEmpty()) arrayOf(stop) else arrayOf(wrong(said) { q, s -> schedule(q, text, at, other, s, use) }, stop)),
+            rows = other?.takeIf { it > now() }?.let { o -> listOf(Row("Yox, ${When.say(o, now())}", "dəyiş") { schedule(p, text, o, at, said, use) }) }.orEmpty())
         ui.center("%02d:%02d".format(at.hour, at.minute), short(p.name))
         a.speak("${p.name}, $t")
         closeRing(4200.0) {
-            Plans.add(a, Plan.Kind.MESSAGE, Notice.ms(at), p.name, p.number, text)
-            done("Yadımdadır", "${p.name}, $t: “$text”\n" + if (sender.on) "Telefon o vaxt açıq olsa, özüm göndərəcəyəm. Kilidli olsa, bildiriş gələcək, bir dəfə toxunacaqsan." else "O vaxt ondan gələn mesaj bildirişdə olsa, özüm göndərəcəyəm. Yoxsa bildiriş gələcək, bir dəfə toxunacaqsan.")
+            fun here(why: String = "") {
+                Plans.add(a, Plan.Kind.MESSAGE, Notice.ms(at), p.name, p.number, text, w.name)
+                done("Yadımdadır", "${p.name}, $t: “$text”\n$why" + if (sender.on && w.name == Ways.WHATSAPP) "Telefon o vaxt açıq olsa, özüm göndərəcəyəm. Kilidli olsa, bildiriş gələcək, bir dəfə toxunacaqsan." else "O vaxt ondan gələn mesaj bildirişdə olsa, özüm göndərəcəyəm. Yoxsa bildiriş gələcək, bir dəfə toxunacaqsan.")
+            }
+            // Telegram's own server keeps it until then. Under half a minute it would only be late.
+            if (w.name != Ways.TELEGRAM || !Tele.ready(a) || Notice.ms(at) - System.currentTimeMillis() < 30_000) { here(); return@closeRing }
+            show("Telegram-a verirəm", "${p.name}, $t"); val mine = a.turn
+            a.animate(60_000.0, { x -> ui.stage.show(9.0, Motion.Live(orbit = (x * 30) % 1.0)) })
+            val ms = Notice.ms(at)
+            Tele.later(a, digits, text, ms) { mark, why ->
+                // Also when the screen has gone meanwhile, nothing is lost.
+                if (mine != a.turn) { Plans.add(a, Plan.Kind.MESSAGE, ms, p.name, p.number, text, w.name, mark.orEmpty()); return@later }
+                a.rest()
+                if (mark == null) here("$why ") else { Plans.add(a, Plan.Kind.MESSAGE, ms, p.name, p.number, text, w.name, mark); done("Yadımdadır", "${p.name}, $t: “$text”\nTelegram vaxtında özü göndərəcək, telefon sönülü olsa da.") }
+            }
         }
     }
 
@@ -301,7 +377,7 @@ class Doing(private val a: MainActivity) {
     fun missed(before: String = "") = reading {
         val all = Inbox.talks(InboxReader.notes())
         talks = all; current = all.singleOrNull()
-        if (all.isEmpty()) { done("Heç nə qaçırmamısan", "WhatsApp və Instagram-da yeni bildiriş yoxdur.", before + "Heç nə qaçırmamısan"); return@reading }
+        if (all.isEmpty()) { done("Heç nə qaçırmamısan", "Heç bir app-da oxunmamış mesaj bildirişi yoxdur.", before + "Heç nə qaçırmamısan"); return@reading }
         show(Inbox.names(all), hintFor(all), rows = talkRows(all))
         val mine = a.turn
         a.speak(before + Inbox.aloud(all)) { if (mine == a.turn) stay() }
@@ -388,11 +464,11 @@ class Doing(private val a: MainActivity) {
         val all = Plans.all(a); val due = Plans.due(a)
         if (all.isEmpty() && due.isEmpty()) { done("Gözləyən heç nə yoxdur", "Məsələn: “00:00-da Camala yaz ki, ad günün mübarək”."); return }
         show("Gözləyənlər", rows = due.map { p -> Row("${p.who}\n“${p.text}”", "vaxtı çatıb") {
-            show(p.who, "“${p.text}”", Button("Sil") { Notice.done(a, p.id); plans() }, Button("Göndər", true) { Notice.done(a, p.id); whatsApp(Person(1, p.who, p.number), p.text, "") })
+            show(p.who, "“${p.text}”", Button("Sil") { Notice.done(a, p.id); plans() }, Button("Göndər", true) { Notice.done(a, p.id); write(Person(1, p.who, p.number), p.text, "", p.way.ifEmpty { Ways.WHATSAPP }) })
         } } + all.map { p ->
             val t = When.say(Notice.time(p.at), now())
             when (p.kind) {
-                Plan.Kind.MESSAGE -> Row("${p.who}\n“${p.text}”", t) { plan(p) }
+                Plan.Kind.MESSAGE -> Row("${p.who}${if (p.way.isEmpty()) "" else ", " + p.way}\n“${p.text}”", t) { plan(p) }
                 Plan.Kind.REMIND -> Row(p.text, t) { plan(p) }
                 Plan.Kind.STUDY -> Row("Dərs rejimi bitir", t) { plan(p) }
                 Plan.Kind.NIGHT -> Row("Gecə sakitliyi bitir", t) { plan(p) }
@@ -402,10 +478,17 @@ class Doing(private val a: MainActivity) {
     }
 
     private fun plan(p: Plan) {
-        fun again(at: Long = p.at, text: String = p.text) { if (Plans.take(a, p.id) != null) Plans.add(a, p.kind, at, p.who, p.number, text); plans() }
+        /** What Telegram already holds is taken back there first. */
+        fun back(then: () -> Unit) {
+            if (p.mark.isEmpty()) { then(); return }
+            show("Telegram-dan geri alıram", "${p.who}: “${p.text}”"); val mine = a.turn
+            Tele.cancel(a, p.mark, p.text) { ok, why -> if (mine != a.turn) { if (ok) Plans.take(a, p.id); return@cancel }; if (ok) then() else { show("Geri ala bilmədim", "$why Telegram-da söhbəti açıb planlaşdırılmış mesajı özün silə bilərsən.", Button("Geri") { plans() }, Button("Siyahıdan çıxar", true) { Plans.take(a, p.id); plans() }); a.speak("Geri ala bilmədim") } }
+        }
+        fun again(at: Long = p.at, text: String = p.text) = back {
+            if (Plans.take(a, p.id) != null) { if (p.mark.isNotEmpty()) { schedule(Person(1, p.who, p.number), text, Notice.time(at), null, "", p.way); return@back }; Plans.add(a, p.kind, at, p.who, p.number, text, p.way) }; plans() }
         val editable = p.kind == Plan.Kind.MESSAGE || p.kind == Plan.Kind.REMIND
         show(if (p.kind == Plan.Kind.MESSAGE) p.who else if (p.kind == Plan.Kind.REMIND) "Xatırlatma" else "Dayandırılsın?", (if (editable) "“${p.text}”\n" else "") + When.say(Notice.time(p.at), now()),
-            Button("Qalsın") { plans() }, Button("Sil", true) { Plans.take(a, p.id); if (p.kind == Plan.Kind.STUDY || p.kind == Plan.Kind.NIGHT) Quiet.end(a); InboxReader.loosen(a); plans() },
+            Button("Qalsın") { plans() }, Button("Sil", true) { back { Plans.take(a, p.id); if (p.kind == Plan.Kind.STUDY || p.kind == Plan.Kind.NIGHT) Quiet.end(a); InboxReader.loosen(a); plans() } },
             rows = if (!editable) emptyList() else listOf(Row("Vaxtı dəyiş") { askWhen("Nə vaxt?", "“${p.text}”") { t, _ -> again(at = Notice.ms(t)) } },
                 Row("Mətni dəyiş") { show("Nə yazım?", "İndi: “${p.text}”"); val mine = a.turn; a.speak("Nə yazım?") { if (mine == a.turn) a.listen { again(text = it.replaceFirstChar { c -> if (c == 'i') "İ" else c.uppercase() }) } } }))
     }
@@ -482,20 +565,104 @@ class Doing(private val a: MainActivity) {
 
     fun views() {
         val channel = memory.channel
-        if (channel == null) { askLine("Kanalın hansıdır?", "YouTube-dakı adını yaz, məsələn @cahangir, ya da linkini. Hesaba giriş lazım deyil.", "@kanal") { memory.channel = it; memory.views = null; views() }; return }
+        if (channel == null) { addAccount("YouTube kanalının linkini və ya adını yaz."); return }
         show("Baxıram", channel)
         val mine = a.turn
         a.animate(20_000.0, { x -> ui.stage.show(9.0, Motion.Live(orbit = (x * 12) % 1.0)) })
         Views.load(channel, memory.views) { r ->
             if (mine != a.turn) return@load
             a.rest()
-            if (r.videos.isEmpty()) { show("Kanalı oxuya bilmədim", r.problem, close, Button("Kanalı dəyiş", true) { memory.channel = null; views() }); return@load }
+            if (r.videos.isEmpty()) { show("Kanalı oxuya bilmədim", r.problem, close, Button("Kanalı dəyiş", true) { addAccount("YouTube kanalının linkini və ya adını yaz.") }); return@load }
             memory.views = r.keep
             val total = r.videos.sumOf { it.views }; val more = r.videos.sumOf { it.more }
             show("${Views.spaced(total)} baxış", "${r.name}, son ${r.videos.size} video" + if (r.first) "" else if (more > 0) ". ${r.since} baxandan bəri +${Views.spaced(more)}" else ". ${r.since} baxandan bəri dəyişməyib",
                 rows = r.videos.map { v -> Row(v.title, Views.spaced(v.views) + if (v.more > 0) "  +${Views.spaced(v.more)}" else "") { go(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/watch?v=${v.id}")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } })
             val top = r.videos.maxBy { if (r.first) it.views else it.more }
             a.speak("Son ${r.videos.size} videoda $total baxış" + (if (!r.first && more > 0) ", $more yeni. Ən çox: ${top.title}" else ""))
+        }
+    }
+
+    // ---- own pages, and the apps that carry messages: one place for all ----
+
+    fun accounts(site: String = "") {
+        val all = Pages.all(a).filter { site.isEmpty() || it.site == site }
+        if (all.isEmpty()) { addAccount(if (site.isEmpty()) "" else "$site hesabının linkini və ya adını yaz."); return }
+        val got = HashMap<Account, Pages.Look>(); var tube: Views.Result? = null
+        fun spaced(n: Long) = Views.spaced(n)
+        fun note(x: Account): String {
+            val news = InboxReader.count(Sites.of(x.site)?.packages.orEmpty()).let { if (it > 0) "$it bildiriş" else "" }
+            if (x.site == Sites.YOUTUBE) return tube?.let { t -> if (t.videos.isEmpty()) "oxunmadı" else spaced(t.videos.sumOf { it.views }) + " baxış" + t.videos.sumOf { it.more }.let { if (it > 0) "  +${spaced(it)}" else "" } } ?: "…"
+            if (!Pages.readable(a, x)) return news.ifEmpty { "aç" }
+            val l = got[x] ?: return "…"
+            return l.stat?.let { "${spaced(it.main)} ${it.word}" + if (l.more > 0) "  +${spaced(l.more)}" else if (l.more < 0) "  −${spaced(-l.more)}" else "" } ?: l.problem.ifEmpty { "aç" }
+        }
+        fun draw() = ui.rows(all.map { x -> Row("${x.site}\n${x.name}", note(x)) { if (x.site == Sites.YOUTUBE) views() else account(x, got[x]) } } + (if (site.isEmpty()) listOf(Row("Hesab əlavə et", "link və ya ad") { addAccount() }, Row("Mesaj yaza bildiyim app-lar", "bax") { carriers() }) else emptyList()))
+        show(if (site.isEmpty()) "Hesabların" else site, ""); draw(); used()
+        val mine = a.turn; var waits = 1 + if (all.any { it.site == Sites.YOUTUBE }) 1 else 0
+        a.animate(30_000.0, { x -> ui.stage.show(9.0, Motion.Live(orbit = (x * 15) % 1.0)) })
+        fun over() { if (--waits > 0 || mine != a.turn) return
+            a.rest()
+            val news = all.mapNotNull { x -> if (x.site == Sites.YOUTUBE) tube?.videos?.sumOf { it.more }?.takeIf { it > 0 }?.let { "YouTube-da $it yeni baxış" } else got[x]?.takeIf { it.more > 0 }?.let { "${x.site}: ${it.more} artıb" } }
+            ui.sub.text = if (news.isEmpty()) "" else "Son baxandan bəri artanlar + ilə yazılıb."
+            a.speak(if (news.isEmpty()) "Hesabların buradadır" else news.take(3).joinToString(". ")) }
+        all.firstOrNull { it.site == Sites.YOUTUBE }?.let { Views.load(memory.channel ?: it.name, memory.views) { t -> if (t.videos.isNotEmpty()) memory.views = t.keep; if (mine == a.turn) { tube = t; draw(); over() } } }
+        Pages.look(a, all.filter { it.site != Sites.YOUTUBE && Pages.readable(a, it) }, { l -> if (mine == a.turn) { got[l.account] = l; draw() } }) { over() }
+    }
+
+    private fun account(x: Account, l: Pages.Look?) {
+        val s = l?.stat
+        show(if (s != null) "${Views.spaced(s.main)} ${s.word}" else x.site, listOf("${x.site}, ${x.name}", s?.more.orEmpty(), if (s != null && l.more != 0L) "Son baxandan bəri ${if (l.more > 0) "+" else "−"}${Views.spaced(kotlin.math.abs(l.more))}" else "", if (s == null) l?.problem.orEmpty().ifEmpty { if (x.site == Sites.WEB) "" else "${x.site} rəqəmləri kənar app-a vermir. Səhifəni açıram, bildirişlərini sayıram." } else "").filter { it.isNotEmpty() }.joinToString("\n"),
+            Button("Geri") { accounts() }, Button("Aç", true) { go(phone.page(x)) },
+            rows = listOfNotNull(if (x.site == Sites.INSTAGRAM && s == null) Row("Rəqəmləri də göstər", "açar lazımdır") { instagramHelp() } else null, Row("Bu hesabı siyahıdan çıxar") { Pages.drop(a, x); accounts() }))
+    }
+
+    /** One line for everything: the place is recognised from what is written. */
+    fun addAccount(ask: String = "") {
+        askLine("Hansı hesab?", ask.ifEmpty { "Profilinin linkini yapışdır və ya yaz: “instagram cahangir”. Hansı sayt olduğunu özüm tanıyıram. Parol lazım deyil." }, "Link və ya ad") { t -> added(t, if ("YouTube" in ask) Sites.YOUTUBE else "") }
+    }
+    fun added(t: String, hint: String = "") {
+        when (val f = Sites.read(t)) {
+            is Sites.Seen.One -> { Pages.add(a, f.account); accounts() }
+            is Sites.Seen.Name -> if (hint.isNotEmpty()) { Pages.add(a, Account(hint, f.name)); accounts() } else show("“${f.name}” haradadır?", "", close, rows = Sites.all.map { s -> Row(s.name) { Pages.add(a, Account(s.name, f.name)); accounts() } })
+            is Sites.Seen.TelegramKey -> { Tele.key(a, f.id, f.hash); telegramEnter() }
+            is Sites.Seen.InstagramKey -> { show("Yoxlayıram", "Instagram"); val mine = a.turn; Pages.instagramKey(a, f.token) { x -> if (mine != a.turn) return@instagramKey; if (x != null) accounts() else show("Instagram açarı qəbul etmədi", "Açarı bütöv kopyaladığına bax.", close, Button("Yenidən", true) { addAccount() }) } }
+            Sites.Seen.NotAPage -> show("Bu, profil linki deyil", "Profilini aç, “Paylaş” düyməsindən linki kopyala.", close, Button("Yenidən", true) { addAccount(if (hint.isEmpty()) "" else "$hint hesabının linkini və ya adını yaz.") })
+            Sites.Seen.Nothing -> show("Tanımadım", "Link yapışdır və ya belə yaz: “tiktok cahangir”.", close, Button("Yenidən", true) { addAccount() })
+        }
+    }
+
+    private fun instagramHelp() = show("Instagram rəqəmləri", "Instagram onları yalnız Professional hesaba və öz açarı ilə verir. Açar Meta-nın developer saytında alınır: app yarat, Instagram API bölməsində öz hesabına “Generate token” bas. Açarı kopyalayıb “Hesab əlavə et” sətrinə yapışdır.",
+        Button("Geri") { accounts() }, Button("Sayta get", true) { go(Intent(Intent.ACTION_VIEW, Uri.parse("https://developers.facebook.com/apps/")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) })
+
+    /** What can be done in each messaging app on this phone, said as it is. */
+    private fun carriers() {
+        show("Mesajların", "“Camala yaz” deyəndə app-ı özüm seçirəm: kontaktın harada varsa, ora. Adını da deyə bilərsən: “Camala Telegram-dan yaz ki…”. Gələn mesaja cavabı hər app-da özüm göndərirəm.", Button("Geri") { accounts() }, rows = phone.installed().filter { it.name != Ways.MAIL }.map { w ->
+            Row(w.name, when (w.name) { Ways.TELEGRAM -> if (Tele.ready(a)) "özüm göndərirəm" else "qoş"; Ways.WHATSAPP -> if (sender.on) "özüm göndərirəm" else "sən toxunursan"; Ways.SMS -> "mətni hazırlayıram"; else -> "cavab, açmaq" }) {
+                when (w.name) { Ways.TELEGRAM -> telegramScreen(); Ways.WHATSAPP -> senderScreen()
+                    else -> show(w.name, if (w.name == Ways.SMS) "Mətni hazır açıram, göndəri sən basırsan, çünki SMS pulludur. Bank və mağaza kodlarını oxumuram." else "Gələn mesaja bildirişdən özüm cavab verirəm. Yeni mesajda ${w.name}-ı mətnlə açıram, qalanını sən edirsən: ${w.name} kənar app-a bundan artığını vermir.", Button("Geri") { carriers() }) } } })
+    }
+
+    // ---- Telegram ----
+
+    private val toCarriers get() = Button("Geri") { Tele.giveUp(); carriers() }
+    private fun telegramScreen() {
+        if (Tele.ready(a)) { show("Telegram qoşulub", "${Tele.who(a)}. Mesajı özüm göndərirəm, dediyin saatda da, telefon kilidli və ya sönülü olsa belə. Söhbətlərini oxumuram, yalnız göndərəndə qoşuluram.", Button("Geri") { carriers() }, rows = listOf(Row("Telegram-dan çıx") { show("Çıxıram", ""); val mine = a.turn; Tele.leave(a) { if (mine == a.turn) carriers() } })); return }
+        if (Tele.hasKey(a)) { telegramEnter(); return }
+        show("Telegram-ı qoş", "Onda mesajı heç nəyə toxunmadan, telefon kilidli olanda da göndərirəm. Telegram buna icazə verir, yalnız pulsuz açar istəyir:\n\n1. Sayta nömrənlə gir, “API development tools” aç.\n2. Formu doldur, adı Cahangir olsun.\n3. api_id və api_hash-i kopyala, bura yapışdır.",
+            toCarriers, Button("Açarı yapışdır", true) { askLine("Telegram açarı", "api_id və api_hash, ikisini bir sətirdə.", "1234567 0123abc…") { t -> val k = Sites.read(t); if (k is Sites.Seen.TelegramKey) { Tele.key(a, k.id, k.hash); telegramEnter() } else show("Açarı tanımadım", "api_id rəqəmdir, api_hash 32 işarədir. İkisini birlikdə yapışdır.", toCarriers, Button("Yenidən", true) { telegramScreen() }) } },
+            rows = listOf(Row("Telegram-ın saytı", "my.telegram.org") { a.away = true; try { a.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://my.telegram.org/apps")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) {} }))
+    }
+    private fun telegramEnter() { show("Telegram-a qoşuluram", ""); val mine = a.turn; Tele.enter(a) { ask, why -> if (mine == a.turn) telegramNext(ask, why) } }
+    private fun telegramNext(ask: Tele.Ask, why: String) {
+        a.rest()
+        fun wait(go: ((Tele.Ask, String) -> Unit) -> Unit) { show("Gözlə", "Telegram"); val mine = a.turn; go { x, w -> if (mine == a.turn) telegramNext(x, w) } }
+        val wrong = if (why.isEmpty()) "" else "$why\n"
+        when (ask) {
+            Tele.Ask.READY -> { a.sound.done(); show("Telegram qoşuldu", "${Tele.who(a)}. İndi “Telegram-dan … yaz ki…” desən, özüm göndərirəm.", Button("Yaxşı", true) { carriers() }); a.speak("Telegram qoşuldu") }
+            Tele.Ask.PHONE -> askLine("Telegram nömrən", wrong + "Ölkə kodu ilə. Yalnız Telegram-a gedir.", "+994…") { t -> wait { Tele.phone(a, People.whatsApp(t)?.let { "+$it" } ?: t.trim(), it) } }.also { ui.rows(listOf(Row("Açarı dəyiş") { Tele.giveUp(); Tele.forget(a); telegramScreen() })) }
+            Tele.Ask.CODE -> { a.away = true; askLine("Telegram kodu", wrong + if (Tele.codeInApp) "Kod Telegram app-ına gəldi. Onu heç kimə vermə, yalnız bura yaz." else "Kod gəldi, bura yaz.", "Kod") { t -> wait { Tele.code(a, t.filter(Char::isDigit), it) } } }
+            Tele.Ask.PASSWORD -> { askLine("Telegram parolu", wrong + "İki addımlı giriş parolun. Saxlamıram, yalnız Telegram-a gedir." + if (Tele.hint.isEmpty()) "" else "\nİpucu: ${Tele.hint}", "Parol") { t -> wait { Tele.password(a, t, it) } }; ui.secret(true) }
+            Tele.Ask.OTHER -> show("Telegram qoşulmadı", why, toCarriers, Button("Yenidən", true) { telegramEnter() }, rows = listOf(Row("Başqa açar yapışdır") { Tele.forget(a); telegramScreen() }))
         }
     }
 
@@ -512,7 +679,11 @@ class Doing(private val a: MainActivity) {
     fun touched(i: Intent?): Boolean {
         fun s(k: String) = i?.getStringExtra(k).orEmpty()
         if (i?.action == Intent.ACTION_SEND) {
-            val uri = i.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java) ?: return false
+            val uri = i.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java) ?: run {
+                val t = s(Intent.EXTRA_TEXT); val f = Sites.read(t); a.intent = Intent(); ui.words(true); a.rest()
+                if (f is Sites.Seen.One) show(f.account.site, "${f.account.name}. Bu, sənin hesabındır? Hesablarına əlavə edim?", close, Button("Əlavə et", true) { added(t) }) else show("Bu, profil linki deyil", "Profilinin linkini paylaş.", close)
+                return true
+            }
             a.intent = Intent(); ui.words(true); Pc(a, this).put(uri); return true
         }
         if (i?.getStringExtra("key") != memory.key) return false
@@ -521,7 +692,7 @@ class Doing(private val a: MainActivity) {
                 a.intent = Intent(); ui.words(true); a.rest()
                 Notice.done(a, i.getIntExtra("id", 0))
                 val p = Person(1, s("who"), s("number"))
-                whatsApp(p, s("text"), "")
+                write(p, s("text"), "", s("way").ifEmpty { Ways.WHATSAPP })
             }
             Notice.AGAIN -> { a.intent = Intent(); ui.words(true); a.getSystemService(android.app.NotificationManager::class.java).cancel(i.getIntExtra("id", 0)); reminder(s("text"), now().plusMinutes(10), null) }
             Notice.MISSED -> { a.intent = Intent(); missed() }
@@ -565,6 +736,7 @@ class Doing(private val a: MainActivity) {
         val names = memory.names()
         show("Ayarlar", rows = a.todo().filter { it.note != "qoş" } + listOfNotNull(
             Row("Nə edə bilirəm", "bax") { help() },
+            Row("Hesablarım və mesajlar", Pages.all(a).size.let { if (it == 0) "əlavə et" else "$it" }) { accounts() },
             Row("Gözləyənlər", "${Plans.all(a).size + Plans.due(a).size}") { plans() },
             Row("Yadımda saxladıqlarım", "${memory.facts().size}") { facts() },
             Row("Mənim sözlərim", "${memory.phrases().size}") { phrases() },
@@ -573,12 +745,10 @@ class Doing(private val a: MainActivity) {
             Row("Açan nömrə", memory.number) { number() },
             Row("Səsli cavab", if (memory.speaks) "yanılı" else "sönülü") { memory.speaks = !memory.speaks; settings() },
             if (InboxReader.allowed(a)) Row("Açılanda kim yazıb", listOf("demə", "yalnız göstər", "adları de")[memory.news]) { memory.news = (memory.news + 2) % 3; settings() }
-            else Row("WhatsApp və Instagram-da kim yazıb", "qoş") { memory.noInbox = false; askInbox() },
+            else Row("Mənə kim yazıb", "qoş") { memory.noInbox = false; askInbox() },
             Row("Dərsdə açılacaq fayl", memory.studyFile?.second ?: "seç") { pickFile() },
-            Row("YouTube kanalı", memory.channel ?: "yaz") { memory.channel = null; views() },
             Row("Telefondakı AI", mind.state()) { mindScreen() },
             Row("Kompüter", if (memory.pc == null) "qoş" else "qoşulub") { Pc(a, this).screen() },
-            Row("WhatsApp mesajı özü getsin", if (sender.on) "yanılı" else "sönülü") { senderScreen() },
             if (a.ear.record.isEmpty()) null else Row("Son dinləmənin qeydi", "kopyala") { a.copyRecord() },
         ))
     }
@@ -602,7 +772,7 @@ class Doing(private val a: MainActivity) {
 
     private fun screen(t: String, n: String, b: Array<out Button>, r: List<Row>) = show(t, n, *b, rows = r)
     private fun mindScreen() = mind.screen(this, ::screen, back())
-    private fun senderScreen() = sender.screen(::screen, back())
+    private fun senderScreen() = sender.screen(::screen, Button("Geri") { carriers() })
 
     companion object { const val INBOX = 11; const val QUIET = 12; const val FILE = 13 }
 }

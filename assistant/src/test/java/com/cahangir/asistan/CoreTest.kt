@@ -20,10 +20,10 @@ class CoreTest {
 
     @Test fun `messages keep their own words`() {
         assertEquals(Command.Message("Camala", "10 dəqiqəyə çatıram"), p("Camala yaz ki, 10 dəqiqəyə çatıram"))
-        assertEquals(Command.Message("anama", "Zəng edəcəm"), p("WhatsApp-dan anama yaz ki zəng edəcəm"))
+        assertEquals(Command.Message("anama", "Zəng edəcəm", app = "WhatsApp"), p("WhatsApp-dan anama yaz ki zəng edəcəm"))
         assertEquals(Command.Message("Anama", "Gecikirəm"), p("Anama de ki, gecikirəm"))
         assertEquals(Command.Message("Nigara", "Gecikirəm"), p("Nigara mesaj göndər ki gecikirəm"))
-        assertEquals(Command.Message("Camala", "Faylı göndərsin"), p("Camala vatsapdan mesaj yaz ki faylı göndərsin"))
+        assertEquals(Command.Message("Camala", "Faylı göndərsin", app = "WhatsApp"), p("Camala vatsapdan mesaj yaz ki faylı göndərsin"))
         assertEquals(Command.Message("Camala", "İndi gəlirəm"), p("Camala yaz indi gəlirəm"))
         assertEquals(Command.Message("Camala", ""), p("Camala mesaj yaz"))
         assertEquals(Command.Message("Camala", "Gəlirəm"), p("Camala gəlirəm yaz"))
@@ -34,7 +34,7 @@ class CoreTest {
         for (s in listOf("camala yazki salam", "camala yazkı salam", "camala yaz kı salam", "camala yaz ke salam", "camala yaz salam", "camala yaz:salam", "camala yazki, salam", "camala deki salam", "camala dəki salam", "camala de ki salam", "camala de salam",
             "camala salam de", "camala salam yaz", "camala yazz ki salam", "camalayaz ki salam", "camalayazki salam", "camala mesac yaz salam", "camala mesaj yazki salam", "camala msj at salam", "camala sms yaz ki salam", "camala mesaj gondər ki salam", "camala mesaj göndar salam",
             "camala salam gonderki", "camala vatsapda yazki salam", "vatsapda camala yazki salam", "yaz camala salam", "yaz camala ki salam", "mesaj at camala ki salam", "mesaj yaz camala salam", "camala soyle ki salam", "camala yazarsanki salam", "camala çatdırki salam"))
-            assertEquals(s, Command.Message("camala", "Salam"), p(s))
+            assertEquals(s, Command.Message("camala", "Salam"), (p(s) as Command.Message).copy(app = ""))
         for (s in listOf("camala zengele", "camala zəng ələ", "camala zenk ele", "camala zenq vur", "camala zeng", "camalazengele", "camala zəngəlo", "zeng et camala", "zengele camala")) assertEquals(s, Command.Call("camala"), p(s))
         assertEquals(Command.Message("camal", "Salam"), p("camal yazki salam"))
         assertEquals(Command.Call("camal"), p("camalla danismaq isteyirem"))

@@ -5,7 +5,7 @@ data class Note(val app: String, val from: String, val chat: String, val text: S
 
 /** Who wrote, from the notifications that are still on the phone. Pure Kotlin. */
 object Inbox {
-    const val WHATSAPP = "WhatsApp"
+    const val WHATSAPP = Ways.WHATSAPP
     const val INSTAGRAM = "Instagram"
 
     /** One conversation: the newest first, its messages in the order they came. */

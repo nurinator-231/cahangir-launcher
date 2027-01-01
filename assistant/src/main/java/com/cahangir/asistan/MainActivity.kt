@@ -360,7 +360,7 @@ class MainActivity : Activity() {
         if (!permitted) add(Row("Mikrofon, kontakt və zəng icazəsi", "ver") { askPermissions() })
         if (phone.numberPossible && !phone.numberOn) add(Row("${memory.number} ilə açılsın", "yandır") { askNumber() })
         if (!memory.contactSaved) add(Row("Nömrəni “Cahangir” kimi saxla", "saxla") { saveContact() })
-        if (!memory.noInbox && !InboxReader.allowed(this@MainActivity)) add(Row("WhatsApp və Instagram-da kim yazıb", "qoş") { doing.askInbox() })
+        if (!memory.noInbox && !InboxReader.allowed(this@MainActivity)) add(Row("Mənə kim yazıb", "qoş") { doing.askInbox() })
     }
 
 

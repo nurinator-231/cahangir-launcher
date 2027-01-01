@@ -77,7 +77,12 @@ class Screen(context: Context) : ViewGroup(context) {
     }
 
     /** The typing line as a search box ([other] is the word on the button beside it), or as it usually is. */
-    fun line(hint: String = "Yaz", other: String = "Ayarlar") { typed.hint = hint; more.text = other }
+    fun line(hint: String = "Yaz", other: String = "Ayarlar") { secret(false); typed.hint = hint; more.text = other }
+    /** Dots instead of letters, and the keyboard learns nothing. */
+    fun secret(on: Boolean) {
+        val want = if (on) InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD else InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+        if (typed.inputType != want) { typed.inputType = want; typed.typeface = face }
+    }
 
     fun rows(all: List<Row>) {
         rows.removeAllViews()

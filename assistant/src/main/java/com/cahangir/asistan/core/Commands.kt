@@ -8,7 +8,7 @@ sealed interface Command {
     /** [who]: words as said, or [number] when digits were said. */
     data class Call(val who: String, val number: String? = null) : Command
     /** [text] is empty when only the person was said; with [at] it waits until then. */
-    data class Message(val who: String, val text: String, val at: When.Found? = null) : Command
+    data class Message(val who: String, val text: String, val at: When.Found? = null, /** Name of the [Way] that was said. */ val app: String = "") : Command
     /** An answer in the conversation that was just read out. */
     data class Reply(val text: String) : Command
     /** [text] is empty when only the moment was said. */
@@ -25,6 +25,8 @@ sealed interface Command {
     /** When [phrase] is said, do [steps]. */
     data class Teach(val phrase: String, val steps: List<String>) : Command
     data object Views : Command
+    /** The user's own pages; [site] is empty for all of them. */
+    data class Accounts(val site: String = "") : Command
     data class FromPc(val file: String) : Command
     data object Help : Command
     /** An answer of the model on the phone. */
@@ -52,7 +54,7 @@ object Commands {
     /** "mesaj at ki", "bunu yaz": said around the verb, not part of the message. */
     private val AFTER = setOf("at", "atarsan", "atsana", "bunu", "ona")
     private val OPEN = setOf("ac", "acin", "acarsan", "acsana", "baslat", "gir", "kec")
-    private val CHAT_APP = Regex("(whats? ?app?|vats? ?ap+|votsap+|vp|wp)(da|dan|de|den|a|i)?")
+    private fun chatApp(w: String) = Ways.named(w) != null
     /** Words around a name that say nothing about who is meant. */
     private val FILLER = setOf("hey", "ay", "ey", "cahangir", "zehmet", "olmasa", "xahis", "edirem", "bir", "indi", "tez", "mene",
         "bu", "elaqe", "nomresine", "nomresini", "telefondan", "menim", "ele", "et", "vur", "edersen", "elersen", "elesene", "aca", "bilersen")
@@ -127,11 +129,10 @@ object Commands {
         return w.indexOfFirst { it.startsWith("mesaj") || it.startsWith("bildiris") || it.startsWith("ismaric") }
     }
 
-    private val INSTA = Regex("(instaqram|instagram|insta)(da|dan|a|in|i)?")
     private val INBOX_WORDS = ASKED + setOf("kim", "kimse", "kimler", "yeni", "mene", "son", "axirinci", "bu", "gun", "nece", "dene", "hansi", "oldu", "olub")
     private fun inboxOf(raw: List<String>, w: List<String>): Command {
-        val app = when { w.any { CHAT_APP.matches(it) } -> com.cahangir.asistan.core.Inbox.WHATSAPP; w.any { INSTA.matches(it) } -> com.cahangir.asistan.core.Inbox.INSTAGRAM; else -> "" }
-        val who = w.indices.filter { i -> w[i] !in INBOX_WORDS && w[i] !in FILLER && !CHAT_APP.matches(w[i]) && !INSTA.matches(w[i]) &&
+        val app = w.firstNotNullOfOrNull { Ways.named(it) }?.name ?: ""
+        val who = w.indices.filter { i -> w[i] !in INBOX_WORDS && w[i] !in FILLER && !chatApp(w[i]) &&
             listOf("yaz", "mesaj", "bildiris", "ismaric").none { w[i].startsWith(it) } }
         return Command.Inbox(app, clean(who.map { raw[it] }))
     }
@@ -196,7 +197,12 @@ object Commands {
             if (has("bitir ", "bitdi", "qurtardi", "bitti", "dayandir")) return Command.StudyEnd
             if (has("basl", "rejim")) return Command.Study(Az.numbers(w).firstOrNull()?.let { n -> if (has("saat")) n * 60 else n }?.takeIf { it in 5..600 })
         }
-        if ((has("video", "kanal") && has("bax", "izle", "veziyyet", "nece")) || has("baxis", "nece baxan", "izleyici", "kanalim")) return Command.Views
+        // "hesablarıma bax", "sosial şəbəkələrim necədir", "instagramda neçə izləyicim var"
+        if (write == Int.MAX_VALUE && (has("hesablarim", "sosial") || (has("izleyici", "abunec", "takipci", "follower") ) || (w.size <= 4 && w.any { f -> Sites.named(f) != null && (f.endsWith("ima") || f.endsWith("imi") || f.endsWith("im")) } && has("bax", "nece", "veziyyet", "goster")))) {
+            val site = w.firstNotNullOfOrNull { Sites.named(it) }?.name ?: ""
+            return Command.Accounts(site)
+        }
+        if ((has("video", "kanal") && has("bax", "izle", "veziyyet", "nece")) || has("baxis", "nece baxan", "kanalim")) return Command.Views
         val pc = w.indexOfFirst { it.startsWith("komputer") || it == "pcden" || it.startsWith("noutbuk") || it.startsWith("laptop") }
         if (pc >= 0 && (write == Int.MAX_VALUE || (w[write] in setOf("gonder", "yolla") && w[pc].let { it.endsWith("dan") || it.endsWith("den") } && w.getOrNull(write + 1) != "ki" && w.subList(0, write).none { it != "mene" && it != "telefona" && it.last() in "ae" && Az.stems(it).size > 1 })) && w.any { it in setOf("getir", "gonder", "tap", "yukle", "cek", "getirsene", "ver") }) {
             return Command.FromPc(rest(setOf(pc), "getir", "gonder", "tap", "yukle", "cek", "getirsene", "ver", "mene", "fayli", "faylini", "faylimi", "fayl", "telefona"))
@@ -234,14 +240,20 @@ object Commands {
     }
 
     private fun message(raw: List<String>, w: List<String>, verb: Int, now: LocalDateTime): Command {
+        val ki = (verb until w.size).firstOrNull { w[it] == "ki" } ?: (verb + 1)
+        val app = w.take(maxOf(ki, verb + 2).coerceAtMost(w.size)).firstNotNullOfOrNull { Ways.named(it) }?.name ?: ""
+        return when (val c = addressed(raw, w, verb, now)) { is Command.Message -> c.copy(app = app); else -> c }
+    }
+
+    private fun addressed(raw: List<String>, w: List<String>, verb: Int, now: LocalDateTime): Command {
         // A moment said before the message's own words is when to send it; one said inside them belongs to them.
         var start = verb + 1
         while (start < w.size && (w[start] in WRITE || w[start] in TELL || w[start] in AFTER)) start++
         val moment = When.find(w.subList(0, start), now)
-        val keep = w.indices.filter { it < verb && it !in moment?.used.orEmpty() && w[it] !in FILLER && !CHAT_APP.matches(w[it]) && !(moment != null && w[it] == "saat") && w[it] !in setOf("cavab", "men", "ona", "bunu", "xeber", "mesaj", "mesaji") }
+        val keep = w.indices.filter { it < verb && it !in moment?.used.orEmpty() && w[it] !in FILLER && !chatApp(w[it]) && !(moment != null && w[it] == "saat") && w[it] !in setOf("cavab", "men", "ona", "bunu", "xeber", "mesaj", "mesaji") }
         var at = verb + 1
         // "mesaj yaz ki", "yaz WhatsApp-dan ki": everything up to the message itself.
-        while (at < w.size && (w[at] in WRITE || w[at] in TELL || w[at] == "ki" || w[at] in AFTER || CHAT_APP.matches(w[at]))) at++
+        while (at < w.size && (at == verb + 1 || w[at - 1] != "ki") && (w[at] in WRITE || w[at] in TELL || w[at] == "ki" || w[at] in AFTER || chatApp(w[at]))) at++
         val text = raw.drop(at).joinToString(" ").trim(' ', ',', ':')
         // "yaz Camala ki gəlirəm", "mesaj at Camala: gəlirəm"
         if (keep.isEmpty() && w.subList(verb, at).none { it == "ki" }) {

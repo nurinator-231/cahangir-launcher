@@ -43,6 +43,9 @@ android {
         }
     }
 
+    // Telegram's own library, built from its source by .github/workflows/tdlib.yml; the build takes it from the branches lib/tdlib-<abi>.
+    sourceSets["main"].jniLibs.srcDir("tdlib")
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

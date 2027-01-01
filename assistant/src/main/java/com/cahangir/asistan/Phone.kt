@@ -10,7 +10,10 @@ import android.hardware.camera2.CameraManager
 import android.net.Uri
 import android.provider.AlarmClock
 import android.provider.ContactsContract.CommonDataKinds.Phone as Book
+import com.cahangir.asistan.core.People
 import com.cahangir.asistan.core.Person
+import com.cahangir.asistan.core.Way
+import com.cahangir.asistan.core.Ways
 
 /** Android's emulator, where the walk speaks and writes through pretend apps. */
 val emulator get() = android.os.Build.HARDWARE == "ranchu" || android.os.Build.HARDWARE == "goldfish"
@@ -66,6 +69,52 @@ class Phone(private val c: Context) {
     fun chat(pkg: String, digits: String, text: String): Intent =
         Intent(Intent.ACTION_VIEW, Uri.parse("https://api.whatsapp.com/send").buildUpon().appendQueryParameter("phone", digits).appendQueryParameter("text", text).build())
             .setPackage(pkg).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
+    /** The installed app of this kind, if there is one. */
+    fun pkg(w: Way): String? = w.packages.firstOrNull(::has)
+    fun installed(): List<Way> = Ways.all.filter { it.packages.any(::has) || it.name == Ways.SMS || it.name == Ways.MAIL }
+
+    /** In which of these apps [p] is known: they write it into the phone's own contacts themselves. With the row that opens the chat. */
+    fun reach(p: Person): Map<Way, Uri> {
+        if (!can(Manifest.permission.READ_CONTACTS)) return emptyMap()
+        val out = LinkedHashMap<Way, Uri>()
+        try {
+            val id = if (p.id > 1) p.id else c.contentResolver.query(Uri.withAppendedPath(android.provider.ContactsContract.PhoneLookup.CONTENT_FILTER_URI, Uri.encode(p.number)), arrayOf(android.provider.ContactsContract.PhoneLookup.CONTACT_ID), null, null, null)?.use { if (it.moveToFirst()) it.getLong(0) else null } ?: return out
+            c.contentResolver.query(android.provider.ContactsContract.Data.CONTENT_URI, arrayOf("_id", "mimetype"), "contact_id=?", arrayOf("$id"), null)?.use { q -> while (q.moveToNext()) {
+                val m = q.getString(1) ?: continue; val w = Ways.all.firstOrNull { it.row.isNotEmpty() && m.endsWith(it.row) } ?: continue
+                if (pkg(w) != null) out.putIfAbsent(w, android.content.ContentUris.withAppendedId(android.provider.ContactsContract.Data.CONTENT_URI, q.getLong(0)))
+            } }
+        } catch (_: Exception) {}
+        return out
+    }
+    private fun mail(p: Person): String? = try { c.contentResolver.query(android.provider.ContactsContract.CommonDataKinds.Email.CONTENT_URI, arrayOf(android.provider.ContactsContract.CommonDataKinds.Email.ADDRESS), "contact_id=?", arrayOf("${p.id}"), null)?.use { if (it.moveToFirst()) it.getString(0) else null } } catch (_: Exception) { null }
+
+    /** How far the app lets us go by itself. */
+    enum class Far { /** The words stand ready in the chat with that person. */ READY, /** The chat is open, the words are copied. */ COPIED, /** The app asks to whom, the words are in it. */ PICK }
+
+    /** The way into [w] with [text] for [p]; null when there is none. */
+    fun way(w: Way, p: Person, text: String): Pair<Intent, Far>? {
+        fun view(u: String, pkg: String?) = Intent(Intent.ACTION_VIEW, Uri.parse(u)).setPackage(pkg).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        fun able(i: Intent) = c.packageManager.resolveActivity(i, PackageManager.ResolveInfoFlags.of(0)) != null
+        val pkg = pkg(w); val digits = People.whatsApp(p.number)
+        when (w.name) {
+            Ways.WHATSAPP -> if (pkg != null && digits != null) return chat(pkg, digits, text) to Far.READY
+            Ways.TELEGRAM -> if (pkg != null && digits != null) return view("tg://resolve?phone=$digits&text=" + Uri.encode(text), pkg) to Far.READY
+            Ways.SMS -> return Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", p.number, null)).putExtra("sms_body", text).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).takeIf(::able)?.let { it to Far.READY }
+            Ways.MAIL -> return mail(p)?.let { Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:" + Uri.encode(it) + "?body=" + Uri.encode(text))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }?.takeIf(::able)?.let { it to Far.READY }
+        }
+        if (pkg == null) return null
+        reach(p)[w]?.let { u -> val i = Intent(Intent.ACTION_VIEW, u).setPackage(pkg).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); if (able(i)) return i to Far.COPIED }
+        val share = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text).setPackage(pkg).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        if (able(share)) return share to Far.PICK
+        return c.packageManager.getLaunchIntentForPackage(pkg)?.let { it to Far.PICK }
+    }
+
+    /** A page in its own app where there is one, else in the browser. */
+    fun page(a: com.cahangir.asistan.core.Account): Intent { val s = com.cahangir.asistan.core.Sites.of(a.site)
+        val u = Uri.parse(if (s == null) "https://" + a.name else if (a.site == com.cahangir.asistan.core.Sites.YOUTUBE && a.name.startsWith("UC") && a.name.length == 24) "https://www.youtube.com/channel/" + a.name else s.page(a.name))
+        val own = s?.packages?.firstOrNull(::has)?.let { Intent(Intent.ACTION_VIEW, u).setPackage(it).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
+        return own?.takeIf { c.packageManager.resolveActivity(it, PackageManager.ResolveInfoFlags.of(0)) != null } ?: Intent(Intent.ACTION_VIEW, u).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
 
     val gemini: Intent? get() = c.packageManager.getLaunchIntentForPackage("com.google.android.apps.bard")
 

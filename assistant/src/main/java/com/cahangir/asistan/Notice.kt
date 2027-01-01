@@ -44,12 +44,12 @@ object Notice {
         addAction(Notification.Action.Builder(null, "10 dəqiqə sonra", open(c, id(p) + 500_000, AGAIN) { putExtra("text", p.text); putExtra("id", id(p)) }).build())
     }
 
-    /** One touch opens the message ready in WhatsApp (and sends it, where the user has turned that on). */
+    /** One touch opens the message ready in its app (and sends it, where the user has turned that on). */
     fun toSend(c: Context, p: Plan, late: Boolean) { Plans.owe(c, p); post(c, id(p), if (late) "${p.who}: göndərilmədi" else "${p.who} üçün mesajın vaxtıdır",
         "“${p.text}”\n" + if (late) "${said(p.at)} üçün idi, telefon sönülü olub. Yenə də göndərmək üçün toxun." else "Göndərmək üçün toxun.",
         sendIt(c, p)) { setAutoCancel(false) } }
 
-    private fun sendIt(c: Context, p: Plan) = open(c, id(p), SEND) { putExtra("who", p.who); putExtra("number", p.number); putExtra("text", p.text); putExtra("id", p.id) }
+    private fun sendIt(c: Context, p: Plan) = open(c, id(p), SEND) { putExtra("who", p.who); putExtra("number", p.number); putExtra("text", p.text); putExtra("way", p.way); putExtra("id", p.id) }
 
     /** Messages whose minute has come and that still wait for a touch. Kept apart from the notification, which Android may fold into another or clear. */
     fun due(c: Context): List<Pair<String, PendingIntent>> = Plans.due(c).map { "${it.who} üçün mesajın vaxtıdır" to sendIt(c, it) }

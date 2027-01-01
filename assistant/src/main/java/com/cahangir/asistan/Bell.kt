@@ -24,7 +24,7 @@ class Bell : BroadcastReceiver() {
         val late = System.currentTimeMillis() - p.at > 3 * 60_000
         when (p.kind) {
             Plan.Kind.REMIND -> Notice.remind(c, p, late)
-            Plan.Kind.MESSAGE -> if (late) Notice.toSend(c, p, true) else send(c, p)
+            Plan.Kind.MESSAGE -> if (p.mark.isNotEmpty()) {} else if (late) Notice.toSend(c, p, true) else send(c, p)
             Plan.Kind.NIGHT -> Quiet.end(c)
             Plan.Kind.STUDY -> { Quiet.end(c); who(c) { names -> Notice.studyOver(c, names) } }
             Plan.Kind.WAIT -> { Notice.stillWaiting(c, p); InboxReader.loosen(c) }
@@ -33,12 +33,15 @@ class Bell : BroadcastReceiver() {
 
     /** Without opening anything when [Plan.who] has a WhatsApp notification waiting, otherwise a notification that opens it ready. */
     private fun send(c: Context, p: Plan) = read(c) {
-        val talk = Inbox.talks(InboxReader.notes()).firstOrNull { !it.group && it.app == Inbox.WHATSAPP && Az.fold(it.name) == Az.fold(p.who) }
+        // Telegram has had it since it was planned, and sends it itself.
+        if (p.mark.isNotEmpty()) return@read
+        val to = p.way.ifEmpty { Inbox.WHATSAPP }
+        val talk = Inbox.talks(InboxReader.notes()).firstOrNull { !it.group && it.app == to && Az.fold(it.name) == Az.fold(p.who) }
         if (talk != null && InboxReader.reply(c, talk.last.key, p.text)) { Notice.sent(c, p); return@read }
         // Where the user has turned it on, and the phone is open in their hand, WhatsApp opens and the message goes. Never through the lock.
         val app = Phone(c).whatsApp; val digits = com.cahangir.asistan.core.People.whatsApp(p.number); val s = Sender(c)
         val inHand = c.getSystemService(android.os.PowerManager::class.java).isInteractive && !c.getSystemService(android.app.KeyguardManager::class.java).isKeyguardLocked
-        if (s.on && inHand && app != null && digits != null) s.expect(app, p.who, digits, p.text, Phone(c).chat(app, digits, p.text)) { Notice.toSend(c, p, false) }
+        if (to == Inbox.WHATSAPP && s.on && inHand && app != null && digits != null) s.expect(app, p.who, digits, p.text, Phone(c).chat(app, digits, p.text)) { Notice.toSend(c, p, false) }
         else Notice.toSend(c, p, false)
     }
 

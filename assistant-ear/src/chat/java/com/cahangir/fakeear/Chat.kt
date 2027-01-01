@@ -25,7 +25,7 @@ class Chat : Activity() {
         val number = i.data?.getQueryParameter("phone").orEmpty(); val text = i.data?.getQueryParameter("text").orEmpty()
         val wrong = Runtime.getRuntime().exec(arrayOf("getprop", "debug.chat")).inputStream.bufferedReader().readText().trim() == "wrong"
         val name = if (wrong) "Basqa Adam" else mapOf("994501112233" to "Mamam", "994502223344" to "Camal Usta", "994505556677" to "Zaur")[number] ?: number
-        Log.i("FakeChat", "opened $name: $text")
+        Log.i("FakeChat", "$packageName opened $name: $text" + (i.getStringExtra(Intent.EXTRA_TEXT)?.let { "shared: $it" } ?: ""))
         setContentView(LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; setPadding(40, 200, 40, 40)
             addView(TextView(context).apply { id = R.id.conversation_contact_name; this.text = name; textSize = 24f })
@@ -40,7 +40,7 @@ class Post : BroadcastReceiver() {
     override fun onReceive(c: Context, i: Intent) {
         val who = i.getStringExtra("who") ?: return; val group = i.getStringExtra("group"); val chat = group ?: who
         val nm = c.getSystemService(NotificationManager::class.java)
-        RemoteInput.getResultsFromIntent(i)?.getCharSequence("answer")?.let { Log.i("FakeChat", "REPLY to $chat: $it"); nm.cancel(chat.hashCode()); all.remove(chat); return }
+        RemoteInput.getResultsFromIntent(i)?.getCharSequence("answer")?.let { Log.i("FakeChat", "${c.packageName} REPLY to $chat: $it"); nm.cancel(chat.hashCode()); all.remove(chat); return }
         val list = all.getOrPut(chat) { ArrayList() }
         list += Notification.MessagingStyle.Message(i.getStringExtra("text").orEmpty(), System.currentTimeMillis(), Person.Builder().setName(who).build())
         nm.createNotificationChannel(NotificationChannel("m", "Messages", NotificationManager.IMPORTANCE_HIGH))
