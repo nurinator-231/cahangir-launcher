@@ -85,10 +85,7 @@ jobs:
           export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"; mkdir -p "$ANDROID_AVD_HOME"
           echo no | avdmanager create avd -n walk -k 'system-images;${{ matrix.image }};x86_64' -d pixel_7
           sed -i '/disk.dataPartition.size/d' "$ANDROID_AVD_HOME/walk.avd/config.ini"; echo 'disk.dataPartition.size=10G' >> "$ANDROID_AVD_HOME/walk.avd/config.ini"  # Android 17 fills the default one and its services die
-          # Android 17's screen service stops on the emulator's fast way of reading pictures back; the slow one works.
-          F="$ANDROID_HOME/emulator/lib/advancedFeatures.ini"; grep -niE "dma|color" "$F" || true; for f in "$F" "$ANDROID_HOME/emulator/lib/advancedFeaturesCanary.ini"; do sed -i -E 's/^(HasReadColorBufferDma|ReadColorBufferDma)[ =].*/\1 = off/' "$f" || true; done
-          printf 'ReadColorBufferDma = off\nHasReadColorBufferDma = off\n' | tee -a "$F" > ~/.android/advancedFeatures.ini
-          nohup emulator -avd walk -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -verbose -memory 6144 -cores 4 > emulator.log 2>&1 &
+          nohup emulator -avd walk -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 6144 -cores 4 > emulator.log 2>&1 &
           timeout 420 bash -c 'adb wait-for-device; until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 3; done'
           adb shell df -h /data; python3 -c 'import cryptography' || sudo apt-get install -y python3-cryptography > /dev/null
           python3 scripts/device/assistant.py test-only/walk.apk out ${{ matrix.part }} "$RUNNER_TEMP/model"
