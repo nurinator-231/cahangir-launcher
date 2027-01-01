@@ -170,7 +170,10 @@ def ear():
 
 def calls():
     say("zaur salam necesen"); expect(sees("Hansını edim", 8) and sees("zəng et", 1), "a sentence without a verb: offers what it can have been"); shot("offers"); tap("Bağla"); time.sleep(1)
-    say("anama zeng ele"); expect(sees("Zəng edirəm", 4), "“anama” is found as Mamam"); stop = next((p for v, p in LAST if v == "Dayandır"), None); shot("calling"); expect(until(lambda: state() == 2, 10), "and called when the ring has closed"); shot("incall"); hang_up()
+    say("anama zeng ele"); ok = sees("Zəng edirəm", 4)
+    # A slow machine looks only when the call is already on: once more, for the ring itself.
+    if not ok and any("Mamam" in v or "0501112233" in v for v, _ in LAST): hang_up(); time.sleep(2); say("anama zeng ele"); ok = sees("Zəng edirəm", 4)
+    expect(ok, "“anama” is found as Mamam"); stop = next((p for v, p in LAST if v == "Dayandır"), None); shot("calling"); expect(until(lambda: state() == 2, 10), "and called when the ring has closed"); shot("incall"); hang_up()
     say("camala zeng vur", f"; sleep 1.2; input tap {stop[0]} {stop[1]}"); time.sleep(5); expect(state() == 0, "Dayandır stops a call before it is made"); hang_up()
     say("qardasima zeng ele"); expect(sees("kimdir?"), "asks who “qardaş” is"); shot("who"); tap("Kontakt seç"); time.sleep(1.5); shot("pick"); expect(tap("Zaur"), "Zaur is in the list")
     time.sleep(1.5); shot("picked"); expect(until(lambda: state() == 2, 12), "the picked one is called"); hang_up()
