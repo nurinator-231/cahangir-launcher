@@ -92,7 +92,10 @@ try:
     note("Android " + sh("getprop ro.build.version.release") + ", size " + sh("wm size"))
 
     note("      " + sh(f"am start -W -n {PKG}/.MainActivity").replace("\n", " ")[-160:])
-    expect(sees("Buyurun, Nurəli"), "greets"); expect(sees("22426447 ilə"), "offers the set-up"); shot("first")
+    up = sees("Buyurun, Nurəli"); expect(up, "greets")
+    if not up and "FATAL EXCEPTION" in (crash := adb("logcat", "-d", "-b", "crash")):
+        note(crash[:3500]); raise SystemExit("the assistant crashes on opening; nothing after this would tell more")
+    expect(sees("22426447 ilə"), "offers the set-up"); shot("first")
     sh(f"dumpsys gfxinfo {PKG} reset"); time.sleep(5)
     f = re.search(r"Total frames rendered: (\d+)", sh(f"dumpsys gfxinfo {PKG}")); expect(f and int(f[1]) <= 3, f"draws nothing while it waits ({f and f[1]} frames in 5 s)")
     note("      memory " + " ".join(re.findall(r"(TOTAL PSS:\s+\d+)", sh(f"dumpsys meminfo {PKG}"))))

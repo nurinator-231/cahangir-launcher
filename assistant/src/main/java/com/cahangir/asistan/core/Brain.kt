@@ -59,6 +59,8 @@ Fransanın paytaxtı haradır = ASK
         // A number the user did not say is the model's invention; when exactly one was said, it is that one.
         val numbers = Az.numbers(Az.words(said).map(Az::fold)); val hour = Az.words(said).map(Az::fold).any { it.startsWith("saat") }
         fun minutes(t: String): Int? { val n = t.filter(Char::isDigit).toIntOrNull(); return if (numbers.isEmpty() || n in numbers || (n == 30 && "yarım" in said.lowercase()) || (hour && n != null && n / 60 in numbers)) n else numbers.singleOrNull()?.let { if (hour) it * 60 else it } }
+        val asked = Az.words(said).map(Az::fold).any { it in ASKS }
+        fun kept(): Command = When.find(Az.words(said).map(Az::fold), now)?.let { f -> Command.Remind(Az.words(said).filterIndexed { i, _ -> i !in f.used }.joinToString(" ").replace(Regex("(?iu)[ ,]+(yadımdan çıxmasın|yaddan çıxmasın|qaçırmayım|unutmayım|unutma)[.!]?$"), "").replaceFirstChar { if (it == 'i') "İ" else it.uppercase() }, f) } ?: Command.Remember(said.trim().replace(Regex("(?iu)[ ,]+((bunu |onu )?(unutma|yadından çıxmasın|bilmiş ol|yadda qalsın|yadında olsun))[.!]?$"), "").replaceFirstChar { if (it == 'i') "İ" else it.uppercase() })
         return when (p[0]) {
             "CALL" -> name(1)?.let { Command.Call(it) }
             // After "ki" the message is the user's own words, whatever the model made of them.
@@ -71,8 +73,9 @@ Fransanın paytaxtı haradır = ASK
             "REMIND" -> if (Az.words(said).map(Az::fold).any { w -> listOf("oyad", "oyat", "durquz", "durmali", "qalxmali", "yuxudan").any { w.startsWith(it) } } && time(2) != null)
                 time(2)!!.let { f -> (f.other?.takeIf { it.hour in 4..11 } ?: f.at).let { Command.Alarm(it.hour, it.minute) } } else a(1).takeIf { wasSaid(it, said, .5) }?.let { Command.Remind(it, time(2)) }
             // The user's own words are kept, not the model's.
-            "REMEMBER" -> if (Az.words(said).map(Az::fold).any { it in ASKS }) Command.Recall(said) else When.find(Az.words(said).map(Az::fold), now)?.let { f -> Command.Remind(Az.words(said).filterIndexed { i, _ -> i !in f.used }.joinToString(" ").replace(Regex("(?iu)[ ,]+(yadımdan çıxmasın|yaddan çıxmasın|qaçırmayım|unutmayım|unutma)[.!]?$"), "").replaceFirstChar { if (it == 'i') "İ" else it.uppercase() }, f) } ?: Command.Remember(said.trim().replace(Regex("(?iu)[ ,]+((bunu |onu )?(unutma|yadından çıxmasın|bilmiş ol|yadda qalsın|yadında olsun))[.!]?$"), "").replaceFirstChar { if (it == 'i') "İ" else it.uppercase() })
-            "RECALL" -> Command.Recall(said)
+            "REMEMBER" -> if (asked) Command.Recall(said) else kept()
+            // A question has a question word in it; without one, something was told.
+            "RECALL" -> if (asked) Command.Recall(said) else kept()
             "WAIT" -> name(1)?.let { Command.Wait(it) }
             "STUDY" -> Command.Study(minutes(a(1))?.takeIf { it in 5..600 })
             "NIGHT" -> Command.Night(time(1))
@@ -92,7 +95,7 @@ Fransanın paytaxtı haradır = ASK
         return t.count { a -> s.any { b -> a == b || Az.stems(a).any { x -> x.length > 2 && x in Az.stems(b) } || (minOf(a.length, b.length) >= 4 && (a.startsWith(b) || b.startsWith(a))) } } >= t.size * part
     }
 
-    private val ASKS = setOf("harada", "harda", "hara", "haraya", "hardadir", "haradadir", "kime", "kimdedir", "kimde", "ne", "nece")
+    private val ASKS = setOf("harada", "harda", "hara", "haraya", "hardadir", "haradadir", "kime", "kimdedir", "kimde", "ne", "nece", "necedir", "nedir", "kim", "kimdir", "hansi", "hansidir", "neceye", "necenci", "niye", "haradaydi", "neydi")
     private val PC_WORDS = setOf("qalib", "onu", "mene", "at", "atarsan", "lazimdir", "lazim", "gonder", "getir", "var", "idi", "bir", "senedi", "olan", "masaustunde", "masaustundeki")
     private val WORDS = setOf("CALL", "MESSAGE", "OPEN", "TIMER", "ALARM", "REMIND", "REMEMBER", "RECALL", "WAIT", "STUDY", "NIGHT", "MISSED", "VIEWS", "PLANS", "PC", "TORCH")
 }

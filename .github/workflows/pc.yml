@@ -27,7 +27,7 @@ jobs:
           head -c 5000000 /dev/urandom > "files/Dersler/Fizika sərbəst iş.pdf"; echo a > files/Dersler/fizika_2.txt; echo b > "files/Xətti cəbr.docx"; echo from-pc > files/gonder.txt
           F=$(cygpath -w "$PWD/files"); O=$(cygpath -w "$PWD/out")
           ./run/Cahangir.exe --pictures "$O" "$F"; cat out/pc.txt || true
-          rm -f run/cahangir.ini; ./run/Cahangir.exe --serve ABCDEFGHJKMNPQRS "$F" "$F\\gonder.txt" &
+          rm -f run/cahangir.ini; SERVE_MS=900000 ./run/Cahangir.exe --serve ABCDEFGHJKMNPQRS "$F" "$F\\gonder.txt" &
           ./gradlew -p lab/pc run --args="ABCDEFGHJKMNPQRS '$F' '$F\\gonder.txt'" --console=plain 2>&1 | tee out/wire.txt; R=${PIPESTATUS[0]}
           taskkill //F //IM Cahangir.exe || true; exit $R
       - uses: actions/upload-artifact@v4

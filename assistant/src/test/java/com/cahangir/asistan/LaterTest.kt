@@ -98,4 +98,16 @@ class LaterTest {
         assertEquals("2027-01-03T09:00", (b("REMEMBER", "bazar günü nənəmgilə getməliyəm yadımdan çıxmasın") as Command.Remind).at!!.at.toString())
         assertEquals(Command.Message("Camala", "Mən yoldayam on dəqiqəyə çatıram"), b("MESSAGE|Camala|on dəqiqəyə çatıram", "Camala bildir ki mən yoldayam on dəqiqəyə çatıram"))
     }
+
+    @Test fun `said in other words still`() {
+        assertEquals(Command.Call("qardaşıma"), p("qardaşıma telefon aç")); assertEquals(Command.Open("telefon"), p("telefon aç"))
+        assertEquals(Command.Message("Zaura", "Pulu qaytarsın"), p("Zaura xatırlat ki pulu qaytarsın"))
+        (p("mənə xatırlat ki sabah saat 10-da həkimə gedim") as Command.Remind).let { assertEquals("Həkimə gedim", it.text) }
+        (p("bu axşam onda Camala at ki oyuna girsin") as Command.Message).let { assertEquals("Camala", it.who); assertEquals("Oyuna girsin", it.text); assertEquals("2027-01-01T22:00", it.at!!.at.toString()) }
+        assertEquals(Command.Timer(2700), p("toyuğu sobaya qoydum qırx beş dəqiqə vaxt ver")); assertEquals(Command.Timer(1800), p("yarım saatlıq geri sayım başlat"))
+        (p("sabah axşam zibili atmağı deyərsən mənə") as Command.Remind).let { assertEquals("Zibili atmağı", it.text); assertEquals("2027-01-02T20:00", it.at!!.at.toString()) }
+        (p("sabah günorta ikidə kuryer gələcək xəbərdar elə məni") as Command.Remind).let { assertEquals("Kuryer gələcək", it.text); assertEquals("2027-01-02T14:00", it.at!!.at.toString()) }
+        assertEquals(Command.Recall("dolabın kodu neçə idi"), p("dolabın kodu neçə idi"))
+        assertEquals(Command.Remember("Çətirim Zaurgildə qalıb"), Brain.command("RECALL|Zaur", "çətirim Zaurgildə qalıb", now))
+    }
 }

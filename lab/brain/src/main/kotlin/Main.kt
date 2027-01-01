@@ -22,8 +22,8 @@ val cases = listOf(
     "Yaponiyanın paytaxtı haradır" to "Say|null", "beş vur on iki neçə edir" to "Say|null", "suyun qaynama temperaturu neçə dərəcədir" to "Say|null", "protonun yükü müsbətdir yoxsa mənfi" to "Say|null",
 )
 
-/** Written after the prompt and the rules were finished, and not used to improve them. Third: what the command must hold; "null": nothing, it goes to Gemini. */
-val fresh = listOf(
+/** Their first answers were used to improve the rules, so they no longer prove anything about new sentences. */
+val second = listOf(
     Triple("Aytənlə bir danışım", "Call", "aytən"),
     Triple("qardaşıma telefon aç", "Call", "qardaş"),
     Triple("nənəmin nömrəsini yığarsan", "Call", "nənə"),
@@ -56,6 +56,40 @@ val fresh = listOf(
     Triple("Bakının əhalisi neçə nəfərdir", "null", ""),
 )
 
+/** Written after the rules were finished, and not used to improve them. Third: what the command must hold; "null": nothing, it goes to Gemini. */
+val fresh = listOf(
+    Triple("Mamama bir zəng edək", "Call", "mama"),
+    Triple("dayımla danışmalıyam", "Call", "day"),
+    Triple("Ayselə de ki kitabı gətirsin", "Message", "kitab"),
+    Triple("qrupdakı Zaura bildirərsən mən yoldayam", "Message", "yoldayam"),
+    Triple("sabah səhər doqquzda müəllimə yaz ki dərsə gecikəcəm", "Message", "09:00"),
+    Triple("Nigarı təbrik et ad günüdür", "Message", "nigar"),
+    Triple("səkkiz yarımda mənə dərsi xatırlat", "Remind", "dərs"),
+    Triple("bir saata çörəyi sobadan çıxarmalıyam unutdurma", "Remind|Timer", ""),
+    Triple("cümə günü kitabxanaya kitab qaytarmalıyam", "Remind", "kitab"),
+    Triple("on beş dəqiqəlik taymer", "Timer", "900"),
+    Triple("iyirmi dəqiqə yatacam oyat məni", "Timer|Alarm|Remind", ""),
+    Triple("altı qırx beşdə zəngli saat", "Alarm", "45"),
+    Triple("velosipedi Camalın həyətində qoymuşam", "Remember", "velosiped"),
+    Triple("Wi-Fi-ın adı Ev beşdir yadda qalsın", "Remember", "ev"),
+    Triple("velosiped harda qaldı", "Recall", "velosiped"),
+    Triple("kitabı kimə vermişdim", "Recall", "kitab"),
+    Triple("vatsapı aç baxım", "Open", "vatsap"),
+    Triple("mahnı qulaq asmaq istəyirəm spotifaya gir", "Open", "spotifa"),
+    Triple("parametrlərə keç", "Open", "parametr"),
+    Triple("Camaldan cavab gələn kimi de", "Wait", "camal"),
+    Triple("yeni mesajlarımı oxu", "Missed|Inbox", ""),
+    Triple("bir saat heç kim mənə mane olmasın", "Study", "60"),
+    Triple("dərsi qurtardım", "StudyEnd", ""),
+    Triple("gecən xeyrə səhər altı yarımda durmalıyam", "Night", "6:30"),
+    Triple("son videoma neçə nəfər baxıb", "Views", ""),
+    Triple("kompüterdən cəbr mühazirəsini göndər", "FromPc", "cəbr"),
+    Triple("işığı yandır qaranlıqdır", "Torch", "true"),
+    Triple("nələr planlaşdırmışam göstər", "Plans", ""),
+    Triple("Ayın Yerdən məsafəsi nə qədərdir", "null|Recall", ""),
+    Triple("mənə bir zarafat danış", "null", ""),
+)
+
 fun rss() = java.io.File("/proc/self/status").readLines().filter { it.startsWith("VmRSS") || it.startsWith("VmHWM") || it.startsWith("RssAnon") }.joinToString("  ") { it.replace(Regex("\\s+"), " ") }
 
 fun main(args: Array<String>) {
@@ -77,6 +111,6 @@ fun main(args: Array<String>) {
         }
         println("$name RIGHT: $right of ${all.size}; the rules took $byRules, the model $asked at ${if (asked > 0) ms / asked else 0} ms; wrong ones that would write or call: $harm; ${rss()}")
     }
-    round("KNOWN", cases.map { Triple(it.first, it.second, "") }); round("FRESH", fresh)
+    round("KNOWN", cases.map { Triple(it.first, it.second, "") }); round("SECOND", second); round("FRESH", fresh)
     engine.close()
 }

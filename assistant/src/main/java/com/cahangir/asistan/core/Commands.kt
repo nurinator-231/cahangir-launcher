@@ -63,9 +63,12 @@ object Commands {
         if (w.isEmpty()) return Command.Unknown(said)
         teach(raw, w)?.let { return it }
 
-        val call = w.indices.firstOrNull { w[it] in CALL || (w[it] in CALL_ALONE && it > 0) } ?: Int.MAX_VALUE
+        timer(w)?.let { return it }
+        val call = w.indices.firstOrNull { w[it] in CALL || (w[it] == "telefon" && it > 0 && w.getOrNull(it + 1) in setOf("ac", "acarsan", "acsana", "ele", "et", "edersen", "vur")) || (w[it] in CALL_ALONE && it > 0) } ?: Int.MAX_VALUE
         val write = w.indices.firstOrNull { i ->
-            (w[i] in WRITE && (w.subList(0, i).any { it !in FILLER } || w.getOrNull(i + 1) == "ki")) || (w[i] in TELL && (w.getOrNull(i + 1) == "ki" || (i > 0 && i + 1 < w.size && w[i] != "de" && w[i - 1].last() in "ae")))
+            (w[i] in WRITE && (w.subList(0, i).any { it !in FILLER } || w.getOrNull(i + 1) == "ki")) || (w[i] in TELL && (w.getOrNull(i + 1) == "ki" || (i > 0 && i + 1 < w.size && w[i] != "de" && w[i - 1].last() in "ae"))) ||
+                // "Zaura xatırlat ki", "Camala at ki": to someone, so a message.
+                (w.getOrNull(i + 1) == "ki" && i > 0 && (w[i].startsWith("xatirlat") || w[i] in setOf("at", "atarsan", "catdir", "bildir", "ele", "ver")) && w.subList(0, i).any { it != "mene" && it !in FILLER && it.last() in "ae" && Az.stems(it).size > 1 && !it.endsWith("da") && !it.endsWith("de") })
         } ?: Int.MAX_VALUE
         val joined = " " + w.joinToString(" ") + " "
         // "zəngli saat qoy", "məni 7-də oyat": not the call verb, because the words there are "zengli" and "oyat".
@@ -150,7 +153,7 @@ object Commands {
             return Command.Remember(sentence(clean(after.ifEmpty { before })))
         }
         val remind = w.indexOfFirst { it.startsWith("xatirlat") || it.startsWith("yadima sal") }.let { if (it >= 0) it else if (" yadima sal" in text) w.indexOf("yadima") else -1 }
-        if (remind >= 0 && remind <= write) {
+        if (remind >= 0 && remind < write) {
             val at = When.find(w, now)
             val t = rest(at?.used.orEmpty() + w.indices.filter { it == remind || (w[remind] == "yadima" && it == remind + 1) }, "mene", "ki", "bunu", "hey", "cahangir", "zehmet", "olmasa")
             return Command.Remind(sentence(t), at)
@@ -162,6 +165,9 @@ object Commands {
         if (write == Int.MAX_VALUE && w.last() in setOf("de", "deyersen", "denen") && w.size > 3) When.find(w, now)?.let { f -> val t = rest(f.used + w.lastIndex, "mene", "ki"); if (t.isNotEmpty()) return Command.Remind(sentence(t), f) }
         val wrote = w.indexOfFirst { it == "yazanda" || it == "yazsa" }.let { if (it >= 0) it else w.indices.firstOrNull { i -> (w[i] == "yazan" && w.getOrNull(i + 1) == "kimi") || (w[i] == "cavab" && w.getOrNull(i + 1) in setOf("verse", "verende", "yazsa")) } ?: -1 }
         if (wrote > 0 && w.drop(wrote).any { it == "de" || it == "deyersen" || it.startsWith("xeber") || it == "bildir" || it == "ses" }) return Command.Wait(name(raw.subList(0, wrote), w.subList(0, wrote)))
+        // "ikidə kuryer gələcək xəbərdar elə məni", "sabah zibili atmağı deyərsən mənə"
+        if (write == Int.MAX_VALUE && w.any { it == "mene" || it == "meni" } && w.any { it.startsWith("xeberdar") || it == "deyersen" || it == "bildir" || it == "de" || it == "xeber" }) When.find(w, now)?.let { f ->
+            val t = rest(f.used, "mene", "meni", "xeberdar", "xeber", "deyersen", "bildir", "de", "ele", "et", "ver", "elersen", "edersen", "ki"); if (t.isNotEmpty()) return Command.Remind(sentence(t), f) }
         if (w.any { it == "gozle" } && w.any { it.startsWith("cavab") }) return Command.Wait(name(raw, w.map { if (it == "gozle" || it.startsWith("cavab")) "bir" else it }).let { s -> s.split(' ').filter { Az.fold(it) != "bir" && Az.fold(it) != "gozle" && !Az.fold(it).startsWith("cavab") }.joinToString(" ") })
         if (has("qacirmisam", "ne bas ver", "ne var ne yox", "yenilik", "xulase", "ne olub", "neler olub")) return Command.Missed
         if (has("gecen xeyre", "geceniz xeyre", "yatiram", "yatmaga gedirem")) return Command.Night(When.find(w, now)?.let { f -> if (f.other != null && f.other.hour in 4..11) When.Found(f.other, f.used) else f })
@@ -180,6 +186,16 @@ object Commands {
         return null
     }
 
+    /** "qırx beş dəqiqə vaxt ver", "yarım saatlıq geri sayım başlat" */
+    private fun timer(w: List<String>): Command? {
+        val said = w.indices.any { i -> (w[i] == "vaxt" && w.getOrNull(i + 1) in setOf("ver", "tut", "qoy")) || (w[i] == "geri" && w.getOrNull(i + 1)?.startsWith("say") == true) }
+        if (!said) return null
+        val u = w.indexOfFirst { it.startsWith("deqiqe") || it.startsWith("saniye") || it.startsWith("saat") }; if (u < 1) return null
+        val unit = when { w[u].startsWith("saniye") -> 1; w[u].startsWith("saat") -> 3600; else -> 60 }
+        if (w[u - 1] == "yarim") return Command.Timer(unit / 2)
+        return Az.numbers(w.subList(maxOf(0, u - 2), u)).lastOrNull()?.takeIf { it > 0 }?.let { Command.Timer(it * unit) }
+    }
+
     /** "beş vur on iki neçə edir", "120 böl 4": done exactly here, because a model on a phone guesses at sums. */
     private fun sum(w: List<String>): String? {
         val sign = w.indexOfFirst { it in setOf("vur", "vuraq", "x", "*", "ustegel", "topla", "arti", "+", "cix", "cixaq", "minus", "bol", "bolek") }
@@ -193,6 +209,7 @@ object Commands {
     private fun recall(raw: List<String>, w: List<String>): Command? {
         val text = " " + w.joinToString(" ") + " "
         val ask = setOf("harada", "harda", "hardadir", "haradadir", "hara", "kimdedir", "kimde", "nedir", "necedir", "neceydi", "haradaydi", "kime", "ne", "necenci", "kim", "haraya")
+        if (w.size > 2 && w.last() == "idi" && w[w.size - 2] in ask + "nece" + "hansi") return Command.Recall(raw.joinToString(" "))
         return if (w.any { it in ask } && (raw.last().endsWith("?") || w.last() in ask || listOf(" yadinda", " haraya qoy", " kime ver", " harada qoy", " harda qoy", " haraya").any { it in text })) Command.Recall(raw.joinToString(" ")) else null
     }
 
@@ -201,7 +218,7 @@ object Commands {
         var start = verb + 1
         while (start < w.size && (w[start] in WRITE || w[start] in TELL || w[start] in AFTER)) start++
         val moment = When.find(w.subList(0, start), now)
-        val keep = w.indices.filter { it < verb && it !in moment?.used.orEmpty() && w[it] !in FILLER && !CHAT_APP.matches(w[it]) && !(moment != null && w[it] == "saat") && w[it] !in setOf("cavab", "men", "ona", "bunu") }
+        val keep = w.indices.filter { it < verb && it !in moment?.used.orEmpty() && w[it] !in FILLER && !CHAT_APP.matches(w[it]) && !(moment != null && w[it] == "saat") && w[it] !in setOf("cavab", "men", "ona", "bunu", "xeber") }
         var at = verb + 1
         // "mesaj yaz ki", "yaz WhatsApp-dan ki": everything up to the message itself.
         while (at < w.size && (w[at] in WRITE || w[at] in TELL || w[at] == "ki" || w[at] in AFTER || CHAT_APP.matches(w[at]))) at++

@@ -36,6 +36,10 @@ jobs:
           echo "CAHANGIR_DEBUG_KEYSTORE=$RUNNER_TEMP/k.keystore" >> "$GITHUB_ENV"
       - name: Test and build
         run: ./gradlew :assistant:testDebugUnitTest :assistant:assembleRelease :assistant-ear:assembleDebug --console=plain
+      - name: What libraries added
+        run: |
+          ./gradlew -q :assistant:dependencies --configuration releaseRuntimeClasspath | head -60
+          cat $(find assistant/build/intermediates/merged_manifest* -name AndroidManifest.xml -path '*elease*' | head -1) | grep -E "uses-permission|<permission|android:name=" | sort -u
       - name: Check the signature
         run: |
           APK=$(ls assistant/build/outputs/apk/release/*.apk | head -1); ls -la "$APK"
