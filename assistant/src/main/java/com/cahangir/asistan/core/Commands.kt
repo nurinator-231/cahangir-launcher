@@ -92,6 +92,7 @@ object Commands {
             val app = name(raw.subList(0, open), w.subList(0, open)).ifEmpty { name(raw.drop(open + 1), w.drop(open + 1)) }
             if (app.isNotEmpty()) return Command.Open(app)
         }
+        sum(w)?.let { return Command.Say(it) }
         return recall(raw, w) ?: Command.Unknown(said.trim())
     }
 
@@ -152,29 +153,43 @@ object Commands {
             val t = rest(at?.used.orEmpty() + w.indices.filter { it == remind || (w[remind] == "yadima" && it == remind + 1) }, "mene", "ki", "bunu", "hey", "cahangir", "zehmet", "olmasa")
             return Command.Remind(sentence(t), at)
         }
+        // "Camaldan mesaj gəlsə mənə bildir"
+        val from = w.indexOfFirst { it.length > 4 && (it.endsWith("dan") || it.endsWith("den")) }
+        if (from >= 0 && w.any { it.startsWith("mesaj") || it.startsWith("cavab") || it == "nese" } && w.any { it == "gelse" || it == "gelende" || it == "gozleyirem" }) return Command.Wait(raw[from].trim(',', '.').dropLast(3))
         val wrote = w.indexOfFirst { it == "yazanda" || it == "yazsa" || it.startsWith("yazan") && it.endsWith("kimi") }
         if (wrote > 0 && w.drop(wrote).any { it == "de" || it == "deyersen" || it == "xeber" || it == "bildir" }) return Command.Wait(name(raw.subList(0, wrote), w.subList(0, wrote)))
         if (w.any { it == "gozle" } && w.any { it.startsWith("cavab") }) return Command.Wait(name(raw, w.map { if (it == "gozle" || it.startsWith("cavab")) "bir" else it }).let { s -> s.split(' ').filter { Az.fold(it) != "bir" && Az.fold(it) != "gozle" && !Az.fold(it).startsWith("cavab") }.joinToString(" ") })
-        if (has("qacirmisam", "ne var ne yox", "yenilik", "xulase", "ne olub", "neler olub")) return Command.Missed
+        if (has("qacirmisam", "ne bas ver", "ne var ne yox", "yenilik", "xulase", "ne olub", "neler olub")) return Command.Missed
         if (has("gecen xeyre", "geceniz xeyre", "yatiram", "yatmaga gedirem")) return Command.Night(When.find(w, now)?.let { f -> if (f.other != null && f.other.hour in 4..11) When.Found(f.other, f.used) else f })
+        if (has("imtahana hazirlas", "narahat elemesin", "narahat etmesin") || (has("telefonu sustur", "telefonumu sustur", "telefonu sakitlesdir") && write == Int.MAX_VALUE)) return Command.Study(Az.numbers(w).firstOrNull()?.let { n -> if (has("saat")) n * 60 else n }?.takeIf { it in 5..600 })
         if (has("ders", "oxumag")) {
             if (has("bitir ", "bitdi", "qurtardi", "bitti", "dayandir")) return Command.StudyEnd
             if (has("basla", "rejim")) return Command.Study(Az.numbers(w).firstOrNull()?.let { n -> if (has("saat")) n * 60 else n }?.takeIf { it in 5..600 })
         }
-        if (has("baxis", "nece baxan", "izleyici", "kanalim")) return Command.Views
+        if ((has("video", "kanal") && has("bax", "izle", "veziyyet", "nece")) || has("baxis", "nece baxan", "izleyici", "kanalim")) return Command.Views
         val pc = w.indexOfFirst { it.startsWith("komputer") || it == "pcden" || it.startsWith("noutbuk") || it.startsWith("laptop") }
         if (pc >= 0 && write == Int.MAX_VALUE && w.any { it in setOf("getir", "gonder", "tap", "yukle", "cek", "getirsene", "ver") }) {
             return Command.FromPc(rest(setOf(pc), "getir", "gonder", "tap", "yukle", "cek", "getirsene", "ver", "mene", "fayli", "faylini", "faylimi", "fayl", "telefona"))
         }
         if (has("ne ede bilirsen", "neler bacarirsan", "ne bacarirsan", "komek ele")) return Command.Help
-        if (has("planlarim", "gozleyen mesaj", "planlasdirilmis", "xatirlatmalar", "ne planlas")) return Command.Plans
+        if (has("planlarim", "planlasdirmisam", "gozleyen mesaj", "planlasdirilmis", "xatirlatmalar", "ne planlas")) return Command.Plans
         return null
+    }
+
+    /** "beş vur on iki neçə edir", "120 böl 4": done exactly here, because a model on a phone guesses at sums. */
+    private fun sum(w: List<String>): String? {
+        val sign = w.indexOfFirst { it in setOf("vur", "vuraq", "x", "*", "ustegel", "topla", "arti", "+", "cix", "cixaq", "minus", "bol", "bolek") }
+        if (sign <= 0) return null
+        val a = Az.numbers(w.take(sign)).singleOrNull() ?: return null; val b = Az.numbers(w.drop(sign + 1)).singleOrNull() ?: return null
+        val r = when (w[sign]) { "vur", "vuraq", "x", "*" -> a.toLong() * b; "ustegel", "topla", "arti", "+" -> a.toLong() + b; "cix", "cixaq", "minus" -> a.toLong() - b
+            else -> if (b == 0) return "Sıfıra bölmək olmaz" else if (a % b == 0) (a / b).toLong() else return "%.3f".format(java.util.Locale.ROOT, a.toDouble() / b).trimEnd('0').replace('.', ',') }
+        return "$r"
     }
 
     private fun recall(raw: List<String>, w: List<String>): Command? {
         val text = " " + w.joinToString(" ") + " "
-        val ask = setOf("harada", "hardadir", "haradadir", "hara", "kimdedir", "kimde", "nedir", "necedir", "neceydi", "haradaydi", "kime", "ne", "necenci", "kim", "harda", "haraya")
-        return if (w.any { it in ask } && (raw.last().endsWith("?") || w.last() in ask || listOf(" yadinda", " haraya qoy", " kime ver").any { it in text })) Command.Recall(raw.joinToString(" ")) else null
+        val ask = setOf("harada", "harda", "hardadir", "haradadir", "hara", "kimdedir", "kimde", "nedir", "necedir", "neceydi", "haradaydi", "kime", "ne", "necenci", "kim", "haraya")
+        return if (w.any { it in ask } && (raw.last().endsWith("?") || w.last() in ask || listOf(" yadinda", " haraya qoy", " kime ver", " harada qoy", " harda qoy", " haraya").any { it in text })) Command.Recall(raw.joinToString(" ")) else null
     }
 
     private fun message(raw: List<String>, w: List<String>, verb: Int, now: LocalDateTime): Command {

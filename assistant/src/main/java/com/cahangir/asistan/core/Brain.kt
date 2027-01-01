@@ -15,8 +15,8 @@ OPEN|app name
 TIMER|minutes
 ALARM|time
 REMIND|what|time
-REMEMBER|fact
-RECALL|question
+REMEMBER
+RECALL
 WAIT|name
 STUDY|minutes
 NIGHT|time
@@ -27,6 +27,7 @@ PC|file name
 TORCH|on
 TORCH|off
 SAY|short answer in Azerbaijani
+REMEMBER = the sentence tells a fact to keep. RECALL = the user asks where or to whom something of theirs went.
 Rules: copy names, texts and times from the sentence, do not invent or translate them. Write times as HH:MM or as they were said. MISSED = who wrote, what is new. WAIT = tell the user when that person writes. VIEWS = views of the user's YouTube videos. PC = get a file from the computer. STUDY = quiet phone for studying. NIGHT = going to sleep. Use SAY only for a question you can answer yourself, in at most two short sentences; if you are not sure, answer SAY|Bunu bilmirəm.
 Examples:
 Camala bir zəng vurasan = CALL|Camal
@@ -35,9 +36,14 @@ gecə on ikidə Aytənin ad günüdür təbrik elə onu = MESSAGE|Aytən|Ad gün
 mənə instaqram lazımdır = OPEN|Instagram
 makaron qoymuşam on dəqiqəyə hazır olacaq = TIMER|10
 yaddan çıxmasın sabah saat onda həkimə getməliyəm = REMIND|Həkimə getməliyəm|sabah 10:00
-maşının açarı şkafdadır bunu unutma = REMEMBER|Maşının açarı şkafdadır
+maşının açarı şkafdadır bunu unutma = REMEMBER
+qayçını hara qoydum görəsən = RECALL
+Ayseldən xəbər çıxan kimi mənə de = WAIT|Aysel
+səkkizdə məni yuxudan elə = ALARM|08:00
+səs-küy olmasın oxumalıyam = STUDY|45
 telefonumu sakitləşdir imtahana hazırlaşıram = STUDY|45
 bu gün mənə yazan olubmu = MISSED
+referat masaüstündə idi onu mənə çatdır = PC|referat
 Fransanın paytaxtı haradır = SAY|Fransanın paytaxtı Parisdir.
 """.trim()
 
@@ -56,8 +62,11 @@ Fransanın paytaxtı haradır = SAY|Fransanın paytaxtı Parisdir.
             "OPEN" -> a(1).takeIf { it.isNotEmpty() }?.let { Command.Open(it) }
             "TIMER" -> a(1).filter(Char::isDigit).toIntOrNull()?.takeIf { it in 1..600 }?.let { Command.Timer(it * 60) }
             "ALARM" -> time(1)?.let { f -> (f.other?.takeIf { it.hour in 4..11 } ?: f.at).let { Command.Alarm(it.hour, it.minute) } }
-            "REMIND" -> a(1).takeIf { wasSaid(it, said, .5) }?.let { Command.Remind(it, time(2)) }
-            "REMEMBER" -> a(1).takeIf { wasSaid(it, said, .7) }?.let { Command.Remember(it) }
+            // "səhər yeddidə məni durquz" is a clock, whatever the model calls it.
+            "REMIND" -> if (Az.words(said).map(Az::fold).any { w -> listOf("oyad", "oyat", "durquz", "durmali", "qalxmali", "yuxudan").any { w.startsWith(it) } } && time(2) != null)
+                time(2)!!.let { f -> (f.other?.takeIf { it.hour in 4..11 } ?: f.at).let { Command.Alarm(it.hour, it.minute) } } else a(1).takeIf { wasSaid(it, said, .5) }?.let { Command.Remind(it, time(2)) }
+            // The user's own words are kept, not the model's.
+            "REMEMBER" -> if (Az.words(said).map(Az::fold).any { it in ASKS }) Command.Recall(said) else Command.Remember(said.trim().replace(Regex("(?iu)[ ,]+((bunu |onu )?(unutma|yadından çıxmasın|bilmiş ol|yadda qalsın|yadında olsun))[.!]?$"), "").replaceFirstChar { if (it == 'i') "İ" else it.uppercase() })
             "RECALL" -> Command.Recall(said)
             "WAIT" -> name(1)?.let { Command.Wait(it) }
             "STUDY" -> Command.Study(a(1).filter(Char::isDigit).toIntOrNull()?.takeIf { it in 5..600 })
@@ -65,9 +74,10 @@ Fransanın paytaxtı haradır = SAY|Fransanın paytaxtı Parisdir.
             "MISSED" -> Command.Missed
             "VIEWS" -> Command.Views
             "PLANS" -> Command.Plans
-            "PC" -> a(1).takeIf { wasSaid(it, said, .5) }?.let { Command.FromPc(it) }
+            "PC" -> a(1).takeIf { wasSaid(it, said, .5) }?.let { f -> Command.FromPc(Az.words(f).filter { w -> Az.fold(w).let { x -> x !in PC_WORDS && !x.startsWith("komputer") && !x.startsWith("noutbuk") && !x.startsWith("fayl") } }.joinToString(" ").ifEmpty { f }) }
             "TORCH" -> Command.Torch(Az.fold(a(1)) != "off")
-            "SAY" -> a(1).takeIf { it.isNotEmpty() }?.let { Command.Say(it) }
+            // A question back, or "I don't know", is not an answer.
+            "SAY" -> a(1).takeIf { it.isNotEmpty() && !it.endsWith("?") && "bilmirəm" !in it && "məlumatım yox" !in it }?.let { Command.Say(it) }
             else -> null
         }
     }
@@ -79,5 +89,7 @@ Fransanın paytaxtı haradır = SAY|Fransanın paytaxtı Parisdir.
         return t.count { a -> s.any { b -> a == b || Az.stems(a).any { x -> x.length > 2 && x in Az.stems(b) } || (minOf(a.length, b.length) >= 4 && (a.startsWith(b) || b.startsWith(a))) } } >= t.size * part
     }
 
+    private val ASKS = setOf("harada", "harda", "hara", "haraya", "hardadir", "haradadir", "kime", "kimdedir", "kimde", "ne", "nece")
+    private val PC_WORDS = setOf("qalib", "onu", "mene", "at", "atarsan", "lazimdir", "lazim", "gonder", "getir", "var", "idi", "bir", "senedi", "olan", "masaustunde", "masaustundeki")
     private val WORDS = setOf("CALL", "MESSAGE", "OPEN", "TIMER", "ALARM", "REMIND", "REMEMBER", "RECALL", "WAIT", "STUDY", "NIGHT", "MISSED", "VIEWS", "PLANS", "PC", "TORCH", "SAY")
 }

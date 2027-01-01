@@ -63,4 +63,27 @@ class LaterTest {
         assertEquals(Command.Message("Camala", "Nə qaçırmışam"), p("Camala yaz ki nə qaçırmışam"))
         assertTrue(p("sabah hava necə olacaq") is Command.Unknown)
     }
+
+    @Test fun `what the model says is checked`() {
+        fun b(a: String, s: String) = Brain.command(a, s, now)
+        assertEquals(Command.Remember("Zaurun mənə iyirmi manat borcu var"), b("REMEMBER|Zaur|iyirmi manat", "Zaurun mənə iyirmi manat borcu var yadda qalsın"))
+        assertEquals(Command.Recall("pasportumu harada qoymuşdum"), b("REMEMBER|x", "pasportumu harada qoymuşdum"))
+        assertEquals(Command.Alarm(7, 0), b("REMIND|oyadarsan|səhər 07:00", "mən yatıram səhər yeddidə oyadarsan"))
+        assertEquals(Command.FromPc("fizika təqdimatı"), b("PC|fizika təqdimatı noutbukda qalıb onu mənə at", "fizika təqdimatı noutbukda qalıb onu mənə at"))
+        assertNull(b("CALL|Nigar", "anamla danışmaq istəyirəm")); assertNull(b("SAY|Nə etməliyəm?", "x")); assertNull(b("blah", "x"))
+        assertEquals("2027-01-02T00:00", (b("MESSAGE|Nigar|Ad günün mübarək|00:00", "gecə on ikidə Nigarın ad günüdür") as Command.Message).at?.at.toString())
+    }
+
+    @Test fun `sums and small talk`() {
+        assertEquals(Command.Say("60"), p("beş vur on iki neçə edir")); assertEquals(Command.Say("30"), p("120 böl 4")); assertEquals(Command.Say("2,5"), p("10 böl 4"))
+        assertEquals(Command.Wait("Camal"), p("Camaldan mesaj gəlsə dərhal mənə bildir")); assertEquals(Command.Study(null), p("imtahana hazırlaşacağam heç kim narahat eləməsin"))
+        assertEquals(Command.Views, p("videolarıma neçə adam baxıb")); assertEquals(Command.Plans, p("sabaha nə planlaşdırmışam"))
+        assertEquals(Command.Recall("pasportumu harada qoymuşdum"), p("pasportumu harada qoymuşdum"))
+        assertEquals("Camala", Az.dative("Camal")); assertEquals("Mamaya", Az.dative("Mama")); assertEquals("Nərminə", Az.dative("Nərmin"))
+    }
+
+    @Test fun `facts are found`() {
+        val f = listOf(Fact("Kitabı Camala verdim", 1), Fact("Maşının açarı şkafdadır", 2), Fact("Kitabı Zaura verdim", 3))
+        assertEquals("Kitabı Zaura verdim", Facts.find("kitab kimdədir", f).first().text); assertEquals("Maşının açarı şkafdadır", Facts.find("açar haradadır?", f).single().text); assertTrue(Facts.find("pasport haradadır", f).isEmpty())
+    }
 }

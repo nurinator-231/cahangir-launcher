@@ -120,7 +120,7 @@ class Doing(private val a: MainActivity) {
             is Command.FromPc -> Pc(a, this).bring(c.file)
             Command.Plans -> plans()
             Command.Help -> help()
-            is Command.Say -> { show(c.text, "Telefondakı AI cavab verdi, səhv ola bilər."); a.speak(c.text) }
+            is Command.Say -> { show(c.text, if (guessed) "Telefondakı AI cavab verdi, səhv ola bilər." else ""); a.speak(c.text) }
             is Command.Unknown -> unknown(c.text, askAgain)
         }
     }
@@ -389,7 +389,7 @@ class Doing(private val a: MainActivity) {
 
     // ---- study and night ----
 
-    private fun askQuiet(tried: Boolean = false) = show("Telefonu susdura bilim?", if (tried) "İcazə verilməyib. Siyahıda Cahangir Asistanı tap və yandır." else "Açılan səhifədə “Narahat etmə” icazəsini Cahangir Asistana ver. Bir dəfə lazımdır.", close, Button("İcazə ver", true) { ask(Quiet.settings(a), QUIET) })
+    private fun askQuiet(tried: Boolean = false) = show("Telefonu susdura bilim?", if (tried) "İcazə verilməyib. Siyahıda Cahangir Asistanı tap və yandır." else "Açılan səhifədə “Narahat etmə” icazəsini Cahangir Asistana ver. Bir dəfə lazımdır.", close, Button("İcazə ver", true) { ask(Quiet.settings(), QUIET) })
     private var after: (() -> Unit)? = null
 
     private fun study(minutes: Int?) {

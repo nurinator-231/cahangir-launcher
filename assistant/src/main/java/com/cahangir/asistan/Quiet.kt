@@ -9,7 +9,7 @@ import android.provider.Settings
 object Quiet {
     private fun nm(c: Context) = c.getSystemService(NotificationManager::class.java)
     fun allowed(c: Context) = nm(c).isNotificationPolicyAccessGranted
-    fun settings(c: Context): Intent = Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_DETAIL_SETTINGS, android.net.Uri.parse("package:" + c.packageName))
+    fun settings(): Intent = Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)
 
     fun start(c: Context): Boolean {
         if (!allowed(c)) return false

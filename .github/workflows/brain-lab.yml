@@ -19,7 +19,7 @@ jobs:
       matrix:
         include:
           - { id: gemma4-e2b, repo: litert-community/gemma-4-E2B-it-litert-lm, want: 'gemma-4-E2B-it.litertlm' }
-          - { id: qwen3-06b, repo: litert-community/Qwen3-0.6B, want: '' }
+
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
