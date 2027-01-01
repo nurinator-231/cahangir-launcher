@@ -14,6 +14,7 @@ concurrency:
 
 permissions:
   contents: write
+  actions: read
 
 jobs:
   build:
@@ -63,7 +64,7 @@ jobs:
       matrix:
         image: ['android-36;google_apis', 'android-37.0;google_apis']
         part: [open, ear, calls, chat, later, day, pc]
-        include: [{ image: 'android-36;google_apis', part: model }]
+        include: [{ image: 'android-36;google_apis', part: model }, { image: 'android-36;google_apis', part: fetch }, { image: 'android-37.0;google_apis', part: fetch }]
     env:
       ANDROID_AVD_HOME: /home/runner/avd
     steps:
@@ -77,6 +78,13 @@ jobs:
       - name: The model
         if: matrix.part == 'model'
         run: curl -sSLf -o "$RUNNER_TEMP/model" 'https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/resolve/main/gemma-4-E2B-it.litertlm'; ls -la "$RUNNER_TEMP/model"; df -h / | tail -1
+      # The version the user has: its unfinished download has to be taken over.
+      - name: The version before
+        if: matrix.part == 'fetch'
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          gh run download 53205034379 -R ${{ github.repository }} -n emulator-only-do-not-install -D before; ls -la before
+          curl -sSI 'https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/resolve/main/gemma-4-E2B-it.litertlm' | grep -iE '^HTTP|x-repo-commit|^location|x-linked-size|accept-ranges' | cut -c1-160
       - name: Walk
         run: |
           yes | sdkmanager "system-images;${{ matrix.image }};x86_64" > /dev/null || { sdkmanager --list | grep 'system-images;android-3[67]'; exit 1; }
@@ -96,7 +104,7 @@ jobs:
             adb shell 'setprop sys.boot_completed 0; stop; sleep 2; start'; up; bar; sleep 10; adb shell cmd overlay lookup android android:bool/config_disableTaskSnapshots ;;
           esac
           adb shell df -h /data; python3 -c 'import cryptography' || sudo apt-get install -y python3-cryptography > /dev/null
-          python3 scripts/device/assistant.py test-only/walk.apk out ${{ matrix.part }} "$RUNNER_TEMP/model"
+          python3 scripts/device/assistant.py test-only/walk.apk out ${{ matrix.part }} "$RUNNER_TEMP/model" before/walk.apk
       - name: What YouTube gives without an account
         if: matrix.part == 'day'
         run: |

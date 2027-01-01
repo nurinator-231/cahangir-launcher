@@ -30,6 +30,26 @@ class CoreTest {
         assertEquals(Command.Message("anama", "Məni 7-də oyat"), p("anama yaz ki məni 7-də oyat"))
     }
 
+    @Test fun `hurried typing and words run together`() {
+        for (s in listOf("camala yazki salam", "camala yazkı salam", "camala yaz kı salam", "camala yaz ke salam", "camala yaz salam", "camala yaz:salam", "camala yazki, salam", "camala deki salam", "camala dəki salam", "camala de ki salam", "camala de salam",
+            "camala salam de", "camala salam yaz", "camala yazz ki salam", "camalayaz ki salam", "camalayazki salam", "camala mesac yaz salam", "camala mesaj yazki salam", "camala msj at salam", "camala sms yaz ki salam", "camala mesaj gondər ki salam", "camala mesaj göndar salam",
+            "camala salam gonderki", "camala vatsapda yazki salam", "vatsapda camala yazki salam", "yaz camala salam", "yaz camala ki salam", "mesaj at camala ki salam", "mesaj yaz camala salam", "camala soyle ki salam", "camala yazarsanki salam", "camala çatdırki salam"))
+            assertEquals(s, Command.Message("camala", "Salam"), p(s))
+        for (s in listOf("camala zengele", "camala zəng ələ", "camala zenk ele", "camala zenq vur", "camala zeng", "camalazengele", "camala zəngəlo", "zeng et camala", "zengele camala")) assertEquals(s, Command.Call("camala"), p(s))
+        assertEquals(Command.Message("camal", "Salam"), p("camal yazki salam"))
+        assertEquals(Command.Call("camal"), p("camalla danismaq isteyirem"))
+        for (s in listOf("nə qaçırmışam", "ne qacirmisam", "neqacirmisam", "ne qacrmisam", "mənə de ki nə qaçırmışam")) assertEquals(s, Command.Missed, p(s))
+        for (s in listOf("derse baslayiram", "dersebaslayiram", "dərsə başlıram", "ders rejimi")) assertEquals(s, Command.Study(null), p(s))
+        for (s in listOf("yadinda saxla açar şkafdadır", "yadindasaxla açar şkafdadır", "yadında saxlaki açar şkafdadır", "yadimda saxla açar şkafdadır")) assertEquals(s, Command.Remember("Açar şkafdadır"), p(s))
+        for (s in listOf("5 deqiqeden sonra xatirlatki cay", "5 deqiqeden sonra xatirlad cay", "xatrlat 5 deqiqeden sonra cay", "5 deqiqeden sonra de cay")) assertEquals(s, "Cay", (p(s) as Command.Remind).text)
+        for (s in listOf("instagram", "instagrama bax", "instagrami ach", "instagrami acc")) assertEquals(s, "Instagram", app(s))
+        assertEquals(Command.Timer(600), p("10 deqiqe taymr qoy")); assertEquals(Command.Torch(true), p("feneryandir")); assertEquals(Command.FromPc("fizikani"), p("kampyuterden fizikani getir"))
+        assertEquals(Command.Message("camala", "10 dəqiqəyə çatıram"), p("10 dəqiqəyə çatıram camala yaz"))
+        // The message's own words stay as they are.
+        assertEquals(Command.Message("camala", "Anama deki mesac yazsın"), p("camala yaz ki anama deki mesac yazsın"))
+        for (s in listOf("evde deyilem", "salam necesen", "camal kimdir", "niyaz", "piyaz")) assertTrue(s, p(s).let { it is Command.Unknown || it is Command.Recall })
+    }
+
     @Test fun `apps and small things`() {
         assertEquals(Command.Open("WhatsApp-ı"), p("WhatsApp-ı aç"))
         assertEquals(Command.Open("instaqramı"), p("mənə instaqramı aç"))

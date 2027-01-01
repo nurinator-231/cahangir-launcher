@@ -169,6 +169,7 @@ def ear():
 
 
 def calls():
+    say("zaur salam necesen"); expect(sees("Hansını edim", 8) and sees("zəng et", 1), "a sentence without a verb: offers what it can have been"); shot("offers"); tap("Bağla"); time.sleep(1)
     say("anama zeng ele"); expect(sees("Zəng edirəm", 4), "“anama” is found as Mamam"); stop = next((p for v, p in LAST if v == "Dayandır"), None); shot("calling"); expect(until(lambda: state() == 2, 10), "and called when the ring has closed"); shot("incall"); hang_up()
     say("camala zeng vur", f"; sleep 1.2; input tap {stop[0]} {stop[1]}"); time.sleep(5); expect(state() == 0, "Dayandır stops a call before it is made"); hang_up()
     say("qardasima zeng ele"); expect(sees("kimdir?"), "asks who “qardaş” is"); shot("who"); tap("Kontakt seç"); time.sleep(1.5); shot("pick"); expect(tap("Zaur"), "Zaur is in the list")
@@ -176,6 +177,7 @@ def calls():
     say("qardasimi yig"); expect(sees("Zaur", 4), "and is remembered in another form of the word"); hang_up(); time.sleep(3); hang_up()
     say("aysele zeng ele"); expect(sees("Hansı?", 9), "two Aysels: it asks which"); shot("which"); tap("Bağla"); time.sleep(1)
     say("camala yaz ki 10 deqiqeye catiram"); expect(sees("WhatsApp tapılmadı"), "says that WhatsApp is missing here")
+    say("camala yazki salam"); expect(sees("WhatsApp tapılmadı"), "yazki is yaz ki")
     setting("Tanıdığım adlar"); expect(sees("qardas", 5), "remembered names stand in the settings"); shot("settings")
 
 
@@ -275,6 +277,26 @@ def model():
     say("Fransanin paytaxti haradir"); expect(sees("bacarmıram", 60), "a question about the world is not answered by guessing"); shot("modelask")
 
 
+def fetch():
+    """The model's download itself: begun by the version the user had, taken over by this one, broken off in every way there is."""
+    old = sys.argv[5]; F = f"/data/media/0/Android/data/{PKG}/files"; part = lambda: int((re.findall(r"(\d+) \S*gemma-4-E2B-it.part", sh(f"stat -c '%s %n' {F}/*")) or [0])[0])
+    setting("Telefondakı AI"); expect(sees("Yüklə", 5), "offers the download"); adb("root"); time.sleep(4); adb("wait-for-device")
+    def log(): note("      " + sh(f"run-as {PKG} true; cat /data/data/{PKG}/shared_prefs/mind.xml")[-1800:])
+    if "0.2." in sh(f"dumpsys package {PKG} | grep versionName"):
+        adb("uninstall", PKG); note("      old: " + adb("install", old)); rights(); setting("Telefondakı AI"); tap("Yüklə"); time.sleep(6); tap("Yüklə") if sees("yalnız Wi-Fi", 0) else None
+        time.sleep(30); note("      the old way after 30 s: " + " | ".join(v for v, _ in texts())[:300]); note("      " + sh("dumpsys jobscheduler | grep -A25 'providers.downloads' | grep -iE 'JOB #|Required|Unsatisfied|Ready' | head -12")); note("      " + sh(f"ls -la {F}"))
+        note("      new: " + adb("install", "-r", sys.argv[1]))
+    setting("Telefondakı AI"); time.sleep(8); shot("fetch"); first = part(); note("      " + " | ".join(v for v, _ in texts())[:400]); expect(sees("MB", 3) and until(lambda: part() > first, 30), "it goes on by itself in the new version and says how much"); log()
+    sh("input keyevent KEYCODE_HOME"); time.sleep(3); x = part(); time.sleep(6); y = part(); expect(y > x, f"and while the assistant is closed {x // 10**6} -> {y // 10**6} MB")
+    shade = sh("dumpsys notification --noredact | grep -E 'android.title=|android.text=' | head -8"); expect("Yüklənir" in shade, "the notification shows it: " + shade.replace("\n", " ")[:200])
+    sh("cmd netpolicy set metered-network AndroidWifi true; svc data disable"); time.sleep(6); setting("Telefondakı AI"); expect(sees("gözləyirəm", 15) and sees("Yenidən cəhd et", 2), "a limited network: says what it waits for"); shot("fetchwait"); x = part(); time.sleep(4); expect(part() == x, "and takes nothing"); tap("Yenə də yüklə") or tap("Mobil internetlə"); expect(until(lambda: part() > x, 20), "until told to"); shot("fetchmobile")
+    sh("svc wifi disable; svc data disable; cmd connectivity airplane-mode enable"); expect(sees("İnternet gözləyirəm", 25), "no network: says so"); shot("fetchnone"); x = part(); sh("cmd connectivity airplane-mode disable; svc wifi enable; svc data enable"); expect(until(lambda: part() > x, 60), "and goes on when it is back")
+    sh(f"am force-stop {PKG}"); time.sleep(2); x = part(); setting("Telefondakı AI"); expect(until(lambda: part() > x, 30), f"stopped by force at {x // 10**6} MB it goes on from there"); expect(part() >= x, "nothing thrown away")
+    tap("Dayandır"); expect(sees("Davam et", 8), "can be stopped"); shot("fetchstopped"); x = part(); time.sleep(4); expect(part() == x and x > 0, "and keeps what came"); tap("Davam et"); expect(until(lambda: part() > x, 20), "and goes on")
+    sh("input keyevent KEYCODE_HOME"); whole = lambda: 'name="checked" value="true"' in sh(f"cat /data/data/{PKG}/shared_prefs/mind.xml"); expect(until(whole, 900), "the whole file comes with the assistant closed, and is the right one"); log(); time.sleep(3)
+    expect("hazırdır" in sh("dumpsys notification --noredact | grep android.title="), "says when it is ready"); setting("Telefondakı AI"); expect(sees("Sına", 10), "ready to be tried"); shot("fetchready")
+
+
 def pc():
     """The real app against a pretend computer on the build machine. Pairing is written in by hand: the emulator's network carries no broadcast."""
     import base64, hashlib, json, os, sys as system
@@ -305,7 +327,7 @@ def crashes():
 PARTS = {
     "open": [first], "ear": [rights, contacts, ear], "calls": [rights, contacts, calls], "chat": [rights, contacts, fake, inbox, by_itself],
     "later": [rights, contacts, fake, plans], "day": [rights, contacts, quiet, rest],
-    "model": [rights, contacts, model], "pc": [rights, pc],
+    "model": [rights, contacts, model], "fetch": [rights, fetch], "pc": [rights, pc],
 }
 try:
     ready()

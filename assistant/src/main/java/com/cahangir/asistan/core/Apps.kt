@@ -10,7 +10,7 @@ object Apps {
         "kalkulyator" to "calculator", "hesablayici" to "calculator", "spotifa" to "spotify", "xrom" to "chrome", "qugl" to "google", "spotifay" to "spotify", "qeydler" to "notes", "fayllar" to "files",
         "cemini" to "gemini", "bolt" to "bolt")
     /** Words that mean an app and hardly anything else; where such a one stands in the sentence. */
-    private val ONLY_APPS = setOf("instaqram", "insta", "vatsap", "vatsapp", "votsap", "whatsap", "whatsapp", "yutub", "yutup", "youtube", "feysbuk", "telegram", "teleqram", "tiktok", "tiktak", "kamera", "qalereya", "parametrler", "xerite", "teqvim",
+    private val ONLY_APPS = setOf("instaqram", "instagram", "facebook", "insta", "vatsap", "vatsapp", "votsap", "whatsap", "whatsapp", "yutub", "yutup", "youtube", "feysbuk", "telegram", "teleqram", "tiktok", "tiktak", "kamera", "qalereya", "parametrler", "xerite", "teqvim",
         "kalkulyator", "hesablayici", "xrom", "chrome", "spotifay", "spotify", "spotifa", "cemini", "gemini", "netflix", "gmail")
     fun named(w: List<String>): Int? = w.indices.filter { i -> Az.stems(w[i]).any { it in ONLY_APPS } }.singleOrNull()
 

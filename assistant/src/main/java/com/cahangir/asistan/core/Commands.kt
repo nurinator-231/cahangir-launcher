@@ -58,16 +58,24 @@ object Commands {
         "bu", "elaqe", "nomresine", "nomresini", "telefondan", "menim", "ele", "et", "vur", "edersen", "elersen", "elesene", "aca", "bilersen")
 
     fun parse(said: String, now: LocalDateTime = LocalDateTime.now()): Command {
-        val raw = Az.words(said)
-        val w = raw.map(Az::fold)
+        val tidy = Tidy.of(said)
+        val raw = tidy.raw
+        val w = tidy.w
         if (w.isEmpty()) return Command.Unknown(said)
         teach(raw, w)?.let { return it }
 
+        // "mənə de ki nə qaçırmışam", "mənə de görüm kim yazıb"
+        val ask = w.indices.takeWhile { w[it] in setOf("mene", "de", "deyin", "ki", "gorum", "gorek", "hey", "cahangir") }.size
+        if (ask in 2 until w.size && w.take(ask).let { "mene" in it && ("de" in it || "deyin" in it) }) parse(raw.drop(ask).joinToString(" "), now).let { if (it !is Command.Unknown) return it }
         timer(w)?.let { return it }
         val call = w.indices.firstOrNull { w[it] in CALL || (w[it] == "telefon" && it > 0 && w.getOrNull(it + 1) in setOf("ac", "acarsan", "acsana", "ele", "et", "edersen", "vur")) || (w[it] in CALL_ALONE && it > 0) } ?: Int.MAX_VALUE
         // "sonra" and "axşama" end like a person who is spoken to, but they are the moment.
         val moment = When.find(w, now)?.used.orEmpty()
         val write = w.indices.firstOrNull { i ->
+            // "Camala de gəlirəm", "Camala salam de": written with e it is the verb, with ə it is only an ending.
+            (w[i] == "de" && i > 0 && raw[i].lowercase().trim(',', ':', '.') == "de" && moment.isEmpty() && w.none { it == "mene" || it == "meni" || it.startsWith("yazan") || it.startsWith("yazsa") || it.startsWith("gels") } && if (i + 1 < w.size) i == 1 && toPerson(w[0]) else w.size in 3..12 && toPerson(w[0])) ||
+            // "yaz Camala gəlirəm"
+            (w[i] in WRITE && (i + 1 until minOf(i + 3, w.size)).any { toPerson(w[it]) && (i + 1 until it).all { k -> w[k] in WRITE || w[k] in AFTER } }) ||
             (w[i] in WRITE && (w.subList(0, i).any { it !in FILLER } || w.getOrNull(i + 1) == "ki")) || (w[i] in TELL && (w.getOrNull(i + 1) == "ki" || (i > 0 && i + 1 < w.size && w[i] != "de" && i - 1 !in moment && w[i - 1].last() in "ae"))) ||
                 // "Zaura xatırlat ki", "Camala at ki": to someone, so a message.
                 (w.getOrNull(i + 1) == "ki" && i > 0 && (w[i].startsWith("xatirlat") || w[i] in setOf("at", "atarsan", "catdir", "bildir", "ele", "ver")) && (0 until i).any { k -> k !in moment && w[k].let { it != "mene" && it !in FILLER && it.last() in "ae" && Az.stems(it).size > 1 && !it.endsWith("da") && !it.endsWith("de") } })
@@ -82,6 +90,9 @@ object Commands {
 
         if (first == write && write != Int.MAX_VALUE) return message(raw, w, write, now)
         if (first == clock && clock != Int.MAX_VALUE) clock(w)?.let { return it }
+        // "anamla danışmaq istəyirəm", "Camalnan danışım"
+        val talk = w.indices.firstOrNull { i -> i > 0 && w[i].startsWith("danis") && w[i - 1].let { it.length > 4 && (it.endsWith("la") || it.endsWith("le") || it.endsWith("nan") || it.endsWith("nen")) } }
+        if (talk != null && call == Int.MAX_VALUE) return Command.Call(clean(name(raw.subList(0, talk), w.subList(0, talk)).split(' ').let { n -> n.dropLast(1) + n.last().dropLast(if (Az.fold(n.last()).last() == 'n') 3 else 2) }))
         if (call != Int.MAX_VALUE) {
             val before = name(raw.subList(0, call), w.subList(0, call))
             val who = before.ifEmpty { name(raw.drop(call + 1), w.drop(call + 1)) }
@@ -97,11 +108,15 @@ object Commands {
             val app = name(raw.subList(0, open), w.subList(0, open)).ifEmpty { name(raw.drop(open + 1), w.drop(open + 1)) }
             if (app.isNotEmpty()) return Command.Open(app)
         }
+        // Only an app's name, or "instagrama bax".
+        if (w.size <= 2 || (w.size == 3 && w.last() == "bax")) Apps.named(w)?.let { i -> if (w.indices.all { it == i || w[it] in FILLER || w[it] == "bax" || w[it] == "baxaq" }) return Command.Open(raw[i]) }
         sum(w)?.let { return Command.Say(it) }
         // "xəritəyə baxmaq lazımdır", "qalereyanı göstər"
         if (w.size <= 7 && w.any { it in setOf("lazimdir", "goster", "baxim", "baxaq", "baxmaq", "girim", "girmek", "isteyirem", "kecim") }) Apps.named(w)?.let { return Command.Open(raw[it]) }
         return recall(raw, w) ?: Command.Unknown(said.trim())
     }
+
+    private fun toPerson(w: String) = w.length >= 4 && w.last() in "ae" && Az.stems(w).size > 1 && w !in FILLER && !w.endsWith("da") && !w.endsWith("de") && !w.endsWith("dan") && !w.endsWith("den")
 
     private val ASKED = setOf("var", "varmi", "gelib", "gelibmi", "oxu", "oxusana", "goster", "ne", "nedir")
     /** Where "kim yazıb", "mesajları oxu", "bildiriş var" begins; -1 when nothing like it was said. */
@@ -149,7 +164,7 @@ object Commands {
         fun rest(used: Set<Int>, vararg drop: String) = raw.filterIndexed { i, _ -> i !in used && w[i] !in drop }.joinToString(" ").trim(' ', ',', ':', '.', '?')
 
         if (has("yadinda saxla", "yadda saxla", "yaddasina yaz", "qeyd ele", "qeyd et ")) {
-            val i = head.indexOfFirst { it == "saxla" || it == "yaz" || it == "ele" || it == "et" }
+            val i = head.indexOfFirst { it == "saxla" || it == "yaz" || it == "ele" || it == "et" }.let { if (it >= 0) it else head.indexOfFirst { h -> h.startsWith("saxla") || h.startsWith("yaz") || h.startsWith("ele") } }.coerceAtLeast(0)
             val before = raw.subList(0, i).filterIndexed { k, _ -> w[k] !in setOf("yadinda", "yadda", "yaddasina", "qeyd", "bunu", "hey", "cahangir") }
             val after = raw.drop(i + 1).dropWhile { Az.fold(it) == "ki" }
             return Command.Remember(sentence(clean(after.ifEmpty { before })))
@@ -163,6 +178,9 @@ object Commands {
         // "Camaldan mesaj gəlsə mənə bildir"
         val from = w.indexOfFirst { it.length > 4 && (it.endsWith("dan") || it.endsWith("den")) }
         if (from >= 0 && w.any { it.startsWith("mesaj") || it.startsWith("cavab") || it == "nese" } && w.any { it == "gelse" || it == "gelende" || it == "gelen" || it == "gozleyirem" }) return Command.Wait(raw[from].trim(',', '.').dropLast(3))
+        // "5 dəqiqədən sonra de çay hazırdır"
+        if (write == Int.MAX_VALUE) w.indexOfFirst { it == "de" || it == "deyin" }.takeIf { it > 0 && it < w.lastIndex && raw[it].lowercase().startsWith("de") }?.let { d -> When.find(w.subList(0, d), now)?.let { f ->
+            if (f.used.size >= d - 1) return Command.Remind(sentence(rest(f.used + d, "mene", "ki")), f) } }
         // "çay qoymuşam, 5 dəqiqədən sonra de"
         if (write == Int.MAX_VALUE && w.last() in setOf("de", "deyersen", "denen") && w.size > 3) When.find(w, now)?.let { f -> val t = rest(f.used + w.lastIndex, "mene", "ki"); if (t.isNotEmpty()) return Command.Remind(sentence(t), f) }
         val wrote = w.indexOfFirst { it == "yazanda" || it == "yazsa" }.let { if (it >= 0) it else w.indices.firstOrNull { i -> (w[i] == "yazan" && w.getOrNull(i + 1) == "kimi") || (w[i] == "cavab" && w.getOrNull(i + 1) in setOf("verse", "verende", "yazsa")) } ?: -1 }
@@ -176,11 +194,11 @@ object Commands {
         if (has("imtahana hazirlas", "narahat elemesin", "narahat etmesin", "mane olmasin") || (has("telefonu sustur", "telefonumu sustur", "telefonu sakitlesdir") && write == Int.MAX_VALUE)) return Command.Study(Az.numbers(w).firstOrNull()?.let { n -> if (has("saat")) n * 60 else n }?.takeIf { it in 5..600 })
         if (has("ders", "oxumag")) {
             if (has("bitir ", "bitdi", "qurtardi", "bitti", "dayandir")) return Command.StudyEnd
-            if (has("basla", "rejim")) return Command.Study(Az.numbers(w).firstOrNull()?.let { n -> if (has("saat")) n * 60 else n }?.takeIf { it in 5..600 })
+            if (has("basl", "rejim")) return Command.Study(Az.numbers(w).firstOrNull()?.let { n -> if (has("saat")) n * 60 else n }?.takeIf { it in 5..600 })
         }
         if ((has("video", "kanal") && has("bax", "izle", "veziyyet", "nece")) || has("baxis", "nece baxan", "izleyici", "kanalim")) return Command.Views
         val pc = w.indexOfFirst { it.startsWith("komputer") || it == "pcden" || it.startsWith("noutbuk") || it.startsWith("laptop") }
-        if (pc >= 0 && (write == Int.MAX_VALUE || (w[write] in setOf("gonder", "yolla") && w[pc].let { it.endsWith("dan") || it.endsWith("den") } && w.getOrNull(write + 1) != "ki" && w.subList(0, write).none { it != "mene" && it.last() in "ae" && Az.stems(it).size > 1 })) && w.any { it in setOf("getir", "gonder", "tap", "yukle", "cek", "getirsene", "ver") }) {
+        if (pc >= 0 && (write == Int.MAX_VALUE || (w[write] in setOf("gonder", "yolla") && w[pc].let { it.endsWith("dan") || it.endsWith("den") } && w.getOrNull(write + 1) != "ki" && w.subList(0, write).none { it != "mene" && it != "telefona" && it.last() in "ae" && Az.stems(it).size > 1 })) && w.any { it in setOf("getir", "gonder", "tap", "yukle", "cek", "getirsene", "ver") }) {
             return Command.FromPc(rest(setOf(pc), "getir", "gonder", "tap", "yukle", "cek", "getirsene", "ver", "mene", "fayli", "faylini", "faylimi", "fayl", "telefona"))
         }
         if (has("ne ede bilirsen", "neler bacarirsan", "ne bacarirsan", "komek ele")) return Command.Help
@@ -220,14 +238,22 @@ object Commands {
         var start = verb + 1
         while (start < w.size && (w[start] in WRITE || w[start] in TELL || w[start] in AFTER)) start++
         val moment = When.find(w.subList(0, start), now)
-        val keep = w.indices.filter { it < verb && it !in moment?.used.orEmpty() && w[it] !in FILLER && !CHAT_APP.matches(w[it]) && !(moment != null && w[it] == "saat") && w[it] !in setOf("cavab", "men", "ona", "bunu", "xeber") }
+        val keep = w.indices.filter { it < verb && it !in moment?.used.orEmpty() && w[it] !in FILLER && !CHAT_APP.matches(w[it]) && !(moment != null && w[it] == "saat") && w[it] !in setOf("cavab", "men", "ona", "bunu", "xeber", "mesaj", "mesaji") }
         var at = verb + 1
         // "mesaj yaz ki", "yaz WhatsApp-dan ki": everything up to the message itself.
         while (at < w.size && (w[at] in WRITE || w[at] in TELL || w[at] == "ki" || w[at] in AFTER || CHAT_APP.matches(w[at]))) at++
         val text = raw.drop(at).joinToString(" ").trim(' ', ',', ':')
+        // "yaz Camala ki gəlirəm", "mesaj at Camala: gəlirəm"
+        if (keep.isEmpty() && w.subList(verb, at).none { it == "ki" }) {
+            val ki = (at + 1..minOf(at + 3, w.lastIndex - 1)).firstOrNull { w[it] == "ki" }
+            if (ki != null && toPerson(w[ki - 1])) return Command.Message(clean(raw.subList(at, ki)), sentence(raw.drop(ki + 1).joinToString(" ").trim(' ', ',', ':')), moment)
+            if (at < w.size && toPerson(w[at])) return Command.Message(clean(listOf(raw[at])), sentence(raw.drop(at + 1).joinToString(" ").trim(' ', ',', ':')), moment)
+        }
         if (keep.isEmpty() && moment == null && text.isNotEmpty()) return Command.Reply(sentence(text))
         if (text.isNotEmpty() || keep.size <= 1) return Command.Message(clean(keep.map { raw[it] }), sentence(text), moment)
         // "Camala gəlirəm yaz": the verb came last, the first word in the dative is the person.
+        // "10 dəqiqəyə çatıram Camala yaz"
+        if (!toPerson(w[keep[0]]) && toPerson(w[keep.last()]) && keep.last() == verb - 1) return Command.Message(clean(listOf(raw[keep.last()])), sentence(keep.dropLast(1).joinToString(" ") { raw[it] }), moment)
         val end = keep.indexOfFirst { Az.stems(w[it]).size > 1 && w[it].last() in "ae" }.takeIf { it >= 0 } ?: return Command.Message(clean(keep.map { raw[it] }), "", moment)
         return Command.Message(clean(keep.take(end + 1).map { raw[it] }), sentence(keep.drop(end + 1).joinToString(" ") { raw[it] }), moment)
     }

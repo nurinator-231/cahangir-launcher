@@ -10,6 +10,9 @@
     <!-- YouTube's public feed, the model's download, the user's own computer. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
+    <!-- The model's download: what network there is, and going on while the app is closed. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.RUN_USER_INITIATED_JOBS" />
     <!-- Reminders and messages at the minute the user said, also after a restart. -->
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
@@ -78,6 +81,8 @@
             <meta-data android:name="android.service.notification.default_autobind_listenerservice" android:value="false" />
             <intent-filter><action android:name="android.service.notification.NotificationListenerService" /></intent-filter>
         </service>
+
+        <service android:name=".FetchJob" android:exported="false" android:permission="android.permission.BIND_JOB_SERVICE" />
 
         <receiver android:name=".Bell" android:exported="false">
             <intent-filter>

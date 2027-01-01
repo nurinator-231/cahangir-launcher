@@ -62,5 +62,5 @@ object Notice {
     fun wrote(c: Context, p: Plan, text: String) = post(c, id(p), "${p.who} yazdı", text, open(c, id(p), READ) { putExtra("who", p.who) })
     fun stillWaiting(c: Context, p: Plan) = post(c, id(p), "${p.who} hələ yazmayıb", "Gözləməyi dayandırdım. Özün yazmaq istəsən, toxun.", open(c, id(p), WRITE) { putExtra("who", p.who) })
 
-    const val SEND = "send"; const val AGAIN = "again"; const val MISSED = "missed"; const val READ = "read"; const val WRITE = "write"
+    const val SEND = "send"; const val AGAIN = "again"; const val MISSED = "missed"; const val READ = "read"; const val WRITE = "write"; const val MIND = "mind"
 }

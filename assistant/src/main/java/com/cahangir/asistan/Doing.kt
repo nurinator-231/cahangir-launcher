@@ -162,10 +162,23 @@ class Doing(private val a: MainActivity) {
     private fun notUnderstood(text: String, askAgain: Boolean) {
         queue.clear()
         val buttons = gemini(text)
+        val offers = offers(text)
+        if (offers.isNotEmpty() && (!askAgain || !a.canListen)) { show("Hansını edim?", "“$text”", *buttons, rows = offers); a.speak("Hansını edim?"); return }
         if (!askAgain || !a.canListen) { show("Bunu hələ bacarmıram", "“$text”", *buttons); a.speak("Bunu hələ bacarmıram"); return }
-        show("Başa düşmədim", "Eşitdiyim: “$text”. Bir də de.", *buttons)
+        show("Başa düşmədim", "Eşitdiyim: “$text”. Bir də de.", *buttons, rows = offers)
         val mine = a.turn
         a.speak("Başa düşmədim, bir də de") { if (mine == a.turn) a.listen(none = { notUnderstood(text, false) }) { a.run(it, spoken = true, second = true) } }
+    }
+
+    /** Someone or some app was named, only the verb was not caught: what it can have been, one touch away. */
+    private fun offers(text: String): List<Row> {
+        val w = Az.words(text); if (w.size > 14) return emptyList()
+        Apps.named(w.map(Az::fold))?.let { i -> Apps.find(w[i], a.apps.get())?.let { app -> return listOf(Row("${app.second} aç") { go(app.first) }) } }
+        fun who(i: Int) = People.find(w[i].trim(',', '.', ':', '?', '!'), memory.map(), phone.contacts()) as? People.Found.One
+        val at = w.indices.firstOrNull { Az.fold(w[it]).length >= 3 && who(it) != null } ?: return emptyList()
+        val name = w[at].trim(',', '.', ':', '?', '!'); val p = who(at)!!.person
+        val rest = w.filterIndexed { i, _ -> i != at }.joinToString(" ").replaceFirstChar { if (it == 'i') "İ" else it.uppercase() }
+        return listOf(if (rest.isEmpty()) Row("${p.name}: mesaj yaz") { askText(p) { message(p, it, null, name) } } else Row("${p.name}: “$rest” yaz") { message(p, rest, null, name) }, Row("${p.name}: zəng et") { confirmCall(p, name) })
     }
 
     // ---- people ----
@@ -514,6 +527,7 @@ class Doing(private val a: MainActivity) {
             Notice.MISSED -> { a.intent = Intent(); missed() }
             Notice.READ -> { a.intent = Intent(); inbox("", s("who")) }
             Notice.WRITE -> { a.intent = Intent(); find(s("who"), "Kimə yazım?") { p, w -> askText(p) { message(p, it, null, w) } } }
+            Notice.MIND -> { a.intent = Intent(); ui.words(true); a.rest(); mindScreen() }
             else -> return false
         }
         return true

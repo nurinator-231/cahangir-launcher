@@ -1,10 +1,8 @@
 package com.cahangir.asistan
 
-import android.app.DownloadManager
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
-import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -19,8 +17,6 @@ import com.google.ai.edge.litertlm.ConversationConfig
 import com.google.ai.edge.litertlm.Engine
 import com.google.ai.edge.litertlm.EngineConfig
 import com.google.ai.edge.litertlm.SamplerConfig
-import java.io.File
-import java.security.MessageDigest
 import java.util.concurrent.Executors
 
 /**
@@ -29,7 +25,7 @@ import java.util.concurrent.Executors
  */
 class Mind(private val a: MainActivity) {
     private val prefs = a.getSharedPreferences("mind", Context.MODE_PRIVATE)
-    private val file = File(a.getExternalFilesDir(null), "gemma-4-E2B-it.litertlm")
+    private val file = Fetch.whole(a)
     private val main = Handler(Looper.getMainLooper())
     private val one = Executors.newSingleThreadExecutor()
     private var engine: Engine? = null
@@ -38,18 +34,8 @@ class Mind(private val a: MainActivity) {
 
     val ready get() = !broken && prefs.getBoolean("checked", false) && file.length() == SIZE
 
-    private fun loading(): Int? { // percent, while it downloads
-        val id = prefs.getLong("job", -1); if (id < 0) return null
-        a.getSystemService(DownloadManager::class.java).query(DownloadManager.Query().setFilterById(id)).use { q ->
-            if (!q.moveToFirst()) return null
-            return when (q.getInt(q.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))) {
-                DownloadManager.STATUS_SUCCESSFUL, DownloadManager.STATUS_FAILED -> null
-                else -> (q.getLong(q.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR)).coerceAtLeast(0) * 100 / SIZE).toInt()
-            }
-        }
-    }
-
-    fun state() = if (ready) "hazırdır" else loading()?.let { "yüklənir, %$it" } ?: if (file.length() == SIZE) "yoxla" else "yüklə"
+    private val loading get() = Fetch.wanted(a) || prefs.getLong("job", -1) >= 0
+    fun state() = if (ready) "hazırdır" else if (loading) "yüklənir, %${Fetch.percent(a)}" else if (file.length() == SIZE) "yoxla" else if (Fetch.have(a) > 0) "yarımçıq, %${Fetch.percent(a)}" else "yüklə"
 
     // ---- answering ----
 
@@ -93,27 +79,38 @@ class Mind(private val a: MainActivity) {
         if (ready) {
             val last = prefs.getString("result", null)
             show("Telefondakı AI", "Gemma 4 E2B, 2,5 GB. Sadə qaydalar cümləni tutmayanda işə düşür, asistan bağlananda yaddaşdan çıxır." + if (last != null) "\n\nSon sınaq: $last" else "\n\nAzərbaycancanı nə qədər tutduğunu bir dəfə sınayaq: 12 cümlə, bir-iki dəqiqə.",
-                arrayOf(back, Button("Sına", true) { test(show, back) }), listOf(Row("Sil, 2,5 GB boşalsın") { close(); file.delete(); prefs.edit().clear().apply(); screen(d, show, back) }))
+                arrayOf(back, Button("Sına", true) { test(show, back) }), listOf(Row("Sil, 2,5 GB boşalsın") { close(); Fetch.drop(a); file.delete(); prefs.edit().clear().apply(); screen(d, show, back) }))
             return
         }
-        val now = loading()
-        if (now != null) {
-            show("Yüklənir, %$now", "Asistanı bağlaya bilərsən, yükləmə davam edir. Bildirişlərdə də görünür.", arrayOf(back, Button("Dayandır") { a.getSystemService(DownloadManager::class.java).remove(prefs.getLong("job", -1)); prefs.edit().remove("job").apply(); file.delete(); screen(d, show, back) }), emptyList())
-            val mine = a.turn
-            a.main.postDelayed({ if (mine == a.turn) screen(d, show, back) }, 3000)
-            return
-        }
+        val again = { screen(d, show, back) }
+        val record = Row("Yükləmənin qeydi", "kopyala") { a.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("qeyd", Fetch.record(a))); a.ui.sub.text = "Kopyalandı." }
+        if (loading) { follow(show, back, record, again); return }
         if (file.length() == SIZE) { check(d, show, back); return }
-        val free = a.getExternalFilesDir(null)?.usableSpace ?: 0
-        show("Telefondakı AI", "Sərbəst danışığı başa düşmək üçün Google-un açıq modeli, Gemma 4 E2B. Hər şey telefonda qalır, internetsiz işləyir.\n\nYükləmə 2,5 GB, yalnız Wi-Fi ilə. Boş yer: ${free shr 30} GB." + if (free < SIZE + (1L shl 30)) " Azı 3,5 GB lazımdır." else "",
-            if (free < SIZE + (1L shl 30)) arrayOf(back) else arrayOf(back, Button("Yüklə", true) { download(); screen(d, show, back) }), emptyList())
+        val have = Fetch.have(a); val need = SIZE - have + (500L shl 20); val free = a.getExternalFilesDir(null)?.usableSpace ?: 0
+        val room = free >= need; val metered = Fetch.net(a) == Fetch.Net.METERED
+        val left = "%.1f GB".format(java.util.Locale.ROOT, (SIZE - have) / 1e9).replace('.', ',')
+        show("Telefondakı AI", "Sərbəst danışığı başa düşmək üçün Google-un açıq modeli, Gemma 4 E2B. Hər şey telefonda qalır, internetsiz işləyir.\n\n" +
+            (if (have > 0) "${Fetch.mb(have)} / ${Fetch.mb(SIZE)} MB gəlib, qalanı $left." else "Yükləmə 2,5 GB, Wi-Fi ilə.") + " Boş yer: ${free / 1_000_000_000} GB." + if (!room) " Azı ${need / 1_000_000} MB lazımdır." else "",
+            if (!room) arrayOf(back) else arrayOf(back, Button(if (have > 0) "Davam et" else "Yüklə", true) { Fetch.start(a, false); again() }),
+            listOfNotNull(if (room && metered) Row("Mobil internetlə yüklə", left) { Fetch.start(a, true); again() } else null, if (have > 0) Row("Yarımçıq faylı sil") { Fetch.drop(a); again() } else null, if (have > 0) record else null))
     }
 
-    private fun download() {
-        file.delete(); prefs.edit().remove("checked").apply()
-        val id = a.getSystemService(DownloadManager::class.java).enqueue(DownloadManager.Request(Uri.parse(URL)).setTitle("Cahangir: telefondakı AI").setAllowedOverMetered(false)
-            .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE).setDestinationInExternalFilesDir(a, null, file.name))
-        prefs.edit().putLong("job", id).apply()
+    /** The download as it goes: what it does or waits for, and how much has come. */
+    private fun follow(show: (String, String, Array<out Button>, List<Row>) -> Unit, back: Button, record: Row, again: () -> Unit) {
+        val wait = Fetch.step
+        val rows = listOfNotNull(
+            if (wait == Fetch.Step.WAIT_WIFI) Row(if (Fetch.onWifi(a)) "Yenə də yüklə" else "Mobil internetlə yüklə", "${Fetch.mb(SIZE - Fetch.have(a))} MB") { Fetch.start(a, true); again() } else null,
+            if (wait in setOf(Fetch.Step.NO_NET, Fetch.Step.WAIT_WIFI, Fetch.Step.RETRY, Fetch.Step.NO_SPACE)) Row("Yenidən cəhd et", "") { Fetch.start(a); a.main.postDelayed({ again() }, 400) } else null, record)
+        Fetch.measure(a)
+        show(Fetch.title(a), Fetch.line(a) + "\n\nAsistanı bağlaya bilərsən, yükləmə davam edir. Bildirişlərdə də görünür.", arrayOf(back, Button("Dayandır") { Fetch.pause(a); again() }), rows)
+        val mine = a.turn
+        fun tick() { a.main.postDelayed({
+            if (mine != a.turn) return@postDelayed
+            if (!loading || ready || Fetch.step != wait) { again(); return@postDelayed }
+            Fetch.measure(a); a.ui.title.text = Fetch.title(a); if (a.ui.sub.text.toString() != "Kopyalandı.") a.ui.sub.text = Fetch.line(a) + "\n\nAsistanı bağlaya bilərsən, yükləmə davam edir. Bildirişlərdə də görünür."
+            tick()
+        }, 1000) }
+        tick()
     }
 
     /** The file must be exactly the one that was tested. */
@@ -122,14 +119,12 @@ class Mind(private val a: MainActivity) {
         val mine = a.turn
         a.animate(120_000.0, { x -> a.ui.stage.show(9.0, Motion.Live(orbit = (x * 60) % 1.0)) })
         one.execute {
-            val h = MessageDigest.getInstance("SHA-256"); val b = ByteArray(1 shl 20)
-            // Null when it could not be read: 2.5 GB are not thrown away for that.
-            val ok: Boolean? = try { file.inputStream().use { i -> while (true) { val n = i.read(b); if (n < 0) break; h.update(b, 0, n) } }; h.digest().joinToString("") { "%02x".format(it) } == SHA } catch (_: Exception) { null }
+            val ok = Fetch.right(file)
             main.post {
                 if (ok == true) { prefs.edit().putBoolean("checked", true).apply(); broken = false } else if (ok == false) file.delete()
                 if (mine != a.turn) return@post
                 a.rest()
-                if (ok == true) screen(d, show, back) else if (ok == null) show("Faylı oxuya bilmədim", "Silmədim. Asistanı bağlayıb yenidən aç, sonra bir də yoxla.", arrayOf(back), emptyList()) else show("Fayl yarımçıq gəlib", "Sildim. Yenidən yükləyək.", arrayOf(back, Button("Yüklə", true) { download(); screen(d, show, back) }), emptyList())
+                if (ok == true) screen(d, show, back) else if (ok == null) show("Faylı oxuya bilmədim", "Silmədim. Asistanı bağlayıb yenidən aç, sonra bir də yoxla.", arrayOf(back), emptyList()) else show("Fayl yarımçıq gəlib", "Sildim. Yenidən yükləyək.", arrayOf(back, Button("Yüklə", true) { Fetch.start(a); screen(d, show, back) }), emptyList())
             }
         }
     }

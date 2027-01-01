@@ -109,11 +109,11 @@ class MainActivity : Activity() {
 
     override fun onResume() { super.onResume(); seenAt = SystemClock.elapsedRealtime(); away = false }
 
-    override fun onStart() { super.onStart(); visible = true; InboxReader.open(this) { if (greeted == turn) news() } }
+    override fun onStart() { super.onStart(); visible = true; Fetch.shown(this, true); InboxReader.open(this) { if (greeted == turn) news() } }
 
     override fun onStop() {
         super.onStop()
-        visible = false; InboxReader.close(); doing.closed()
+        visible = false; Fetch.shown(this, false); InboxReader.close(); doing.closed()
         ear.stop(); voice.stop()
         if (!away && !isChangingConfigurations) finishAndRemoveTask()
     }
