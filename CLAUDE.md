@@ -14,6 +14,8 @@ nothing is forced. It is powerful because it gives control, not because it shows
 Primary target device: Samsung Galaxy S25 (Android 15 at launch, now on One UI 8 / Android 16).
 System navigation gestures must never be altered.
 
+**`assistant/` is a second app in this repository** ("Cahangir Asistan", no launcher code): see assistant/README.md.
+
 ## 2. Current status
 
 ### Requirements status (audit 2026-11-29; "device" = verified on the S25, "unit" = automated tests only)
