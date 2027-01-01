@@ -122,7 +122,7 @@ class Pc(private val a: MainActivity, private val d: Doing) {
     fun put(uri: Uri) {
         if (saved(a) == null) { screen(); return }
         allowed {
-            val (name, size) = a.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME, android.provider.OpenableColumns.SIZE), null, null, null)?.use { if (it.moveToFirst()) (it.getString(0) ?: "fayl") to it.getLong(1) else null } ?: ("fayl" to 0L)
+            val (name, size) = try { a.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME, android.provider.OpenableColumns.SIZE), null, null, null)?.use { if (it.moveToFirst()) (it.getString(0) ?: "fayl") to it.getLong(1) else null } ?: ("fayl" to 0L) } catch (_: Exception) { show("Faylı oxuya bilmədim", "Göndərən app onu verə bilmədi. Oradan bir də paylaş."); return@allowed }
             show("Kompüterə göndərirəm", name); var part = 0.0
             a.animate(3_600_000.0, { _ -> ui.stage.show(9.0, Motion.Live(close = part)) })
             work({ talk { w ->
