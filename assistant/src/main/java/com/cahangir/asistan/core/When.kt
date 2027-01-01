@@ -13,7 +13,7 @@ object When {
     private val DAYS = listOf("bazar ertesi", "cersenbe axsami", "cersenbe", "cume axsami", "cume", "senbe", "bazar")
     private val CLOCK = Regex("(\\d{1,2})[:.](\\d{2})(da|de|a|e|ya|ye|ucun)?")
     private val HOUR = Regex("(\\d{1,2})(da|de)")
-    private val MORNING = setOf("seher", "seherki", "sehere")
+    private val MORNING = setOf("seher", "seherki", "sehere", "tezden", "obasdan")
     private val NIGHT = setOf("gece", "geceyarisi")
     private val LATE = setOf("axsam", "axsama", "gunorta", "gunortadan", "gunduz")
 
@@ -26,6 +26,8 @@ object When {
         var time: LocalTime? = null
         var open = false // the half of the day was not said
         for (i in w.indices) {
+            // "altı yarımda", "8 yarımda"
+            if (i > 0 && (w[i] == "yarimda" || (w[i] == "yarim" && w.getOrNull(i - 2) == "saat"))) { val n = number(w[i - 1]); if (n != null && n in 0..23) { time = LocalTime.of(n, 30); used += i; used += i - 1; open = n in 1..12; break } }
             val m = CLOCK.matchEntire(w[i])
             if (m != null && m.groupValues[1].toInt() < 24 && m.groupValues[2].toInt() < 60) {
                 time = LocalTime.of(m.groupValues[1].toInt(), m.groupValues[2].toInt()); used += i; open = m.groupValues[1].length == 1 || m.groupValues[1].toInt() in 10..12; break
@@ -49,6 +51,7 @@ object When {
             if (w[i] == "saat" && i + 1 < w.size && !CLOCK.matches(w[i + 1])) {
                 val a = number(w[i + 1]) ?: continue
                 if (a !in 0..23) continue
+                if (w.getOrNull(i + 2)?.let { it == "yarim" || it == "yarimda" } == true) { time = LocalTime.of(a, 30); used += i + 1; used += i + 2; open = a in 1..12; break }
                 val b = w.getOrNull(i + 2)?.takeIf { x -> x.all(Char::isDigit) || HOUR.matches(x) }?.let(::number)?.takeIf { it < 60 }
                 time = LocalTime.of(a, b ?: 0); used += i + 1; if (b != null) used += i + 2; open = a in 1..12; break
             }

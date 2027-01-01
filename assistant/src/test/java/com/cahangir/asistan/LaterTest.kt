@@ -110,4 +110,13 @@ class LaterTest {
         assertEquals(Command.Recall("dolabın kodu neçə idi"), p("dolabın kodu neçə idi"))
         assertEquals(Command.Remember("Çətirim Zaurgildə qalıb"), Brain.command("RECALL|Zaur", "çətirim Zaurgildə qalıb", now))
     }
+
+    @Test fun `third round`() {
+        assertEquals(Command.FromPc("cəbr mühazirəsini"), p("kompüterdən cəbr mühazirəsini göndər")); assertEquals("Camala", (p("Camala yaz ki kompüterdən göndər") as Command.Message).who)
+        assertEquals(Command.Study(60), p("bir saat heç kim mənə mane olmasın")); assertEquals(Command.Wait("Camal"), p("Camaldan cavab gələn kimi de"))
+        assertEquals("2027-01-02T06:30", (p("gecən xeyrə səhər altı yarımda durmalıyam") as Command.Night).at!!.at.toString())
+        assertEquals("2027-01-01T20:30", (p("axşam saat 8 yarımda mənə dərsi xatırlat") as Command.Remind).at!!.at.toString())
+        assertNull((p("çörəyi sobadan çıxarmalıyam unutdurma") as Command.Remind).at)
+        assertEquals("2027-01-01T19:10", (p("yarım saatdan sonra mənə dərsi xatırlat") as Command.Remind).at!!.at.toString())
+    }
 }

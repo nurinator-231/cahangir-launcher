@@ -76,7 +76,7 @@ Fransanın paytaxtı haradır = ASK
             "REMEMBER" -> if (asked) Command.Recall(said) else kept()
             // A question has a question word in it; without one, something was told.
             "RECALL" -> if (asked) Command.Recall(said) else kept()
-            "WAIT" -> name(1)?.let { Command.Wait(it) }
+            "WAIT" -> name(1)?.takeIf { Az.fold(it).let { n -> n != "hec kim" && n != "kimse" } }?.let { Command.Wait(it) }
             "STUDY" -> Command.Study(minutes(a(1))?.takeIf { it in 5..600 })
             "NIGHT" -> Command.Night(time(1))
             "MISSED" -> Command.Missed

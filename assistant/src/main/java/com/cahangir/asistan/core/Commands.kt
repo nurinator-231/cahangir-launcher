@@ -152,7 +152,7 @@ object Commands {
             val after = raw.drop(i + 1).dropWhile { Az.fold(it) == "ki" }
             return Command.Remember(sentence(clean(after.ifEmpty { before })))
         }
-        val remind = w.indexOfFirst { it.startsWith("xatirlat") || it.startsWith("yadima sal") }.let { if (it >= 0) it else if (" yadima sal" in text) w.indexOf("yadima") else -1 }
+        val remind = w.indexOfFirst { it.startsWith("xatirlat") || it.startsWith("yadima sal") || it == "unutdurma" }.let { if (it >= 0) it else if (" yadima sal" in text) w.indexOf("yadima") else -1 }
         if (remind >= 0 && remind < write) {
             val at = When.find(w, now)
             val t = rest(at?.used.orEmpty() + w.indices.filter { it == remind || (w[remind] == "yadima" && it == remind + 1) }, "mene", "ki", "bunu", "hey", "cahangir", "zehmet", "olmasa")
@@ -160,7 +160,7 @@ object Commands {
         }
         // "Camaldan mesaj gəlsə mənə bildir"
         val from = w.indexOfFirst { it.length > 4 && (it.endsWith("dan") || it.endsWith("den")) }
-        if (from >= 0 && w.any { it.startsWith("mesaj") || it.startsWith("cavab") || it == "nese" } && w.any { it == "gelse" || it == "gelende" || it == "gozleyirem" }) return Command.Wait(raw[from].trim(',', '.').dropLast(3))
+        if (from >= 0 && w.any { it.startsWith("mesaj") || it.startsWith("cavab") || it == "nese" } && w.any { it == "gelse" || it == "gelende" || it == "gelen" || it == "gozleyirem" }) return Command.Wait(raw[from].trim(',', '.').dropLast(3))
         // "çay qoymuşam, 5 dəqiqədən sonra de"
         if (write == Int.MAX_VALUE && w.last() in setOf("de", "deyersen", "denen") && w.size > 3) When.find(w, now)?.let { f -> val t = rest(f.used + w.lastIndex, "mene", "ki"); if (t.isNotEmpty()) return Command.Remind(sentence(t), f) }
         val wrote = w.indexOfFirst { it == "yazanda" || it == "yazsa" }.let { if (it >= 0) it else w.indices.firstOrNull { i -> (w[i] == "yazan" && w.getOrNull(i + 1) == "kimi") || (w[i] == "cavab" && w.getOrNull(i + 1) in setOf("verse", "verende", "yazsa")) } ?: -1 }
@@ -171,14 +171,14 @@ object Commands {
         if (w.any { it == "gozle" } && w.any { it.startsWith("cavab") }) return Command.Wait(name(raw, w.map { if (it == "gozle" || it.startsWith("cavab")) "bir" else it }).let { s -> s.split(' ').filter { Az.fold(it) != "bir" && Az.fold(it) != "gozle" && !Az.fold(it).startsWith("cavab") }.joinToString(" ") })
         if (has("qacirmisam", "ne bas ver", "ne var ne yox", "yenilik", "xulase", "ne olub", "neler olub")) return Command.Missed
         if (has("gecen xeyre", "geceniz xeyre", "yatiram", "yatmaga gedirem")) return Command.Night(When.find(w, now)?.let { f -> if (f.other != null && f.other.hour in 4..11) When.Found(f.other, f.used) else f })
-        if (has("imtahana hazirlas", "narahat elemesin", "narahat etmesin") || (has("telefonu sustur", "telefonumu sustur", "telefonu sakitlesdir") && write == Int.MAX_VALUE)) return Command.Study(Az.numbers(w).firstOrNull()?.let { n -> if (has("saat")) n * 60 else n }?.takeIf { it in 5..600 })
+        if (has("imtahana hazirlas", "narahat elemesin", "narahat etmesin", "mane olmasin") || (has("telefonu sustur", "telefonumu sustur", "telefonu sakitlesdir") && write == Int.MAX_VALUE)) return Command.Study(Az.numbers(w).firstOrNull()?.let { n -> if (has("saat")) n * 60 else n }?.takeIf { it in 5..600 })
         if (has("ders", "oxumag")) {
             if (has("bitir ", "bitdi", "qurtardi", "bitti", "dayandir")) return Command.StudyEnd
             if (has("basla", "rejim")) return Command.Study(Az.numbers(w).firstOrNull()?.let { n -> if (has("saat")) n * 60 else n }?.takeIf { it in 5..600 })
         }
         if ((has("video", "kanal") && has("bax", "izle", "veziyyet", "nece")) || has("baxis", "nece baxan", "izleyici", "kanalim")) return Command.Views
         val pc = w.indexOfFirst { it.startsWith("komputer") || it == "pcden" || it.startsWith("noutbuk") || it.startsWith("laptop") }
-        if (pc >= 0 && write == Int.MAX_VALUE && w.any { it in setOf("getir", "gonder", "tap", "yukle", "cek", "getirsene", "ver") }) {
+        if (pc >= 0 && (write == Int.MAX_VALUE || (w[write] in setOf("gonder", "yolla") && w[pc].let { it.endsWith("dan") || it.endsWith("den") } && w.getOrNull(write + 1) != "ki" && w.subList(0, write).none { it != "mene" && it.last() in "ae" && Az.stems(it).size > 1 })) && w.any { it in setOf("getir", "gonder", "tap", "yukle", "cek", "getirsene", "ver") }) {
             return Command.FromPc(rest(setOf(pc), "getir", "gonder", "tap", "yukle", "cek", "getirsene", "ver", "mene", "fayli", "faylini", "faylimi", "fayl", "telefona"))
         }
         if (has("ne ede bilirsen", "neler bacarirsan", "ne bacarirsan", "komek ele")) return Command.Help
