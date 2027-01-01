@@ -1,0 +1,42 @@
+name: Cahangir for Windows
+
+on:
+  push:
+    branches: ['claude/assistant-**']
+    paths: ['pc/**', 'lab/pc/**', 'assistant/src/main/java/com/cahangir/asistan/core/Wire.kt', '.github/workflows/pc.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  pc:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '21' }
+      - name: Build
+        shell: bash
+        run: dotnet build pc/Cahangir.csproj -c Release -o build-pc 2>&1 | tail -30; ls -la build-pc; test -f build-pc/Cahangir.exe
+      - name: Check
+        shell: bash
+        run: |
+          mkdir -p out run files/Dersler; cp build-pc/Cahangir.exe run/
+          head -c 5000000 /dev/urandom > "files/Dersler/Fizika sərbəst iş.pdf"; echo a > files/Dersler/fizika_2.txt; echo b > "files/Xətti cəbr.docx"; echo from-pc > files/gonder.txt
+          F=$(cygpath -w "$PWD/files"); O=$(cygpath -w "$PWD/out")
+          ./run/Cahangir.exe --pictures "$O" "$F"; cat out/pc.txt || true
+          rm -f run/cahangir.ini; ./run/Cahangir.exe --serve ABCDEFGHJKMNPQRS "$F" "$F\\gonder.txt" &
+          ./gradlew -p lab/pc run --args="ABCDEFGHJKMNPQRS '$F' '$F\\gonder.txt'" --console=plain 2>&1 | tee out/wire.txt; R=${PIPESTATUS[0]}
+          taskkill //F //IM Cahangir.exe || true; exit $R
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: 'cahangir-windows-${{ github.run_number }}', path: build-pc/Cahangir.exe, retention-days: 30 }
+      - name: Keep what was seen
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p out; cp build-pc/Cahangir.exe out/ || true; cd out && git init -q -b look/pc && git add .
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "Seen at $GITHUB_SHA"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" look/pc
