@@ -20,12 +20,14 @@ data class Plan(val id: Int, val kind: Kind, val at: Long, val who: String = "",
 object Plans {
     private fun prefs(c: Context) = c.getSharedPreferences("plans", Context.MODE_PRIVATE)
 
-    @Synchronized fun all(c: Context): List<Plan> = try {
-        val a = JSONArray(prefs(c).getString("all", "[]"))
+    fun all(c: Context) = list(c, "all")
+
+    @Synchronized private fun list(c: Context, key: String): List<Plan> = try {
+        val a = JSONArray(prefs(c).getString(key, "[]"))
         (0 until a.length()).map { i -> a.getJSONObject(i).let { Plan(it.getInt("id"), Plan.Kind.valueOf(it.getString("kind")), it.getLong("at"), it.optString("who"), it.optString("number"), it.optString("text")) } }.sortedBy { it.at }
     } catch (_: Exception) { emptyList() }
 
-    private fun save(c: Context, all: List<Plan>) = prefs(c).edit().putString("all", JSONArray(all.map {
+    private fun save(c: Context, all: List<Plan>, key: String = "all") = prefs(c).edit().putString(key, JSONArray(all.map {
         JSONObject().put("id", it.id).put("kind", it.kind.name).put("at", it.at).put("who", it.who).put("number", it.number).put("text", it.text)
     }).toString()).commit()
 
@@ -41,6 +43,11 @@ object Plans {
         val all = all(c); val p = all.firstOrNull { it.id == id } ?: return null
         return if (save(c, all - p)) { c.getSystemService(AlarmManager::class.java).cancel(bell(c, id)); p } else null
     }
+
+    /** Messages whose minute has come but that need a touch: kept for a day, until [settle]. */
+    fun due(c: Context) = list(c, "due").filter { System.currentTimeMillis() - it.at < 24 * 3_600_000L }
+    @Synchronized fun owe(c: Context, p: Plan) { save(c, due(c).filter { it.id != p.id } + p, "due") }
+    @Synchronized fun settle(c: Context, id: Int) { save(c, due(c).filter { it.id != id }, "due") }
 
     fun drop(c: Context, kind: Plan.Kind) = all(c).filter { it.kind == kind }.forEach { take(c, it.id) }
     fun waiting(c: Context) = all(c).filter { it.kind == Plan.Kind.WAIT }

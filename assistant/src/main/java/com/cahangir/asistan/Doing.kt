@@ -372,9 +372,11 @@ class Doing(private val a: MainActivity) {
     }
 
     fun plans() {
-        val all = Plans.all(a)
-        if (all.isEmpty()) { done("Gözləyən heç nə yoxdur", "Məsələn: “00:00-da Camala yaz ki, ad günün mübarək”."); return }
-        show("Gözləyənlər", rows = all.map { p ->
+        val all = Plans.all(a); val due = Plans.due(a)
+        if (all.isEmpty() && due.isEmpty()) { done("Gözləyən heç nə yoxdur", "Məsələn: “00:00-da Camala yaz ki, ad günün mübarək”."); return }
+        show("Gözləyənlər", rows = due.map { p -> Row("${p.who}\n“${p.text}”", "vaxtı çatıb") {
+            show(p.who, "“${p.text}”", Button("Sil") { Notice.done(a, p.id); plans() }, Button("Göndər", true) { Notice.done(a, p.id); whatsApp(Person(1, p.who, p.number), p.text, "") })
+        } } + all.map { p ->
             val t = When.say(Notice.time(p.at), now())
             when (p.kind) {
                 Plan.Kind.MESSAGE -> Row("${p.who}\n“${p.text}”", t) { plan(p) }
@@ -504,7 +506,7 @@ class Doing(private val a: MainActivity) {
         when (i.action) {
             Notice.SEND -> {
                 a.intent = Intent(); ui.words(true); a.rest()
-                a.getSystemService(android.app.NotificationManager::class.java).cancel(i.getIntExtra("id", 0))
+                Notice.done(a, i.getIntExtra("id", 0))
                 val p = Person(1, s("who"), s("number"))
                 whatsApp(p, s("text"), "")
             }
@@ -549,7 +551,7 @@ class Doing(private val a: MainActivity) {
         val names = memory.names()
         show("Ayarlar", rows = a.todo().filter { it.note != "qoş" } + listOfNotNull(
             Row("Nə edə bilirəm", "bax") { help() },
-            Row("Gözləyənlər", "${Plans.all(a).size}") { plans() },
+            Row("Gözləyənlər", "${Plans.all(a).size + Plans.due(a).size}") { plans() },
             Row("Yadımda saxladıqlarım", "${memory.facts().size}") { facts() },
             Row("Mənim sözlərim", "${memory.phrases().size}") { phrases() },
             Row("Tanıdığım adlar", "${names.size}") { names() },
