@@ -225,8 +225,8 @@ def quiet():
 def rest():
     sh(f"am force-stop {PKG}"); launch(5); tap("Ayarlar"); time.sleep(2); shot("settings1"); sh("input swipe 540 1700 540 900 300"); time.sleep(1); tap("Açan nömrə"); time.sleep(1.5); sh("input text 2864"); sh("input keyevent 66"); expect(sees("2864", 5), "another opening number"); shot("number")
     setting("Uzun giriş"); time.sleep(1); sh(f"am force-stop {PKG}"); sh("input keyevent KEYCODE_HOME"); time.sleep(1)
-    rec = subprocess.Popen(["adb", "shell", "for i in 1 2 3 4 5 6 7 8 9 10 11 12; do screencap -p /sdcard/n$i.png; done"])
-    sh("am start -a android.intent.action.CALL -d tel:2864"); expect(until(lambda: PKG in top(), 12), "opens with the new number"); rec.wait(); [adb("pull", f"/sdcard/n{i}.png", str(OUT / f"number{i}.png")) for i in range(1, 13)]; expect(state() == 0, "without a call")
+    rec = subprocess.Popen(["adb", "shell", "for i in 1 2 3 4 5 6 7 8 9 10 11 12; do screencap -p /sdcard/n$i.png; done" if PICTURES else "sleep 6"])
+    sh("am start -a android.intent.action.CALL -d tel:2864"); expect(until(lambda: PKG in top(), 12), "opens with the new number"); rec.wait(); [adb("pull", f"/sdcard/n{i}.png", str(OUT / f"number{i}.png")) for i in range(1, 13) if PICTURES]; expect(state() == 0, "without a call")
     sh("input keyevent KEYCODE_HOME")
     say("sabah hava nece olacaq"); expect(sees("bacarmıram"), "says what it can't do"); shot("unknown")
     sh(f"am force-stop {PKG}"); launch(); tap("Ayarlar"); time.sleep(1.5); shot("settings")
