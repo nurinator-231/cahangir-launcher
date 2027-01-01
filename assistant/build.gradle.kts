@@ -15,7 +15,12 @@ android {
         minSdk = 33
         targetSdk = 37
         versionCode = providers.environmentVariable("GITHUB_RUN_NUMBER").orNull?.toIntOrNull() ?: 1
-        versionName = "0.1." + (providers.environmentVariable("GITHUB_RUN_NUMBER").orNull ?: "0")
+        versionName = "0.2." + (providers.environmentVariable("GITHUB_RUN_NUMBER").orNull ?: "0")
+    }
+
+    defaultConfig {
+        // The user's phone is arm64. The emulator's own build (-Pwalk) carries the emulator's processor instead and is never handed out.
+        ndk { abiFilters += if (providers.gradleProperty("walk").isPresent) "x86_64" else "arm64-v8a" }
     }
 
     signingConfigs {
@@ -48,7 +53,8 @@ android {
     }
 }
 
-// No libraries on purpose: the app must open at once, stay small and hold little memory.
+// One library on purpose, for the model; it is not touched until the model is used. Everything else is plain Android, so that the app opens at once.
 dependencies {
+    implementation("com.google.ai.edge.litertlm:litertlm-android:0.20.0")
     testImplementation(libs.junit)
 }

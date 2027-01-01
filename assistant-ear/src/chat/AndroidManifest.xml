@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <application android:label="WhatsApp" android:allowBackup="false" android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar">
+        <activity android:name="com.cahangir.fakeear.Chat" android:exported="true" android:launchMode="singleTask">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+            <intent-filter><action android:name="android.intent.action.VIEW" /><category android:name="android.intent.category.DEFAULT" /><category android:name="android.intent.category.BROWSABLE" /><data android:scheme="https" android:host="api.whatsapp.com" /></intent-filter>
+        </activity>
+        <receiver android:name="com.cahangir.fakeear.Post" android:exported="true" />
+    </application>
+</manifest>

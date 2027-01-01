@@ -57,6 +57,7 @@ class MainActivity : Activity() {
     internal var searching: ((String) -> Unit)? = null
     /** Set while the typing line answers a question. */
     internal var entering: ((String) -> Unit)? = null
+    internal var granted: (() -> Unit)? = null
     internal var waveLevel = 0f
     /** The turn in which the greeting stands on the screen. */
     internal var greeted = -1
@@ -208,7 +209,7 @@ class MainActivity : Activity() {
     internal fun fresh() { turn++; main.removeCallbacksAndMessages(null); motion?.cancel(); ear.stop(); voice.stop(); opening = false; backWorks(false); if (searching != null || entering != null) { searching = null; entering = null; ui.line(); ui.typed.setText(""); hideKeyboard() } }
     internal fun rest() = ui.stage.show(9.0)
 
-    private fun backWorks(on: Boolean) {
+    internal fun backWorks(on: Boolean) {
         if (on == backOn) return
         backOn = on
         if (on) onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, back)
@@ -216,7 +217,7 @@ class MainActivity : Activity() {
     }
 
     /** A clock of its own: with Android's animations switched off a ValueAnimator would end at once, and a call would go out without its ring. */
-    private inner class Run(val ms: Double, val step: (Double) -> Unit, val end: () -> Unit) : Choreographer.FrameCallback {
+    internal inner class Run(val ms: Double, val step: (Double) -> Unit, val end: () -> Unit) : Choreographer.FrameCallback {
         private var from = 0L
         private var over = false
         override fun doFrame(now: Long) {
@@ -271,7 +272,7 @@ class MainActivity : Activity() {
         }
         ear.start(google, object : Ear.Events {
             override fun loud(level: Float) { waveLevel = level }
-            override fun partly(text: String) { if (mine == turn) { if (ask == null) { ui.title.text = text; ui.rows(emptyList()); ui.sub.text = "" } else ui.sub.text = text } }
+            override fun partly(text: String) { if (mine == turn) { if (ask == null && text.count { it == ' ' } >= 2 && Commands.parse(text) is Command.Unknown) doing.mind.prepare(); if (ask == null) { ui.title.text = text; ui.rows(emptyList()); ui.sub.text = "" } else ui.sub.text = text } }
             override fun heard(all: List<String>) {
                 if (mine != turn) return
                 val text = if (ask == null) Commands.best(all, ::knows) else all.firstOrNull()
@@ -375,6 +376,7 @@ class MainActivity : Activity() {
 
     override fun onRequestPermissionsResult(code: Int, names: Array<out String>, granted: IntArray) { 
         super.onRequestPermissionsResult(code, names, granted)
+        if (code == LOCAL) { val f = this.granted; this.granted = null; f?.invoke() ?: home(false); return }
         // After two refusals Android shows no question any more; then the app's page in Settings is the way.
         refused = permissions.take(3).any { !phone.can(it) && !shouldShowRequestPermissionRationale(it) } && granted.isNotEmpty()
         home(false)
@@ -399,7 +401,7 @@ class MainActivity : Activity() {
     internal fun hideKeyboard() { getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(ui.windowToken, 0); ui.typed.clearFocus() }
 
     companion object {
-        private const val PICK = 1; private const val ROLE = 2; private const val CONTACT = 3; private const val PERMISSIONS = 4
+        private const val PICK = 1; private const val ROLE = 2; private const val CONTACT = 3; private const val PERMISSIONS = 4; internal const val LOCAL = 5
         /** Where in the opening the quick one begins: the line is already bending into the C. */
         private const val LEAD = 2.3
         @Volatile var visible = false

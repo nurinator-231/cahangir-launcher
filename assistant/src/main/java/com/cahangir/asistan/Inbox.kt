@@ -52,8 +52,7 @@ class InboxReader : NotificationListenerService() {
     private fun all(): List<StatusBarNotification> = try { activeNotifications.orEmpty().filter { it.packageName in APPS } } catch (_: Exception) { emptyList() }
 
     companion object {
-        private val APPS = mapOf("com.whatsapp" to Inbox.WHATSAPP, "com.whatsapp.w4b" to Inbox.WHATSAPP, "com.instagram.android" to Inbox.INSTAGRAM) +
-            if (emulator) mapOf("com.android.shell" to Inbox.WHATSAPP) else emptyMap()
+        private val APPS = mapOf("com.whatsapp" to Inbox.WHATSAPP, "com.whatsapp.w4b" to Inbox.WHATSAPP, "com.instagram.android" to Inbox.INSTAGRAM)
         private var live: InboxReader? = null
         private var wanted = false
         private var ready: (() -> Unit)? = null

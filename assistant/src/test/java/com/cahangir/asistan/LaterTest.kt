@@ -1,0 +1,66 @@
+package com.cahangir.asistan
+
+import com.cahangir.asistan.core.*
+import org.junit.Assert.*
+import org.junit.Test
+import java.time.LocalDateTime
+
+class LaterTest {
+    private val now = LocalDateTime.of(2027, 1, 1, 18, 40) // Friday
+    private fun p(s: String) = Commands.parse(s, now)
+    private fun at(s: String) = When.find(Az.words(s).map(Az::fold), now)?.at?.toString()
+
+    @Test fun moments() {
+        assertEquals("2027-01-02T00:00", at("00:00-da"))
+        assertEquals("2027-01-02T03:55", at("saat 3:55-də"))
+        assertEquals("2027-01-02T09:00", at("sabah 9-da"))
+        assertEquals("2027-01-02T15:00", at("sabah saat 3-də"))
+        assertEquals("2027-01-01T20:00", at("axşam 8-də"))
+        assertEquals("2027-01-01T20:00", at("səkkizdə"))
+        assertEquals("2027-01-01T18:50", at("10 dəqiqədən sonra"))
+        assertEquals("2027-01-01T18:55", at("on beş dəqiqədən sonra"))
+        assertEquals("2027-01-01T19:10", at("yarım saatdan sonra"))
+        assertEquals("2027-01-01T20:40", at("iki saatdan sonra"))
+        assertEquals("2027-01-02T00:00", at("gecə yarısı"))
+        assertEquals("2027-01-05T09:30", at("5 yanvarda 09:30-da"))
+        assertEquals("2027-03-08T09:00", at("8 mart səhər"))
+        assertEquals("2027-01-04T20:30", at("bazar ertəsi axşam 8:30-da"))
+        assertEquals("2027-01-02T00:30", at("gecə 12:30-da"))
+        assertEquals("2027-01-02T01:00", at("gecə 1-də"))
+        assertEquals("2027-01-01T23:30", at("23 30-da"))
+        assertNull(at("anama yaz ki gəlirəm")); assertNull(at("Camala iki çörək al"))
+    }
+
+    private fun m(s: String) = (p(s) as Command.Message).let { Triple(it.who, it.text, it.at?.at?.toString()?.drop(5)) }
+    @Test fun `messages for later`() {
+        assertEquals(Triple("Camala", "Ad günün mübarək", "01-02T00:00"), m("00:00-da Camala yaz ki, ad günün mübarək"))
+        assertEquals(Triple("Zaura", "Oyan", "01-02T03:55"), m("saat 3:55-də Zaura mesaj at ki oyan"))
+        assertEquals(Triple("Camala", "Ad günün mübarək", "01-02T00:00"), m("Camala 00:00-da bunu yaz ad günün mübarək"))
+        assertEquals(Triple("Camala", "5-də gəl", null), m("Camala yaz ki, 5-də gəl"))
+        assertEquals(Triple("Camala", "", "01-02T09:00"), m("sabah 9-da Camala mesaj yaz"))
+        assertEquals(Triple("anama", "Gecikirəm", "01-01T18:50"), m("10 dəqiqədən sonra anama yaz ki gecikirəm"))
+        assertEquals(Command.Reply("Gəlirəm"), p("yaz ki, gəlirəm")); assertEquals(Command.Reply("Yoldayam"), p("de ki yoldayam"))
+        assertEquals(Command.Reply("Olar"), p("cavab yaz ki olar"))
+    }
+
+    @Test fun `the rest`() {
+        assertEquals(Command.Remember("Kitabı Camala verdim"), p("Yadında saxla, kitabı Camala verdim"))
+        assertEquals(Command.Remember("Kitabı Camala verdim"), p("yadında saxla ki kitabı Camala verdim"))
+        assertEquals(Command.Recall("kitab kimdədir"), p("kitab kimdədir"))
+        assertEquals(Command.Recall("açar haradadır?"), p("açar haradadır?"))
+        assertEquals(Command.Wait("Camal"), p("Camal yazanda mənə de")); assertEquals(Command.Wait("anam"), p("anam yazsa mənə xəbər ver"))
+        assertEquals(Command.Missed, p("Nə qaçırmışam?")); assertEquals(Command.Missed, p("nə var nə yox"))
+        assertEquals(Command.Study(null), p("Dərsə başlayıram")); assertEquals(Command.Study(40), p("40 dəqiqə dərsə başlayıram")); assertEquals(Command.Study(60), p("1 saat dərs rejimi"))
+        assertEquals(Command.StudyEnd, p("dərsi bitir"))
+        assertEquals("2027-01-02T07:00", (p("gecən xeyrə, 7-də oyat") as Command.Night).at?.at.toString())
+        assertEquals(Command.Views, p("YouTube-da neçə baxış var")); assertEquals(Command.Open("YouTube-u"), p("YouTube-u aç"))
+        assertEquals(Command.FromPc("Fizika"), p("Fizika faylını kompüterdən gətir")); assertEquals(Command.FromPc("xətti cəbr"), p("kompüterdən xətti cəbr faylını göndər".replace("göndər", "gətir")))
+        assertEquals(Command.Plans, p("gözləyən mesajları göstər"))
+        (p("saat 8-də mənə xatırlat ki, dərmanı al") as Command.Remind).let { assertEquals("Dərmanı al", it.text); assertEquals("2027-01-01T20:00", it.at?.at.toString()) }
+        (p("sabah 10-da zəngi xatırlat") as Command.Remind).let { assertEquals("Zəngi", it.text) }
+        assertEquals(Command.Teach("evə gedirəm", listOf("mamama yaz ki çıxdım", "xəritəni aç")), p("evə gedirəm deyəndə mamama yaz ki çıxdım, sonra xəritəni aç"))
+        assertEquals(Command.Message("Camala", "Dərsə başlayıram"), p("Camala yaz ki dərsə başlayıram"))
+        assertEquals(Command.Message("Camala", "Nə qaçırmışam"), p("Camala yaz ki nə qaçırmışam"))
+        assertTrue(p("sabah hava necə olacaq") is Command.Unknown)
+    }
+}

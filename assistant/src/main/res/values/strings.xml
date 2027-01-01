@@ -1,4 +1,5 @@
 <resources>
     <!-- Not just "Cahangir": that is the launcher's name, and both stand in the same app lists. -->
     <string name="app_name">Cahangir Asistan</string>
+    <string name="sender_about">Sənin təsdiqlədiyin bir WhatsApp mesajını göndərir və dərhal sönür.</string>
 </resources>

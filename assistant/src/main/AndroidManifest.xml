@@ -7,6 +7,15 @@
     <!-- Only for the "tap to open" note when Android does not let the called number open the app by itself. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
+    <!-- YouTube's public feed, the model's download, the user's own computer. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
+    <!-- Reminders and messages at the minute the user said, also after a restart. -->
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
+    <!-- Never granted by a tap: only by the user's own command from Termux or a computer (see Sender). -->
+    <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" xmlns:tools="http://schemas.android.com/tools" tools:ignore="ProtectedPermissions" />
     <uses-feature android:name="android.hardware.telephony" android:required="false" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <uses-feature android:name="android.hardware.camera.flash" android:required="false" />
@@ -43,6 +52,11 @@
             </intent-filter>
         </activity>
 
+        <!-- "Share" in any app: to the user's computer. -->
+        <activity-alias android:name=".ToComputer" android:targetActivity=".MainActivity" android:exported="true" android:label="Kompüterə göndər">
+            <intent-filter><action android:name="android.intent.action.SEND" /><category android:name="android.intent.category.DEFAULT" /><data android:mimeType="*/*" /></intent-filter>
+        </activity-alias>
+
         <!-- Android asks this service about every call the user places; it only stops the call to Cahangir's own number. -->
         <service
             android:name=".CallOpener"
@@ -60,5 +74,24 @@
             <meta-data android:name="android.service.notification.default_autobind_listenerservice" android:value="false" />
             <intent-filter><action android:name="android.service.notification.NotificationListenerService" /></intent-filter>
         </service>
+
+        <receiver android:name=".Bell" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- On only for the seconds of one message, and only where the user has allowed it (see Sender). -->
+        <service android:name=".SenderService" android:exported="true" android:label="@string/app_name" android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter><action android:name="android.accessibilityservice.AccessibilityService" /></intent-filter>
+            <meta-data android:name="android.accessibilityservice" android:resource="@xml/sender" />
+        </service>
+
+        <!-- The model's graphics backend. -->
+        <uses-native-library android:name="libvndksupport.so" android:required="false" />
+        <uses-native-library android:name="libOpenCL.so" android:required="false" />
     </application>
 </manifest>
