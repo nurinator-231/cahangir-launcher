@@ -4,7 +4,7 @@ name: Assistant app
 # What the walk saw goes to the branch look/assistant (one commit, replaced each time).
 on:
   push:
-    branches: ['claude/assistant-**']
+    branches: ['claude/assistant-**', '!claude/assistant-lab']
     paths: ['assistant/**', 'assistant-ear/**', 'gradle/**', 'settings.gradle.kts', '.github/workflows/assistant.yml', 'scripts/device/assistant.py']
   workflow_dispatch:
 

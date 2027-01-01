@@ -54,7 +54,10 @@ class Ending(private val start: Long) {
             is Command.Open, is Command.Torch, is Command.Timer -> 900
             is Command.Inbox -> 1200
             is Command.Alarm -> 1200
-            is Command.Message -> 2000
+            is Command.Message, is Command.Reply, is Command.Remember, is Command.Teach -> 2000
+            is Command.Remind -> if (c.text.isEmpty() || c.at == null) 1800 else 1300
+            is Command.Wait, is Command.FromPc -> 1000
+            Command.Missed, Command.StudyEnd, Command.Views, Command.Plans, is Command.Study, is Command.Night, is Command.Recall, is Command.Say -> 1300
             is Command.Unknown -> 1800
         }
     }
