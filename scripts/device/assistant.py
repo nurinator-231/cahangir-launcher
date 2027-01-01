@@ -247,6 +247,29 @@ def model():
     say("Fransanin paytaxti haradir"); expect(sees("bacarmıram", 60), "a question about the world is not answered by guessing"); shot("modelask")
 
 
+def pc():
+    """The real app against a pretend computer on the build machine. Pairing is written in by hand: the emulator's network carries no broadcast."""
+    import base64, hashlib, json, os, sys as system
+    d = (OUT / "pc").resolve(); d.mkdir(); big = os.urandom(3_500_000); (d / "Fizika serbest is.pdf").write_bytes(big); (d / "gonder.txt").write_text("from the computer")
+    server = subprocess.Popen([system.executable, str(pathlib.Path(__file__).with_name("fakepc.py")), str(d)], stdout=open(OUT / "fakepc.txt", "w"), stderr=subprocess.STDOUT)
+    try:
+        launch(5); setting("Kompüter"); expect(sees("16 işarəli", 5), "asks for the computer's code"); shot("pair"); sh(f"am force-stop {PKG}")
+        key = base64.b64encode(hashlib.pbkdf2_hmac("sha256", b"ABCDEFGHJKMNPQRS", b"cahangir-pair-1", 200_000)).decode()
+        value = json.dumps({"name": "SINAQ-PC", "key": key, "ips": ["10.0.2.2"]}).replace('"', "&quot;")
+        adb("root"); time.sleep(4); adb("wait-for-device"); f = f"/data/data/{PKG}/shared_prefs/memory.xml"; adb("pull", f, str(OUT / "memory.xml")); x = (OUT / "memory.xml").read_text()
+        (OUT / "memory.xml").write_text(re.sub(r'\s*<string name="pc">.*?</string>', "", x).replace("</map>", f'    <string name="pc">{value}</string>\n</map>')); own = sh(f"stat -c %u:%g /data/data/{PKG}/shared_prefs")
+        adb("push", str(OUT / "memory.xml"), f); sh(f"chown {own} {f}; chmod 660 {f}; restorecon {f}"); sh(f"pm grant {PKG} android.permission.ACCESS_LOCAL_NETWORK")
+        launch(6); expect(sees("1 fayl gəlib", 6), "says on opening that a file waits on the computer"); shot("waits"); tap("fayl gəlib"); expect(sees("gonder.txt", 8), "and shows it"); tap("gonder.txt"); expect(sees("Gəldi", 12), "brings it"); shot("came")
+        expect("from the computer" in sh("cat /sdcard/Download/Cahangir/gonder.txt"), "into Downloads/Cahangir")
+        say("komputerden fizika faylini getir"); expect(sees("Gəldi", 20), "a file by its name"); shot("brought")
+        expect(hashlib.md5(big).hexdigest() in sh("md5sum '/sdcard/Download/Cahangir/Fizika serbest is.pdf'"), "whole, 3.5 MB")
+        say("komputerden kimya faylini getir"); expect(sees("Belə fayl tapmadım", 12), "says when there is none")
+        uri = re.search(r"_id=(\d+)", sh("content query --uri content://media/external/downloads --projection _id:_display_name | grep Fizika"))
+        sh(f"am start -a android.intent.action.SEND -t application/pdf --eu android.intent.extra.STREAM content://media/external/downloads/{uri and uri[1]} --grant-read-uri-permission -n {PKG}/.ToComputer"); expect(until(lambda: (d / "from-phone").exists() and (d / "from-phone").read_bytes() == big, 20), "sharing sends a file to the computer, whole"); shot("put")
+        server.kill(); time.sleep(3); say("komputerden fizika faylini getir"); expect(sees("Kompüterə çatmadım", 20), "says when the computer is off"); shot("pcoff")
+    finally: server.kill(); [f.unlink() for f in d.iterdir()]; d.rmdir(); (OUT / "memory.xml").unlink(missing_ok=True)
+
+
 def crashes():
     crash = [l for l in adb("logcat", "-d", "-s", "AndroidRuntime:E").splitlines() if PKG in l]; expect(not crash, "never crashed " + " ".join(crash[:2]))
 
@@ -254,7 +277,7 @@ def crashes():
 PARTS = {
     "open": [first], "ear": [rights, contacts, ear], "calls": [rights, contacts, calls], "chat": [rights, contacts, fake, inbox, by_itself],
     "later": [rights, contacts, fake, plans], "day": [rights, contacts, quiet, rest],
-    "model": [rights, contacts, model],
+    "model": [rights, contacts, model], "pc": [rights, pc],
 }
 try:
     ready()

@@ -62,7 +62,7 @@ jobs:
       fail-fast: false
       matrix:
         image: ['android-36;google_apis', 'android-37.0;google_apis']
-        part: [open, ear, calls, chat, later, day]
+        part: [open, ear, calls, chat, later, day, pc]
         include: [{ image: 'android-36;google_apis', part: model }]
     env:
       ANDROID_AVD_HOME: /home/runner/avd
@@ -87,7 +87,7 @@ jobs:
           sed -i '/disk.dataPartition.size/d' "$ANDROID_AVD_HOME/walk.avd/config.ini"; echo 'disk.dataPartition.size=10G' >> "$ANDROID_AVD_HOME/walk.avd/config.ini"  # Android 17 fills the default one and its services die
           nohup emulator -avd walk -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -feature -ReadColorBufferDma -memory 6144 -cores 4 > emulator.log 2>&1 &
           timeout 420 bash -c 'adb wait-for-device; until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 3; done'
-          adb shell df -h /data
+          adb shell df -h /data; python3 -c 'import cryptography' || sudo apt-get install -y python3-cryptography > /dev/null
           python3 scripts/device/assistant.py test-only/walk.apk out ${{ matrix.part }} "$RUNNER_TEMP/model"
       - name: What YouTube gives without an account
         if: matrix.part == 'day'
