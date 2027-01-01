@@ -128,7 +128,7 @@ class Screen(context: Context) : ViewGroup(context) {
         stage.measure(exact(w), exact(h))
         val d = px(big * 2.5); touch.measure(exact(d), exact(d)); center.measure(most(px(big * 1.6)), most(px(big * 1.5)))
         say.measure(exact(zone), most(free)); foot.measure(exact(zone), most(free))
-        val room = (if (wide) free - px(24) else h - insetBottom - px(cy + big * 1.2) - px(24)) - say.measuredHeight - foot.measuredHeight - px(28)
+        val room = (if (wide) free - px(24) else h - insetBottom - px(cy + big * 1.2) - px(24)) - say.measuredHeight - foot.measuredHeight - px(42)
         list.measure(exact(zone), most(room))
     }
 
