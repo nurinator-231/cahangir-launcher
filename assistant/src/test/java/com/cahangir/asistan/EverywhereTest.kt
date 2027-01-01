@@ -25,6 +25,7 @@ class EverywhereTest {
     @Test fun `own accounts`() {
         for (s in listOf("hesablarıma bax", "sosial şəbəkələrim necədir", "hesablarim", "neçə izləyicim var")) assertEquals(s, Command.Accounts(), p(s))
         assertEquals(Command.Accounts("Instagram"), p("instagramda neçə izləyicim var")); assertEquals(Command.Accounts("Instagram"), p("instagramıma bax")); assertEquals(Command.Accounts("GitHub"), p("githubıma bax"))
+        assertEquals(Command.Connect("Telegram"), p("telegramı qoş")); assertEquals(Command.Connect("TikTok"), p("tiktok hesabımı əlavə et")); assertEquals(Command.Connect(""), p("hesab əlavə et"))
         assertEquals(Command.Views, p("youtube baxışlarım")); assertTrue(p("instagrama bax") is Command.Open); assertTrue(p("instagramı aç") is Command.Open)
     }
 

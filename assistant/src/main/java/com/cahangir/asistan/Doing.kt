@@ -126,6 +126,7 @@ class Doing(private val a: MainActivity) {
             is Command.Teach -> teach(c)
             Command.Views -> views()
             is Command.Accounts -> accounts(c.site)
+            is Command.Connect -> if (c.name == Ways.TELEGRAM) telegramScreen() else addAccount(if (c.name.isEmpty()) "" else "${c.name} hesabının linkini və ya adını yaz.", c.name)
             is Command.FromPc -> Pc(a, this).bring(c.file)
             Command.Plans -> plans()
             Command.Help -> help()
@@ -150,7 +151,7 @@ class Doing(private val a: MainActivity) {
         mind.ask(Brain.question(text)) { answer ->
             if (mine != a.turn) return@ask
             a.rest()
-            val c = answer?.let { Brain.command(it, text) }
+            val c = answer?.let { Brain.command(it, text) }?.let { m -> if (m is Command.Message) m.copy(app = Az.words(text).map(Az::fold).takeWhile { it != "ki" }.firstNotNullOfOrNull { Ways.named(it) }?.name ?: "") else m }
             if (c == null || c is Command.Unknown) notUnderstood(text, askAgain && answer?.trim()?.startsWith("ASK") != true) else { guessed = true; act(c, false) }
         }
     }
@@ -618,8 +619,8 @@ class Doing(private val a: MainActivity) {
     }
 
     /** One line for everything: the place is recognised from what is written. */
-    fun addAccount(ask: String = "") {
-        askLine("Hansı hesab?", ask.ifEmpty { "Profilinin linkini yapışdır və ya yaz: “instagram cahangir”. Hansı sayt olduğunu özüm tanıyıram. Parol lazım deyil." }, "Link və ya ad") { t -> added(t, if ("YouTube" in ask) Sites.YOUTUBE else "") }
+    fun addAccount(ask: String = "", hint: String = if ("YouTube" in ask) Sites.YOUTUBE else "") {
+        askLine("Hansı hesab?", ask.ifEmpty { "Profilinin linkini yapışdır və ya yaz: “instagram cahangir”. Hansı sayt olduğunu özüm tanıyıram. Parol lazım deyil." }, "Link və ya ad") { t -> added(t, hint) }
     }
     fun added(t: String, hint: String = "") {
         // Asked for while the views were wanted: on to the views.
@@ -729,7 +730,7 @@ class Doing(private val a: MainActivity) {
     // ---- what it can do, and settings ----
 
     private val examples = listOf("Nə qaçırmışam?", "00:00-da Camala yaz ki, ad günün mübarək", "Camal yazanda mənə de", "Dərsə başlayıram", "Yadında saxla, kitabı Camala verdim", "Kitab kimdədir?",
-        "Gecən xeyrə, 7-də oyat", "YouTube baxışlarım", "Fizika faylını kompüterdən gətir", "Axşam 8-də xatırlat ki, dərmanı al", "Evə gedirəm deyəndə mamama yaz ki, çıxdım, sonra xəritəni aç")
+        "Gecən xeyrə, 7-də oyat", "Hesablarıma bax", "Camala Telegram-dan yaz ki, gəlirəm", "YouTube baxışlarım", "Fizika faylını kompüterdən gətir", "Axşam 8-də xatırlat ki, dərmanı al", "Evə gedirəm deyəndə mamama yaz ki, çıxdım, sonra xəritəni aç")
     fun hint(): String = "Məsələn: “${examples[(System.currentTimeMillis() / 60_000 % examples.size).toInt()]}”"
     fun help() { show("Belə deyə bilərsən", rows = examples.map { e -> Row(e) { ui.rows(emptyList()); show("“$e”", "Bunu elə bu sözlərlə de. Yalnız adı və vaxtı dəyiş.") } }); a.speak("Belə deyə bilərsən") }
 

@@ -27,6 +27,8 @@ sealed interface Command {
     data object Views : Command
     /** The user's own pages; [site] is empty for all of them. */
     data class Accounts(val site: String = "") : Command
+    /** "telegramı qoş", "tiktok hesabımı əlavə et" */
+    data class Connect(val name: String) : Command
     data class FromPc(val file: String) : Command
     data object Help : Command
     /** An answer of the model on the phone. */
@@ -196,6 +198,10 @@ object Commands {
         if (has("ders", "oxumag")) {
             if (has("bitir ", "bitdi", "qurtardi", "bitti", "dayandir")) return Command.StudyEnd
             if (has("basl", "rejim")) return Command.Study(Az.numbers(w).firstOrNull()?.let { n -> if (has("saat")) n * 60 else n }?.takeIf { it in 5..600 })
+        }
+        if (write == Int.MAX_VALUE && w.size <= 6 && w.any { it.startsWith("qos") || (it == "elave" && w.any { f -> f.startsWith("hesab") || f.startsWith("kanal") || f.startsWith("profil") }) }) {
+            val n = w.firstNotNullOfOrNull { f -> if (Ways.named(f)?.name == Ways.TELEGRAM && w.none { it.startsWith("kanal") }) Ways.TELEGRAM else Sites.named(f)?.name }
+            if (n != null || w.any { it.startsWith("hesab") }) return Command.Connect(n ?: "")
         }
         // "hesablarıma bax", "sosial şəbəkələrim necədir", "instagramda neçə izləyicim var"
         if (write == Int.MAX_VALUE && (has("hesablarim", "sosial") || (has("izleyici", "abunec", "takipci", "follower") ) || (w.size <= 4 && w.any { f -> Sites.named(f) != null && (f.endsWith("ima") || f.endsWith("imi") || f.endsWith("im")) } && has("bax", "nece", "veziyyet", "goster")))) {
