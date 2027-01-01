@@ -48,7 +48,7 @@ class Ear(private val context: Context) {
         val e = Ending(began); ending = e
         if (record.length > 4000) record.clear()
         if (record.isEmpty()) record.append("${Build.MODEL}, Android ${Build.VERSION.RELEASE}, ${version()}\n")
-        val other = if (google) googleService() else if (default().startsWith(PRETEND) && !emulator) googleService() ?: services().firstOrNull()?.let { ComponentName(it.packageName, it.name) } else null
+        val other = if (google) googleService() else if (!emulator && pretendInTheWay()) googleService() ?: services().firstOrNull()?.let { ComponentName(it.packageName, it.name) } else null
         write("start: " + (other?.flattenToShortString() ?: "default ${default()}"))
         val r = try { if (other != null) SpeechRecognizer.createSpeechRecognizer(context, other) else SpeechRecognizer.createSpeechRecognizer(context) }
         catch (x: Exception) { write("$x"); events.failed(-1); return }
@@ -124,9 +124,11 @@ class Ear(private val context: Context) {
         try { r.cancel(); r.destroy() } catch (_: Exception) {}
     }
 
-    private fun services() = try { context.packageManager.queryIntentServices(Intent(RecognitionService.SERVICE_INTERFACE), 0).map { it.serviceInfo }.filter { it.packageName != PRETEND } } catch (_: Exception) { emptyList() }
+    private fun services() = found().filter { it.packageName != PRETEND }
+    private fun found() = try { context.packageManager.queryIntentServices(Intent(RecognitionService.SERVICE_INTERFACE), 0).map { it.serviceInfo } } catch (_: Exception) { emptyList() }
     private fun googleService() = services().firstOrNull { it.packageName == "com.google.android.googlequicksearchbox" }?.let { ComponentName(it.packageName, it.name) }
     private fun default() = try { Settings.Secure.getString(context.contentResolver, "voice_recognition_service") } catch (_: Exception) { null } ?: "?"
+    private fun pretendInTheWay() = default().let { it.startsWith(PRETEND) || (it == "?" && found().any { s -> s.packageName == PRETEND }) }
     private val emulator get() = Build.HARDWARE == "ranchu" || Build.HARDWARE == "goldfish"
     private fun version() = try { context.packageManager.getPackageInfo(context.packageName, 0).versionName } catch (_: Exception) { "?" }
 
