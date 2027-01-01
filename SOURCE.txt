@@ -1,0 +1,1 @@
+tdlib/td ee3379b451a1abcbaec374481991b5edcb3e412f, NDK 27.3.13750724, OpenSSL 1.1.1, API 33
