@@ -622,9 +622,11 @@ class Doing(private val a: MainActivity) {
         askLine("Hansı hesab?", ask.ifEmpty { "Profilinin linkini yapışdır və ya yaz: “instagram cahangir”. Hansı sayt olduğunu özüm tanıyıram. Parol lazım deyil." }, "Link və ya ad") { t -> added(t, if ("YouTube" in ask) Sites.YOUTUBE else "") }
     }
     fun added(t: String, hint: String = "") {
+        // Asked for while the views were wanted: on to the views.
+        fun on() = if (hint == Sites.YOUTUBE) views() else accounts()
         when (val f = Sites.read(t)) {
-            is Sites.Seen.One -> { Pages.add(a, f.account); accounts() }
-            is Sites.Seen.Name -> if (hint.isNotEmpty()) { Pages.add(a, Account(hint, f.name)); accounts() } else show("“${f.name}” haradadır?", "", close, rows = Sites.all.map { s -> Row(s.name) { Pages.add(a, Account(s.name, f.name)); accounts() } })
+            is Sites.Seen.One -> { Pages.add(a, f.account); on() }
+            is Sites.Seen.Name -> if (hint.isNotEmpty()) { Pages.add(a, Account(hint, f.name)); on() } else show("“${f.name}” haradadır?", "", close, rows = Sites.all.map { s -> Row(s.name) { Pages.add(a, Account(s.name, f.name)); accounts() } })
             is Sites.Seen.TelegramKey -> { Tele.key(a, f.id, f.hash); telegramEnter() }
             is Sites.Seen.InstagramKey -> { show("Yoxlayıram", "Instagram"); val mine = a.turn; Pages.instagramKey(a, f.token) { x -> if (mine != a.turn) return@instagramKey; if (x != null) accounts() else show("Instagram açarı qəbul etmədi", "Açarı bütöv kopyaladığına bax.", close, Button("Yenidən", true) { addAccount() }) } }
             Sites.Seen.NotAPage -> show("Bu, profil linki deyil", "Profilini aç, “Paylaş” düyməsindən linki kopyala.", close, Button("Yenidən", true) { addAccount(if (hint.isEmpty()) "" else "$hint hesabının linkini və ya adını yaz.") })
