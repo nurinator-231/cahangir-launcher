@@ -1,0 +1,97 @@
+Starting a Gradle Daemon (subsequent builds will be faster)
+> Task :checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :processResources NO-SOURCE
+> Task :compileKotlin
+> Task :compileJava NO-SOURCE
+> Task :classes UP-TO-DATE
+
+> Task :run
+plain rules alone: 10 of 40
+WARNING: A restricted method in java.lang.System has been called
+WARNING: java.lang.System::loadLibrary has been called by com.google.ai.edge.litertlm.NativeLibraryLoader in an unnamed module (file:/home/runner/.gradle/caches/modules-2/files-2.1/com.google.ai.edge.litertlm/litertlm-jvm/0.20.0/cb9fb94a37ce9775c6f716d1824e6b345babfeaf/litertlm-jvm-0.20.0.jar)
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
+WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+
+WARNING: Logging before InitGoogle() is written to STDERR
+W0000 00:00:1798829543.923966    2719 litert_lm_loader.cc:580] TFLite model type: tf_lite_vision_encoder not found for backend constraints. Skipping.
+W0000 00:00:1798829543.924023    2719 litert_lm_loader.cc:580] TFLite model type: tf_lite_audio_encoder_hw not found for backend constraints. Skipping.
+W0000 00:00:1798829543.923982    2739 litert_lm_loader.cc:441] Section not found: SP_Tokenizer (tf_lite_prefill_decode)
+W0000 00:00:1798829543.924029    2719 litert_lm_loader.cc:598] TFLite model type: tf_lite_vision_encoder not found for prefer activation type. Use system's default backend activation type. System's default activation type for Text decoder is fp16. Vision encoder and audio encoder default is fp32.
+W0000 00:00:1798829543.924032    2719 litert_lm_loader.cc:598] TFLite model type: tf_lite_audio_encoder_hw not found for prefer activation type. Use system's default backend activation type. System's default activation type for Text decoder is fp16. Vision encoder and audio encoder default is fp32.
+W0000 00:00:1798829543.924033    2739 litert_lm_loader.cc:441] Section not found: SP_Tokenizer
+W0000 00:00:1798829543.924041    2739 litert_lm_loader.cc:441] Section not found: HF_Tokenizer_Zlib (tf_lite_prefill_decode)
+INFO: [environment.cc:36] Creating LiteRT environment with options
+INFO: [accelerator_registry.cc:54] RegisterAccelerator: ptr=0x7f78304ad820, name=CpuAccelerator
+INFO: [cpu_registry.cc:75] XNNPACK CPU accelerator registered.
+INFO: [magic_number_utils.cc:102] Loaded: num_subgraphs=510, num_signatures=3
+INFO: [magic_number_utils.cc:110]   signature=prefill_128, subgraph_index=0, num_tensors=934, num_inputs=60, num_outputs=57, num_ops=436
+INFO: [magic_number_utils.cc:110]   signature=prefill_1024, subgraph_index=1, num_tensors=934, num_inputs=60, num_outputs=57, num_ops=436
+INFO: [magic_number_utils.cc:110]   signature=decode, subgraph_index=2, num_tensors=900, num_inputs=60, num_outputs=57, num_ops=406
+INFO: [magic_number_utils.cc:114] Magic number configs: num_configs=1
+INFO: [magic_number_utils.cc:121]   config[0]: magic_number=32771, target_number=4096, signature_prefix=null
+INFO: [magic_number_utils.cc:552] 534 tensors of signature prefill_128 have been updated for magic number  32771 to target number 4096
+INFO: [magic_number_utils.cc:552] 534 tensors of signature prefill_1024 have been updated for magic number  32771 to target number 4096
+INFO: [magic_number_utils.cc:552] 534 tensors of signature decode have been updated for magic number  32771 to target number 4096
+INFO: [compiled_model.cc:1177] Flatbuffer model initialized directly from incoming litert model.
+INFO: Created TensorFlow Lite XNNPACK delegate for CPU.
+INFO: [environment.cc:36] Creating LiteRT environment with options
+WARNING: [npu_registry.cc:34] NPU accelerator could not be loaded and registered: kLiteRtStatusErrorNotFound.
+INFO: [accelerator_registry.cc:54] RegisterAccelerator: ptr=0x7f7833414310, name=GPU WebGPU
+INFO: [gpu_registry.cc:121] Statically linked GPU accelerator registered.
+INFO: [accelerator_registry.cc:54] RegisterAccelerator: ptr=0x7f7832749160, name=CpuAccelerator
+INFO: [cpu_registry.cc:75] XNNPACK CPU accelerator registered.
+W0000 00:00:1798829546.908864    2719 litert_lm_loader.cc:580] TFLite model type: tf_lite_vision_encoder not found for backend constraints. Skipping.
+W0000 00:00:1798829546.908879    2719 litert_lm_loader.cc:580] TFLite model type: tf_lite_audio_encoder_hw not found for backend constraints. Skipping.
+W0000 00:00:1798829546.908882    2719 litert_lm_loader.cc:598] TFLite model type: tf_lite_vision_encoder not found for prefer activation type. Use system's default backend activation type. System's default activation type for Text decoder is fp16. Vision encoder and audio encoder default is fp32.
+W0000 00:00:1798829546.908885    2719 litert_lm_loader.cc:598] TFLite model type: tf_lite_audio_encoder_hw not found for prefer activation type. Use system's default backend activation type. System's default activation type for Text decoder is fp16. Vision encoder and audio encoder default is fp32.
+loaded in 3530 ms; VmHWM: 1287964 kB  VmRSS: 1287964 kB  RssAnon: 1176592 kB
+I0000 00:00:1798829556.797381    2743 llm_litert_compiled_model_executor.cc:2024] Sampler handles decode input: false (can_handle_input=false, decode_takes_tokens=true, speculative_decoding_off=true, local_mask_ok=true)
+WRONG 25097 ms  anamla danışmaq istəyirəm  ->  CALL|Anamla dərsə gecikirəm  ->  null
+WRONG 310692 ms  Camalı mənə bir yığ görüm  ->    ->  null
+WRONG 42590 ms  Ayselin səsini eşitmək istəyirəm zəng vur  ->  Səsini eşitmək istəyirəm  ->  null
+WRONG 78351 ms  Zaura çatdır ki sabah gəlmirəm  ->  CALL|Zaura ⏎ MESSAGE|Zaura|gəlmirəm|təbrik elə gəlmirəm|00:00  ->  Call(who=Zaura, number=null)
+WRONG 31636 ms  anam bilsin ki yarım saata evdəyəm  ->  12:00  ->  null
+WRONG 48522 ms  Camala yaz görüm harada qalıb  ->  SAY|Bunu bilmirəm.  ->  Say(text=Bunu bilmirəm.)
+WRONG 32965 ms  gecə on ikidə Nigarın ad günüdür onu təbrik elə  ->  CALL|gecə|today  ->  Call(who=gecə, number=null)
+WRONG 61430 ms  səhər doqquzda Zaura salam göndər  ->  CALL|Zaura  ->  Call(who=Zaura, number=null)
+WRONG 35133 ms  mənə bir musiqi proqramı aç Spotify  ->  SAY|Spotify, bir musiqi proqramı açın.  ->  Say(text=Spotify, bir musiqi proqramı açın.)
+WRONG 26437 ms  yutuba girmək istəyirəm  ->  SAY|yutuba|girmək  ->  Say(text=yutuba)
+WRONG 29272 ms  xəritəyə baxmaq lazımdır  ->  CALL|xəritəyə baxmaq lazımdır  ->  Call(who=xəritəyə baxmaq lazımdır, number=null)
+WRONG 92226 ms  yumurta qaynadıram səkkiz dəqiqə say  ->  SAY|Bunu bilmirəm  ->  Say(text=Bunu bilmirəm)
+WRONG 29515 ms  iyirmi dəqiqəyə mənə siqnal ver  ->  SAY|write the signal  ->  Say(text=write the signal)
+WRONG 29502 ms  sabah altı yarımda durmalıyam  ->  6:00 AM  ->  null
+WRONG 34892 ms  səhər yeddidə məni durquz  ->  Səhər yeddidə məni durquz  ->  null
+WRONG 308078 ms  axşam səkkizdə paltarı yuyucudan çıxarmağı unutmayım  ->    ->  null
+WRONG 41029 ms  sabah on birdə bankla görüşüm var yadıma salarsan  ->  CALL|Aytən|Ad günün mübarək|00:00  ->  null
+WRONG 36868 ms  pasportum rəfin üstündədir bilmiş ol  ->  CALL|pasportum ⏎ MESSAGE|pasportum|rəfin ⏎ MESSAGE|pasportum|rəfin|in the end ⏎ OPEN|none ⏎ TIMER|none ⏎ ALARM|none ⏎ REMIND|none ⏎ REMEMBER|none ⏎ RECALL|none   ->  Call(who=pasportum, number=null)
+WRONG 29313 ms  kitabı Camala vermişəm unutma  ->  CALL|Camala|unutma  ->  Call(who=Camala, number=null)
+WRONG 228770 ms  Zaurun mənə iyirmi manat borcu var yadda qalsın  ->  SAY|Bunu bilmirəm  ->  Say(text=Bunu bilmirəm)
+WRONG 347044 ms  pasportumu harada qoymuşdum  ->  CALL|name|text|time|MISSED|name|text|time|VIEWS|name|text|time|PC|name|text|time|SAY|Bunu bilmirəm|time|VIEWS|name|text|time|PLANS|name|text|time|SAY|Bunu bilmi  ->  null
+WRONG 27521 ms  kitabı kimə vermişdim  ->  SAY|Bunu bilmirəm.  ->  Say(text=Bunu bilmirəm.)
+WRONG 37731 ms  Camaldan mesaj gəlsə dərhal mənə bildir  ->  MESSAGE|Camaldan|gəlsə dərhal mənə bildir  ->  Message(who=Camaldan, text=gəlsə dərhal mənə bildir, at=null)
+WRONG 44594 ms  Ayseldən cavab gözləyirəm gələndə de  ->  CALL|Ayseldən cavab gözləyirəm gələndə de  ->  Call(who=Ayseldən cavab gözləyirəm gələndə de, number=null)
+WRONG 30715 ms  imtahana hazırlaşacağam heç kim narahat eləməsin  ->  SAY|Bunu bilmirəm  ->  Say(text=Bunu bilmirəm)
+WRONG 129889 ms  bir saat oxuyacağam telefonu sustur  ->  CALL|name ⏎ MESSAGE|name|text ⏎ MESSAGE|name|text|time ⏎ OPEN|app name ⏎ TIMER|minutes ⏎ ALARM|time ⏎ REMIND|what|time ⏎ REMEMBER|fact ⏎ RECALL|question ⏎ WAIT|  ->  null
+WRONG 37667 ms  mən yatıram səhər yeddidə oyadarsan  ->  MESSAGE|mən|mən yatıram səhər yeddidə oyadarsan  ->  Message(who=mən, text=mən yatıram səhər yeddidə oyadarsan, at=null)
+ok    29333 ms  mənə kimlər yazıb bu gün  ->  MISSED  ->  Missed
+WRONG 29193 ms  telefona baxmamışam nə baş verib  ->  CALL|nə baş verib|telefonu baxmışam|nə baş verib  ->  Call(who=nə baş verib, number=null)
+WRONG 33759 ms  videolarıma neçə adam baxıb  ->  MISSED  ->  Missed
+WRONG 28701 ms  kanalın vəziyyəti necədir  ->  CALL|Aytən|Ad günün mübarək  ->  null
+WRONG 38215 ms  fizika təqdimatı noutbukda qalıb onu mənə at  ->  SAY|Bunu bilmirəm  ->  Say(text=Bunu bilmirəm)
+WRONG 38760 ms  kompüterdəki xətti cəbr sənədi lazımdır  ->  CALL|cəbr, kompüterdə xətti lazımdır  ->  Call(who=cəbr, kompüterdə xətti lazımdır, number=null)
+WRONG 67998 ms  qaranlıqdır işıq ver  ->  SAY|qaranlıqdır  ->  Say(text=qaranlıqdır)
+WRONG 41736 ms  işığı söndür  ->  Sayedırəm.  ->  null
+WRONG 56960 ms  sabaha nə planlaşdırmışam  ->  CALL|name|plan  ->  null
+WRONG 32217 ms  Yaponiyanın paytaxtı haradır  ->  HASHTAG|Yaponiyanın paytaxtı haradır  ->  null
+WRONG 38602 ms  beş vur on iki neçə edir  ->  MESSAGE|Aytən|Ad günün mübarək|00:00  ->  null
+WRONG 65157 ms  suyun qaynama temperaturu neçə dərəcədir  ->  CALL|water|temperature is 100°C or 37.8°F.  ->  null
+WRONG 26381 ms  protonun yükü müsbətdir yoxsa mənfi  ->  MESSAGE|Aytən|mənfi yoxsa protonun yükü.  ->  null
+MODEL RIGHT: 1 of 40, 68362 ms each; VmHWM: 3537456 kB  VmRSS: 3537456 kB  RssAnon: 3072788 kB
+INFO: [accelerator_registry.cc:43] DestroyAccelerator: ptr=0x7f78304ad820, name=CpuAccelerator
+INFO: [accelerator_registry.cc:43] DestroyAccelerator: ptr=0x7f7832749160, name=CpuAccelerator
+INFO: [accelerator_registry.cc:43] DestroyAccelerator: ptr=0x7f7833414310, name=GPU WebGPU
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1798829503521.json
+
+BUILD SUCCESSFUL in 46m 26s
+2 actionable tasks: 2 executed
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.9.2/userguide/configuration_cache_enabling.html
