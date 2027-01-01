@@ -76,6 +76,9 @@ class Screen(context: Context) : ViewGroup(context) {
         line.visibility = if (all.isEmpty()) VISIBLE else GONE
     }
 
+    /** The typing line as a search box ([other] is the word on the button beside it), or as it usually is. */
+    fun line(hint: String = "Yaz", other: String = "Ayarlar") { typed.hint = hint; more.text = other }
+
     fun rows(all: List<Row>) {
         rows.removeAllViews()
         for (r in all) {

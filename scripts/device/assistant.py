@@ -84,7 +84,7 @@ try:
     for _ in range(20):
         if "Success" in adb("install", "-r", APK): break
         time.sleep(3)
-    expect(PKG in sh(f"pm list packages {PKG}"), "installed"); adb("logcat", "-c")
+    expect(PKG in sh(f"pm list packages {PKG}"), "installed"); adb("logcat", "-G", "16M"); adb("logcat", "-c")
     note("Android " + sh("getprop ro.build.version.release") + ", size " + sh("wm size"))
 
     note("      " + sh(f"am start -W -n {PKG}/.MainActivity").replace("\n", " ")[-160:])
@@ -96,7 +96,7 @@ try:
     tap("Mikrofon, kontakt"); time.sleep(2); expect("permission" in top().lower(), "asks for permissions"); shot("permission")
     sh("input keyevent 4"); time.sleep(1); sh(f"am force-stop {PKG}")
     for q in ("RECORD_AUDIO", "READ_CONTACTS", "CALL_PHONE", "POST_NOTIFICATIONS"): sh(f"pm grant {PKG} android.permission.{q}")
-    launch(); tap("22426447 ilə"); time.sleep(2.5); shot("role"); note("      role window: " + top() + " | " + " | ".join(v for v, _ in texts())[:200]); sh("input keyevent 4"); time.sleep(1)
+    launch(); tap("22426447 ilə"); time.sleep(2.5); shot("role"); note("      role window: " + top() + " | " + " | ".join(v for v, _ in texts())[:200]); tap("Cancel"); time.sleep(2)
     sh(f"cmd role add-role-holder android.app.role.CALL_REDIRECTION {PKG}")
     expect(PKG in sh("cmd role get-role-holders android.app.role.CALL_REDIRECTION"), "can be chosen for the number")
     sh("am force-stop " + PKG); sh("input keyevent KEYCODE_HOME"); time.sleep(1)
@@ -107,8 +107,8 @@ try:
     expect(state() == 0, f"and no call is made (state {state()})")
     sh("input keyevent KEYCODE_HOME"); time.sleep(2)
     # Once more with the app just used: a recording of every moment of the opening.
-    rec = subprocess.Popen(["adb", "shell", "screenrecord --time-limit 9 --bit-rate 12000000 /sdcard/open.mp4"]); time.sleep(1.5)
-    sh("am start -a android.intent.action.CALL -d tel:22426447"); rec.wait(); adb("pull", "/sdcard/open.mp4", str(OUT / "open.mp4")); sh("input keyevent KEYCODE_HOME"); time.sleep(2)
+    rec = subprocess.Popen(["adb", "shell", "screenrecord --time-limit 14 --bit-rate 12000000 /sdcard/open.mp4"]); time.sleep(1.5)
+    sh("am start -a android.intent.action.CALL -d tel:22426447"); expect(until(lambda: PKG in top(), 14), "the second time too: " + top()); rec.wait(); adb("pull", "/sdcard/open.mp4", str(OUT / "open.mp4")); expect(state() == 0, "still without a call"); sh("input keyevent KEYCODE_HOME"); time.sleep(2)
     sh("am start -a android.intent.action.CALL -d tel:0501234567")
     expect(until(lambda: state() == 2, 12), "any other number is called as always"); expect(PKG not in top(), "without the assistant"); hang_up()
 
@@ -117,7 +117,7 @@ try:
 
     say("anama zeng ele"); expect(sees("Zəng edirəm", 4), "“anama” is found as Mamam"); stop = next((p for v, p in LAST if v == "Dayandır"), None); shot("calling"); expect(until(lambda: state() == 2, 10), "and called when the ring has closed"); shot("incall"); hang_up()
     say("camala zeng vur"); time.sleep(1.6); shot("stopping"); sh(f"input tap {stop[0]} {stop[1]}"); time.sleep(5); expect(state() == 0, "Dayandır stops a call before it is made"); hang_up()
-    say("qardasima zeng ele"); expect(sees("kimdir?"), "asks who “qardaş” is"); shot("who"); tap("Kontakt seç"); time.sleep(3); shot("pick"); expect(tap("Zaur"), "Zaur is in the picker")
+    say("qardasima zeng ele"); expect(sees("kimdir?"), "asks who “qardaş” is"); shot("who"); tap("Kontakt seç"); time.sleep(1.5); shot("pick"); expect(tap("Zaur"), "Zaur is in the list")
     time.sleep(1.5); shot("picked"); expect(until(lambda: state() == 2, 12), "the picked one is called"); hang_up()
     say("qardasimi yig"); expect(sees("Zaur", 4), "and is remembered in another form of the word"); hang_up(); time.sleep(3); hang_up()
     say("aysele zeng ele"); expect(sees("Hansı?", 9), "two Aysels: it asks which"); shot("which"); tap("Bağla"); time.sleep(1)
@@ -130,5 +130,5 @@ try:
     time.sleep(3); left = sh(f"dumpsys activity activities | grep 'Hist ' | grep {PKG}"); expect(not left, "and is gone itself " + left[:200])
     crash = [l for l in adb("logcat", "-d", "-s", "AndroidRuntime:E").splitlines() if PKG in l]; expect(not crash, "never crashed " + " ".join(crash[:2]))
 finally:
-    (OUT / "log.txt").write_text("\n".join(notes + ["", f"{len(wrong)} wrong"] + wrong)); (OUT / "logcat.txt").write_text(adb("logcat", "-d", "-t", "4000"))
+    (OUT / "log.txt").write_text("\n".join(notes + ["", f"{len(wrong)} wrong"] + wrong)); (OUT / "logcat.txt").write_text("\n".join(l[:400] for l in adb("logcat", "-d").splitlines() if any(k in l for k in ("asistan", "ActivityTaskManager", "Telecom", "AndroidRuntime", "CallRedirection"))))
 sys.exit(1 if wrong else 0)

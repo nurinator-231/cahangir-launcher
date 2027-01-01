@@ -81,6 +81,12 @@ class CoreTest {
         assertEquals("qardaş", People.label("qardaşıma"))
     }
 
+    @Test fun `search in the list`() {
+        assertEquals(listOf("Aysel İş", "Aysel Qonşu"), People.search("ays", book).map { it.name })
+        assertEquals(listOf("Aysel Qonşu"), People.search("qonsu aysel", book).map { it.name })
+        assertEquals(listOf("Kamal"), People.search("3334", book).map { it.name }); assertEquals(book.size, People.search("", book).size)
+    }
+
     @Test fun `whatsapp numbers`() {
         assertEquals("994501234567", People.whatsApp("050 123 45 67")); assertEquals("994501234567", People.whatsApp("+994 50 123-45-67"))
         assertEquals("905321234567", People.whatsApp("0090 532 123 45 67")); assertNull(People.whatsApp("112"))

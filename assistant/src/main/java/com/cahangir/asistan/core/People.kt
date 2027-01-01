@@ -61,6 +61,14 @@ object People {
         return if (best.size == 1 && top > 100) Found.One(best[0], false) else Found.Some(best.sortedBy { it.name }.take(8))
     }
 
+    /** The list to pick from: every typed word must begin a word of the name, or the digits stand in the number. */
+    fun search(typed: String, contacts: List<Person>): List<Person> {
+        val w = Az.fold(typed).split(' ').filter { it.isNotEmpty() }
+        return contacts.map { it to Az.fold(it.name) }.filter { (p, name) ->
+            w.all { q -> name.split(' ').any { it.startsWith(q) } || (q.length > 2 && q.all(Char::isDigit) && q in p.number.filter(Char::isDigit)) }
+        }.sortedBy { it.second }.map { it.first }
+    }
+
     /** Digits for a WhatsApp link: 050 123 45 67 → 994501234567. Null when it can't be a full number. */
     fun whatsApp(number: String): String? {
         val d = number.filter { it.isDigit() }

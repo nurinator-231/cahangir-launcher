@@ -13,6 +13,8 @@ import android.os.SystemClock
 import android.provider.ContactsContract
 import android.provider.Settings
 import android.speech.SpeechRecognizer
+import android.text.Editable
+import android.text.TextWatcher
 import android.view.Choreographer
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
@@ -49,6 +51,8 @@ class MainActivity : Activity() {
     /** Set while another screen works for us (permission, contact picker); leaving for it does not end the assistant. */
     private var away = false
     private var picking: ((Person) -> Unit)? = null
+    /** Set while the typing line searches the contacts. */
+    private var searching: ((String) -> Unit)? = null
     private var waveLevel = 0f
     /** Reading 200 names takes a moment, so it is done while the opening plays. */
     private val apps = java.util.concurrent.FutureTask { phone.apps() }
@@ -68,13 +72,19 @@ class MainActivity : Activity() {
             WindowInsets.CONSUMED
         }
         ui.touch.setOnClickListener { if (opening) skip() else listen() }
-        ui.more.setOnClickListener { settings() }
+        ui.more.setOnClickListener { if (searching != null) home(false) else settings() }
         ui.typed.setOnEditorActionListener { v, _, _ ->
             val t = v.text.toString().trim()
-            if (t.isNotEmpty()) { hideKeyboard(); v.setText(""); run(t) }
+            if (searching != null) hideKeyboard()
+            else if (t.isNotEmpty()) { hideKeyboard(); v.setText(""); run(t) }
             true
         }
-        ui.typed.setOnFocusChangeListener { _, on -> if (on && !opening) { ear.stop(); voice.stop(); listened(); ui.sub.text = "Yaz, sonra Enter bas." } }
+        ui.typed.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+            override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+            override fun afterTextChanged(s: Editable) { searching?.invoke(s.toString()) }
+        })
+        ui.typed.setOnFocusChangeListener { _, on -> if (on && !opening && searching == null) { ear.stop(); voice.stop(); listened(); ui.sub.text = "Yaz, sonra Enter bas." } }
         Thread(apps).start()
         open()
     }
@@ -154,7 +164,7 @@ class MainActivity : Activity() {
     }
 
     /** A new screen: whatever the old one was doing stops. */
-    private fun fresh() { turn++; main.removeCallbacksAndMessages(null); motion?.cancel(); ear.stop(); voice.stop(); opening = false; backWorks(false) }
+    private fun fresh() { turn++; main.removeCallbacksAndMessages(null); motion?.cancel(); ear.stop(); voice.stop(); opening = false; backWorks(false); if (searching != null) { searching = null; ui.line(); ui.typed.setText(""); hideKeyboard() } }
     private fun rest() = ui.stage.show(9.0)
 
     private fun backWorks(on: Boolean) {
@@ -290,7 +300,19 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun pick(then: (Person) -> Unit) { picking = then; leaveFor { startActivityForResult(phone.pick, PICK) } }
+    /** The list of contacts in our own look, with a search; the phone's own picker only when contacts may not be read. */
+    private fun pick(then: (Person) -> Unit) {
+        val all = phone.contacts()
+        if (all.isEmpty()) { picking = then; leaveFor { startActivityForResult(phone.pick, PICK) }; return }
+        fresh(); rest(); backWorks(true); ui.center(); ui.words(true)
+        ui.title.text = "Kontakt seç"; ui.sub.text = ""; ui.buttons(); ui.line("Ad yaz", "Bağla")
+        val show = { typed: String ->
+            val found = People.search(typed, all)
+            ui.rows(found.take(40).map { p -> Row(p.name, p.number) { fresh(); backWorks(true); then(p) } })
+            ui.sub.text = if (found.isEmpty()) "Belə ad tapılmadı." else if (found.size > 40) "Daha ${found.size - 40} nəfər var, adı yaz." else ""
+        }
+        show(""); searching = show
+    }
 
     private fun wrong(said: String, then: (Person, String) -> Unit) = Button("Bu deyil") {
         motion?.cancel(); voice.stop(); rest(); ui.center()
@@ -376,7 +398,8 @@ class MainActivity : Activity() {
             PICK -> {
                 val then = picking; picking = null
                 val p = data?.data?.takeIf { result == RESULT_OK }?.let(phone::picked)
-                if (p != null && then != null) { fresh(); backWorks(true); ui.words(true); then(p) } else home(false)
+                if (p != null && then != null) { fresh(); backWorks(true); ui.words(true); then(p) }
+                else { home(false); ui.sub.text = if (result == RESULT_OK) "Bu kontaktın nömrəsini oxuya bilmədim." else "Kontakt seçilmədi." }
             }
             // Contacts apps often answer "cancelled" even after saving, so the line goes away once they were opened.
             CONTACT -> { memory.contactSaved = true; home(false) }
