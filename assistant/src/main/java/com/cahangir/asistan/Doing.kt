@@ -67,7 +67,8 @@ class Doing(private val a: MainActivity) {
             if (mine != a.turn) return@speak
             if (queue.isNotEmpty()) a.main.postDelayed({ if (mine == a.turn) act(queue.removeFirst(), false) }, 350)
             else if (talks.isNotEmpty()) stay()
-            else a.main.postDelayed(a.leave, 1800)
+            // Long enough to read what stands there.
+            else a.main.postDelayed(a.leave, (900L + 45L * (title.length + note.length)).coerceIn(1800, 7000))
         }
     }
 
