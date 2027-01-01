@@ -220,7 +220,7 @@ class MainActivity : Activity() {
         animate(30_000.0, { x -> level += (waveLevel * .36 - level) * .12; ui.stage.show(9.0, Motion.Live(wave = level, phase = x * 220)) }) { ear.finish() }
         fun once(google: Boolean) {
             motion?.cancel(); rest()
-            if (ask == null) { ui.title.text = "Dinləyirəm"; ui.rows(emptyList()) }
+            if (ask == null) ui.title.text = "Dinləyirəm"
             ui.sub.text = "Eşitmədim, bir də de."
             // A recognizer that has just been closed answers "busy" when asked at once.
             main.postDelayed({ if (mine == turn) hearing(mine, true, google, none, ask) }, 350)
@@ -262,7 +262,7 @@ class MainActivity : Activity() {
     /** Twice nothing. The record says what the recognizer did; it leaves the phone only if the user pastes it somewhere. */
     private fun lost(why: String) {
         listened(); home(listen = false); ui.sub.text = why
-        ui.rows(emptyList()); ui.buttons(Button("Qeydi kopyala") { copyRecord() })
+        ui.buttons(Button("Qeydi kopyala") { copyRecord() })
     }
 
     private fun copyRecord() {

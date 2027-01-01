@@ -118,6 +118,14 @@ try:
     for i, (n, t) in enumerate([("Mamam", "0501112233"), ("Camal Usta", "0502223344"), ("Aysel Dost", "0503334455"), ("Aysel Qonsu", "0504445566"), ("Zaur", "0505556677")], 1): person(i, n, t)
     note("      contacts: " + sh("content query --uri content://com.android.contacts/data/phones --projection display_name:data1")[:400])
 
+    # Spoken commands, with a pretend recognizer that behaves badly. Nothing is touched after the app opens.
+    note("      fake ear: " + adb("install", "-r", "-g", str(pathlib.Path(APK).with_name("fake-ear.apk")))[-60:]); was = sh("settings get secure voice_recognition_service"); sh("cmd appops set com.cahangir.fakeear RECORD_AUDIO allow; cmd appops set --uid com.cahangir.fakeear RECORD_AUDIO allow"); sh("settings put secure voice_recognition_service com.cahangir.fakeear/.Ear")
+    for mode, what in (("hang", "a recognizer that never finishes"), ("unstable", "words that are only unstable"), ("deaf", "nothing heard the first time"), ("broken", "an error the first time"), ("readings", "the right reading is the second"), ("wrong", "a wrong sentence the first time")):
+        sh(f"setprop debug.ear {mode}; am force-stop {PKG}; am start -n {PKG}/.MainActivity"); ok = until(lambda: state() == 2, 35)
+        expect(ok, f"no touch, still calls: {what}"); shot("ear-" + mode) if not ok else None; hang_up()
+    sh(f"setprop debug.ear none; am force-stop {PKG}"); launch(13); expect(sees("Eşitmədim", 9) and sees("Qeydi kopyala", 1), "after two silences it says so and offers the record"); shot("ear-none")
+    sh(f"settings put secure voice_recognition_service {was}" if "/" in was else "settings delete secure voice_recognition_service"); sh(f"am force-stop {PKG}")
+
     say("anama zeng ele"); expect(sees("Zəng edirəm", 4), "“anama” is found as Mamam"); stop = next((p for v, p in LAST if v == "Dayandır"), None); shot("calling"); expect(until(lambda: state() == 2, 10), "and called when the ring has closed"); shot("incall"); hang_up()
     say("camala zeng vur"); time.sleep(1.6); shot("stopping"); sh(f"input tap {stop[0]} {stop[1]}"); time.sleep(5); expect(state() == 0, "Dayandır stops a call before it is made"); hang_up()
     say("qardasima zeng ele"); expect(sees("kimdir?"), "asks who “qardaş” is"); shot("who"); tap("Kontakt seç"); time.sleep(1.5); shot("pick"); expect(tap("Zaur"), "Zaur is in the list")
@@ -125,13 +133,6 @@ try:
     say("qardasimi yig"); expect(sees("Zaur", 4), "and is remembered in another form of the word"); hang_up(); time.sleep(3); hang_up()
     say("aysele zeng ele"); expect(sees("Hansı?", 9), "two Aysels: it asks which"); shot("which"); tap("Bağla"); time.sleep(1)
     say("camala yaz ki 10 deqiqeye catiram"); expect(sees("WhatsApp tapılmadı"), "says that WhatsApp is missing here")
-    # Spoken commands, with a pretend recognizer that behaves badly. Nothing is touched after the app opens.
-    note("      fake ear: " + adb("install", "-r", "-g", str(pathlib.Path(APK).with_name("fake-ear.apk")))[-60:]); was = sh("settings get secure voice_recognition_service"); sh("settings put secure voice_recognition_service com.cahangir.fakeear/.Ear")
-    for mode, what in (("hang", "a recognizer that never finishes"), ("unstable", "words that are only unstable"), ("deaf", "nothing heard the first time"), ("broken", "an error the first time"), ("readings", "the right reading is the second"), ("wrong", "a wrong sentence the first time")):
-        sh(f"setprop debug.ear {mode}; am force-stop {PKG}; am start -n {PKG}/.MainActivity"); ok = until(lambda: state() == 2, 35)
-        expect(ok, f"no touch, still calls: {what}"); shot("ear-" + mode) if not ok else None; hang_up()
-    sh(f"setprop debug.ear none; am force-stop {PKG}"); launch(13); expect(sees("Eşitmədim", 9) and sees("Qeydi kopyala", 1), "after two silences it says so and offers the record"); shot("ear-none")
-    sh(f"settings put secure voice_recognition_service {was}" if "/" in was else "settings delete secure voice_recognition_service"); sh(f"am force-stop {PKG}")
     say("sabah hava nece olacaq"); expect(sees("bacarmıram"), "says what it can't do"); shot("unknown")
     sh(f"am force-stop {PKG}"); launch(); tap("Ayarlar"); time.sleep(1.5); expect(sees("qardaş") or sees("qardas"), "remembered names stand in the settings"); shot("settings")
     sh("settings put system accelerometer_rotation 0; settings put system user_rotation 1"); time.sleep(2.5); shot("wide"); sh("settings put system user_rotation 0"); time.sleep(2)
