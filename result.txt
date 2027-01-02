@@ -1,0 +1,266 @@
+Starting a Gradle Daemon (subsequent builds will be faster)
+> Task :checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :processResources NO-SOURCE
+> Task :compileKotlin
+> Task :compileJava NO-SOURCE
+> Task :classes UP-TO-DATE
+
+> Task :run
+WARNING: A restricted method in java.lang.System has been called
+WARNING: java.lang.System::loadLibrary has been called by com.google.ai.edge.litertlm.NativeLibraryLoader in an unnamed module (file:/home/runner/.gradle/caches/modules-2/files-2.1/com.google.ai.edge.litertlm/litertlm-jvm/0.20.0/cb9fb94a37ce9775c6f716d1824e6b345babfeaf/litertlm-jvm-0.20.0.jar)
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
+WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+
+WARNING: Logging before InitGoogle() is written to STDERR
+W0000 00:00:1798875027.874012    2709 litert_lm_loader.cc:441] Section not found: SP_Tokenizer (tf_lite_prefill_decode)
+INFO: [environment.cc:36] Creating LiteRT environment with options
+INFO: [accelerator_registry.cc:54] RegisterAccelerator: ptr=0x7feb8d1a93a0, name=CpuAccelerator
+INFO: [cpu_registry.cc:75] XNNPACK CPU accelerator registered.
+W0000 00:00:1798875027.893850    2689 litert_lm_loader.cc:441] Section not found: ExecutorMetadataProto
+INFO: [magic_number_utils.cc:102] Loaded: num_subgraphs=1134, num_signatures=4
+INFO: [magic_number_utils.cc:110]   signature=decode, subgraph_index=0, num_tensors=2363, num_inputs=35, num_outputs=32, num_ops=1731
+INFO: [magic_number_utils.cc:110]   signature=verify, subgraph_index=1, num_tensors=2475, num_inputs=35, num_outputs=32, num_ops=1836
+INFO: [magic_number_utils.cc:110]   signature=prefill_1024, subgraph_index=2, num_tensors=1209, num_inputs=35, num_outputs=30, num_ops=867
+INFO: [magic_number_utils.cc:110]   signature=prefill_128, subgraph_index=3, num_tensors=1209, num_inputs=35, num_outputs=30, num_ops=867
+INFO: [magic_number_utils.cc:114] Magic number configs: num_configs=1
+INFO: [magic_number_utils.cc:121]   config[0]: magic_number=32003, target_number=4096, signature_prefix=null
+INFO: [magic_number_utils.cc:552] 439 tensors of signature decode have been updated for magic number  32003 to target number 4096
+INFO: [magic_number_utils.cc:552] 444 tensors of signature verify have been updated for magic number  32003 to target number 4096
+INFO: [magic_number_utils.cc:552] 283 tensors of signature prefill_1024 have been updated for magic number  32003 to target number 4096
+INFO: [magic_number_utils.cc:552] 270 tensors of signature prefill_128 have been updated for magic number  32003 to target number 4096
+INFO: [compiled_model.cc:1177] Flatbuffer model initialized directly from incoming litert model.
+INFO: Created TensorFlow Lite XNNPACK delegate for CPU.
+W0000 00:00:1798875030.167704    2689 litert_lm_loader.cc:441] Section not found: ExecutorMetadataProto
+INFO: [magic_number_utils.cc:102] Loaded: num_subgraphs=1, num_signatures=1
+INFO: [magic_number_utils.cc:110]   signature=embedder, subgraph_index=0, num_tensors=16, num_inputs=1, num_outputs=1, num_ops=8
+INFO: [magic_number_utils.cc:114] Magic number configs: num_configs=1
+INFO: [magic_number_utils.cc:121]   config[0]: magic_number=32003, target_number=4096, signature_prefix=null
+INFO: [compiled_model.cc:1177] Flatbuffer model initialized directly from incoming litert model.
+INFO: [magic_number_utils.cc:102] Loaded: num_subgraphs=1, num_signatures=1
+INFO: [magic_number_utils.cc:110]   signature=eoa, subgraph_index=0, num_tensors=1, num_inputs=0, num_outputs=1, num_ops=0
+INFO: [magic_number_utils.cc:114] Magic number configs: num_configs=1
+INFO: [magic_number_utils.cc:121]   config[0]: magic_number=32003, target_number=4096, signature_prefix=null
+INFO: [compiled_model.cc:1177] Flatbuffer model initialized directly from incoming litert model.
+INFO: [compiled_model.cc:2541] Tracked constant output tensor eoa_embedding with locked address
+INFO: [magic_number_utils.cc:102] Loaded: num_subgraphs=1, num_signatures=1
+INFO: [magic_number_utils.cc:110]   signature=eoi, subgraph_index=0, num_tensors=1, num_inputs=0, num_outputs=1, num_ops=0
+INFO: [magic_number_utils.cc:114] Magic number configs: num_configs=1
+INFO: [magic_number_utils.cc:121]   config[0]: magic_number=32003, target_number=4096, signature_prefix=null
+INFO: [compiled_model.cc:1177] Flatbuffer model initialized directly from incoming litert model.
+INFO: [compiled_model.cc:2541] Tracked constant output tensor eoi_embedding with locked address
+INFO: [magic_number_utils.cc:102] Loaded: num_subgraphs=1, num_signatures=1
+INFO: [magic_number_utils.cc:110]   signature=per_layer_embedder, subgraph_index=0, num_tensors=83, num_inputs=1, num_outputs=1, num_ops=42
+INFO: [magic_number_utils.cc:114] Magic number configs: num_configs=1
+INFO: [magic_number_utils.cc:121]   config[0]: magic_number=32003, target_number=4096, signature_prefix=null
+INFO: [compiled_model.cc:1177] Flatbuffer model initialized directly from incoming litert model.
+INFO: [environment.cc:36] Creating LiteRT environment with options
+WARNING: [npu_registry.cc:34] NPU accelerator could not be loaded and registered: kLiteRtStatusErrorNotFound.
+INFO: [accelerator_registry.cc:54] RegisterAccelerator: ptr=0x7feb10df7d00, name=GPU WebGPU
+INFO: [gpu_registry.cc:121] Statically linked GPU accelerator registered.
+INFO: [accelerator_registry.cc:54] RegisterAccelerator: ptr=0x7feb8feda7d0, name=CpuAccelerator
+INFO: [cpu_registry.cc:75] XNNPACK CPU accelerator registered.
+loaded in 2855 ms; VmHWM: 498708 kB  VmRSS: 498708 kB  RssAnon: 276116 kB
+==== SURE
+W0000 00:00:1798875030.320197    2689 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1798875031.333041    2713 llm_litert_compiled_model_executor.cc:2024] Sampler handles decode input: false (can_handle_input=false, decode_takes_tokens=false, speculative_decoding_off=true, local_mask_ok=true)
+2042 ms  necəsən bu gün
+      Mən yaxşıyam, sən necəsən? Bu gün sənə necə kömək edə bilərəm?
+W0000 00:00:1798875032.348109    2689 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+1848 ms  bu gün çox yoruldum
+      Eyvah, yorulmuşsun? Nə oldu, nə sənin yorulduğun səbəbi?
+W0000 00:00:1798875034.197274    2689 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+2217 ms  sabahkı imtahandan qorxuram
+      Aman Allahım, başa düşürəm ki, imtahanlardan qorxmaq normaldır. Sən nə ilə bağlı imtahan verirsən?
+W0000 00:00:1798875036.414394    2689 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+1869 ms  canım sıxılır nə edim
+      Nə oldu, nəyə çəkin? Bəlkə bir az rahatlaşan bir şey danışaq.
+W0000 00:00:1798875038.284153    2689 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+3885 ms  mənə bir zarafat danış
+      Əlbəttə, sənin üçün bir zarafat danışım. / Bir gün mən bir kompüterə "Mən çox yuxu gedirəm" deyə dedim, kompüter də "Yuxu gedirəm" deyib, mən də "Sən də yuxu gedirsən" dedim. / Sənə xoş gəldi?
+W0000 00:00:1798875042.171617    2689 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+4131 ms  sən kimsən
+      Mən sənin şəxsi köməkçimdir, Nurəli. Sənə hər zaman kömək etmək üçün buradayam. Sən haqqında bilədiyim əsasən universitetdə kompüter elmləri oxuyursun və camalla təyyarə düzəldirərsən. Sənə başqa necə kömək edə bilərəm?
+W0000 00:00:1798875046.302442    2689 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+2321 ms  sən məni sevirsən
+      Mən səni dostum və sənə kömək etməkdən çox xoşbəxtəm. Sənə necə kömək edə bilərəm?
+W0000 00:00:1798875048.623611    2689 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+2454 ms  hansı musiqini dinləyim dərs oxuyanda
+      Sən dərs oxuyanda sakinləşdirici, fon musiqilər dinləyə bilərsən. Beləcə diqqətin daha yaxşı konsentrə olacaq.
+W0000 00:00:1798875051.077286    2689 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+1482 ms  dostumla dalaşmışam
+      Nə oldu dostum, nə baş verdi? Necəsən?
+W0000 00:00:1798875052.560271    2689 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+5917 ms  vlogumuz üçün mənə bir ideya ver
+      Əlbəttə, sənə kömək edim. Universitetdə kompüter elmləri oxuyursan, camalla təyyarə düzəldirsiniz və narıncı rəngi sevdiyinə görə, bu üç mövzunu birləşdirən bir vlog ola bilər. Məsələn, təyyarə düzəlişi ilə bağlı bir proqjeyi və ya narıncı rəngin texnologiyaya necə əksəsilə bildiyini göstərə bilərsən. / Sən hansı mövzuda daha çox maraqlanırsən?
+W0000 00:00:1798875058.477961    2689 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+3301 ms  bu gün nə bişirim evdə yumurta və pomidor var
+      Aha, bu gün yumurta və pomidorla çox xoş bir şey hazırlaya bilərsən. Belə bir sadə və ləzzətli omlet və ya pomidorlu yumurta salatası hazırlamaq olar. Sən hansı ideyanı daha çox sevirəsən?
+W0000 00:00:1798875061.779598    2689 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+4669 ms  xətti cəbri necə öyrənim
+      Xətti cəbri öyrənmək üçün bir neçə yaxşı üsul var. Əvvəlcə, müstəqilliklə mətnləri və formulları təhlil etməyə çalış. Sonra, müəyyən mövzulara fokuslanıb, çoxsaylı nümunələr ilə ələ keç. / Sən hansı sahədə xətti cəbri öyrənmək istəyirsən?
+W0000 00:00:1798875066.448732    2689 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+3300 ms  həyatın mənası nədir səncə
+      Həyatın mənasını çox müxtəlif insanlar müxtəlif şəkildə tapırlar. Bəlkə də sən özün üçün o mənanı tapmaq lazım olan bir şeydir. Sən hansı sahələrdə daha çox maraq duyursun?
+W0000 00:00:1798875069.749620    2689 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+4274 ms  C dilini öyrənmək istəyirəm haradan başlayım
+      C dilini öyrənmək istəyirsən, bu çox yaxşı bir seçimdir. Əvvəlcə C dilinin əsaslarını, sintaksisini və funksiyaları öyrənməyə başla bilərsən. Bir neçə giriş kitabı və ya on-layn kursları faydalı olacaq. / Sən hansı səviyyədən başlayırsan?
+W0000 00:00:1798875074.023803    2689 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+2802 ms  sən Siridən ağıllısan
+      Mən sənə kömək etmək üçün buradayam, amma ağıllı olmaqdan çox daha çox məlumat verməyə çalışacam. Sən haqqında daha çox nə demək istəyirsən?
+W0000 00:00:1798875076.826506    2689 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+7854 ms  mənə qısa bir nağıl danış
+      Əlbəttə, sənin üçün kiçik bir nağıl danışım. / Bir dəfə, çox parlaq bir şehir var, orada bütün insanlar həyəcanlı idi. Bu şirin şehirdə, bir uşağın adı Nurəli idi. Nurəli çox həyəcanlı və yüngü ruhlu idi. O, hər gün göyün altında uçan parlaq narıncı təyyarələrinə baxırdı. Bir gün, Nurəli bir həyəcanlı yolculuğa çıxmaq istədi və o, narıncı rəngli bir təyyarəyə binmək qərarı verdi. O, göyün üzərində uçarkən, bütün şehirə yeni bir gözəl manzaralar gördü. / Sən bu nağıldan nə düşündürərsən?
+W0000 00:00:1798875084.681121    2689 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+2654 ms  təyyarə havada necə qalır
+      Təyyarənin havada qalması üçün güclü dümenlər və aerodinamik dizayn vacibdir. Sən bu haqqında daha çox bilmək istəyirsən?
+W0000 00:00:1798875087.336357    2689 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+2326 ms  yuxum gəlmir
+      Nə sənin yuxun gəlməyəcək səbəbi var? Bəlkə də biraz rahatlaşsan, daha yaxşı olacaq.
+W0000 00:00:1798875089.661322    2689 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+2966 ms  qəhvə içim yoxsa çay
+      Mən sənə kömək edə bilərəm, amma mən bir insan deyiləm, ona görə də sənin üçün qəhvə içə bilmirəm. Sən hansı içə bilmək istəyirsən?
+W0000 00:00:1798875092.628465    2689 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+1682 ms  çox sağ ol kömək etdin
+      Rəhmət olmasa, nə ilə bağlı kömək istəyirsən?
+W0000 00:00:1798875094.310975    2689 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+2025 ms  bu gün hava soyuqdur
+      Bəli, bu gün ətrafda bir az soyuqdir. Sən nə ilə bağlı nəzərdə tutmuşdusu?
+W0000 00:00:1798875096.337028    2689 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+2117 ms  mənimlə ingiliscə danış
+      Əlbəttə, səninlə İngiliscə danışa bilərəm. Nə haqqında danışmaq istərdin?
+W0000 00:00:1798875098.454209    2689 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+2435 ms  atam mənə hirslənib
+      Ağızdan çıxan sözlər bazen anlaşılmaz ola bilər. Nə demək istəyirsən, daha aydın izah edə bilərsən?
+W0000 00:00:1798875100.889522    2689 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+2595 ms  Camal yaxşı oğlandır
+      Bunu dəqiq bilmirəm, amma sənin camalla təyyarə düzəltməyin çox gözəl bir şeydir. Sənə camalla necə göründüyü xoşdur?
+W0000 00:00:1798875103.485502    2689 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+2457 ms  mən proqramçı olmaq istəyirəm
+      Proqramçı olmağın çox gözəl bir fikirdir, sənə kömək edə bilərəm. Hansı proqramlaşdırma dilinə maraq var?
+W0000 00:00:1798875105.942457    2689 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+2576 ms  işığın sürəti nə qədərdir
+      İşığın sürəti çox böyükdür, təxminən 300 000 kilometr saatdır. Sən bu haqqında daha çox bilmək istəyirsən?
+W0000 00:00:1798875108.519180    2689 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+3425 ms  sən nə bacarırsan
+      Mən sənə çox şey kömək edə bilərəm. Məsələn, məlumat axtarımı, fikirlər üzərində düşünməyimi və ya sadəcə söhbət etməyimi dəstək edə bilərəm. Nə etmək istərdin?
+W0000 00:00:1798875111.945124    2689 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+1377 ms  dünən kinoya getdik əla idi
+      Əla idi? Hansı kinoya gedib?
+==== FREE
+W0000 00:00:1798875113.322704    2689 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+1828 ms  necəsən bu gün
+      Mən yaxşıyam, çox sağ ol sənin sualın üçün. Sən necəsən bu gün?
+W0000 00:00:1798875115.151050    2689 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+2281 ms  bu gün çox yoruldum
+      Eyvah, yorulmuşsun görəndə üzümdə də ağrı çək. Nə oldu, nə sənin yorulduğun səbəbi?
+W0000 00:00:1798875117.432477    2689 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+3076 ms  sabahkı imtahandan qorxuram
+      Aman Allahım, başa düşürəm ki, imtahanlardan qorxmaq normaldir. Sən çox səyli və bacarıqlı bir insansan. Nə qrafiklərdən və ya mövzularından qorxursan?
+W0000 00:00:1798875120.508656    2689 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+1749 ms  canım sıxılır nə edim
+      Nə oldu, necəsən? Necəsən, bəlkə bir az danışsak?
+W0000 00:00:1798875122.257522    2689 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+1830 ms  mənə bir zarafat danış
+      Əlbəttə, bir zarafat danışaram. Sənə uyğun bir şey deyim?
+W0000 00:00:1798875124.087468    2689 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+2569 ms  sən kimsən
+      Mən sənin şəxsi köməkçimdir. Sənə kömək etmək üçün buradayam. Sən haqqında bilədiyim bir neçə şey var.
+W0000 00:00:1798875126.656662    2689 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+2102 ms  sən məni sevirsən
+      Mən səni yaxından tanıyamayam, amma sənə kömək etməkdən məmnunam. Sən necəsən?
+W0000 00:00:1798875128.758935    2689 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+2719 ms  hansı musiqini dinləyim dərs oxuyanda
+      Sən dərs oxuyanda ətrafındakı sakit musiqiləri dinləyə bilərsən. Mən sənə hansı növ musiqini daha çox sevdiyini bilmirəm.
+W0000 00:00:1798875131.479062    2689 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+2069 ms  dostumla dalaşmışam
+      Nə oldu dostum, necə hissedirsən? Bax, əgər danışmaq istəsən, mən buradayam.
+W0000 00:00:1798875133.549258    2689 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+3553 ms  vlogumuz üçün mənə bir ideya ver
+      Əlbəttə, Nurəli! Universitetdə kompüter elmləri oxuyub və camalla təyyarə düzəldirəm, bu da çox maraqlıdır. Bəlkə də təyyarənin necə işlədiyini izləyən bir vlog edə bilərsən?
+W0000 00:00:1798875137.102683    2689 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+3001 ms  bu gün nə bişirim evdə yumurta və pomidor var
+      Ağızdan keçir, çox təbii bir ideyadır. Yumurta və pomidorla tez və lezzətli bir şəkarlıq hazırlaya bilərsən. Sən hansı cür bir şey yemək istəyirsin?
+W0000 00:00:1798875140.103643    2689 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+4350 ms  xətti cəbri necə öyrənim
+      Xətti cəbri öyrənmək üçün bir neçə fəlsəfəli üsul var. Əvvəlcə, əsasən, müstəna və ya video kursları ilə başlayıb, sonra da müxtəlif məsələləri həll etməklə prəpraktika etməlisən. Hansı sahədə daha çox maraq duxursan?
+W0000 00:00:1798875144.454222    2689 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+3256 ms  həyatın mənası nədir səncə
+      Həyatın mənası hər kəsə fərqlidir, səncəmdən o, özünə tapmaqdan və başqalarına kömək etməkdan ibarətdir. Sən özün üçün nəyə dəyər qoyursun?
+W0000 00:00:1798875147.710324    2689 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+3597 ms  C dilini öyrənmək istəyirəm haradan başlayım
+      C dilini öyrənmək üçün əvvəlcə əsasları, sintaksis və verilənlər strukturları ilə başlayanda yaxşı olur. Mən sənə müəyyən bir kurs və ya kitab təklif edə bilərəm, yoxsa daha çox nəzərdə tutursun?
+W0000 00:00:1798875151.307542    2689 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+W0000 00:00:1798875154.085256    2689 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+2777 ms  sən Siridən ağıllısan
+      Mən sənə kömək etmək üçün buradayam, amma mən ağıllı deyiləm, sadəcə bir kompüter proqramıyam. Sən necə hiss edirsən?
+5854 ms  mənə qısa bir nağıl danış
+      Əlbəttə, sənə kiçik bir hekayə danışım. Bir zamanlar, narıncı rəngli bir çiçək varmış, adı Narıncəyərdir. O, çox xoşgönüllü və parlaq idi. Bir gün o, göyün altına düşüb, yuxuya gedir və orada yüngül bir işıqla süzülürdü. O, hər gecə uyananda, yuxuda bütün dünyanın gözləntilərini görürdü. / Sənə bu hekayə necə gəldi?
+W0000 00:00:1798875159.940212    2689 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+2680 ms  təyyarə havada necə qalır
+      Təyyarə havada qalması üçün motorlar yaxşı işləməlidir və aerodinamik dizayn vacibdir. Sən bu haqqında daha çox bilmək istəyirsən?
+W0000 00:00:1798875162.620282    2689 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+2125 ms  yuxum gəlmir
+      Nə sənin yuxunu gəlmir? Bəlkə də biraz yuxu-uyanma vaxtın qeyri normaldir.
+W0000 00:00:1798875164.746545    2689 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+2556 ms  qəhvə içim yoxsa çay
+      Mən sənə qəhvəni təklif edirəm, çay da yaxşıdır amma qəhvə daha rahatdır. Sən hansını daha çox sevirərsən?
+W0000 00:00:1798875167.303683    2689 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+1863 ms  çox sağ ol kömək etdin
+      Rahmat, məmnuniyyətlə! Başqa nə ilə bağlı kömək edə bilərəm?
+W0000 00:00:1798875169.166621    2689 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+3089 ms  bu gün hava soyuqdur
+      Bunu bilmirəm, səncişin şəhərində hansı hava şəraitində olduğunu bilmirəm. Bəlkə sən mənə söhbət edirsən, yəni sən özün hava haqqında danışırsan?
+W0000 00:00:1798875172.255448    2689 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+2186 ms  mənimlə ingiliscə danış
+      Əlbəttə, mən sənə İngiliscə danışa bilərəm. Nə haqqında danışmaq istərdin?
+W0000 00:00:1798875174.441470    2689 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+2216 ms  atam mənə hirslənib
+      Aaa, başa düşdüm, o zaman mən sənin üçün bir şeylər edə bilərəm. Nə köməyim lazım?
+W0000 00:00:1798875176.658066    2689 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+2441 ms  Camal yaxşı oğlandır
+      Bəli, Camal həqiqətən də yaxşı oğlandır. O çox bacarıqlı və maraqlıdır. Sən Camal haqqında nə düşünürsən?
+W0000 00:00:1798875179.099052    2689 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+3295 ms  mən proqramçı olmaq istəyirəm
+      Proqramçı olmaq çox maraqlı bir fikirdir. Sən kompüter elmlərində oxuyursan, bu sənə əla bir əsas verir. Sən hansı proqramlaşdırma sahələrindən daha çox maraqlandığını deyirsən?
+W0000 00:00:1798875182.395171    2689 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+2946 ms  işığın sürəti nə qədərdir
+      İşığın sürəti çox yüksəkdir, təxminən 300 000 km/saatdır. Bu, evrendəki ən sürətli şeydir. Başqa nə barədə danışmaq istərdin?
+W0000 00:00:1798875185.342316    2689 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+3372 ms  sən nə bacarırsan
+      Mən sənə bir çox şeyda kömək edə bilərəm, məsələn, məlumat vermə, fikirləri müzakirə etmək və ya sadəcə söhbət etmək. Sən nə ilə bağlı daha çox məsləhət istərdin?
+W0000 00:00:1798875188.714566    2689 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+1564 ms  dünən kinoya getdik əla idi
+      Əla idi? Hansı kino idi və başa yazarı nə idi?
+==== SEVERAL TURNS
+W0000 00:00:1798875190.278768    2689 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+1727 ms  salam
+      Salam Nurəli, necəsən? Bu gün sənin üçün nə edə bilərəm?
+W0000 00:00:1798875192.006206    2689 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+2521 ms  sabah fizikadan imtahanım var
+      Oh, başa düşdüm. Fizikadan imtahanın var, stress olmanda. Həmişə yaxşı olacaqsən, sənin üçün nə edə bilərəm?
+W0000 00:00:1798875194.527962    2689 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+2859 ms  ən çətini termodinamikadır
+      Termodinamik çətin ola bilər, amma mənə kömək edə bilərəm. Həmin mövzu haqqında hansı sualları cavablamalıyam?
+W0000 00:00:1798875197.387860    2689 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+3106 ms  bəs onu necə yadda saxlayım
+      Yadda saxlamaq üçün ən yaxşı yol, onu müxtəlif üsullarla təkrarlamısan. Məsələn, özünə izah et, yoxsa başqasına izah et.
+W0000 00:00:1798875200.494267    2689 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+2724 ms  yaxşı bəs sabah hansı imtahanım var idi
+      Mənə hazırda sənin imtahanların haqqında məlumat yoxdur. Sən mənə xatırlatasan?
+W0000 00:00:1798875203.218524    2689 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+1842 ms  mənim adım nədir
+      Sən Nurəlisən.
+W0000 00:00:1798875205.061370    2689 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+2874 ms  mənə hansı rəngdə kurtka alım
+      Sənə narıncı rəngdə kurtka çox gözəl gələcək. O rəng sənin sevdiyin rəngdir.
+W0000 00:00:1798875207.936002    2689 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+2523 ms  sağ ol gedim yatım
+      Xeyr, yaxşı uyqu. Sabah imtahanında uğurlar!
+INFO: [accelerator_registry.cc:43] DestroyAccelerator: ptr=0x7feb8d1a93a0, name=CpuAccelerator
+INFO: [accelerator_registry.cc:43] DestroyAccelerator: ptr=0x7feb8feda7d0, name=CpuAccelerator
+INFO: [accelerator_registry.cc:43] DestroyAccelerator: ptr=0x7feb10df7d00, name=GPU WebGPU
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1798874991919.json
+
+BUILD SUCCESSFUL in 3m 43s
+2 actionable tasks: 2 executed
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.9.2/userguide/configuration_cache_enabling.html
