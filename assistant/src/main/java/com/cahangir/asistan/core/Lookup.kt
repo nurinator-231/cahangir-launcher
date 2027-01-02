@@ -7,7 +7,7 @@ import javax.xml.parsers.DocumentBuilderFactory
 object Lookup {
     data class Page(val title: String, val text: String, val link: String)
 
-    private val ASK = setOf("ne", "nedir", "nedi", "neydi", "kim", "kimdir", "kimdi", "kimler", "harada", "haradir", "haradadir", "harda", "hardadir", "nece", "necedir", "necenci", "neceye", "necedi", "hansi", "hansidir", "niye", "qeder", "qederdir", "vaxt", "zaman", "haqqinda", "melumat", "danis", "de", "deyin", "mene", "izah", "ele", "et", "olub", "olur", "edir", "edib", "ver", "bilirsen", "nefer", "neferdir", "demekdir", "deyilir", "ve", "bir", "bu", "o", "men", "sen", "cahangir", "idi", "sozu")
+    private val ASK = setOf("ne", "nedir", "nedi", "neydi", "kim", "kimdir", "kimdi", "kimler", "harada", "haradir", "haradadir", "harda", "hardadir", "nece", "necedir", "necenci", "neceye", "necedi", "hansi", "hansidir", "niye", "qeder", "qederdir", "vaxt", "zaman", "haqqinda", "melumat", "danis", "de", "deyin", "mene", "izah", "ele", "et", "olub", "olur", "edir", "edib", "ver", "bilirsen", "nefer", "neferdir", "demekdir", "deyilir", "ve", "bir", "bu", "o", "men", "sen", "cahangir", "idi", "sozu", "anadan", "dogulub", "bitib", "batib", "qurulub", "tikilib", "yaranib", "neyi", "hundurluyu", "derinliyi", "uzunlugu", "sureti", "paytaxti", "ehalisi", "yaradib", "istehsal", "uzaqdir", "hundurdur")
     private val WORLD = setOf("nedir", "nedi", "kimdir", "kimdi", "haradir", "haradadir", "hardadir", "necenci", "niye", "hansidir", "demekdir")
     private val OWN = listOf("men", "menim", "mene", "meni", "sen", "senin", "sene", "seni", "sence", "mence", "bizim", "biz")
 
@@ -19,7 +19,18 @@ object Lookup {
         return w.any { it in WORLD } || Regex(" (kim|ne vaxt|nece nefer|nece il|nece kilometr|ne qeder|hansi il\\w*|hansi olke\\w*|hansi seher\\w*|haqqinda) ").containsMatchIn(t) || (w.any { it == "nece" } && w.last().let { it == "var" && w.size > 3 || it.endsWith("dir") || it.endsWith("ir") || it.endsWith("ur") || it.endsWith("ib") || it.endsWith("ub") })
     }
 
-    fun words(said: String) = Az.words(said).filter { Az.fold(it) !in ASK }.joinToString(" ") { it.trim('?', '.', ',', '!', '"') }
+    /** "Bakının əhalisi" → "Bakı": the thing itself, whose page holds the answer more often than a page about the question. */
+    private fun thing(said: String): String { val w = Az.words(said).map { it.trim('?', '.', ',', '!', '"') }.filter { Az.fold(it) !in ASK }; val big = w.filter { it.first().isUpperCase() || it.first().isDigit() }.ifEmpty { w }
+        return big.mapIndexed { i, x -> if (i == big.lastIndex) listOf("nın", "nin", "nun", "nün", "ın", "in", "un", "ün", "sını", "sini").firstOrNull { x.endsWith(it) && x.length - it.length >= 2 }?.let { x.dropLast(it.length) } ?: x else x }.joinToString(" ") }
+    /** What to search for, the surest first. "X nədir", "X kimdir" ask for the page X itself. */
+    fun queries(said: String): List<String> = listOf(thing(said), words(said)).filter { it.isNotBlank() }.distinct()
+    /** Whether the first sentence of the page answers it as it stands, without the model. */
+    fun plain(said: String): Boolean { val w = Az.words(said).map(Az::fold); return w.size <= 6 && (w.last() in setOf("nedir", "nedi", "kimdir", "kimdi", "demekdir") || (w.last() == "olub" && w[w.size - 2] == "kim")) && w.none { it.startsWith("haqqinda") } }
+    /** The first sentences of a page, up to about [most] letters. */
+    fun opening(p: Page, most: Int = 260): String { val t = p.text.replace(Regex("\\s*\\((?:[^()]|\\([^()]*\\))*\\)"), "").replace(Regex("\\s+([,.;])"), "$1"); val s = Regex("(?<=[.!?])\\s+(?=[A-ZƏÇŞÖÜĞİ])").split(t); var o = ""; for (x in s) { if (o.isNotEmpty() && o.length + x.length > most) break; o = if (o.isEmpty()) x else "$o $x" }; return if (o.length > most * 2) o.take(most * 2).substringBeforeLast(' ') + "…" else o }
+
+    private val OWN_WORDS = ASK - setOf("hundurluyu", "derinliyi", "uzunlugu", "sureti", "paytaxti", "ehalisi", "yaradib", "istehsal", "uzaqdir")
+    fun words(said: String) = Az.words(said).filter { Az.fold(it) !in OWN_WORDS }.joinToString(" ") { it.trim('?', '.', ',', '!', '"') }
 
     /** [get] fetches an address. The fitting pages, the best first. */
     fun find(query: String, lang: String, get: (String) -> String, most: Int = 3): List<Page> {

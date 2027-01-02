@@ -80,7 +80,8 @@ Fransanın paytaxtı haradır = ASK
             "MESSAGE" -> if (!asksFor("yaz", "mesaj", "de", "catdir", "bildir", "xeber", "gonder", "yolla", "tebrik", "bilsin", "at", "soyle", "ismaric", "cavab", "salam", "xatirlat", "ver") || (f.none { it == "ki" } && !asksFor("yaz", "mesaj", "catdir", "bildir", "xeber", "gonder", "yolla", "tebrik", "bilsin", "soyle", "cavab", "deyin", "deyersen", "deye", "salam") && f.none { it == "de" || it == "at" })) return null
             "CALL" -> if (!asksFor("zeng", "danis", "yig", "ses", "telefon", "nomre", "elaqe", "cagir", "vur")) return null
             "REMIND" -> if (!asksFor("unut", "yad", "xatirlat", "xeber", "deyersen", "oyad", "oyat", "durquz", "qalx", "yuxudan", "qacir", "imtahanim", "gorus") && f.none { it == "gerek" || it.startsWith("lazim") || Regex(".*(mali|meli)(yam|yem|yiq)?").matches(it) }) return null
-            "STUDY" -> if (f.any { it in ASKS && it != "kim" } || !asksFor("ders", "oxu", "imtahan", "konspekt", "sakit", "sustur", "narahat", "mane", "ses", "calis", "hazirlas")) return null
+            "STUDY" -> if (f.any { it in ASKS && it != "kim" } || !(asksFor("sakit", "sustur", "narahat", "mane", "ses", "hazirlas") || f.any { Regex("(oxu|calis|oyren).*(acam|ecem|acagam|eceyem|maliyam|meliyem|mag)").matches(it) } || (asksFor("ders") && asksFor("basl")))) return null
+            "PC" -> if (!asksFor("getir", "gonder", "at", "lazim", "kecir", "fayl", "sened", "tap", "yolla", "cek", "catdir", "ver")) return null
             "NIGHT" -> if (!asksFor("yat", "gece", "yuxu", "yuxum")) return null
             "WAIT" -> if (!asksFor("yaz", "mesaj", "cavab", "xeber", "zeng", "ses", "gel")) return null
         }

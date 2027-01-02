@@ -17,8 +17,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [chat, tasks, fresh]
-        repo: [litert-community/Qwen3.5-4B]
+        part: [chat, tasks, fresh, route, round]
+        repo: [litert-community/gemma-4-E4B-it-litert-lm, litert-community/gemma-4-E2B-it-litert-lm, litert-community/Qwen3.5-4B]
 
     steps:
       - uses: actions/checkout@v4

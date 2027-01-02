@@ -94,7 +94,7 @@ object Skills {
 
         // ---- the day ----
         if (has("gunum nece", "gunume bax", "gunumu de", "bu gunu xulase", "gunun xulasesi", "gundelik xulase", "brifinq", "seher xulasesi", "gun xulasesi", "gunum haqqinda") || t == " xulase " || t == " xulase ver ") return Command.Brief
-        if (w.none { it == "yadima" || it.startsWith("xatirlat") || it.startsWith("unut") } && any("teqvim", "cedvel", "gorus", "isim", "isler", "neyim", "derslerim", "dersim") && has("neyim var", "ne isim", "ne var", "isim var", "dersim var", "gorusum var", "nece ders", "hansi ders", "teqvimde", "teqvimime bax", "teqvimimde", "ne islerim", "gorusler")) {
+        if (w.none { it == "yadima" || (it.endsWith("im") && it.startsWith("gey")) || it == "edim" || it.startsWith("xatirlat") || it.startsWith("unut") } && any("teqvim", "cedvel", "gorus", "isim", "isler", "neyim", "derslerim", "dersim") && has("neyim var", "ne isim", "ne var", "isim var", "dersim var", "gorusum var", "nece ders", "hansi ders", "teqvimde", "teqvimime bax", "teqvimimde", "ne islerim", "gorusler")) {
             val at = When.find(w, now)?.at?.toLocalDate(); return Command.Agenda((at?.let { ChronoUnit.DAYS.between(now.toLocalDate(), it).toInt() } ?: day.toInt()).coerceIn(0, 60)) }
         if (w.any { it.startsWith("teqvime") } && any("yaz", "elave", "qeyd", "sal", "qoy")) {
             val f = When.find(w, now); return Command.Event(rest("teqvime", "teqvimime", "yaz", "elave", "ele", "et", "qeyd", "sal", "qoy", "ki", "mene", used = f?.used.orEmpty()).replaceFirstChar { if (it == 'i') "İ" else it.uppercase() }, f) }

@@ -115,7 +115,7 @@ fun main(args: Array<String>) {
     val sure = SamplerConfig(topK = 1, topP = 1.0, temperature = 0.0); val free = SamplerConfig(topK = 40, topP = .95, temperature = .7)
     fun ask(system: String, q: String, before: List<Turn> = emptyList(), how: SamplerConfig = sure): Pair<String, Long> {
         val s = System.currentTimeMillis()
-        val a = try { engine.createConversation(ConversationConfig(systemInstruction = Contents.of(system), initialMessages = before.map { if (it.mine) Message.model(it.text) else Message.user(it.text) }, samplerConfig = how)).use { it.sendMessage(q).toString() } } catch (e: Throwable) { "FAILED $e" }
+        val a = try { engine.createConversation(ConversationConfig(systemInstruction = Contents.of(system), initialMessages = before.map { if (it.mine) Message.model(it.text) else Message.user(it.text) }, samplerConfig = how)).use { it.sendMessage(Chat.safe(q)).toString() } } catch (e: Throwable) { "FAILED $e" }
         return a to System.currentTimeMillis() - s
     }
     val part = args.getOrElse(2) { "route" }
@@ -134,7 +134,7 @@ fun main(args: Array<String>) {
     }
     if (part == "tasks") {
         for (s in tasks) { val (a, ms) = ask("Sən Azərbaycan dilini yaxşı bilən köməkçisən.", s); println("$ms ms  $s\n      ${Chat.tidy(a).replace("\n", " / ")}") }
-        for (q in world + world2) try { val t0 = System.currentTimeMillis(); val p = Lookup.find(Lookup.words(q), "az", ::fetch); val a = if (p.isEmpty()) "" else ask(Lookup.READER, Lookup.question(q, p)).first
+        for (q in world + world2) try { val t0 = System.currentTimeMillis(); val p = Lookup.queries(q).flatMap { Lookup.find(it, "az", ::fetch, 2) }.distinctBy { it.title }.take(3); val a = if (p.isEmpty()) "" else if (Lookup.plain(q)) "AS IT STANDS: " + Lookup.opening(p[0]) else ask(Lookup.READER, Lookup.question(q, p)).first
             println("\n${if (Lookup.asks(q)) "" else "(NOT SEEN AS A QUESTION) "}$q   <- az ${p.map { it.title }}\n      ${System.currentTimeMillis() - t0} ms  ${Lookup.answer(a)}   [${a.trim().take(60)}]")
             val e = Chat.tidy(ask(Lookup.SEARCHER, q).first).lines().first(); val r = Lookup.find(e, "en", ::fetch, 2); val b = ask(Lookup.READER, Lookup.question("$q ($e)", r)).first
             println("      <- en “$e” ${r.map { it.title }}\n      ${System.currentTimeMillis() - t0} ms  ${Lookup.answer(b)}   [${b.trim().take(60)}]") } catch (e: Exception) { println("$q: $e") }
