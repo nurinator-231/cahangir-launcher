@@ -41,8 +41,21 @@ object Fetch {
     private val lock = Object()
 
     private fun prefs(c: Context) = c.getSharedPreferences("mind", Context.MODE_PRIVATE)
-    fun whole(c: Context) = File(c.getExternalFilesDir(null), "gemma-4-E2B-it.litertlm")
-    private fun part(c: Context) = File(c.getExternalFilesDir(null), "gemma-4-E2B-it.part")
+
+    /** The two models that were tested: the small one does everything, the big one talks far better and thinks longer. */
+    enum class Model(val size: Long, val sha: String, val checked: String) {
+        E2B(2_481_831_936L, "3bbd6af6e175fec302cf1a0ebbbf13a0dd15a446215e20abec980042d9f27415", "checked"),
+        E4B(3_486_040_064L, "5fe10535721076d52470ace26f54952b1648fbbaf5e56f707e5432a74dc5bd1d", "checkedBig");
+        val url get() = "https://huggingface.co/litert-community/gemma-4-$name-it-litert-lm/resolve/main/gemma-4-$name-it.litertlm"
+        val gb get() = "%.1f GB".format(java.util.Locale.ROOT, size / 1e9).replace('.', ',')
+    }
+    /** The one that is being brought, or would be. */
+    fun target(c: Context) = if (prefs(c).getBoolean("fetchBig", false)) Model.E4B else Model.E2B
+    fun target(c: Context, m: Model) { if (target(c) != m) { pause(c); prefs(c).edit().putBoolean("fetchBig", m == Model.E4B).commit() } }
+    fun whole(c: Context, m: Model) = File(c.getExternalFilesDir(null), "gemma-4-${m.name}-it.litertlm")
+    fun whole(c: Context) = whole(c, target(c))
+    private fun part(c: Context) = File(c.getExternalFilesDir(null), "gemma-4-${target(c).name}-it.part")
+    private fun size(c: Context) = target(c).size
 
     /** The user has asked for it and has not stopped it. */
     fun wanted(c: Context) = prefs(c).getBoolean("want", false)
@@ -73,7 +86,7 @@ object Fetch {
     /** The app is in front, or no more. Without the screen only Android's job keeps it going. */
     fun shown(c: Context, on: Boolean) {
         seen = on
-        if (prefs(c).getBoolean("checked", false)) { if (prefs(c).getLong("job", -1) >= 0) prefs(c).edit().remove("job").apply(); return }
+        if (prefs(c).getBoolean(target(c).checked, false)) { if (prefs(c).getLong("job", -1) >= 0) prefs(c).edit().remove("job").apply(); return }
         if (on && (wanted(c) || prefs(c).getLong("job", -1) >= 0)) start(c) else if (!on) nudge()
     }
 
@@ -83,7 +96,7 @@ object Fetch {
         // Where the network is already good, it is not left to Android to judge it: behind a VPN it may call a Wi-Fi metered.
         val kind = if (mobile(c) || net(c) == Net.GOOD) JobInfo.NETWORK_TYPE_ANY else JobInfo.NETWORK_TYPE_UNMETERED
         try {
-            val b = JobInfo.Builder(JOB, ComponentName(c, FetchJob::class.java)).setRequiredNetworkType(kind).setEstimatedNetworkBytes((Mind.SIZE - have(c)).coerceAtLeast(1), 0)
+            val b = JobInfo.Builder(JOB, ComponentName(c, FetchJob::class.java)).setRequiredNetworkType(kind).setEstimatedNetworkBytes((size(c) - have(c)).coerceAtLeast(1), 0)
             if (Build.VERSION.SDK_INT >= 34) b.setUserInitiated(true)
             note(c, "iş ${if (js.schedule(b.build()) == JobScheduler.RESULT_SUCCESS) "qəbul olundu" else "qəbul olunmadı"}, şəbəkə $kind")
         } catch (e: Exception) { note(c, "iş: $e") }
@@ -117,11 +130,11 @@ object Fetch {
     private fun loop(c: Context) {
         var failed = 0
         while (wanted(c) && live) {
-            if (whole(c).length() == Mind.SIZE) { finish(c); return }
+            if (whole(c).length() == size(c)) { finish(c); return }
             val p = part(c)
-            if (p.length() > Mind.SIZE) p.delete()
-            if (p.length() == Mind.SIZE) { if (!p.renameTo(whole(c))) { note(c, "ad dəyişmədi"); set(Step.RETRY, "Faylı yerinə qoya bilmədim."); rest(10_000) }; continue }
-            if ((c.getExternalFilesDir(null)?.usableSpace ?: 0) < Mind.SIZE - p.length() + SPARE) { set(Step.NO_SPACE, ""); rest(10_000); if (!seen) { tired = true; return }; continue }
+            if (p.length() > size(c)) p.delete()
+            if (p.length() == size(c)) { if (!p.renameTo(whole(c))) { note(c, "ad dəyişmədi"); set(Step.RETRY, "Faylı yerinə qoya bilmədim."); rest(10_000) }; continue }
+            if ((c.getExternalFilesDir(null)?.usableSpace ?: 0) < size(c) - p.length() + SPARE) { set(Step.NO_SPACE, ""); rest(10_000); if (!seen) { tired = true; return }; continue }
             when (net(c)) { Net.NONE -> { set(Step.NO_NET, ""); rest(2000); continue }; Net.METERED -> if (!mobile(c)) { set(Step.WAIT_WIFI, ""); rest(2000); if (!seen) { tired = true; return }; continue }; else -> {} }
             val before = p.length()
             val trouble = try { pull(c, p) } catch (e: Exception) { note(c, "$e"); if (e is java.net.UnknownHostException) "Serverin ünvanı tapılmır." else if (e is java.net.SocketTimeoutException) "Server cavab vermir." else if (e is javax.net.ssl.SSLException) "Təhlükəsiz bağlantı qurulmur." else "Bağlantı kəsildi." }
@@ -137,7 +150,7 @@ object Fetch {
     private fun pull(c: Context, p: File): String? {
         set(Step.CONNECT, "")
         val from = p.length()
-        val u = URL(Mind.URL).openConnection() as HttpURLConnection; link = u
+        val u = URL(target(c).url).openConnection() as HttpURLConnection; link = u
         u.connectTimeout = 20_000; u.readTimeout = 30_000
         u.setRequestProperty("Accept-Encoding", "identity"); u.setRequestProperty("User-Agent", "Cahangir"); if (from > 0) u.setRequestProperty("Range", "bytes=$from-")
         val code = u.responseCode
@@ -145,7 +158,7 @@ object Fetch {
         val start = when (code) { 200 -> 0L; 206 -> u.getHeaderField("Content-Range")?.substringAfter("bytes ")?.substringBefore('-')?.toLongOrNull() ?: from; else -> { u.disconnect(); return "Server $code cavabı verdi." } }
         if (start > from) { u.disconnect(); return "Server yanlış yerdən göndərir." }
         val total = if (code == 200) u.contentLengthLong else u.getHeaderField("Content-Range")?.substringAfter('/')?.toLongOrNull() ?: -1
-        if (total > 0 && total != Mind.SIZE) { u.disconnect(); return "Serverdəki fayl başqadır." }
+        if (total > 0 && total != size(c)) { u.disconnect(); return "Serverdəki fayl başqadır." }
         RandomAccessFile(p, "rw").use { f ->
             f.setLength(start); f.seek(start)
             u.inputStream.use { i ->
@@ -157,8 +170,8 @@ object Fetch {
                     val now = SystemClock.elapsedRealtime()
                     if (now - t >= 1500) { val v = (at - since) * 1000 / (now - t); speed = if (speed == 0L) v else (speed * 2 + v) / 3; t = now; since = at; if (!mobile(c) && net(c) == Net.METERED) { u.disconnect(); return null } }
                 }
-                if (at > Mind.SIZE) { f.setLength(0); return "Fayl gözləniləndən böyük gəldi." }
-                if (at < Mind.SIZE && wanted(c) && live) return "Bağlantı kəsildi."
+                if (at > size(c)) { f.setLength(0); return "Fayl gözləniləndən böyük gəldi." }
+                if (at < size(c) && wanted(c) && live) return "Bağlantı kəsildi."
             }
         }
         return null
@@ -166,10 +179,10 @@ object Fetch {
 
     private fun finish(c: Context) {
         set(Step.CHECK, "")
-        val ok = right(whole(c)) { wanted(c) && live }
+        val ok = right(whole(c), target(c)) { wanted(c) && live }
         note(c, "yoxlama: $ok")
         when (ok) {
-            true -> prefs(c).edit().putBoolean("checked", true).putBoolean("want", false).putBoolean("fresh", true).apply()
+            true -> prefs(c).edit().putBoolean(target(c).checked, true).putBoolean("want", false).putBoolean("fresh", true).apply()
             false -> { whole(c).delete(); set(Step.RETRY, "Fayl zədəli gəldi, yenidən yükləyirəm.") }
             null -> if (wanted(c) && live) prefs(c).edit().putBoolean("want", false).apply()
         }
@@ -177,10 +190,10 @@ object Fetch {
     }
 
     /** The file must be exactly the one that was tested. Null when it could not be read: 2.5 GB are not thrown away for that. */
-    fun right(f: File, on: () -> Boolean = { true }): Boolean? = try {
+    fun right(f: File, m: Model, on: () -> Boolean = { true }): Boolean? = try {
         val h = MessageDigest.getInstance("SHA-256"); val b = ByteArray(1 shl 20); var stopped = false
         f.inputStream().use { i -> while (true) { if (!on()) { stopped = true; break }; val n = i.read(b); if (n < 0) break; h.update(b, 0, n) } }
-        if (stopped) null else h.digest().joinToString("") { "%02x".format(it) } == Mind.SHA
+        if (stopped) null else h.digest().joinToString("") { "%02x".format(it) } == m.sha
     } catch (_: Exception) { null }
 
     /** A download begun by version 0.2 with Android's own service: what has come is taken over. */
@@ -192,13 +205,13 @@ object Fetch {
             status = q.getInt(q.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS)); reason = q.getInt(q.getColumnIndexOrThrow(DownloadManager.COLUMN_REASON))
             bytes = q.getLong(q.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR)) } } } catch (e: Exception) { note(c, "$e") }
         note(c, "köhnə yükləmə: hal $status, səbəb $reason, $bytes bayt")
-        if (status == DownloadManager.STATUS_SUCCESSFUL && whole(c).length() == Mind.SIZE) { prefs(c).edit().remove("job").apply(); return }
+        if (status == DownloadManager.STATUS_SUCCESSFUL && whole(c).length() == size(c)) { prefs(c).edit().remove("job").apply(); return }
         val p = part(c)
         // Renamed first, because Android deletes the file together with its entry.
         val moved = bytes > 0 && p.length() == 0L && whole(c).length() >= bytes && whole(c).renameTo(p)
         try { dm.remove(id) } catch (e: Exception) { note(c, "$e") }
         prefs(c).edit().remove("job").apply()
-        if (moved) { Thread.sleep(1500); try { RandomAccessFile(p, "rw").use { it.setLength(bytes) } } catch (e: Exception) { note(c, "$e"); p.delete() } } else if (whole(c).length() != Mind.SIZE) whole(c).delete()
+        if (moved) { Thread.sleep(1500); try { RandomAccessFile(p, "rw").use { it.setLength(bytes) } } catch (e: Exception) { note(c, "$e"); p.delete() } } else if (whole(c).length() != size(c)) whole(c).delete()
         note(c, "götürüldü: ${p.length()}")
     }
 
@@ -208,7 +221,7 @@ object Fetch {
         val t = java.time.LocalTime.now().withNano(0)
         prefs(c).edit().putString("log", ((prefs(c).getString("log", "") ?: "").lines().filter { it.isNotEmpty() }.takeLast(50) + "$t $s").joinToString("\n")).apply()
     }
-    fun record(c: Context) = "${Build.MODEL}, Android ${Build.VERSION.RELEASE}, ${net(c)}, wifi ${onWifi(c)}, ${have(c)} / ${Mind.SIZE}, $step $why, iş $job\n" + (prefs(c).getString("log", "") ?: "")
+    fun record(c: Context) = "${Build.MODEL}, Android ${Build.VERSION.RELEASE}, ${net(c)}, wifi ${onWifi(c)}, ${have(c)} / ${size(c)}, $step $why, iş $job\n" + (prefs(c).getString("log", "") ?: "")
 
     // ---- Android's job ----
 
@@ -216,20 +229,20 @@ object Fetch {
     private const val SPARE = 500L shl 20
 
     fun mb(b: Long) = "${b / 1_000_000}"
-    fun percent(c: Context) = (have(c) * 100 / Mind.SIZE).toInt()
+    fun percent(c: Context) = (have(c) * 100 / size(c)).toInt()
     fun title(c: Context) = when (step) {
         Step.NO_NET -> "İnternet gözləyirəm"; Step.WAIT_WIFI -> "Wi-Fi gözləyirəm"; Step.NO_SPACE -> "Yer çatmır"; Step.CHECK -> "Faylı yoxlayıram"
         else -> "Yüklənir, %${percent(c)}"
     }
     fun line(c: Context): String {
-        val so = "${mb(have(c))} / ${mb(Mind.SIZE)} MB"
+        val so = "${mb(have(c))} / ${mb(size(c))} MB"
         return when (step) {
             Step.RUN -> so + if (speed > 0) ", saniyədə %.1f MB, ".format(java.util.Locale.ROOT, speed / 1e6).replace('.', ',') + left() else ""
             Step.CONNECT, Step.IDLE -> "$so. Serverə qoşuluram."
             Step.NO_NET -> "$so. Telefonda internet yoxdur, gələn kimi davam edəcəyəm."
             Step.WAIT_WIFI -> "$so. " + if (onWifi(c)) "Bu Wi-Fi telefonda limitli sayılır." else "Telefon indi mobil internetdədir."
             Step.RETRY -> "$so. $why Özüm yenidən yoxlayıram."
-            Step.NO_SPACE -> "$so. Azı ${(Mind.SIZE - have(c) + SPARE) / 1_000_000} MB boş yer lazımdır."
+            Step.NO_SPACE -> "$so. Azı ${(size(c) - have(c) + SPARE) / 1_000_000} MB boş yer lazımdır."
             Step.CHECK -> "Hamısı gəldi, tam olduğuna baxıram."
         }
     }
@@ -239,11 +252,11 @@ object Fetch {
     internal fun run(s: FetchJob, p: JobParameters) {
         val c = s.applicationContext; job = true; note(c, "iş başladı")
         s.tell(p); val ui = android.os.Handler(android.os.Looper.getMainLooper())
-        val tick = object : Runnable { override fun run() { if (job) { leftBytes = Mind.SIZE - have(c); s.tell(p); ui.postDelayed(this, 2000) } } }
+        val tick = object : Runnable { override fun run() { if (job) { leftBytes = size(c) - have(c); s.tell(p); ui.postDelayed(this, 2000) } } }
         ui.postDelayed(tick, 1000)
         done = { ui.post { if (job && wanted(c) && !tired) go(c) else if (job) {
             done = null; job = false; val more = wanted(c)
-            if (!more && prefs(c).getBoolean("checked", false)) s.ready()
+            if (!more && prefs(c).getBoolean(target(c).checked, false)) s.ready()
             note(c, "iş bitdi, davam: $more"); if (Build.VERSION.SDK_INT < 34) c.getSystemService(NotificationManager::class.java).cancel(JOB); s.jobFinished(p, more)
         } } }
         go(c); nudge()
@@ -259,7 +272,7 @@ object Fetch {
         return wanted(c)
     }
 
-    fun measure(c: Context) { leftBytes = Mind.SIZE - have(c) }
+    fun measure(c: Context) { leftBytes = size(c) - have(c) }
 }
 
 /** Keeps the download going while the assistant is closed. Android shows its notification for as long as it runs. */

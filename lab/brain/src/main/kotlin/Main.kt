@@ -105,7 +105,9 @@ val tasks = listOf("İngiliscəyə çevir, yalnız tərcüməni yaz: Sabah saat 
 val more = listOf("bu gün günüm yaxşı keçmədi", "imtahandan yaxşı qiymət aldım", "nə edim ki səhərlər tez durum", "qorxulu film məsləhət gör", "sabah görüşüm var nə geyinim", "velosiped sürməyi öyrənmək istəyirəm", "darıxıram", "idmana başlamaq istəyirəm amma tənbələm", "sən yuxu görürsən", "kompüterim çox yavaş işləyir", "dərs oxuyanda yuxum gəlir", "anama nə hədiyyə alım", "pul yığmağı necə öyrənim", "robotlar insanları əvəz edəcək", "futbola baxırsan",
     "mən çox utancağam", "gitara çalmağı öyrənirəm barmaqlarım ağrıyır", "telefona çox baxıram necə azaldım", "qrup yoldaşım işini görmür", "bu həftə sonu nə edim")
 val world2 = listOf("Everest dağının hündürlüyü nə qədərdir", "Üzeyir Hacıbəyov kimdir", "qara dəlik nədir", "Yaponiyanın paytaxtı haradır", "Titanik nə vaxt batıb", "işığın sürəti nə qədərdir", "insan bədənində neçə sümük var", "Tesla şirkətini kim yaradıb", "Xəzər dənizinin dərinliyi nə qədərdir", "C proqramlaşdırma dilini kim yaradıb", "DNT nədir", "Qız qalası nə vaxt tikilib")
-fun fetch(u: String) = (java.net.URI(u).toURL().openConnection() as java.net.HttpURLConnection).run { setRequestProperty("User-Agent", "AssistantLab/0.1 (personal assistant test)"); connectTimeout = 15000; readTimeout = 15000; inputStream.bufferedReader().readText() }
+/** Wikipedia refuses a machine that asks too fast; a person on a phone never does. */
+fun fetch(u: String): String { for (i in 0..5) { Thread.sleep(if (i == 0) 2500 else 20_000); try { return fetchOnce(u) } catch (e: java.io.IOException) { if (i == 5 || "429" !in "$e") throw e } }; error("") }
+fun fetchOnce(u: String) = (java.net.URI(u).toURL().openConnection() as java.net.HttpURLConnection).run { setRequestProperty("User-Agent", "AssistantLab/0.1 (personal assistant test)"); connectTimeout = 15000; readTimeout = 15000; inputStream.bufferedReader().readText() }
 
 fun main(args: Array<String>) {
     val now = LocalDateTime.of(2027, 1, 2, 18, 40)

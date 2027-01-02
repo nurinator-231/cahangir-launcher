@@ -138,12 +138,12 @@ class Talking(private val a: MainActivity, private val d: Doing) {
         thinking(said, "Oxuyuram"); val mine = a.turn
         fun tell(text: String, source: String, link: String) { a.rest(); answered(said, text, arrayOf(close, Button("Mənbə", true) { d.go(Intent(Intent.ACTION_VIEW, Uri.parse(link)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }), listOf(wrongRow(said)), source); val m = a.turn; a.speak(text) { if (m == a.turn) goOn() } }
         fun none(net: Boolean) {
-            a.rest(); val t = if (net) "Bunu dəqiq tapmadım, uydurmaq da istəmirəm." else "İnternet yoxdur, yoxlaya bilmədiyimi deməyim düz olmaz."
+            a.rest(); val t = if (net) "Bunu dəqiq tapmadım, uydurmaq da istəmirəm." else "Yoxlamaq üçün internet lazımdır, indi çata bilmədim."
             d.show("“$said”", t, close, rows = listOf(Row("İnternetdə axtar") { d.search(said) }) + gemini(said) + wrongRow(said)); val m = a.turn; a.speak(t) { if (m == a.turn) goOn() }
         }
         Thread {
-            var net = true
-            val pages = try { Lookup.queries(said).flatMap { Lookup.find(it, "az", { u -> Net.get(u) }, 2) }.distinctBy { it.title }.take(3) } catch (_: Exception) { net = false; emptyList() }
+            var net = true; var busy = false
+            val pages = try { Lookup.queries(said).flatMap { Lookup.find(it, "az", { u -> Net.get(u) }, 2) }.distinctBy { it.title }.take(3) } catch (_: Net.Refused) { busy = true; emptyList() } catch (_: Exception) { net = false; emptyList() }
             a.main.post {
                 if (mine != a.turn) return@post
                 if (pages.isNotEmpty() && Lookup.plain(said)) { tell(Lookup.opening(pages[0]), "Vikipediya: ${pages[0].title}", pages[0].link); return@post }
@@ -151,7 +151,7 @@ class Talking(private val a: MainActivity, private val d: Doing) {
                 if (!mind.ready) { if (pages.isEmpty()) none(net) else tell(Lookup.opening(pages[0]), "Vikipediya: ${pages[0].title}. Dəqiq cavab deyilsə, mənbəni aç.", pages[0].link); return@post }
                 fun english() = mind.ask(said, Lookup.SEARCHER) { q ->
                     if (mine != a.turn) return@ask
-                    val words = q?.let(Chat::tidy)?.lines()?.firstOrNull()?.take(80).orEmpty(); if (words.isEmpty() || !net) { none(net); return@ask }
+                    val words = q?.let(Chat::tidy)?.lines()?.firstOrNull()?.take(80).orEmpty(); if (words.isEmpty() || !net || busy) { none(net); return@ask }
                     Thread { val p = try { Lookup.find(words, "en", { u -> Net.get(u) }, 2) } catch (_: Exception) { emptyList() }
                         a.main.post { if (mine != a.turn) return@post; if (p.isEmpty()) none(true) else mind.ask(Lookup.question("$said ($words)", p), Lookup.READER) { r -> if (mine == a.turn) Lookup.answer(r.orEmpty())?.let { tell(it, "İngiliscə Vikipediya: ${p[0].title}, tərcüməsi mənimdir.", p[0].link) } ?: none(true) } } }.start()
                 }
