@@ -1,0 +1,199 @@
+Starting a Gradle Daemon (subsequent builds will be faster)
+> Task :checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :processResources NO-SOURCE
+> Task :compileKotlin
+> Task :compileJava NO-SOURCE
+> Task :classes UP-TO-DATE
+
+> Task :run
+WARNING: A restricted method in java.lang.System has been called
+WARNING: java.lang.System::loadLibrary has been called by com.google.ai.edge.litertlm.NativeLibraryLoader in an unnamed module (file:/home/runner/.gradle/caches/modules-2/files-2.1/com.google.ai.edge.litertlm/litertlm-jvm/0.20.0/cb9fb94a37ce9775c6f716d1824e6b345babfeaf/litertlm-jvm-0.20.0.jar)
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
+WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+
+WARNING: Logging before InitGoogle() is written to STDERR
+W0000 00:00:1798875896.026551    2552 litert_lm_loader.cc:580] TFLite model type: tf_lite_vision_encoder not found for backend constraints. Skipping.
+W0000 00:00:1798875896.026575    2552 litert_lm_loader.cc:580] TFLite model type: tf_lite_audio_encoder_hw not found for backend constraints. Skipping.
+W0000 00:00:1798875896.026578    2552 litert_lm_loader.cc:598] TFLite model type: tf_lite_vision_encoder not found for prefer activation type. Use system's default backend activation type. System's default activation type for Text decoder is fp16. Vision encoder and audio encoder default is fp32.
+W0000 00:00:1798875896.026579    2552 litert_lm_loader.cc:598] TFLite model type: tf_lite_audio_encoder_hw not found for prefer activation type. Use system's default backend activation type. System's default activation type for Text decoder is fp16. Vision encoder and audio encoder default is fp32.
+W0000 00:00:1798875896.026568    2573 litert_lm_loader.cc:441] Section not found: SP_Tokenizer (tf_lite_prefill_decode)
+W0000 00:00:1798875896.026586    2573 litert_lm_loader.cc:441] Section not found: SP_Tokenizer
+W0000 00:00:1798875896.026589    2573 litert_lm_loader.cc:441] Section not found: HF_Tokenizer_Zlib (tf_lite_prefill_decode)
+INFO: [environment.cc:36] Creating LiteRT environment with options
+INFO: [accelerator_registry.cc:54] RegisterAccelerator: ptr=0x7f837ef11ce0, name=CpuAccelerator
+INFO: [cpu_registry.cc:75] XNNPACK CPU accelerator registered.
+INFO: [magic_number_utils.cc:102] Loaded: num_subgraphs=1190, num_signatures=7
+INFO: [magic_number_utils.cc:110]   signature=prefill_1024, subgraph_index=0, num_tensors=1105, num_inputs=68, num_outputs=64, num_ops=446
+INFO: [magic_number_utils.cc:110]   signature=prefill_256, subgraph_index=1, num_tensors=1105, num_inputs=68, num_outputs=64, num_ops=446
+INFO: [magic_number_utils.cc:110]   signature=prefill_64, subgraph_index=2, num_tensors=1105, num_inputs=68, num_outputs=64, num_ops=446
+INFO: [magic_number_utils.cc:110]   signature=prefill_16, subgraph_index=3, num_tensors=1105, num_inputs=68, num_outputs=64, num_ops=446
+INFO: [magic_number_utils.cc:110]   signature=prefill_4, subgraph_index=4, num_tensors=1105, num_inputs=68, num_outputs=64, num_ops=446
+INFO: [magic_number_utils.cc:110]   signature=prefill_1, subgraph_index=5, num_tensors=1112, num_inputs=68, num_outputs=64, num_ops=458
+INFO: [magic_number_utils.cc:110]   signature=decode, subgraph_index=6, num_tensors=1112, num_inputs=68, num_outputs=65, num_ops=473
+INFO: [magic_number_utils.cc:114] Magic number configs: num_configs=1
+INFO: [magic_number_utils.cc:121]   config[0]: magic_number=4099, target_number=4096, signature_prefix=null
+INFO: [magic_number_utils.cc:552] 144 tensors of signature prefill_1024 have been updated for magic number  4099 to target number 4096
+INFO: [magic_number_utils.cc:552] 144 tensors of signature prefill_256 have been updated for magic number  4099 to target number 4096
+INFO: [magic_number_utils.cc:552] 144 tensors of signature prefill_64 have been updated for magic number  4099 to target number 4096
+INFO: [magic_number_utils.cc:552] 144 tensors of signature prefill_16 have been updated for magic number  4099 to target number 4096
+INFO: [magic_number_utils.cc:552] 144 tensors of signature prefill_4 have been updated for magic number  4099 to target number 4096
+INFO: [magic_number_utils.cc:552] 144 tensors of signature prefill_1 have been updated for magic number  4099 to target number 4096
+INFO: [magic_number_utils.cc:552] 153 tensors of signature decode have been updated for magic number  4099 to target number 4096
+INFO: [compiled_model.cc:1177] Flatbuffer model initialized directly from incoming litert model.
+INFO: Created TensorFlow Lite XNNPACK delegate for CPU.
+INFO: [environment.cc:36] Creating LiteRT environment with options
+WARNING: [npu_registry.cc:34] NPU accelerator could not be loaded and registered: kLiteRtStatusErrorNotFound.
+INFO: [accelerator_registry.cc:54] RegisterAccelerator: ptr=0x7f82f279f0e0, name=GPU WebGPU
+INFO: [gpu_registry.cc:121] Statically linked GPU accelerator registered.
+INFO: [accelerator_registry.cc:54] RegisterAccelerator: ptr=0x7f81b6627600, name=CpuAccelerator
+INFO: [cpu_registry.cc:75] XNNPACK CPU accelerator registered.
+W0000 00:00:1798875914.146806    2552 litert_lm_loader.cc:580] TFLite model type: tf_lite_vision_encoder not found for backend constraints. Skipping.
+W0000 00:00:1798875914.146820    2552 litert_lm_loader.cc:580] TFLite model type: tf_lite_audio_encoder_hw not found for backend constraints. Skipping.
+W0000 00:00:1798875914.146823    2552 litert_lm_loader.cc:598] TFLite model type: tf_lite_vision_encoder not found for prefer activation type. Use system's default backend activation type. System's default activation type for Text decoder is fp16. Vision encoder and audio encoder default is fp32.
+W0000 00:00:1798875914.146825    2552 litert_lm_loader.cc:598] TFLite model type: tf_lite_audio_encoder_hw not found for prefer activation type. Use system's default backend activation type. System's default activation type for Text decoder is fp16. Vision encoder and audio encoder default is fp32.
+loaded in 18555 ms; VmHWM: 1323892 kB  VmRSS: 994012 kB  RssAnon: 639048 kB
+I0000 00:00:1798875919.873450    2583 llm_litert_compiled_model_executor.cc:2024] Sampler handles decode input: false (can_handle_input=false, decode_takes_tokens=true, speculative_decoding_off=true, local_mask_ok=true)
+7304 ms  İngiliscəyə çevir, yalnız tərcüməni yaz: Sabah saat onda universitetin qarşısında görüşək.
+      Let's meet in front of the university at 10 o'clock tomorrow.
+4235 ms  Azərbaycancaya çevir, yalnız tərcüməni yaz: The meeting was moved to Friday because the teacher is ill.
+      Toplanış həftənin cümə gününə keçirildi, çünki müəllim xəstədir.
+6333 ms  Camala göndərmək üçün bir-iki cümləlik mesaj yaz, yalnız mesajın özünü yaz: dünən görüşə gecikdiyim üçün üzr istəyirəm
+      Dünən görüşə gecikdiyim üçün özür dilerəm. Camalaya göndərdiyim mesajı yoxlamayı unutmayın.
+4108 ms  Ayselə göndərmək üçün bir-iki cümləlik mesaj yaz, yalnız mesajın özünü yaz: ad günü təbriki
+      Aysel, ad günün mübarək olsun! Uğurların və sevinclərin həmişə yanınızda olsun.
+9706 ms  Bu mətni iki cümlə ilə qısalt: Termodinamika istilik və iş arasındakı əlaqəni öyrənən fizika bölməsidir. Onun birinci qanunu enerjinin saxlanmasını ifadə edir: sistemə verilən istilik daxili enerjinin artmasına və sistemin gördüyü işə sərf olunur. İkinci qanuna görə istilik öz-özünə soyuq cisimdən isti cismə keçə bilməz.
+      Termodinamika istilik və iş arasındakı əlaqəni öyrənən fizika bölməsidir. Onun birinci qanunu enerjinin saxlanmasını, ikinci qanunu isə istiliyin istidən soyuğa doğru axınamazlığı ifadə edir.
+3420 ms  Bu cümlədəki səhvləri düzəlt, yalnız düz cümləni yaz: men sabah universitete gedecem sora kitabxanada oturacam
+      Mən sabah universitetə gedəcəm, sonra kitabxanada oturacam.
+
+Fransanın paytaxtı haradır   <- az [Fransa, Böyük Fransa inqilabı, Paris Salonu]
+      22926 ms  Fransanın paytaxtı Parisdir. Paris Salonu 1725-ci ildə Paris şəhərində açılıb.   [Mətnə əsasən, Fransanın paytaxtı Parisdir. Paris Salonu 1725]
+      <- en “Capital of France” [List of capitals of France, Capital (French magazine)]
+      29626 ms  Fransanın paytaxtı Parisdir. Bu məlumat mətndə var.   [Fransanın paytaxtı Parisdir. Bu məlumat mətndə var.]
+
+Nizami Gəncəvi kimdir   <- az [Nizami Gəncəvi, Nizami Gəncəvi adına qızıl medal]
+      258 ms  AS IT STANDS: Nizami Gəncəvi — fars dilli poeziyasının klassiki, orta əsrlər Şərqinin ən böyük şairlərindən biri, fars dilli epik ədəbiyyatın ən böyük romantik şairi, farsdilli epik poeziyaya danışıq dili və realistik stili gətirmiş şairdir.   [AS IT STANDS: Nizami Gəncəvi — fars dilli poeziyasının klass]
+      <- en “Nizami Ganjavi” [Nizami Ganjavi, Monument to Nizami Ganjavi]
+      14670 ms  Nizami Gəncəvi 12-ci əsrin pers poeziyada ən böyük romantik epik şairdir. O, Azərbaycan, İran, Afqanistan və digər ölkələrdə yüksək qiymətləndirilir.   [Nizami Gəncəvi 12-ci əsrin pers poeziyada ən böyük romantik ]
+
+fotosintez nədir   <- az [Fotosintez, Xloroplastlar]
+      194 ms  AS IT STANDS: Fotosintez — bitki və bir sıra başqa orqanizmdə gedən işıq enerjisinin kimyəvi enerjiyə çevrilməsi prosesidir. Fotosintez qanunauyğunluqla baş verən bir hadisədir. Bitkinin fotosintez prosesində iştirak edən əsas orqanı yarpağıdır.   [AS IT STANDS: Fotosintez — bitki və bir sıra başqa orqanizmd]
+      <- en “Photosynthesis” [Photosynthesis, Photosynthesis (disambiguation)]
+      13617 ms  Fotosintez işı enerjisini kimyəvi enerjiyə çevirən bioloji prosesdir. Bu proses oksigenlərdən ibarət olan fotosintez növü ilə əlaqəlidir.   [Fotosintez işı enerjisini kimyəvi enerjiyə çevirən bioloji p]
+
+Bakının əhalisi neçə nəfərdir   <- az [Bakı, Bakı Soveti, Bakı əhalisi]
+      19415 ms  Bakı əhalisi 2018-ci ilin əvvəlinə qədər 2 262 600 nəfər idi. Şəhərin tərkibinə 12 inzibati rayon və 59 qəsəbə daxildir.   [Mətnə görə, Bakı əhalisi 2018-ci ilin əvvəlinə qədər 2 262 6]
+      <- en “Baku population” [Baku, History of Baku]
+      33732 ms  Bakının əhalisi 2 milyondan çoxdur. Mətn bu rəqəmi təxmini olaraq göstərir.   [Bakının əhalisi 2 milyondan çoxdur. Mətn bu rəqəmi təxmini o]
+
+Ay Yerdən nə qədər uzaqdır   <- az [Ay, Ay (zaman), Yer]
+      25691 ms  null   [Mətnə görə Ay Yerdən 384 400 km uzaqdır. Bu məlumat mətnə əs]
+      <- en “Distance of Earth from Sun” [Lunar distance, Sun]
+      43827 ms  Ay Yerdən 384,404±1 km uzaqdır. Günəşə olan məsafə isə 1.496×10⁸ km-dir.   [Mətnə görə, Ay Yerdən 384,404±1 km uzaqdır. Günəşə olan məsa]
+
+Eynşteyn nə vaxt anadan olub   <- az [Albert Eynşteyn, Eynşteyn sahə tənlikləri]
+      18947 ms  Albert Eynşteyn 14 mart 1879-cu ildə anadan olub.   [Albert Eynşteyn 14 mart 1879-cu ildə anadan olub.]
+      <- en “Einstein birth date” [Albert Einstein, Alfred Einstein]
+      33617 ms  Albert Einstein 14 mart 1879-cu ildə anadan olub. Alfred Einstein 30 dekabr 1880-ci ildə anadan olub.   [Albert Einstein 14 mart 1879-cu ildə anadan olub. Alfred Ein]
+
+Arduino nədir   <- az [Arduino, Rascal (bir-lövhəli kompüter)]
+      229 ms  AS IT STANDS: Arduino — açıq qaynaq kodlu bir mikronəzarətçi kartı. Giriş çıxış kartı və Processing/Wiring dilinin programı daxil olan, bir fiziki proqramlaşdırma platformasıda demək olar.   [AS IT STANDS: Arduino — açıq qaynaq kodlu bir mikronəzarətçi]
+      <- en “Arduino” [Arduino, Arduino (name)]
+      11151 ms  Arduino İtalyan açıq mənbəli texnologiya şirkətidir. Onun adı Germanik kökə malikdir.   [Arduino İtalyan açıq mənbəli texnologiya şirkətidir. Onun ad]
+
+termodinamikanın birinci qanunu nədir   <- az [Termodinamikanın birinci qanunu, Termodinamikanın ikinci qanunu]
+      207 ms  AS IT STANDS: Termodinamikanın birinci qanunu və ya Termodinamikanın birinci başlanğıcı — sistemin bir haldan başqa hala keçməsi onun daxili enerjisinin dəyişməsi, xarici qüvvələrin işi ilə verilən istilik miqdarının cəminə bərabərdir.   [AS IT STANDS: Termodinamikanın birinci qanunu və ya Termodin]
+      <- en “First law of thermodynamics” [First law of thermodynamics, First law of thermodynamics (fluid mechanics)]
+      15187 ms  Termodinamikanın birinci qanunu enerji qanununa əsaslanır. Sistemdəki enerji dəyişimi iş və istiliklə bərabərdir.   [Termodinamikanın birinci qanunu enerji qanununa əsaslanır. S]
+
+İkinci Dünya müharibəsi nə vaxt bitib   <- az [İkinci dünya, İkinci Dünya müharibəsi, Apokalipsis: İkinci Dünya müharibəsi]
+      29146 ms  Mətndə müharibənin bitiş tarixi (2 sentyabr 1945) qeyd olunur.   [Mətndə müharibənin bitiş tarixi (2 sentyabr 1945) qeyd olunu]
+      <- en “Second World War end date” [End of World War II in Europe, The Second World War (book)]
+      43596 ms  Mətndə İkinci Dünya müharibəsinin bitiş tarixi (1945-ci ilin 2 sentyabry) qeyd olunur. Cavab mətndə var.   [Mətndə İkinci Dünya müharibəsinin bitiş tarixi (1945-ci ilin]
+
+Şah İsmayıl Xətai kim olub   <- az [Şah İsmayıl Xətai (dəqiqləşdirmə), Şah İsmayıl Xətai metrostansiyası]
+      1035 ms  AS IT STANDS: Şah İsmayıl Xətai Şah İsmayıl Xətai həmçinin bu mənalarada gələ bilər: Şah İsmayıl Xətai metrostansiyası Şah İsmayıl Xətainin heykəli Şah İsmayıl Xətai küçəsi   [AS IT STANDS: Şah İsmayıl Xətai Şah İsmayıl Xətai həmçinin b]
+      <- en “Shah Ismail Khatai” [Shah Ismail Khatai (Baku Metro), Monument to Shah Ismail Khatai]
+      14613 ms  Şah İsmayıl Xətai, Şəməndar xan və Şəmkir xan olub. O, Xətai qəbri və Şəmkir qəbri ilə bağlıdır.   [Şah İsmayıl Xətai, Şəməndar xan və Şəmkir xan olub. O, Xətai]
+
+F-16 təyyarəsini kim istehsal edir   <- az [General Dynamics F-16 Fighting Falcon, Qara Cəngavərlər, Convair F-102 Delta Dagger]
+      21728 ms  F-16 təyyarəsini General Dynamics şirkəti istehsal edir. Bu təyyarə ABŞ və müttəfiq ölkələrin silahlanmasında geniş istifadə olunur.   [F-16 təyyarəsini General Dynamics şirkəti istehsal edir. Bu ]
+      <- en “General Dynamics F-16” [General Dynamics F-16 Fighting Falcon, General Dynamics F-16 Fighting Falcon variants]
+      39472 ms  F-16 təyyarəsini General Dynamics (1974–1993) və Lockheed Martin (1995-dən bəri) istehsal edir. Mətnə əsasən, Lockheed Corporation (1993–1995) arasında də bir neçə il istehsal olunub.   [F-16 təyyarəsini General Dynamics (1974–1993) və Lockheed Ma]
+
+Python dilini kim yaradıb   <- az [Python (proqramlaşdırma dili), Python (dəqiqləşdirmə), Çoxməqsədli dil]
+      20135 ms  Python dilini Guido van Rossum yaradıb. 1991-ci ildə yaradılıb.   [Python dilini Guido van Rossum yaradıb. 1991-ci ildə yaradıl]
+      <- en “Who created Python programming language” [Python (programming language), General-purpose programming language]
+      32244 ms  Python dilini Guido van Rossum yaradıb. Mətndə bu məlumat var.   [Python dilini Guido van Rossum yaradıb. Mətndə bu məlumat va]
+
+(NOT SEEN AS A QUESTION) Everest dağının hündürlüyü nə qədərdir   <- az [Everest, Corc Everest, Endryu Skott Vo]
+      29550 ms  Everest dağının rəsmi yüksəkliyi 8,848 metrdir. 2010-cu ildə Nepal və Çin tərəfindən razılığa gəldilər.   [Everest dağının rəsmi yüksəkliyi 8,848 metrdir. 2010-cu ildə]
+      <- en “Everest mountain height” [Mount Everest, Tallest mountain]
+      45126 ms  Mətndə Everest dağının hündürlüyü 8 848,86 metr kimi qeyd olunur.   [Mətndə Everest dağının hündürlüyü 8 848,86 metr kimi qeyd ol]
+
+Üzeyir Hacıbəyov kimdir   <- az [Üzeyir Hacıbəyov, Üzeyir Hacıbəyov (dəqiqləşdirmə)]
+      283 ms  AS IT STANDS: Üzeyir bəy Əbdülhüseyn bəy oğlu Hacıbəyov — Azərbaycan bəstəkarı, dirijor, musiqişünas, publisist, dramaturq, pedaqoq, ictimai xadim. SSRİ xalq artisti. II dərəcəli iki "Stalin" mükafatı laureatı. "Lenin" ordeni kavaleri.   [AS IT STANDS: Üzeyir bəy Əbdülhüseyn bəy oğlu Hacıbəyov — Az]
+      <- en “Üzeyir Hajibeyov” [Uzeyir Hajibeyov, Üzeyir]
+      13685 ms  Üzeyir Hacıbəyov azərbaycanlı kompozitor, musiqəşünas və müəllimdir. O, azərbaycanlı klassik musiqənin atası kimi tanınır.   [Üzeyir Hacıbəyov azərbaycanlı kompozitor, musiqəşünas və müə]
+
+qara dəlik nədir   <- az [Qara dəlik, Qara dəlik məlumat paradoksu]
+      738 ms  AS IT STANDS: Qara dəlik — zərrəciklər və işıq kimi elektromaqnit dalğaların içindən qaça bilmədiyi güclü qravitasiyaya sahib fəza-zamanın bir nahiyəsi.   [AS IT STANDS: Qara dəlik — zərrəciklər və işıq kimi elektrom]
+      <- en “What is a black hole” [Black hole, Supermassive black hole]
+      16062 ms  Qara dəlik, işıq qaçmaq qabiliyyəti olmayan çox sıx kütlədir. Onun sərhədi hadisə üfüqdür.   [Qara dəlik, işıq qaçmaq qabiliyyəti olmayan çox sıx kütlədir]
+
+Yaponiyanın paytaxtı haradır   <- az [Yaponiya, Yaponiya imperiyası, Tokio]
+      22358 ms  Yaponiyanın paytaxtı Tokio adlanır. Tokio ölkənin əsas iqtisadi və mədəniyyət mərkəzidir.   [Yaponiyanın paytaxtı Tokio adlanır. Tokio ölkənin əsas iqtis]
+      <- en “Capital of Japan” [Capital of Japan, Prefectures of Japan]
+      34935 ms  Yaponiyanın paytaxtı Tokio. Mətn Tokio haqqında məlumat verir.   [Yaponiyanın paytaxtı Tokio. Mətn Tokio haqqında məlumat veri]
+
+Titanik nə vaxt batıb   <- az [Titanik, Titanik (dəqiqləşdirmə)]
+      17085 ms  Titanik 14 aprel 1912-ci ildə batmışdır. Gəmi 2 saat 40 dəqiqə sonra suya çökmüşdür.   [Titanik 14 aprel 1912-ci ildə batmışdır. Gəmi 2 saat 40 dəqi]
+      <- en “Titanic sinking date” [Sinking of the Titanic, Titanic (1997 film)]
+      32760 ms  Titanik 1912-ci ilin 15 aprelində batıb. Bu tarix mətndə qeyd olunur.   [Titanik 1912-ci ilin 15 aprelində batıb. Bu tarix mətndə qey]
+
+(NOT SEEN AS A QUESTION) işığın sürəti nə qədərdir   <- az [Cidaqaya (Tikantəpə), Faust (faciə), İşıq sürəti]
+      23728 ms  İşıq vakuumda saniyədə təxminən 299.792.458 metr sürətlə hərəkət edir. Bu sürət Eynşteynin nisbilik nəzəriyyəsinə görə, enerji, maddə və informasiyanın kainatda hərəkət edə biləcəyi ən sürətli sürətdir.   [İşıq vakuumda saniyədə təxminən 299.792.458 metr sürətlə hər]
+      <- en “speed of light” [Speed of light, The Speed of Light]
+      38780 ms  İşığın sürəti vakuumda saniyədə 299 792 458 metrdir. Bu dəqiqlik beynəlxalq razılıqla müəyyən edilmişdir.   [İşığın sürəti vakuumda saniyədə 299 792 458 metrdir. Bu dəqi]
+
+insan bədənində neçə sümük var   <- az [İnsan skeleti, Nikel]
+      15636 ms  Yetkin şəxsin skeletində 200-dən artıq sümük var.   [Yetkin şəxsin skeletində 200-dən artıq sümük var.]
+      <- en “How many bones are in the human body” [List of bones of the human skeleton, Composition of the human body]
+      28657 ms  İnsan skeletində 206 sümük var. Bu sayı yaşa və anatómik fərqlərə görə dəyişə bilər.   [İnsan skeletində 206 sümük var. Bu sayı yaşa və anatómik fər]
+
+Tesla şirkətini kim yaradıb   <- az [Tesla, Tesla (şirkət)]
+      15617 ms  null   [Mətnə əsasən, Tesla şirkətini yaradıcı haqqında məlumat veri]
+      <- en “Nikola Tesla” [Nikola Tesla, Nikola Tesla Museum]
+      30536 ms  Nikola Tesla şirkət yaradıb. O, öz ideyaları ilə New Yorkda laboratoriyalar və şirkətlər qurub.   [Mətnə görə Nikola Tesla şirkət yaradıb. O, öz ideyaları ilə ]
+
+(NOT SEEN AS A QUESTION) Xəzər dənizinin dərinliyi nə qədərdir   <- az [Xəzər dənizi, Xəzər Universiteti, Volqa-Xəzər kanalı]
+      27214 ms  null   [Mətnə əsasən, Xəzər dənizinin dərinliyi qeyd edilmir.
+Mətn y]
+      <- en “Caspian Sea depth” [Caspian Sea, Caspian seal]
+      45276 ms  null   [Mətn Xəzər dənizinin dərinliyini qeyd etmir.
+YOXDUR.]
+
+C proqramlaşdırma dilini kim yaradıb   <- az [C, C (proqramlaşdırma dili), Çoxməqsədli dil]
+      20992 ms  C proqramlaşdırma dilini Denis Ritçi və Ken Tompson yaradıblar. Onlar bu dili UNIX əməliyyat sistemi üçün yaradıblar.   [C proqramlaşdırma dilini Denis Ritçi və Ken Tompson yaradıbl]
+      <- en “Who created C programming language” [Esoteric programming language, Programming language generations]
+      34168 ms  null   [Mətn C dilinin yaradıcısı haqqında məlumat vermir.
+YOXDUR.]
+
+DNT nədir   <- az [DNT, DNT replikasiyası]
+      1727 ms  AS IT STANDS: Dezoksiribonuklein turşusu — canlı orqanizmin formalaşması və həyati proseslərini davam etdirə bilməsi üçün irsi informasiyanın saxlanıldığı, nəsildən-nəslə ötürülən biopolimerdir. Bütün orqanizmlər, bəzi viruslar da daxil olmaq üzrə DNT-yə sahibdir.   [AS IT STANDS: Dezoksiribonuklein turşusu — canlı orqanizmin ]
+      <- en “DNA” [DNA, DNA (disambiguation)]
+      14013 ms  DNA iki polinukleotid zəncirinin ikiqat spiral quruluşudur. Genetik məlumatları daşıyır və bütün canlılarda mövcuddur.   [DNA iki polinukleotid zəncirinin ikiqat spiral quruluşudur. ]
+
+Qız qalası nə vaxt tikilib   <- az [Qız, Qız (bürc), Qız qalası]
+      20448 ms  null   [Mətnə əsasən Qız qalasının tikilmə tarixi göstərilməyib.
+Mət]
+      <- en “When was the Maiden's Tower built” [Maiden Tower (Baku), Galata Tower]
+      37398 ms  null   [Qız qalası XII əsrin sonlarında tikilib. Mətnə görə dəqiq ti]
+INFO: [accelerator_registry.cc:43] DestroyAccelerator: ptr=0x7f837ef11ce0, name=CpuAccelerator
+INFO: [accelerator_registry.cc:43] DestroyAccelerator: ptr=0x7f81b6627600, name=CpuAccelerator
+INFO: [accelerator_registry.cc:43] DestroyAccelerator: ptr=0x7f82f279f0e0, name=GPU WebGPU
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1798875851571.json
+
+BUILD SUCCESSFUL in 13m 21s
+2 actionable tasks: 2 executed
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.9.2/userguide/configuration_cache_enabling.html
