@@ -16,7 +16,7 @@ object Lookup {
         val w = Az.words(said).map(Az::fold); if (w.size !in 2..16) return false
         if (w.any { it in OWN } || w.any { Regex(".*(im|um|am|em|ayim|eyim|acam|ecem|sam|sem|san|sen)").matches(it) && it.length > 4 && it !in setOf("sistem", "proqram", "alqoritm", "problem", "islam", "adam", "alem") && Az.stems(it).size > 1 }) return false
         val t = " " + w.joinToString(" ") + " "
-        return w.any { it in WORLD } || Regex(" (kim|ne vaxt|nece nefer|nece il|nece kilometr|ne qeder|hansi il\\w*|hansi olke\\w*|hansi seher\\w*|haqqinda) ").containsMatchIn(t) || (w.any { it == "nece" } && w.last().let { it.endsWith("dir") || it.endsWith("ir") || it.endsWith("ur") || it.endsWith("ib") || it.endsWith("ub") })
+        return w.any { it in WORLD } || Regex(" (kim|ne vaxt|nece nefer|nece il|nece kilometr|ne qeder|hansi il\\w*|hansi olke\\w*|hansi seher\\w*|haqqinda) ").containsMatchIn(t) || (w.any { it == "nece" } && w.last().let { it == "var" && w.size > 3 || it.endsWith("dir") || it.endsWith("ir") || it.endsWith("ur") || it.endsWith("ib") || it.endsWith("ub") })
     }
 
     fun words(said: String) = Az.words(said).filter { Az.fold(it) !in ASK }.joinToString(" ") { it.trim('?', '.', ',', '!', '"') }

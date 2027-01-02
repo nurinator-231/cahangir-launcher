@@ -31,7 +31,7 @@ jobs:
           mkdir -p out "$RUNNER_TEMP/m" "$RUNNER_TEMP/c"
           curl -sS "https://huggingface.co/api/models/${{ matrix.repo }}/tree/main" | python3 -c "import json,sys;[print(f['size'],f.get('lfs',{}).get('oid',''),f['path']) for f in json.load(sys.stdin)]" | tee out/files.txt
           curl -sS "https://huggingface.co/api/models?author=litert-community&limit=300&sort=lastModified" | python3 -c "import json,sys;[print(m['id'],m.get('lastModified','')[:10],m.get('downloads')) for m in json.load(sys.stdin)]" > out/models.txt
-          F=$(awk '$3 ~ /\.litertlm$/ {print $1, $3}' out/files.txt | sort -n | head -1 | cut -d' ' -f2)
+          F=$(basename '${{ matrix.repo }}' | sed 's/-litert-lm$/.litertlm/')
           df -h "$RUNNER_TEMP" | tail -1; free -g | head -2
           curl -sSL -o "$RUNNER_TEMP/m/$F" -w 'download %{http_code} %{size_download} bytes %{time_total} s\n' "https://huggingface.co/${{ matrix.repo }}/resolve/main/$F" | tee -a out/files.txt
           mkdir -p "$RUNNER_TEMP/p"; python3 -m pip install -q pillow; cp app/src/main/assets/intro/jet.webp "$RUNNER_TEMP/p/"
