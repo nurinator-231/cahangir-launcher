@@ -61,7 +61,7 @@ class LaterTest {
         assertEquals(Command.Teach("evə gedirəm", listOf("mamama yaz ki çıxdım", "xəritəni aç")), p("evə gedirəm deyəndə mamama yaz ki çıxdım, sonra xəritəni aç"))
         assertEquals(Command.Message("Camala", "Dərsə başlayıram"), p("Camala yaz ki dərsə başlayıram"))
         assertEquals(Command.Message("Camala", "Nə qaçırmışam"), p("Camala yaz ki nə qaçırmışam"))
-        assertTrue(p("sabah hava necə olacaq") is Command.Unknown)
+        assertEquals(Command.Weather("", 1), p("sabah hava necə olacaq"))
     }
 
     @Test fun `what the model says is checked`() {
@@ -71,7 +71,7 @@ class LaterTest {
         assertEquals(Command.Alarm(7, 0), b("REMIND|oyadarsan|səhər 07:00", "mən yatıram səhər yeddidə oyadarsan"))
         assertEquals(Command.FromPc("fizika təqdimatı"), b("PC|fizika təqdimatı noutbukda qalıb onu mənə at", "fizika təqdimatı noutbukda qalıb onu mənə at"))
         assertNull(b("CALL|Nigar", "anamla danışmaq istəyirəm")); assertNull(b("ASK", "x")); assertNull(b("blah", "x"))
-        assertEquals("2027-01-02T00:00", (b("MESSAGE|Nigar|Ad günün mübarək|00:00", "gecə on ikidə Nigarın ad günüdür") as Command.Message).at?.at.toString())
+        assertEquals("2027-01-02T00:00", (b("MESSAGE|Nigar|Ad günün mübarək|00:00", "gecə on ikidə Nigarın ad günüdür təbrik elə") as Command.Message).at?.at.toString())
     }
 
     @Test fun `sums and small talk`() {

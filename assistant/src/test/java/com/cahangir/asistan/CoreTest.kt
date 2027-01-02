@@ -61,7 +61,7 @@ class CoreTest {
         assertEquals(Command.Alarm(7, 0), p("məni yeddidə oyat"))
         assertEquals(Command.Torch(true), p("fənəri yandır"))
         assertEquals(Command.Torch(false), p("fənəri söndür"))
-        assertTrue(p("sabah hava necə olacaq") is Command.Unknown)
+        assertEquals(Command.Weather("", 1), p("sabah hava necə olacaq"))
         assertTrue(p("") is Command.Unknown)
     }
 

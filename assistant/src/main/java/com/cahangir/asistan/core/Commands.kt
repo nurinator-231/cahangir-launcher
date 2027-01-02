@@ -12,7 +12,7 @@ sealed interface Command {
     /** An answer in the conversation that was just read out. */
     data class Reply(val text: String) : Command
     /** [text] is empty when only the moment was said. */
-    data class Remind(val text: String, val at: When.Found?) : Command
+    data class Remind(val text: String, val at: When.Found?, /** Days of the week it comes again on, "135". */ val every: String = "") : Command
     data object Missed : Command
     /** [minutes] null: as long as last time. */
     data class Study(val minutes: Int?) : Command
@@ -40,6 +40,32 @@ sealed interface Command {
     data class Torch(val on: Boolean) : Command
     /** Who wrote: [app] and [who] are empty when not said. */
     data class Inbox(val app: String, val who: String) : Command
+    data class Media(val what: String) : Command
+    data class Play(val what: String, val app: String) : Command
+    /** [to] in percent, or one step in the direction of [by]. */
+    data class Volume(val to: Int?, val by: Int) : Command
+    data class Bright(val to: Int?, val by: Int) : Command
+    data object Battery : Command
+    data class Setting(val page: String, val said: String) : Command
+    data class Camera(val front: Boolean, val video: Boolean = false) : Command
+    /** [day] 0 is today; 6 the whole week. */
+    data class Weather(val place: String, val day: Int) : Command
+    data class Money(val sum: Double, val from: String, val to: String) : Command
+    /** [how]: 1 add, -1 take out, 0 empty the list, 2 show it. */
+    data class Shop(val things: List<String>, val how: Int) : Command
+    data class Agenda(val day: Int) : Command
+    data class Event(val text: String, val at: When.Found?) : Command
+    data object Brief : Command
+    data class Route(val place: String) : Command
+    data class Search(val text: String, val where: String) : Command
+    data class Translate(val text: String, val to: String) : Command
+    /** Something done on the user's computer. */
+    data class PcDo(val what: String, val arg: String) : Command
+    /** What it knows about the user, and what it has learned from corrections. */
+    data object Know : Command
+    data object Learned : Command
+    /** "səhv başa düşdün, …": [right] is empty when it was not said. */
+    data class Wrong(val right: String) : Command
     /** Not one of ours. */
     data class Unknown(val text: String) : Command
 }
@@ -67,6 +93,7 @@ object Commands {
         val w = tidy.w
         if (w.isEmpty()) return Command.Unknown(said)
         teach(raw, w)?.let { return it }
+        Lessons.correction(said)?.let { return Command.Wrong(it) }
 
         // "mənə de ki nə qaçırmışam", "mənə de görüm kim yazıb"
         val ask = w.indices.takeWhile { w[it] in setOf("mene", "de", "deyin", "ki", "gorum", "gorek", "hey", "cahangir") }.size
@@ -88,6 +115,7 @@ object Commands {
         // "zəngli saat qoy", "məni 7-də oyat": not the call verb, because the words there are "zengli" and "oyat".
         val clock = w.indices.firstOrNull { w[it].startsWith("zengli") || w[it].startsWith("budilnik") || w[it].startsWith("oyat") || w[it].startsWith("alarm") || w[it].startsWith("taymer") } ?: Int.MAX_VALUE
         val first = minOf(call, write, clock)
+        if (write == Int.MAX_VALUE && call == Int.MAX_VALUE || w.any { it.startsWith("siyahi") || it.startsWith("teqvime") }) Skills.parse(raw, w, now)?.let { return it }
         later(raw, w, write, now)?.let { return it }
         val inbox = inbox(w)
         if (inbox >= 0 && inbox <= first) return inboxOf(raw, w)
@@ -174,9 +202,10 @@ object Commands {
         }
         val remind = w.indexOfFirst { it.startsWith("xatirlat") || it.startsWith("yadima sal") || it == "unutdurma" }.let { if (it >= 0) it else if (" yadima sal" in text) w.indexOf("yadima") else -1 }
         if (remind >= 0 && remind < write) {
-            val at = When.find(w, now)
-            val t = rest(at?.used.orEmpty() + w.indices.filter { it == remind || (w[remind] == "yadima" && it == remind + 1) }, "mene", "ki", "bunu", "hey", "cahangir", "zehmet", "olmasa")
-            return Command.Remind(sentence(t), at)
+            val every = Skills.every(w)
+            val at = When.find(w.mapIndexed { i, x -> if (every != null && i in every.second) "-" else x }, now)?.let { f -> if (every == null) f else f.copy(at = Skills.first(f.at, every.first), other = f.other?.let { Skills.first(it, every.first) }) }
+            val t = rest(at?.used.orEmpty() + every?.second.orEmpty() + w.indices.filter { it == remind || (w[remind] == "yadima" && it == remind + 1) }, "mene", "ki", "bunu", "hey", "cahangir", "zehmet", "olmasa")
+            return Command.Remind(sentence(t), at, every?.first ?: "")
         }
         // "Camaldan mesaj gəlsə mənə bildir"
         val from = w.indexOfFirst { it.length > 4 && (it.endsWith("dan") || it.endsWith("den")) }
@@ -232,9 +261,9 @@ object Commands {
     private fun sum(w: List<String>): String? {
         val sign = w.indexOfFirst { it in setOf("vur", "vuraq", "x", "*", "ustegel", "topla", "arti", "+", "cix", "cixaq", "minus", "bol", "bolek") }
         if (sign <= 0) return null
-        val a = Az.numbers(w.take(sign)).singleOrNull() ?: return null; val b = Az.numbers(w.drop(sign + 1)).singleOrNull() ?: return null
-        val r = when (w[sign]) { "vur", "vuraq", "x", "*" -> a.toLong() * b; "ustegel", "topla", "arti", "+" -> a.toLong() + b; "cix", "cixaq", "minus" -> a.toLong() - b
-            else -> if (b == 0) return "Sıfıra bölmək olmaz" else if (a % b == 0) (a / b).toLong() else return "%.3f".format(java.util.Locale.ROOT, a.toDouble() / b).trimEnd('0').replace('.', ',') }
+        val a = Num.all(w.take(sign), w.take(sign)).singleOrNull()?.value?.toLong() ?: return null; val b = Num.all(w.drop(sign + 1), w.drop(sign + 1)).singleOrNull()?.value?.toLong() ?: return null
+        val r = when (w[sign]) { "vur", "vuraq", "x", "*" -> a * b; "ustegel", "topla", "arti", "+" -> a + b; "cix", "cixaq", "minus" -> a - b
+            else -> if (b == 0L) return "Sıfıra bölmək olmaz" else if (a % b == 0L) a / b else return "%.3f".format(java.util.Locale.ROOT, a.toDouble() / b).trimEnd('0').replace('.', ',') }
         return "$r"
     }
 

@@ -1,7 +1,7 @@
 package com.cahangir.asistan.core
 
 /** What the user asked to be remembered, in their own words, and how it is found again. */
-data class Fact(val text: String, val at: Long)
+data class Fact(val text: String, val at: Long, /** Told about themselves in talk, not asked to be kept. */ val self: Boolean = false)
 
 object Facts {
     private val EMPTY = setOf("harada", "hardadir", "haradadir", "hara", "haraya", "kimdedir", "kimde", "nedir", "necedir", "neceydi", "haradaydi", "kime", "ne", "necenci", "kim", "harda",

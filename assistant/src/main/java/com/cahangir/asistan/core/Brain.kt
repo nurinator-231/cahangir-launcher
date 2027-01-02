@@ -49,6 +49,18 @@ Fransanın paytaxtı haradır = ASK
 
     fun question(said: String) = "$said ="
 
+    /** The same with what the user has corrected before, nearest last. */
+    fun prompt(lessons: List<String>) = if (lessons.isEmpty()) PROMPT else PROMPT + "\nThis user's own way of speaking:\n" + lessons.joinToString("\n")
+
+    /** [c] as the model would have to write it; null for what it never writes. */
+    fun line(c: Command): String? = when (c) {
+        is Command.Call -> "CALL|${c.who}"; is Command.Message -> "MESSAGE|${c.who}|${c.text}" + (c.at?.let { "|%02d:%02d".format(it.at.hour, it.at.minute) } ?: "")
+        is Command.Open -> "OPEN|${c.app}"; is Command.Timer -> "TIMER|${c.seconds / 60}"; is Command.Alarm -> "ALARM|%02d:%02d".format(c.hour, c.minute)
+        is Command.Remind -> "REMIND|${c.text}" + (c.at?.let { "|%02d:%02d".format(it.at.hour, it.at.minute) } ?: ""); is Command.Remember -> "REMEMBER"; is Command.Recall -> "RECALL"; is Command.Wait -> "WAIT|${c.who}"
+        is Command.Study -> "STUDY|${c.minutes ?: 45}"; is Command.Night -> "NIGHT|" + (c.at?.let { "%02d:%02d".format(it.at.hour, it.at.minute) } ?: ""); Command.Missed -> "MISSED"; Command.Views -> "VIEWS"; Command.Plans -> "PLANS"; is Command.FromPc -> "PC|${c.file}"
+        is Command.Torch -> "TORCH|" + if (c.on) "on" else "off"; else -> null
+    }
+
     /** Null when the answer is not one of our lines, or holds something that was not said. */
     fun command(answer: String, said: String, now: java.time.LocalDateTime = java.time.LocalDateTime.now()): Command? {
         val line = answer.replace(Regex("(?s)<think>.*?</think>"), "").lines().map { it.trim().trim('`', '*') }.firstOrNull { it.substringBefore('|').trim() in WORDS } ?: return null
@@ -61,6 +73,17 @@ Fransanın paytaxtı haradır = ASK
         fun minutes(t: String): Int? { val n = t.filter(Char::isDigit).toIntOrNull(); return if (numbers.isEmpty() || n in numbers || (n == 30 && "yarım" in said.lowercase()) || (hour && n != null && n / 60 in numbers)) n else numbers.singleOrNull()?.let { if (hour) it * 60 else it } }
         val asked = Az.words(said).map(Az::fold).any { it in ASKS }
         fun kept(): Command = When.find(Az.words(said).map(Az::fold), now)?.let { f -> Command.Remind(Az.words(said).filterIndexed { i, _ -> i !in f.used }.joinToString(" ").replace(Regex("(?iu)[ ,]+(yadımdan çıxmasın|yaddan çıxmasın|qaçırmayım|unutmayım|unutma)[.!]?$"), "").replaceFirstChar { if (it == 'i') "İ" else it.uppercase() }, f) } ?: Command.Remember(said.trim().replace(Regex("(?iu)[ ,]+((bunu |onu )?(unutma|yadından çıxmasın|bilmiş ol|yadda qalsın|yadında olsun))[.!]?$"), "").replaceFirstChar { if (it == 'i') "İ" else it.uppercase() })
+        // Talk is not an order: "dostumla dalaşmışam" names someone too. Each kind of action needs a word that asks for it.
+        val f = Az.words(said).map(Az::fold)
+        fun asksFor(vararg s: String) = f.any { w -> s.any { w.startsWith(it) } }
+        when (p[0]) {
+            "MESSAGE" -> if (!asksFor("yaz", "mesaj", "de", "catdir", "bildir", "xeber", "gonder", "yolla", "tebrik", "bilsin", "at", "soyle", "ismaric", "cavab", "salam", "xatirlat", "ver") || (f.none { it == "ki" } && !asksFor("yaz", "mesaj", "catdir", "bildir", "xeber", "gonder", "yolla", "tebrik", "bilsin", "soyle", "cavab", "deyin", "deyersen", "deye", "salam") && f.none { it == "de" || it == "at" })) return null
+            "CALL" -> if (!asksFor("zeng", "danis", "yig", "ses", "telefon", "nomre", "elaqe", "cagir", "vur")) return null
+            "REMIND" -> if (!asksFor("unut", "yad", "xatirlat", "xeber", "deyersen", "oyad", "oyat", "durquz", "qalx", "yuxudan", "qacir", "imtahanim", "gorus") && f.none { it == "gerek" || it.startsWith("lazim") || Regex(".*(mali|meli)(yam|yem|yiq)?").matches(it) }) return null
+            "STUDY" -> if (f.any { it in ASKS && it != "kim" } || !asksFor("ders", "oxu", "imtahan", "konspekt", "sakit", "sustur", "narahat", "mane", "ses", "calis", "hazirlas")) return null
+            "NIGHT" -> if (!asksFor("yat", "gece", "yuxu", "yuxum")) return null
+            "WAIT" -> if (!asksFor("yaz", "mesaj", "cavab", "xeber", "zeng", "ses", "gel")) return null
+        }
         return when (p[0]) {
             "CALL" -> name(1)?.let { Command.Call(it) }
             // After "ki" the message is the user's own words, whatever the model made of them.
@@ -73,9 +96,9 @@ Fransanın paytaxtı haradır = ASK
             "REMIND" -> if (Az.words(said).map(Az::fold).any { w -> listOf("oyad", "oyat", "durquz", "durmali", "qalxmali", "yuxudan").any { w.startsWith(it) } } && time(2) != null)
                 time(2)!!.let { f -> (f.other?.takeIf { it.hour in 4..11 } ?: f.at).let { Command.Alarm(it.hour, it.minute) } } else a(1).takeIf { wasSaid(it, said, .5) }?.let { Command.Remind(it, time(2)) }
             // The user's own words are kept, not the model's.
-            "REMEMBER" -> if (asked) Command.Recall(said) else kept()
+            "REMEMBER" -> if (asked) Command.Recall(said) else if (When.find(f, now) != null || asksFor("unut", "yad", "bilmis", "qeyd", "qoy", "ver", "qal", "borc", "kod", "ad", "nomre", "saxla", "goturub", "apar", "ustunde", "altinda", "icinde")) kept() else null
             // A question has a question word in it; without one, something was told.
-            "RECALL" -> if (asked) Command.Recall(said) else kept()
+            "RECALL" -> if (asked) Command.Recall(said) else if (asksFor("unut", "yad", "qoy", "ver", "qal", "borc", "gil", "saxla")) kept() else null
             "WAIT" -> name(1)?.takeIf { Az.fold(it).let { n -> n != "hec kim" && n != "kimse" } }?.let { Command.Wait(it) }
             "STUDY" -> Command.Study(minutes(a(1))?.takeIf { it in 5..600 })
             "NIGHT" -> Command.Night(time(1))

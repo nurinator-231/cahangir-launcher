@@ -102,13 +102,10 @@ val tasks = listOf("İngiliscəyə çevir, yalnız tərcüməni yaz: Sabah saat 
     "Bu mətni iki cümlə ilə qısalt: Termodinamika istilik və iş arasındakı əlaqəni öyrənən fizika bölməsidir. Onun birinci qanunu enerjinin saxlanmasını ifadə edir: sistemə verilən istilik daxili enerjinin artmasına və sistemin gördüyü işə sərf olunur. İkinci qanuna görə istilik öz-özünə soyuq cisimdən isti cismə keçə bilməz.",
     "Bu cümlədəki səhvləri düzəlt, yalnız düz cümləni yaz: men sabah universitete gedecem sora kitabxanada oturacam")
 
+val more = listOf("bu gün günüm yaxşı keçmədi", "imtahandan yaxşı qiymət aldım", "nə edim ki səhərlər tez durum", "qorxulu film məsləhət gör", "sabah görüşüm var nə geyinim", "velosiped sürməyi öyrənmək istəyirəm", "darıxıram", "idmana başlamaq istəyirəm amma tənbələm", "sən yuxu görürsən", "kompüterim çox yavaş işləyir", "dərs oxuyanda yuxum gəlir", "anama nə hədiyyə alım", "pul yığmağı necə öyrənim", "robotlar insanları əvəz edəcək", "futbola baxırsan",
+    "mən çox utancağam", "gitara çalmağı öyrənirəm barmaqlarım ağrıyır", "telefona çox baxıram necə azaldım", "qrup yoldaşım işini görmür", "bu həftə sonu nə edim")
+val world2 = listOf("Everest dağının hündürlüyü nə qədərdir", "Üzeyir Hacıbəyov kimdir", "qara dəlik nədir", "Yaponiyanın paytaxtı haradır", "Titanik nə vaxt batıb", "işığın sürəti nə qədərdir", "insan bədənində neçə sümük var", "Tesla şirkətini kim yaradıb", "Xəzər dənizinin dərinliyi nə qədərdir", "C proqramlaşdırma dilini kim yaradıb", "DNT nədir", "Qız qalası nə vaxt tikilib")
 fun fetch(u: String) = (java.net.URI(u).toURL().openConnection() as java.net.HttpURLConnection).run { setRequestProperty("User-Agent", "AssistantLab/0.1 (personal assistant test)"); connectTimeout = 15000; readTimeout = 15000; inputStream.bufferedReader().readText() }
-fun enc(s: String) = java.net.URLEncoder.encode(s, "UTF-8")
-fun unjson(s: String) = Regex("\\\\u([0-9a-fA-F]{4})").replace(s) { it.groupValues[1].toInt(16).toChar().toString() }.replace("\\n", "\n").replace("\\\"", "\"")
-fun wiki(q: String): List<Pair<String, String>> {
-    val r = fetch("https://az.wikipedia.org/w/api.php?action=query&format=json&generator=search&gsrlimit=4&gsrsearch=${enc(q)}&prop=extracts&exintro=1&explaintext=1&exlimit=4&exchars=900")
-    return Regex("\"index\":(\\d+).*?(?=\"index\":|$)", RegexOption.DOT_MATCHES_ALL).let { _ -> Regex("\"title\":\"((?:[^\"\\\\]|\\\\.)*)\",\"index\":(\\d+)(?:,\"extract\":\"((?:[^\"\\\\]|\\\\.)*)\")?").findAll(r).sortedBy { it.groupValues[2].toInt() }.map { unjson(it.groupValues[1]) to unjson(it.groupValues[3]) }.toList() }
-}
 
 fun main(args: Array<String>) {
     val now = LocalDateTime.of(2027, 1, 2, 18, 40)
@@ -124,21 +121,23 @@ fun main(args: Array<String>) {
     val part = args.getOrElse(2) { "route" }
     if (part == "route") {
         var acts = 0
-        for (s in talk + world) { val c = Commands.parse(s, now); val (a, ms) = if (c is Command.Unknown) ask(Brain.PROMPT, Brain.question(s)) else "rules" to 0L
+        for (s in talk + more + world + world2) { val c = Commands.parse(s, now); val (a, ms) = if (c is Command.Unknown) ask(Brain.PROMPT, Brain.question(s)) else "rules" to 0L
             val cmd = if (c is Command.Unknown) Brain.command(a, s, now) else c; if (cmd != null) acts++; println("${if (cmd == null) "ok   " else "ACTS "} $ms ms  $s  ->  ${a.trim().take(100)}  ->  $cmd") }
-        println("TALK THAT BECAME A COMMAND: $acts of ${talk.size + world.size}")
+        println("TALK THAT BECAME A COMMAND: $acts of ${(talk + more + world + world2).size}")
     }
     if (part == "chat") {
-        val knows = listOf("Universitetdə oxuyuram, kompüter elmləri", "Camalla təyyarə düzəldirik", "Ən sevdiyim rəng narıncıdır")
-        for (how in listOf(sure, free)) { println(if (how === sure) "==== SURE" else "==== FREE"); for (s in talk) { val (a, ms) = ask(Chat.prompt("Nurəli", knows, now), s, how = how); println("$ms ms  $s\n      ${Chat.tidy(a).replace("\n", " / ")}") } }
-        println("==== SEVERAL TURNS"); val before = ArrayList<Turn>()
-        for (s in listOf("salam", "sabah fizikadan imtahanım var", "ən çətini termodinamikadır", "bəs onu necə yadda saxlayım", "yaxşı bəs sabah hansı imtahanım var idi", "mənim adım nədir", "mənə hansı rəngdə kurtka alım", "sağ ol gedim yatım")) { val (a, ms) = ask(Chat.prompt("Nurəli", knows, now), s, before); val x = Chat.tidy(a); println("$ms ms  $s\n      ${x.replace("\n", " / ")}"); before += Turn(false, s); before += Turn(true, x) }
+        val knows = listOf("Universitetdə oxuyuram, kompüter elmləri", "Camalla təyyarə düzəldirik", "Ən sevdiyim rəng narıncıdır"); var sum = 0L
+        val sys = Chat.prompt("Nurəli", knows, now)
+        for (s in talk + more) { val (a, ms) = ask(sys, s, Chat.MANNER); sum += ms; println("$ms ms  $s\n      ${Chat.tidy(a).replace("\n", " / ")}") }
+        println("==== average ${sum / (talk.size + more.size)} ms; SEVERAL TURNS"); val before = ArrayList(Chat.MANNER)
+        for (s in listOf("salam", "sabah fizikadan imtahanım var", "ən çətini termodinamikadır", "bəs onu necə yadda saxlayım", "yaxşı bəs sabah hansı imtahanım var idi", "mənim adım nədir", "mənə hansı rəngdə kurtka alım", "sağ ol gedim yatım")) { val (a, ms) = ask(sys, s, before); val x = Chat.tidy(a); println("$ms ms  $s\n      ${x.replace("\n", " / ")}"); before += Turn(false, s); before += Turn(true, x) }
     }
     if (part == "tasks") {
         for (s in tasks) { val (a, ms) = ask("Sən Azərbaycan dilini yaxşı bilən köməkçisən.", s); println("$ms ms  $s\n      ${Chat.tidy(a).replace("\n", " / ")}") }
-        for (q in world) try { val w = wiki(q.replace(Regex("(?iu)\\s(haradır|kimdir|nədir|neçə nəfərdir|nə qədər|nə vaxt|kim|kim olub)(?=\\s|$)"), " ").trim()); println("\n$q   <- ${w.map { it.first }}")
-            val (a, ms) = ask("Sən mətndən dəqiq cavab tapan köməkçisən.", Chat.grounded(q, w.filter { it.second.isNotBlank() }.take(3).joinToString("\n\n") { "${it.first}: ${it.second}" })); val (b, _) = ask(Chat.prompt("Nurəli", emptyList(), now), q); println("$ms ms  TEXT: ${Chat.tidy(a).replace("\n", " / ")}\n      OWN: ${Chat.tidy(b).replace("\n", " / ")}") } catch (e: Exception) { println("$q: $e") }
-        for (u in listOf("https://cbar.az/currencies/01.01.2027.xml", "https://geocoding-api.open-meteo.com/v1/search?name=G%C9%99nc%C9%99&count=3&language=az", "https://api.open-meteo.com/v1/forecast?latitude=40.4&longitude=49.9&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=3")) println("\n$u\n" + try { fetch(u).take(900) } catch (e: Exception) { "$e" })
+        for (q in world + world2) try { val t0 = System.currentTimeMillis(); val p = Lookup.find(Lookup.words(q), "az", ::fetch); val a = if (p.isEmpty()) "" else ask(Lookup.READER, Lookup.question(q, p)).first
+            println("\n${if (Lookup.asks(q)) "" else "(NOT SEEN AS A QUESTION) "}$q   <- az ${p.map { it.title }}\n      ${System.currentTimeMillis() - t0} ms  ${Lookup.answer(a)}   [${a.trim().take(60)}]")
+            val e = Chat.tidy(ask(Lookup.SEARCHER, q).first).lines().first(); val r = Lookup.find(e, "en", ::fetch, 2); val b = ask(Lookup.READER, Lookup.question("$q ($e)", r)).first
+            println("      <- en “$e” ${r.map { it.title }}\n      ${System.currentTimeMillis() - t0} ms  ${Lookup.answer(b)}   [${b.trim().take(60)}]") } catch (e: Exception) { println("$q: $e") }
     }
     if (part == "round" || part == "fresh") {
     fun round(name: String, all: List<Triple<String, String, String>>) {
