@@ -105,6 +105,7 @@ namespace Cahangir {
                     string path, part; FileStream f; try { Directory.CreateDirectory(dir); path = Free(dir, name); part = path + ".gelir"; f = new FileStream(part, FileMode.CreateNew); } catch (Exception) { w.Send("no"); break; }
                     try { using (f) { w.Send("ok"); while (true) { var b = w.Take(); if (b.Length == 0) break; f.Write(b, 0, b.Length); } if (size > 0 && f.Length != size) throw new IOException("short"); } File.Move(part, path); } catch (Exception) { try { File.Delete(part); } catch (Exception) { } throw; }
                     w.Send(Json.Serialize(new { place = path })); Say(Path.GetFileName(path) + " telefondan gəldi"); Finder.Refresh(true); break; }
+                case "order": { string said; bool ok = Acts.Do(S(q, "what"), S(q, "arg"), out said); w.Send(ok ? Json.Serialize(new { ok = said }) : Json.Serialize(new { error = said })); if (ok && S(q, "what") == "off") Say(said); break; }
                 default: w.Send("{\"error\":\"?\"}"); break;
             }
         }

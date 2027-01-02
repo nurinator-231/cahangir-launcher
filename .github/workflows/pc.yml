@@ -27,6 +27,7 @@ jobs:
           head -c 5000000 /dev/urandom > "files/Dersler/Fizika sərbəst iş.pdf"; echo a > files/Dersler/fizika_2.txt; echo b > "files/Xətti cəbr.docx"; echo from-pc > files/gonder.txt
           F=$(cygpath -w "$PWD/files"); O=$(cygpath -w "$PWD/out")
           ./run/Cahangir.exe --pictures "$O" "$F"; cat out/pc.txt || true
+          ./run/Cahangir.exe --say "$O\\say.txt" "salam" "salam necəsən" "saat neçədir" "bu gün ayın neçəsidir" "15*12+4" "300-ün 20 faizi" "(2+3)*4^2" "2026" "hava necədir" "sabah Gəncədə hava necə olacaq" "100 dollar neçə manatdır" "5000 rubl neçə manat" "fotosintez nədir" "Nizami Gəncəvi kimdir" "səsi artır" "kompüteri söndür" "söndürmə" "kompüteri kilidlə" "növbəti mahnı" "fizika" "chrome aç" "fizika telefona göndər" "səs yazıları"; cat out/say.txt
           rm -f run/cahangir.ini; SERVE_MS=900000 ./run/Cahangir.exe --serve ABCDEFGHJKMNPQRS "$F" "$F\\gonder.txt" &
           ./gradlew -p lab/pc run --args="ABCDEFGHJKMNPQRS '$F' '$F\\gonder.txt'" --console=plain 2>&1 | tee out/wire.txt; R=${PIPESTATUS[0]}
           taskkill //F //IM Cahangir.exe || true; exit $R

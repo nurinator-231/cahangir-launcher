@@ -86,7 +86,7 @@ namespace Cahangir {
             Left = area.Left * k + (area.Width * k - Width) / 2; Top = area.Top * k + area.Height * k * .26;
             Show(); Activate(); NativeMethods.SetForegroundWindow(hook.Handle); typed.Focus(); Keyboard.Focus(typed); Play();
         }
-        void Hello() { hello.Text = "Buyurun, Nurəli"; note.Text = Settings.Home.StartsWith(Environment.GetFolderPath(Environment.SpecialFolder.Windows).Substring(0, 2), StringComparison.OrdinalIgnoreCase) ? "Mən indi C: diskindəyəm. Proqramı başqa diskə köçürüb oradan aç." : server.Problem != null ? "Telefonla əlaqə açılmadı, başqa proqram yeri tutub." : "App və ya fayl adı yaz. Nə bacardığımı görmək üçün: ?"; }
+        void Hello() { hello.Text = "Buyurun, Nurəli"; note.Text = Settings.Home.StartsWith(Environment.GetFolderPath(Environment.SpecialFolder.Windows).Substring(0, 2), StringComparison.OrdinalIgnoreCase) ? "Mən indi C: diskindəyəm. Proqramı başqa diskə köçürüb oradan aç." : server.Problem != null ? "Telefonla əlaqə açılmadı, başqa proqram yeri tutub." : "App, fayl, sual: nə istəyirsən, yaz. Nə bacardığımı görmək üçün: ?"; }
         void Say(string title, string text) { hello.Text = title; hello.Visibility = Visibility.Visible; note.Text = text; lines.Clear(); Fill(); }
         void Away() { if (!IsVisible) return; CompositionTarget.Rendering -= Tick; Hide(); stage.Show(9); pairing = null; }
 
@@ -112,6 +112,7 @@ namespace Cahangir {
             if (f.StartsWith("telefonu qos") || f.StartsWith("telefon qos") || f == "qos") { lines.Add(new Line { Text = key == null ? "Telefonu qoş" : "Yeni telefon qoş", Note = "kod göstər", Do = Pair }); Fill(); return; }
             if (f.StartsWith("qovluq")) { Folders(); return; }
             if (f == "cix" || f == "cixis") { lines.Add(new Line { Text = "Cahangiri bağla", Note = "", Do = () => { Application.Current.Shutdown(); return true; } }); Fill(); return; }
+            if (Answers(q, f)) { Fill(); return; }
             bool send = w.Any(x => x == "telefona" || x == "telefonuma"); 
             if (send) w.RemoveAll(x => x == "telefona" || x == "telefonuma" || x == "gonder" || x == "at" || x == "yolla" || x == "kocur");
             else if (w.Count > 1 && OpenWords.Contains(w[w.Count - 1])) w.RemoveAt(w.Count - 1);
@@ -122,8 +123,37 @@ namespace Cahangir {
             note.Text = lines.Count == 0 ? (Finder.Count == 0 ? "Fayllara baxıram" : "Belə ad tapmadım.") : key != null && !send && lines.Any(x => x.Send != null) ? "Enter açır, Ctrl + Enter telefona göndərir" : send && key == null ? "Əvvəl telefonu qoş: “telefonu qoş” yaz" : "Enter açır";
             Fill();
         }
+        /// <summary>What needs no file: talk, sums, sound, weather. What is known is shown while it is typed; the net is asked only after Enter.</summary>
+        bool Answers(string q, string f) {
+            var o = Everyday.Order(f); string said;
+            if (o != null) {
+                bool big = o == "off" || o == "sleep";
+                lines.Add(new Line { Text = new Dictionary<string, string> { { "next", "Növbəti mahnı" }, { "prev", "Əvvəlki mahnı" }, { "pause", "Musiqini dayandır, davam et" }, { "mute", "Səsi bağla, aç" }, { "louder", "Səsi artır" }, { "quieter", "Səsi azalt" }, { "lock", "Kompüteri kilidlə" }, { "sleep", "Kompüteri yatır" }, { "off", "Kompüteri söndür" }, { "stay", "Sönməni dayandır" } }[o], Note = "Enter", Do = () => { bool ok = Acts.Do(o, "", out said); if (ok && (o == "lock" || o == "sleep")) return true; typed.Text = ""; Say(said, ok && !big ? "" : ok ? "Açıq işlərini indi saxla." : ""); return false; } });
+                note.Text = big ? "Enter basandan sonra olur" : "Enter"; return true;
+            }
+            var r = Everyday.Now(q, f, DateTime.Now);
+            if (r != null) { lines.Add(new Line { Text = r.Title, Note = "Enter kopyalayır", Do = () => { Copy(r.Title); return true; } }); note.Text = r.Text; return true; }
+            if (System.Text.RegularExpressions.Regex.IsMatch(q, "^\\s*\\d{1,3}\\s*(saniy|dəq|deq|saat)\\w*\\s+(sonra|sora)", System.Text.RegularExpressions.RegexOptions.IgnoreCase)) {
+                lines.Add(new Line { Text = "Xatırlat: " + q, Note = "Enter", Do = () => { if (Everyday.Later(q, x => Dispatcher.BeginInvoke(new Action(() => Ring(x))), out said)) { typed.Text = ""; Round(); Say("Xatırladacağam", said + ". Cahangir açıq qalsın."); } return false; } });
+                note.Text = "Vaxtı çatanda pəncərə özü açılacaq"; return true;
+            }
+            var w = f.Split(' '); var last = w[w.Length - 1];
+            if (w.Length > 1 && (last == "axtar" || last == "axtarsana")) {
+                var t = q.Substring(0, q.TrimEnd().LastIndexOf(' ')).Trim(); bool tube = w[0].StartsWith("yutub") || w[0].StartsWith("youtube"); t = System.Text.RegularExpressions.Regex.Replace(t, "^(youtube|yutub|google|internet|qugl)\\S*\\s+", "", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                lines.Add(new Line { Text = t, Note = tube ? "YouTube-da axtar" : "internetdə axtar", Do = () => { Acts.Web((tube ? "https://www.youtube.com/results?search_query=" : "https://www.google.com/search?q=") + Uri.EscapeDataString(t)); return true; } }); note.Text = "Enter brauzerdə açır"; return true;
+            }
+            var can = Everyday.Can(f); if (can == null) return false;
+            lines.Add(new Line { Text = can, Note = "Enter", Do = () => { Ask(q); return false; } }); note.Text = "Enter basanda internetə baxıram"; return true;
+        }
+        void Ask(string q) {
+            typed.Text = ""; Say("Baxıram", q); kind = 1; Round();
+            ThreadPool.QueueUserWorkItem(_ => { var r = Everyday.Look(q); Dispatcher.BeginInvoke(new Action(() => { if (!IsVisible || typed.Text.Length > 0) return; hello.Text = r.Title; note.Text = r.Text; lines = new List<Line> { new Line { Text = "Kopyala", Note = "", Do = () => { Copy(r.Title + (r.Text.Length > 0 ? "\r\n" + r.Text : "")); return true; } } }; if (r.Link != null) lines.Insert(0, new Line { Text = "Davamını oxu", Note = "Vikipediya", Do = () => { Acts.Web(r.Link); return true; } }); at = 0; Fill(); })); });
+        }
+        static void Copy(string t) { try { Clipboard.SetDataObject(t, true); } catch (ExternalException) { } }
+        void Ring(string x) { System.Media.SystemSounds.Exclamation.Play(); tray.ShowBalloonTip(8000, "Cahangir", x, WF.ToolTipIcon.None); if (!IsVisible) Open(); Say(x, "Vaxtı çatdı, " + DateTime.Now.ToString("HH:mm")); }
+
         bool Start(Item i) {
-            try { if (i.App) Process.Start(new ProcessStartInfo("explorer.exe", "\"shell:AppsFolder\\" + i.Path + "\"") { UseShellExecute = false }); else Process.Start(new ProcessStartInfo(i.Path) { UseShellExecute = true }); return true; }
+            try { Acts.Start(i); return true; }
             catch (Exception) { Say("Açılmadı", i.Name); return false; }
         }
         bool Pair() {
@@ -137,7 +167,7 @@ namespace Cahangir {
         }
         void Help() {
             help = true; note.Text = "Belə yaza bilərsən. Bağlamaq: Esc. Açmaq: " + hot;
-            lines = new[] { "chrome aç|app açır", "fizika|faylı tapır və açır", "fizika telefona göndər|telefon açanda götürür", "telefonu qoş|bir dəfə, kodla", "qovluqlar|harada axtardığım" }.Select(x => x.Split('|')).Select(x => new Line { Text = x[0], Note = x[1], Do = () => { typed.Text = x[0]; typed.CaretIndex = x[0].Length; return false; } }).ToList();
+            lines = new[] { "chrome aç|app açır", "hava necədir|sabah da, başqa şəhər də", "100 dollar neçə manat|Mərkəzi Bank", "15*12+4|hesab", "10 dəqiqə sonra çay|xatırladır", "səsi azalt|musiqi, kilid də", "fotosintez nədir|Vikipediya", "arduino axtar|internetdə", "fizika|faylı tapır və açır", "fizika telefona göndər|telefon açanda götürür", "telefonu qoş|bir dəfə, kodla", "qovluqlar|harada axtardığım" }.Select(x => x.Split('|')).Select(x => new Line { Text = x[0], Note = x[1], Do = () => { typed.Text = x[0]; typed.CaretIndex = x[0].Length; return false; } }).ToList();
             at = 0; Fill();
         }
 
@@ -177,10 +207,14 @@ namespace Cahangir {
             if (a[0] == "--serve") { // --serve <code> <folder>
                 Settings.Folders = new List<string> { a[2] }; var k = Settings.KeyOf(a[1]); var s = new Server(() => k); s.Start(); if (a.Length > 3) Outbox.Add(a[3]); Thread.Sleep(int.Parse(Environment.GetEnvironmentVariable("SERVE_MS") ?? "60000")); return s.Problem == null ? 0 : 3;
             }
+            if (a[0] == "--say") { // --say <out> <sentence>…: what each typed sentence becomes
+                var o = new System.Text.StringBuilder(); foreach (var q in a.Skip(2)) { var f = Words.Fold(q); var n = Everyday.Now(q, f, DateTime.Now); var c = Everyday.Can(f); var d = Everyday.Order(f); var r = d != null ? new Reply { Title = "ORDER " + d } : n ?? (c != null ? Everyday.Look(q) : new Reply { Title = "-" }); o.AppendLine(q + "  ->  " + r.Title + " | " + r.Text); }
+                string said; o.AppendLine("louder " + Acts.Do("louder", "", out said) + " " + said); o.AppendLine("open " + Acts.Do("open", "notepad", out said) + " " + said); o.AppendLine("later " + Everyday.Later("1 saniyə sonra çay", x => o.AppendLine("rang: " + x), out said) + " " + said); Thread.Sleep(2500); File.WriteAllText(a[1], o.ToString()); return 0;
+            }
             if (a[0] == "--pictures") { // --pictures <dir> <folder>
                 Settings.Folders = new List<string> { a[2] }; var app = new Application(); Finder.Refresh(true, true); var b = new Bar();
                 int n = 0; foreach (var t in new[] { 1.7, 2.1, 2.5, 2.9, 9 }) b.Picture(Path.Combine(a[1], "open" + n++ + ".png"), t, null);
-                b.Picture(Path.Combine(a[1], "files.png"), 9, "fizika"); b.Picture(Path.Combine(a[1], "app.png"), 9, "notepad aç"); b.Picture(Path.Combine(a[1], "help.png"), 9, "?"); b.Picture(Path.Combine(a[1], "send.png"), 9, "fizika telefona göndər");
+                b.Picture(Path.Combine(a[1], "files.png"), 9, "fizika"); b.Picture(Path.Combine(a[1], "app.png"), 9, "notepad aç"); b.Picture(Path.Combine(a[1], "help.png"), 9, "?"); b.Picture(Path.Combine(a[1], "send.png"), 9, "fizika telefona göndər"); b.Picture(Path.Combine(a[1], "sum.png"), 9, "15*12+4"); b.Picture(Path.Combine(a[1], "weather.png"), 9, "sabah hava necədir"); b.Picture(Path.Combine(a[1], "lock.png"), 9, "kompüteri söndür");
                 var w = Stopwatch.StartNew(); var st = new Stage { Width = 104, Height = 102 }; st.Measure(new Size(104, 102)); st.Arrange(new Rect(0, 0, 104, 102)); for (int i = 0; i < 60; i++) { st.Show(1.5 + i * .03); var r = new RenderTargetBitmap(208, 204, 192, 192, PixelFormats.Pbgra32); st.UpdateLayout(); r.Render(st); }
                 File.WriteAllText(Path.Combine(a[1], "pc.txt"), "files " + Finder.Count + ", 60 pictures of the C in " + w.ElapsedMilliseconds + " ms, memory " + Process.GetCurrentProcess().WorkingSet64 / 1048576 + " MB\r\n" + string.Join("\r\n", Finder.Find("notepad", 3, false).Select(x => x.Name + " " + x.App))); return 0;
             }
