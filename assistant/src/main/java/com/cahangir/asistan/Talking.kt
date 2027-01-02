@@ -11,6 +11,7 @@ import com.cahangir.asistan.core.Brain
 import com.cahangir.asistan.core.Chat
 import com.cahangir.asistan.core.Command
 import com.cahangir.asistan.core.Commands
+import com.cahangir.asistan.core.Exact
 import com.cahangir.asistan.core.Fact
 import com.cahangir.asistan.core.Facts
 import com.cahangir.asistan.core.Lessons
@@ -151,8 +152,10 @@ class Talking(private val a: MainActivity, private val d: Doing) {
         Thread {
             var net = true; var busy = false
             val pages = try { Lookup.queries(said).flatMap { Lookup.find(it, "az", { u -> Net.get(u) }, 2) }.distinctBy { it.title }.take(3) } catch (_: Net.Refused) { busy = true; emptyList() } catch (_: Exception) { net = false; emptyList() }
+            val exact = if (pages.isNotEmpty() && Exact.can(said)) try { Exact.find(said, pages) { u -> Net.get(u) } } catch (_: Exception) { null } else null
             a.main.post {
                 if (mine != a.turn) return@post
+                if (exact != null) { tell(exact.first, "Vikidata və Vikipediya: ${exact.second.title}", exact.second.link); return@post }
                 if (pages.isNotEmpty() && Lookup.plain(said)) { tell(Lookup.opening(pages[0]), "Vikipediya: ${pages[0].title}", pages[0].link); return@post }
                 if (strong.on && net && !Private.holds(said)) { talk(said); return@post }
                 if (!mind.ready) { if (pages.isEmpty()) none(net) else tell(Lookup.opening(pages[0]), "Vikipediya: ${pages[0].title}. Dəqiq cavab deyilsə, mənbəni aç.", pages[0].link); return@post }

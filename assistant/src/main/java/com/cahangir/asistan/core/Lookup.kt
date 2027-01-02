@@ -5,7 +5,7 @@ import javax.xml.parsers.DocumentBuilderFactory
 
 /** Questions about the world: read in Wikipedia first, and only then answered. What the model believes by itself is not passed on as a fact. */
 object Lookup {
-    data class Page(val title: String, val text: String, val link: String)
+    data class Page(val title: String, val text: String, val link: String, /** The same thing in Wikidata, where the numbers stand. */ val item: String = "")
 
     private val ASK = setOf("ne", "nedir", "nedi", "neydi", "kim", "kimdir", "kimdi", "kimler", "harada", "haradir", "haradadir", "harda", "hardadir", "nece", "necedir", "necenci", "neceye", "necedi", "hansi", "hansidir", "niye", "qeder", "qederdir", "vaxt", "zaman", "haqqinda", "melumat", "danis", "de", "deyin", "mene", "izah", "ele", "et", "olub", "olur", "edir", "edib", "ver", "bilirsen", "nefer", "neferdir", "demekdir", "deyilir", "ve", "bir", "bu", "o", "men", "sen", "cahangir", "idi", "sozu", "anadan", "dogulub", "bitib", "batib", "qurulub", "tikilib", "yaranib", "neyi", "hundurluyu", "derinliyi", "uzunlugu", "sureti", "paytaxti", "ehalisi", "yaradib", "istehsal", "uzaqdir", "hundurdur")
     private val WORLD = setOf("nedir", "nedi", "kimdir", "kimdi", "haradir", "haradadir", "hardadir", "necenci", "niye", "hansidir", "demekdir")
@@ -35,15 +35,15 @@ object Lookup {
     /** [get] fetches an address. The fitting pages, the best first. */
     fun find(query: String, lang: String, get: (String) -> String, most: Int = 3): List<Page> {
         if (query.isBlank()) return emptyList()
-        val x = get("https://$lang.wikipedia.org/w/api.php?action=query&format=xml&generator=search&gsrlimit=6&gsrsearch=${URLEncoder.encode(query, "UTF-8")}&prop=extracts&exintro=1&explaintext=1&exlimit=6&exchars=1100")
+        val x = get("https://$lang.wikipedia.org/w/api.php?action=query&format=xml&generator=search&gsrlimit=6&gsrsearch=${URLEncoder.encode(query, "UTF-8")}&prop=extracts%7Cpageprops&ppprop=wikibase_item&exintro=1&explaintext=1&exlimit=6&exchars=1100")
         val d = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(x.byteInputStream()).getElementsByTagName("page")
-        val q = Az.words(query).map(Az::fold).map { Az.stems(it) }
-        return (0 until d.length).map { d.item(it) as org.w3c.dom.Element }.map { e -> Triple(e.getAttribute("index").toIntOrNull() ?: 9, e.getAttribute("title"), e.getElementsByTagName("extract").let { if (it.length > 0) it.item(0).textContent.trim() else "" }) }
+        val q = Az.words(query).map(Az::fold).map { Az.stems(it) }; val items = HashMap<String, String>()
+        return (0 until d.length).map { d.item(it) as org.w3c.dom.Element }.map { e -> e.getElementsByTagName("pageprops").let { if (it.length > 0) items[e.getAttribute("title")] = (it.item(0) as org.w3c.dom.Element).getAttribute("wikibase_item") }; Triple(e.getAttribute("index").toIntOrNull() ?: 9, e.getAttribute("title"), e.getElementsByTagName("extract").let { if (it.length > 0) it.item(0).textContent.trim() else "" }) }
             .filter { it.third.length > 30 }.sortedByDescending { (i, t, _) ->
                 val w = Az.words(t.substringBefore(" (")).map(Az::fold); val hit = w.count { a -> q.any { s -> a in s || Az.stems(a).any { b -> b.length > 2 && b in s } } }
                 // A title made only of the question's own words is the page itself.
                 hit * 2.0 / maxOf(1, w.size) + hit * .6 - i * .25
-            }.take(most).map { (_, t, e) -> Page(t, e.replace(Regex("\\s+"), " "), "https://$lang.wikipedia.org/wiki/" + URLEncoder.encode(t.replace(' ', '_'), "UTF-8")) }
+            }.take(most).map { (_, t, e) -> Page(t, e.replace(Regex("\\s+"), " "), "https://$lang.wikipedia.org/wiki/" + URLEncoder.encode(t.replace(' ', '_'), "UTF-8"), items[t].orEmpty()) }
     }
 
     const val SEARCHER = "You turn an Azerbaijani question into a short English Wikipedia search. Answer with the search words only."
