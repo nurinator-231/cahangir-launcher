@@ -115,7 +115,7 @@ class Talking(private val a: MainActivity, private val d: Doing) {
         fun done(text: String) {
             a.rest()
             val kept = told?.takeIf { t -> memory.facts().none { Az.fold(it.text) == Az.fold(t) } }?.also { t -> memory.facts(memory.facts() + Fact(t, System.currentTimeMillis(), true)) }
-            answered(said, text, arrayOf(close), listOfNotNull(kept?.let { t -> Row("Yadımda saxladım: “$t”", "unut") { memory.facts(memory.facts().filter { it.text != t }); ui.rows(emptyList()); ui.sub.text = "Unutdum." } }) + offers.take(2) + wrongRow(said), if (strong.on) "Gemini cavab verdi." else "")
+            answered(said, text, arrayOf(close), listOfNotNull(kept?.let { t -> Row("Yadımda saxladım: “$t”", "unut") { memory.facts(memory.facts().filter { it.text != t }); ui.rows(emptyList()); ui.sub.text = "Unutdum." } }) + offers.take(2) + wrongRow(said) + (if (!strong.on && mind.better()) listOf(Row("Daha yaxşı danışan AI", "3,5 GB, bax") { mind.hush(); d.mindScreen() }) else emptyList()), if (strong.on) "Gemini cavab verdi." else "")
         }
         if (strong.on && !Private.holds(said)) {
             Thread {

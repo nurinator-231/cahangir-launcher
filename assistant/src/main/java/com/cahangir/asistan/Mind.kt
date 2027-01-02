@@ -48,6 +48,9 @@ class Mind(private val a: MainActivity) {
 
     val ready get() = !broken && has(model)
 
+    /** Said at most three times: this phone could carry the one that talks better. */
+    fun better(): Boolean { if (!roomy || !ready || model == Model.E4B || has(Model.E4B) || loading) return false; val n = prefs.getInt("better", 0); if (n >= 3) return false; prefs.edit().putInt("better", n + 1).apply(); return true }
+
     private val loading get() = Fetch.wanted(a) || prefs.getLong("job", -1) >= 0
     fun state() = if (loading && Fetch.target(a) == Model.E4B) "böyüyü yüklənir, %${Fetch.percent(a)}" else if (ready) "hazırdır" else if (loading) "yüklənir, %${Fetch.percent(a)}" else if (Fetch.whole(a).length() == size) "yoxla" else if (Fetch.have(a) > 0) "yarımçıq, %${Fetch.percent(a)}" else "yüklə"
 
