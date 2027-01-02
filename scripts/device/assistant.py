@@ -297,7 +297,7 @@ def everywhere():
     # the pages
     say("hesablarima bax"); expect(sees("Hələ boşdur", 6), "no page yet: says so"); shot("first"); tap("Hesab əlavə et"); time.sleep(1); typed("https://github.com/torvalds?tab=x", "Link və ya ad"); expect(sees("GitHub", 8) and sees("izləyici", 12), "a link is recognised and read"); shot("github")
     for t in ("https://t.me/durov", "instagram.com/cahangir?igsh=1", "tiktok cahangir", "youtube.com/@GoogleDevelopers"): sh(f"am force-stop {PKG}"); say("hesab elave et"); time.sleep(2); typed(t.replace(" ", "%s"), "Link və ya ad")
-    expect(sees("abunəçi", 15) and sees("baxış", 15) and sees("TikTok", 1) and sees("Instagram", 1), "all in one list"); time.sleep(3); shot("pages"); tap("Mesaj yaza bildiyim"); expect(sees("özüm", 3) or sees("toxunursan", 1), "and which apps can be written in"); shot("carriers"); tap("Geri"); time.sleep(4)
+    ok = sees("abunəçi", 15) and sees("TikTok", 1) and sees("Instagram", 1); sh("input swipe 540 1700 540 1100 300"); time.sleep(1); expect(ok and sees("baxış", 15), "all in one list"); sh("input swipe 540 1100 540 1700 300"); time.sleep(3); shot("pages"); tap("Mesaj yaza bildiyim"); expect(sees("özüm", 3) or sees("toxunursan", 1), "and which apps can be written in"); shot("carriers"); tap("Geri"); time.sleep(4)
     tap("TikTok"); expect(sees("kənar app-a vermir", 4), "says plainly what TikTok does not give"); shot("closed")
     # Telegram's real library, as far as it goes without an account
     def to_telegram(): say("telegrami qos"); time.sleep(2)
@@ -350,7 +350,7 @@ def pc():
         adb("root"); time.sleep(4); adb("wait-for-device"); f = f"/data/data/{PKG}/shared_prefs/memory.xml"; adb("pull", f, str(OUT / "memory.xml")); x = (OUT / "memory.xml").read_text()
         (OUT / "memory.xml").write_text(re.sub(r'\s*<string name="pc">.*?</string>', "", x).replace("</map>", f'    <string name="pc">{value}</string>\n</map>')); own = sh(f"stat -c %u:%g /data/data/{PKG}/shared_prefs")
         adb("push", str(OUT / "memory.xml"), f); sh(f"chown {own} {f}; chmod 660 {f}; restorecon {f}"); sh(f"pm grant {PKG} android.permission.ACCESS_LOCAL_NETWORK")
-        launch(6); expect(sees("1 fayl gəlib", 6), "says on opening that a file waits on the computer"); shot("waits"); tap("fayl gəlib"); expect(sees("gonder.txt", 8), "and shows it"); tap("gonder.txt"); expect(sees("Gəldi", 12), "brings it"); shot("came")
+        launch(6); expect(sees("1 fayl gəlib", 6), "says on opening that a file waits on the computer"); shot("waits"); time.sleep(9); tap("fayl gəlib"); expect(sees("gonder.txt", 8), "and shows it"); tap("gonder.txt"); expect(sees("Gəldi", 12), "brings it"); shot("came")
         expect("from the computer" in sh("cat /sdcard/Download/Cahangir/gonder.txt"), "into Downloads/Cahangir")
         say("komputerden fizika faylini getir"); expect(sees("Gəldi", 20), "a file by its name"); shot("brought")
         expect(hashlib.md5(big).hexdigest() in sh("md5sum '/sdcard/Download/Cahangir/Fizika serbest is.pdf'"), "whole, 3.5 MB")

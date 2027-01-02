@@ -383,7 +383,7 @@ class Doing(private val a: MainActivity) {
         val mine = a.turn
         a.speak(before + Inbox.aloud(all)) { if (mine == a.turn) stay() }
     }
-    private fun hintFor(all: List<Inbox.Talk>) = all.firstOrNull { !it.group }?.let { "Cavab üçün de: “${Az.dative(it.name.split(' ').first())} yaz ki…”" } ?: ""
+    private fun hintFor(all: List<Inbox.Talk>) = all.firstOrNull { !it.group && it.name.all { c -> c.isLetter() || c == ' ' } }?.let { "Cavab üçün de: “${Az.dative(it.name.split(' ').first())} yaz ki…”" } ?: if (all.any { !it.group }) "Cavab üçün adına toxun." else ""
     private fun talkRows(all: List<Inbox.Talk>) = all.take(30).map { t -> Row(t.name + "\n" + t.last.text.replace('\n', ' ').let { if (it.length > 60) it.take(58) + "…" else it }, if (t.notes.size > 1) "${t.app}, ${t.notes.size}" else t.app) { read(t) } }
 
     private fun inbox(app: String, who: String) = reading {
