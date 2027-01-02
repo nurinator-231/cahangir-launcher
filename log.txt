@@ -1,0 +1,81 @@
+  35.5       steady 4, install: Performing Streamed Install
+Success
+  35.5 ok    installed
+  35.8 Android 17, size Physical size: 1080x2400
+  64.1 ok    offers the download
+  70.2       old: Performing Streamed Install
+Success
+ 107.4       on the screen: Danış | Yüklənir, %0 | Asistanı bağlaya bilərsən, yükləmə davam edir. Bildirişlərdə də görünür. | Geri | Dayandır
+ 140.5       the old way after 30 s: Danış | Yüklənir, %0 | Asistanı bağlaya bilərsən, yükləmə davam edir. Bildirişlərdə də görünür. | Geri | Dayandır
+ 140.5       JOB #u0a112/-100: 2fdee2 com.android.providers.downloads/.DownloadIdleService
+    Required constraints: CHARGING TIMING_DELAY DEADLINE IDLE FLEXIBILITY [0xc0200005]
+    Unsatisfied constraints: DEADLINE IDLE [0x40000004]
+    Num Required Flexible constraints: 0
+      readyNotDozing: true
+  JOB #u0a112/11: 93f1c2b DownloadManager:com.android.providers.downloads
+    Required constraints: CONNECTIVITY FLEXIBILITY [0x10200000]
+    Unsatisfied constraints: CONNECTIVITY [0x10000000]
+    Num Required Flexible constraints: 0
+      readyNotDozing: true
+      readyNotRestrictedInBg: true
+      readyComponentEnabled: true
+Failed to write while dumping service jobscheduler: Broken pipe
+ 140.5       total 16
+drwxrws--- 2 u0_a235 ext_data_rw 4096 2027-01-02 09:33 .
+drwxrws--- 3 u0_a235 ext_data_rw 4096 2027-01-02 09:33 ..
+ 141.0       new: Performing Streamed Install
+Success
+ 176.2       Danış | Yüklənir, %0 | 0 / 2481 MB. Serverə qoşuluram.&#10;&#10;Asistanı bağlaya bilərsən, yükləmə davam edir. Bildirişlərdə də görünür. | Yükləmənin qeydi | kopyala | Geri | Dayandır
+ 208.5 WRONG it goes on by itself in the new version and says how much
+ 208.5       <?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <boolean name="mobile" value="false" />
+    <string name="log">09:34:20 iş qəbul olundu, şəbəkə 2&#10;09:34:20 köhnə yükləmə: hal 1, səbəb 0, 0 bayt&#10;09:34:20 iş qəbul olundu, şəbəkə 2&#10;09:34:20 götürüldü: 0</string>
+    <boolean name="want" value="true" />
+</map>
+run-as: package not debuggable: com.cahangir.asistan
+ 217.6 WRONG and while the assistant is closed 0 -> 0 MB
+ 218.0 WRONG the notification shows it: android.title=String (Serial console enabled)                 android.text=String (Performance is impacted. To disable, check bootloader.)
+ 251.9 ok    a limited network: says what it waits for
+ 256.0 ok    and takes nothing
+ 259.9       nothing called “Yenə də yüklə”: Danış | İnternet gözləyirəm | 0 / 2481 MB. Telefonda internet yoxdur, gələn kimi davam edəcəyəm.&#10;&#10;Asistanı bağlaya bilərsən, yükləmə davam edir. Bildirişlərdə də görünür. | Yenidən cəhd et | Yükləmənin qeydi | kopyala | Geri | Dayandır
+ 263.9       nothing called “Mobil internetlə”: Danış | İnternet gözləyirəm | 0 / 2481 MB. Telefonda internet yoxdur, gələn kimi davam edəcəyəm.&#10;&#10;Asistanı bağlaya bilərsən, yükləmə davam edir. Bildirişlərdə də görünür. | Yenidən cəhd et | Yükləmənin qeydi | kopyala | Geri | Dayandır
+ 284.2 WRONG until told to
+ 286.4 ok    no network: says so
+ 346.9 WRONG and goes on when it is back
+ 366.8       nothing called “Ayarlar”: 
+ 408.0       nothing called “Telefondakı AI”: At a glance | Sat, Jan 2 | Sat, Jan 2 | Gmail | Gmail | Photos | Photos | YouTube | YouTube | Home | Phone | Phone | Messages | Messages | Chrome | Chrome | Gmail | Predicted app: Gmail | Google | Google search | Google app | Voice search | Camera search
+ 438.2 WRONG stopped by force at 0 MB it goes on from there
+ 438.2 ok    nothing thrown away
+ 442.4       nothing called “Dayandır”: At a glance | Sat, Jan 2 | Sat, Jan 2 | Gmail | Gmail | Photos | Photos | YouTube | YouTube | Home | Phone | Phone | Messages | Messages | Chrome | Chrome | Gmail | Predicted app: Gmail | Google | Google search | Google app | Voice search | Camera search
+ 450.7       on the screen: At a glance | Sat, Jan 2 | Sat, Jan 2 | Gmail | Gmail | Photos | Photos | YouTube | YouTube | Home | Phone | Phone | Messages | Messages | Chrome | Chrome | Gmail | Predicted app: Gmail | Google | Google search | Google app | Voice search | Camera search
+ 450.7 WRONG can be stopped
+ 454.7 WRONG and keeps what came
+ 461.9       nothing called “Davam et”: At a glance | Sat, Jan 2 | Sat, Jan 2 | Gmail | Gmail | Photos | Photos | YouTube | YouTube | Home | Phone | Phone | Messages | Messages | Chrome | Chrome | Gmail | Predicted app: Gmail | Google | Google search | Google app | Voice search | Camera search
+ 482.2 WRONG and goes on
+1382.3 WRONG the whole file comes with the assistant closed, and is the right one
+1382.3       <?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <boolean name="mobile" value="false" />
+    <string name="log">09:34:20 iş qəbul olundu, şəbəkə 2&#10;09:34:20 köhnə yükləmə: hal 1, səbəb 0, 0 bayt&#10;09:34:20 iş qəbul olundu, şəbəkə 2&#10;09:34:20 götürüldü: 0&#10;09:35:43 iş qəbul olundu, şəbəkə 2&#10;09:37:48 iş qəbul olundu, şəbəkə 2</string>
+    <boolean name="want" value="true" />
+</map>
+run-as: package not debuggable: com.cahangir.asistan
+1385.3 WRONG says when it is ready
+1421.5       on the screen: Danış | Wi-Fi gözləyirəm | 0 / 2481 MB. Telefon indi mobil internetdədir.&#10;&#10;Asistanı bağlaya bilərsən, yükləmə davam edir. Bildirişlərdə də görünür. | Mobil internetlə yüklə | 2481 MB | Yenidən cəhd et | Yükləmənin qeydi | kopyala | Geri | Dayandır
+1421.5 WRONG ready to be tried
+1421.6 ok    never crashed 
+
+12 wrong
+it goes on by itself in the new version and says how much
+and while the assistant is closed 0 -> 0 MB
+the notification shows it: android.title=String (Serial console enabled)                 android.text=String (Performance is impacted. To disable, check bootloader.)
+until told to
+and goes on when it is back
+stopped by force at 0 MB it goes on from there
+can be stopped
+and keeps what came
+and goes on
+the whole file comes with the assistant closed, and is the right one
+says when it is ready
+ready to be tried

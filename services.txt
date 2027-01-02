@@ -1,0 +1,400 @@
+01-02 09:37:50.017     0     0 I init    : Untracked process (pid: 11064 name: (externalstorage) ppid: 1 pgrp: 8593 state: Z) received SIGKILL
+01-02 09:37:50.019     0     0 I init    : Untracked process (pid: 11064 name: (externalstorage) ppid: 1 pgrp: 8593 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:37:50.021     0     0 I init    : Untracked process (pid: 11081 name: (gs.intelligence) ppid: 1 pgrp: 8593 state: Z) received SIGKILL
+01-02 09:37:50.023     0     0 I init    : Untracked process (pid: 11081 name: (gs.intelligence) ppid: 1 pgrp: 8593 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:37:50.025     0     0 I init    : Untracked process (pid: 11128 name: (.android.chrome) ppid: 1 pgrp: 8593 state: Z) received SIGKILL
+01-02 09:37:50.026     0     0 I init    : Untracked process (pid: 11128 name: (.android.chrome) ppid: 1 pgrp: 8593 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:37:50.029     0     0 I init    : Untracked process (pid: 11583 name: (rrierdefaultapp) ppid: 1 pgrp: 8593 state: Z) received SIGKILL
+01-02 09:37:50.030     0     0 I init    : Untracked process (pid: 11583 name: (rrierdefaultapp) ppid: 1 pgrp: 8593 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:37:50.033     0     0 I init    : Untracked process (pid: 11648 name: (droid.bluetooth) ppid: 1 pgrp: 8593 state: Z) received SIGKILL
+01-02 09:37:50.034     0     0 I init    : Untracked process (pid: 11648 name: (droid.bluetooth) ppid: 1 pgrp: 8593 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:37:50.037     0     0 I init    : Untracked process (pid: 12473 name: (ahangir.asistan) ppid: 1 pgrp: 8593 state: Z) received SIGKILL
+01-02 09:37:50.038     0     0 I init    : Untracked process (pid: 12473 name: (ahangir.asistan) ppid: 1 pgrp: 8593 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:37:50.040     0     0 I init    : Service 'exec 36 (/system/bin/vdc volume abort_fuse)' (pid 12557) exited with status 0 oneshot service took 0.349000 seconds in background
+01-02 09:37:50.042     0     0 I init    : Sending SIGKILL to service 'exec 36 (/system/bin/vdc volume abort_fuse)' (pid 12557) process group...
+01-02 09:37:50.045     0     0 I init    : Untracked process (pid: 8605 name: (iptables-restor) ppid: 1 pgrp: 8597 state: Z) received SIGKILL
+01-02 09:37:50.047     0     0 I init    : Untracked process (pid: 8605 name: (iptables-restor) ppid: 1 pgrp: 8597 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:37:50.049     0     0 I init    : Untracked process (pid: 8606 name: (ip6tables-resto) ppid: 1 pgrp: 8597 state: Z) received SIGKILL
+01-02 09:37:50.051     0     0 I init    : Untracked process (pid: 8606 name: (ip6tables-resto) ppid: 1 pgrp: 8597 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:37:50.053     0     0 I init    : processing action (init.svc.media=*) from (/system/etc/init/mediaserver.rc:1)
+01-02 09:37:50.055     0     0 I init    : starting service 'zygote'...
+01-02 09:37:50.056     0     0 I init    : Created socket '/dev/socket/zygote', mode 660, user 0, group 1000
+01-02 09:37:50.057     0     0 I init    : Created socket '/dev/socket/usap_pool_primary', mode 660, user 0, group 1000
+01-02 09:37:50.092     0     0 I init    : ... started service 'zygote' has pid 12559
+01-02 09:37:50.094     0     0 I init    : starting service 'audioserver'...
+01-02 09:37:50.098     0     0 I init    : ... started service 'audioserver' has pid 12560
+01-02 09:37:50.099     0     0 I init    : starting service 'cameraserver'...
+01-02 09:37:50.104     0     0 I init    : ... started service 'cameraserver' has pid 12561
+01-02 09:37:50.105     0     0 I init    : starting service 'media'...
+01-02 09:37:50.113     0     0 I init    : ... started service 'media' has pid 12562
+01-02 09:37:50.114     0     0 I init    : starting service 'netd'...
+01-02 09:37:50.115     0     0 I init    : Created socket '/dev/socket/dnsproxyd', mode 660, user 0, group 3003
+01-02 09:37:50.120     0     0 I init    : Created socket '/dev/socket/mdns', mode 660, user 0, group 1000
+01-02 09:37:50.121     0     0 I init    : Created socket '/dev/socket/fwmarkd', mode 660, user 0, group 3003
+01-02 09:37:50.129     0     0 I init    : ... started service 'netd' has pid 12563
+01-02 09:37:50.130     0     0 I init    : starting service 'vendor.audio-hal'...
+01-02 09:37:50.139     0     0 I init    : ... started service 'vendor.audio-hal' has pid 12564
+01-02 09:37:50.140     0     0 I init    : processing action (init.svc.media=*) from (/system/etc/init/mediaserver.rc:1)
+01-02 09:37:50.142     0     0 I init    : processing action (init.svc.audioserver=running) from (/system/etc/init/audioserver.rc:43)
+01-02 09:37:50.146     0     0 I init    : service 'vendor.audio-hal' requested start, but it is already running (flags: 4, pid: 12564, started 14ms ago)
+01-02 09:37:50.152     0     0 I init    : Command 'start vendor.audio-hal-aidl' action=init.svc.audioserver=running (/system/etc/init/audioserver.rc:45) took 0ms and failed: service vendor.audio-hal-aidl not found
+01-02 09:37:50.155     0     0 I init    : Command 'start vendor.audio-effect-hal-aidl' action=init.svc.audioserver=running (/system/etc/init/audioserver.rc:46) took 0ms and failed: service vendor.audio-effect-hal-aidl not found
+01-02 09:37:50.159     0     0 I init    : Command 'start vendor.audio-hal-4-0-msd' action=init.svc.audioserver=running (/system/etc/init/audioserver.rc:47) took 0ms and failed: service vendor.audio-hal-4-0-msd not found
+01-02 09:37:50.166     0     0 I init    : Command 'start audio_proxy_service' action=init.svc.audioserver=running (/system/etc/init/audioserver.rc:48) took 0ms and failed: service audio_proxy_service not found
+01-02 09:37:50.170     0     0 I init    : processing action (init.svc.media=*) from (/system/etc/init/mediaserver.rc:1)
+01-02 09:37:50.219     0     0 I init    : starting service 'media.codeclist.generator'...
+01-02 09:37:50.241     0     0 I init    : ... started service 'media.codeclist.generator' has pid 12596
+01-02 09:37:50.242     0     0 I init    : Control message: Processed ctl.interface_start for 'aidl/media.codeclist.generator' from pid: 293 (/system/bin/servicemanager)
+01-02 09:37:50.317     0     0 E init    : Control message: Could not find 'aidl/activity' for ctl.interface_start from pid: 293 (/system/bin/servicemanager)
+01-02 09:37:50.564 12625 12625 D SystemServerTiming: StartWatchdog
+01-02 09:37:50.580 12625 12625 V SystemServerTiming: StartWatchdog took to complete: 17ms
+01-02 09:37:50.719     0     0 I init    : starting service 'apexd'...
+01-02 09:37:50.722     0     0 I init    : ... started service 'apexd' has pid 12653
+01-02 09:37:50.723     0     0 I init    : Control message: Processed ctl.interface_start for 'aidl/apexservice' from pid: 293 (/system/bin/servicemanager)
+01-02 09:37:50.901 12625 12625 I Watchdog: Pausing HandlerChecker: main thread for reason: packagemanagermain. Pause count: 1
+01-02 09:37:51.324     0     0 E init    : Control message: Could not find 'aidl/activity' for ctl.interface_start from pid: 293 (/system/bin/servicemanager)
+01-02 09:37:51.291 12625 12625 I Watchdog: Resuming HandlerChecker: main thread for reason: packagemanagermain. Pause count: 0
+01-02 09:37:51.304 12625 12715 I ActivityManager: Connection with lmkd established
+01-02 09:37:51.304   292   292 I lowmemorykiller: lmkd data connection established
+01-02 09:37:51.305 12625 12625 D SystemServerTiming: InitWatchdog
+01-02 09:37:51.305 12625 12625 V SystemServerTiming: InitWatchdog took to complete: 0ms
+01-02 09:37:51.444     0     0 E init    : Control message: Could not find 'aidl/sensor_privacy' for ctl.interface_start from pid: 293 (/system/bin/servicemanager)
+01-02 09:37:51.322 12625 12625 I Watchdog: Pausing HandlerChecker: main thread for reason: idmap creation may be slow. Pause count: 1
+01-02 09:37:51.455     0     0 I init    : starting service 'idmap2d'...
+01-02 09:37:51.459     0     0 I init    : ... started service 'idmap2d' has pid 12752
+01-02 09:37:51.459     0     0 I init    : Control message: Processed ctl.start for 'idmap2d' from pid: 12625 (system_server)
+01-02 09:37:51.355 12625 12625 I Watchdog: Resuming HandlerChecker: main thread for reason: idmap creation may be slow. Pause count: 0
+01-02 09:37:51.374 12625 12756 W system_server: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:37:51.384 12625 12625 I PackageWatchdog: Syncing state, reason: added new observer
+01-02 09:37:51.384 12625 12625 I PackageWatchdog: Not pruning observers, elapsed time: 0ms
+01-02 09:37:51.384 12625 12625 I PackageWatchdog: Cancelling state sync, nothing to sync
+01-02 09:37:51.385 12625 12722 I PackageWatchdog: Saving observer state to file
+01-02 09:37:51.686     0     0 I init    : processing action (sys.sysctl.extra_free_kbytes=*) from (/system/etc/init/hw/init.rc:1246)
+01-02 09:37:51.689     0     0 I init    : starting service 'exec 37 (/system/bin/extra_free_kbytes.sh 30375)'...
+01-02 09:37:51.564 12625 12625 I Watchdog: Pausing HandlerChecker: main thread for reason: dexopt. Pause count: 1
+01-02 09:37:51.565 12625 12625 I Watchdog: Resuming HandlerChecker: main thread for reason: dexopt. Pause count: 0
+01-02 09:37:51.700     0     0 I init    : ... started service 'exec 37 (/system/bin/extra_free_kbytes.sh 30375)' has pid 12799
+01-02 09:37:51.767     0     0 I init    : Service 'exec 37 (/system/bin/extra_free_kbytes.sh 30375)' (pid 12799) exited with status 0 oneshot service took 0.074000 seconds in background
+01-02 09:37:51.770     0     0 I init    : Sending SIGKILL to service 'exec 37 (/system/bin/extra_free_kbytes.sh 30375)' (pid 12799) process group...
+01-02 09:37:51.916  3905  3905 W ot-daemon: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:37:51.921   482   505 W android.hardware.wifi-service: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:37:51.941   482  1353 W android.hardware.wifi-service: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:37:51.942   482  1353 W android.hardware.wifi-service: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:37:51.944 12625 12625 I PackageWatchdog: Syncing state, reason: added new observer
+01-02 09:37:51.944 12625 12625 I PackageWatchdog: Not pruning observers, elapsed time: 0ms
+01-02 09:37:51.944 12625 12625 I PackageWatchdog: Cancelling state sync, nothing to sync
+01-02 09:37:51.944 12625 12722 I PackageWatchdog: Saving observer state to file
+01-02 09:37:52.099     0     0 I init    : starting service 'wpa_supplicant'...
+01-02 09:37:52.103     0     0 I init    : Created socket '/dev/socket/wpa_wlan0', mode 660, user 1010, group 1010
+01-02 09:37:52.126     0     0 I init    : ... started service 'wpa_supplicant' has pid 12912
+01-02 09:37:52.128     0     0 I init    : Control message: Processed ctl.interface_start for 'aidl/android.hardware.wifi.supplicant.ISupplicant/default' from pid: 293 (/system/bin/servicemanager)
+01-02 09:37:52.053 12625 12767 I BootReceiver: Filtering tombstone file: tombstone_02.pb
+01-02 09:37:52.070 12625 12767 I BootReceiver: Generated tombstone file: tombstone_02.pb6229893665537299587.pb.tmp
+01-02 09:37:52.070 12625 12767 I BootReceiver: Adding tombstone tombstone_02.pb6229893665537299587.pb.tmp to dropbox
+01-02 09:37:52.111 12625 12767 I BootReceiver: Adding text tombstone version of tombstone_02.pb6229893665537299587.pb.tmp to dropbox
+01-02 09:37:52.128 12563 12597 W netd    : AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:37:52.128 12563 12597 W netd    : AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:37:52.278     0     0 I init    : Service 'vendor.gnss.ranchu' (pid 3962) exited with status 0 oneshot service took 378.997009 seconds in background
+01-02 09:37:52.280     0     0 I init    : Sending SIGKILL to service 'vendor.gnss.ranchu' (pid 3962) process group...
+01-02 09:37:52.293     0     0 I init    : Service 'media.codeclist.generator' (pid 12596) exited with status 0 oneshot service took 2.069000 seconds in background
+01-02 09:37:52.298     0     0 I init    : Sending SIGKILL to service 'media.codeclist.generator' (pid 12596) process group...
+01-02 09:37:52.322     0     0 I init    : Untracked process (pid: 12943 name: (pbtombstone) ppid: 1 pgrp: 12559 state: Z) exited with status 1
+01-02 09:37:52.325     0     0 I init    : Untracked process (pid: 12943 name: (pbtombstone) ppid: 1 pgrp: 12559 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:37:52.200 12625 12927 W system_server: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:37:52.212   608   653 W mediaswcodec: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:37:52.212 12625 12927 W system_server: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:37:52.214   608  2919 W mediaswcodec: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:37:52.214 12625 12929 W system_server: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:37:52.217 12625 12639 W system_server: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:37:52.217   608 12959 W mediaswcodec: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:37:52.221 12625 12638 W system_server: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:37:52.221   608 12957 W mediaswcodec: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:37:52.221 12625 12767 I BootReceiver: Copying /data/tombstones/tombstone_02.pb6229893665537299587.pb.tmp8746050461248479091.pb.txt.tmp to DropBox (system_server_native_crash)
+01-02 09:37:52.223 12625 12767 I dropbox_file_copy: [/data/tombstones/tombstone_02.pb6229893665537299587.pb.tmp8746050461248479091.pb.txt.tmp,98304,system_server_native_crash]
+01-02 09:37:52.223 12625 12767 I BootReceiver: Copying /data/tombstones/tombstone_02.pb6229893665537299587.pb.tmp8746050461248479091.pb.txt.tmp to DropBox (SYSTEM_TOMBSTONE)
+01-02 09:37:52.226 12625 12767 I dropbox_file_copy: [/data/tombstones/tombstone_02.pb6229893665537299587.pb.tmp8746050461248479091.pb.txt.tmp,98304,SYSTEM_TOMBSTONE]
+01-02 09:37:52.379     0     0 I init    : starting service 'vendor.gnss.ranchu'...
+01-02 09:37:52.386     0     0 I init    : ... started service 'vendor.gnss.ranchu' has pid 12981
+01-02 09:37:52.388     0     0 I init    : Control message: Processed ctl.interface_start for 'aidl/android.hardware.gnss.IGnss/default' from pid: 293 (/system/bin/servicemanager)
+01-02 09:37:52.264 12625 12980 W system_server: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:37:52.273 12625 12982 W system_server: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:37:52.281   608 12522 W mediaswcodec: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:37:52.281 12625 12980 W system_server: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:37:52.283   608 12522 W mediaswcodec: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:37:52.283 12625 12982 W system_server: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:37:52.287 12625 12639 W system_server: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:37:52.287   608 12983 W mediaswcodec: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:37:52.288 12625 12638 W system_server: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:37:52.288   608 12988 W mediaswcodec: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:37:52.302 12625 12638 I ActivityManager: Process WebViewLoader-x86_64 (pid 12947) has died: psvc PER 
+01-02 09:37:52.302 12625 12638 I am_proc_died: [0,12947,WebViewLoader-x86_64,-700,0]
+01-02 09:37:52.334 12625 13018 W system_server: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:37:52.337 12625 13020 W system_server: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:37:52.340   608  2919 W mediaswcodec: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:37:52.340 12625 13018 W system_server: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:37:52.340   456  1434 W statsd  : AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:37:52.343 12625 12639 W system_server: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:37:52.343   608 13027 W mediaswcodec: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:37:52.344   608  2919 W mediaswcodec: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:37:52.344 12625 13020 W system_server: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:37:52.347 12625 12638 W system_server: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:37:52.347   608 13028 W mediaswcodec: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:37:52.352 12625 12625 I PackageWatchdog: Syncing state, reason: health check state enabled
+01-02 09:37:52.352 12625 12625 I PackageWatchdog: Not pruning observers, elapsed time: 0ms
+01-02 09:37:52.353 12625 12722 I PackageWatchdog: Saving observer state to file
+01-02 09:37:52.353 12625 12625 I PackageWatchdog: Cancelling state sync, nothing to sync
+01-02 09:37:52.470 12625 12625 D SystemServerTiming: UpdateWatchdogTimeout
+01-02 09:37:52.470 12625 12625 I Watchdog: Watchdog timeout updated to 60000 millis
+01-02 09:37:52.470 12625 12625 V SystemServerTiming: UpdateWatchdogTimeout took to complete: 0ms
+01-02 09:37:52.486 12625 12714 I Watchdog: Interesting Java process com.android.phone started. Pid 13066
+01-02 09:37:52.600 12625 12625 I PackageWatchdog: Syncing health check requests for packages: {}
+01-02 09:37:52.617 12625 13011 I ActivityManager:   ntv      ??    1221       0       0: lmkd (pid 292) native
+01-02 09:37:52.617 12625 13011 I ActivityManager:   ntv      ??     738       0       0: tombstoned (pid 361) native
+01-02 09:37:52.726 12625 12828 V WifiLastResortWatchdog: clearAllFailureCounts.
+01-02 09:37:52.792 12625 12625 W ContentCapturePerUserService: remote service died: RemoteContentCaptureService[ComponentInfo{com.google.android.as/com.google.android.apps.miphone.aiai.app.AiAiContentCaptureService} 238360420 (unbound)]
+01-02 09:37:52.795 12625 12625 W ContentCapturePerUserService: remote service died: RemoteContentCaptureService[ComponentInfo{com.google.android.as/com.google.android.apps.miphone.aiai.app.AiAiContentCaptureService} 13191625 (unbound)]
+01-02 09:37:52.915 12625 12625 I PackageWatchdog: Syncing health check requests for packages: {}
+01-02 09:37:52.945 13051 13051 W droid.bluetooth: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:37:52.964 13051 13051 W droid.bluetooth: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:37:53.033 12625 12954 D PackageWatchdog: Received supported packages [PackageConfig{com.google.android.networkstack, 86400000}]
+01-02 09:37:53.141 12924 12951 V ShellDesktopMode: DesktopDisplayEventHandler: handlePotentialReconnect: Keyguard locked; aborting.
+01-02 09:37:53.144 12924 12951 V ShellDesktopMode: DesktopDisplayEventHandler: handlePotentialReconnect: Keyguard locked; aborting.
+01-02 09:37:53.144 12924 12951 V ShellDesktopMode: FullscreenReconnectHandler: handlePotentialReconnect: Keyguard is locked; aborting.
+01-02 09:37:53.144 12924 12951 V ShellDesktopMode: FullscreenReconnectHandler: handlePotentialReconnect: Keyguard is locked; aborting.
+01-02 09:37:53.145 12924 12951 V WindowManagerShell: PipDisplayReconnectHandler: handlePotentialReconnect: Keyguard is locked; aborting.
+01-02 09:37:53.145 12924 12951 V WindowManagerShell: PipDisplayReconnectHandler: handlePotentialReconnect: Keyguard is locked; aborting.
+01-02 09:37:53.369 12924 12951 V WindowManagerShell: No transition roots in (#1) android.os.BinderProxy@e1b3d5b@0 so abort
+01-02 09:37:53.369 12924 12951 V WindowManagerShell: Transition animation finished (aborted=true), notifying core (#1) android.os.BinderProxy@e1b3d5b@0
+01-02 09:37:53.371 12924 12951 V WindowManagerShell: No transition roots in (#2) android.os.BinderProxy@dad09f8@0 so abort
+01-02 09:37:53.371 12924 12951 V WindowManagerShell: Transition animation finished (aborted=true), notifying core (#2) android.os.BinderProxy@dad09f8@0
+01-02 09:37:53.635 13051 13222 W droid.bluetooth: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:37:53.683 13051 13222 W droid.bluetooth: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:37:53.900 12924 13354 W ndroid.systemui: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:37:53.946   608  2919 W mediaswcodec: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:37:53.946 12924 13347 W ndroid.systemui: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:37:53.949   608 12522 W mediaswcodec: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:37:53.949 12924 13354 W ndroid.systemui: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:37:53.952 12924 13063 W ndroid.systemui: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:37:53.953   608 13360 W mediaswcodec: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:37:53.956 12924 13063 W ndroid.systemui: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:37:53.956   608 13363 W mediaswcodec: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:37:54.147 12924 13377 W ndroid.systemui: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:37:54.198   608   655 W mediaswcodec: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:37:54.198 12924 13377 W ndroid.systemui: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:37:54.212 12924 13240 W ndroid.systemui: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:37:54.212   608 13381 W mediaswcodec: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:37:54.245 12924 12951 V ShellDesktopMode: DesktopDisplayEventHandler: handlePotentialReconnect: default display; aborting.
+01-02 09:37:54.246 12924 12951 V ShellDesktopMode: FullscreenReconnectHandler: handlePotentialReconnect: No preserved display found for uniqueDisplayId=local:4619827259835644672; aborting.
+01-02 09:37:54.246 12924 12951 V WindowManagerShell: PipDisplayReconnectHandler: handlePotentialReconnect: No preserved display found for uniqueDisplayId=local:4619827259835644672; aborting.
+01-02 09:37:55.362 12924 12951 V ShellDesktopMode: DesktopDisplayEventHandler: handlePotentialReconnect: default display; aborting.
+01-02 09:37:55.367 12924 12951 V ShellDesktopMode: FullscreenReconnectHandler: handlePotentialReconnect: No preserved display found for uniqueDisplayId=local:4619827259835644672; aborting.
+01-02 09:37:55.367 12924 12951 V WindowManagerShell: PipDisplayReconnectHandler: handlePotentialReconnect: No preserved display found for uniqueDisplayId=local:4619827259835644672; aborting.
+01-02 09:37:55.424 12924 12951 V ShellDesktopMode: DesktopDisplayEventHandler: handlePotentialReconnect: default display; aborting.
+01-02 09:37:55.424 12924 12951 V ShellDesktopMode: FullscreenReconnectHandler: handlePotentialReconnect: No preserved display found for uniqueDisplayId=local:4619827259835644672; aborting.
+01-02 09:37:55.424 12924 12951 V WindowManagerShell: PipDisplayReconnectHandler: handlePotentialReconnect: No preserved display found for uniqueDisplayId=local:4619827259835644672; aborting.
+01-02 09:37:55.524 12924 12951 V WindowManagerShell: Transition animation finished (aborted=false), notifying core (#5) android.os.BinderProxy@ae753cc@0
+01-02 09:37:57.407     0     0 I init    : Service 'apexd' (pid 12653) exited with status 0 oneshot service took 6.686000 seconds in background
+01-02 09:37:57.409     0     0 I init    : Sending SIGKILL to service 'apexd' (pid 12653) process group...
+01-02 09:37:59.578 12625 12648 I Watchdog: Pausing of HandlerChecker: monitor thread for reason: vold#commitChanges might be slow. Pause end time: 477006
+01-02 09:37:59.578 12625 12648 I Watchdog: Pausing of HandlerChecker: display thread for reason: vold#commitChanges might be slow. Pause end time: 477006
+01-02 09:37:59.699 12625 12798 I Watchdog: Pausing of HandlerChecker: monitor thread for reason: #onReset might be slow. Pause end time: 477127
+01-02 09:37:59.781  3905  3905 W ot-daemon: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:37:59.940     0     0 I init    : starting service 'apexd'...
+01-02 09:38:00.002     0     0 I init    : ... started service 'apexd' has pid 13565
+01-02 09:38:00.018     0     0 I init    : Control message: Processed ctl.interface_start for 'aidl/apexservice' from pid: 293 (/system/bin/servicemanager)
+01-02 09:38:00.986     0     0 I init    : processing action (sys.boot_completed=1) from (/system/etc/init/hw/init.rc:1237)
+01-02 09:38:00.997     0     0 I init    : starting service 'exec 38 (/bin/rm -rf /data/per_boot)'...
+01-02 09:38:01.041     0     0 I init    : ... started service 'exec 38 (/bin/rm -rf /data/per_boot)' has pid 13655
+01-02 09:38:01.048     0     0 I init    : SVC_EXEC service 'exec 38 (/bin/rm -rf /data/per_boot)' pid 13655 (uid 1000 gid 1000+0 context default) started; waiting...
+01-02 09:38:01.055     0     0 I init    : Command 'exec - system system -- /bin/rm -rf /data/per_boot' action=sys.boot_completed=1 (/system/etc/init/hw/init.rc:1240) took 58ms and succeeded
+01-02 09:38:01.064     0     0 I init    : Service 'exec 38 (/bin/rm -rf /data/per_boot)' (pid 13655) exited with status 0 waiting took 0.061000 seconds
+01-02 09:38:01.068     0     0 I init    : Sending SIGKILL to service 'exec 38 (/bin/rm -rf /data/per_boot)' (pid 13655) process group...
+01-02 09:38:01.080     0     0 I init    : Encryption policy of /data/per_boot set to 68824108e6615afdba93e8b726c07447 v2 modes 1/4 flags 0x2
+01-02 09:38:01.086     0     0 I init    : processing action (sys.boot_completed=1) from (/vendor/etc/init/hw/init.ranchu.rc:243)
+01-02 09:38:01.091     0     0 I init    : processing action (sys.boot_completed=1) from (/system/etc/init/atrace.rc:558)
+01-02 09:38:01.093     0     0 I init    : processing action (sys.boot_completed=1) from (/system/etc/init/dmesgd.rc:4)
+01-02 09:38:01.100     0     0 I init    : processing action (sys.boot_completed=1) from (/system/etc/init/flags_health_check.rc:7)
+01-02 09:38:01.109     0     0 I init    : processing action (persist.dbg.keep_debugfs_mounted= && ro.product.debugfs_restrictions.enabled=true && sys.boot_completed=1) from (/system/etc/init/init-debug.rc:15)
+01-02 09:38:01.117     0     0 I init    : Command 'umount /sys/kernel/debug' action=persist.dbg.keep_debugfs_mounted= && ro.product.debugfs_restrictions.enabled=true && sys.boot_completed=1 (/system/etc/init/init-debug.rc:16) took 0ms and failed: umount() fai
+01-02 09:38:01.126     0     0 I init    : processing action (sys.boot_completed=1) from (/system/etc/init/lmkd.rc:13)
+01-02 09:38:01.132     0     0 I init    : starting service 'exec 39 (/system/bin/lmkd --boot_completed)'...
+01-02 09:38:01.163     0     0 I init    : ... started service 'exec 39 (/system/bin/lmkd --boot_completed)' has pid 13669
+01-02 09:38:01.174     0     0 I init    : processing action (sys.boot_completed=1) from (/system/etc/init/logd.rc:34)
+01-02 09:38:01.177     0     0 I init    : starting service 'logd-auditctl'...
+01-02 09:38:01.047   292   292 I lowmemorykiller: lmkd data connection established
+01-02 09:38:01.047 13669 13669 W lowmemorykiller: lmkd already handled boot-completed operations
+01-02 09:38:01.047   292   292 I lowmemorykiller: lmkd data connection dropped
+01-02 09:38:01.047   292   292 I lowmemorykiller: closing lmkd data connection
+01-02 09:38:01.209     0     0 I init    : ... started service 'logd-auditctl' has pid 13670
+01-02 09:38:01.220     0     0 I init    : Service 'exec 39 (/system/bin/lmkd --boot_completed)' (pid 13669) exited with status 255 oneshot service took 0.080000 seconds in background
+01-02 09:38:01.233     0     0 I init    : Sending SIGKILL to service 'exec 39 (/system/bin/lmkd --boot_completed)' (pid 13669) process group...
+01-02 09:38:01.242     0     0 I init    : Service 'logd-auditctl' (pid 13670) exited with status 0 oneshot service took 0.046000 seconds in background
+01-02 09:38:01.246     0     0 I init    : Sending SIGKILL to service 'logd-auditctl' (pid 13670) process group...
+01-02 09:38:01.253     0     0 I init    : processing action (sys.boot_completed=1) from (/system/etc/init/mmd.rc:20)
+01-02 09:38:01.269     0     0 I init    : starting service 'exec 40 (/system/bin/mmd --set-property)'...
+01-02 09:38:01.308     0     0 I init    : ... started service 'exec 40 (/system/bin/mmd --set-property)' has pid 13681
+01-02 09:38:01.311     0     0 I init    : SVC_EXEC service 'exec 40 (/system/bin/mmd --set-property)' pid 13681 (uid 0 gid 0+0 context default) started; waiting...
+01-02 09:38:01.328     0     0 I init    : Command 'exec /system/bin/mmd --set-property' action=sys.boot_completed=1 (/system/etc/init/mmd.rc:26) took 58ms and succeeded
+01-02 09:38:01.345     0     0 I init    : Service 'exec 40 (/system/bin/mmd --set-property)' (pid 13681) exited with status 0 waiting took 0.071000 seconds
+01-02 09:38:01.351     0     0 I init    : Sending SIGKILL to service 'exec 40 (/system/bin/mmd --set-property)' (pid 13681) process group...
+01-02 09:38:01.359     0     0 I init    : processing action (sys.boot_completed=1) from (/system/etc/init/pmgd.rc:23)
+01-02 09:38:01.362     0     0 I init    : processing action (sys.boot_completed=1) from (/system/etc/init/profcollectd.rc:30)
+01-02 09:38:01.365     0     0 I init    : starting service 'profcollectctl_set_property'...
+01-02 09:38:01.385     0     0 I init    : ... started service 'profcollectctl_set_property' has pid 13689
+01-02 09:38:01.390     0     0 I init    : processing action (sys.boot_completed=1 && sys.wifitracing.started=1 && wifi.interface=*) from (/system/etc/init/wifi.rc:70)
+01-02 09:38:01.439     0     0 I init    : Service 'profcollectctl_set_property' (pid 13689) exited with status 0 oneshot service took 0.069000 seconds in background
+01-02 09:38:01.449     0     0 I init    : Sending SIGKILL to service 'profcollectctl_set_property' (pid 13689) process group...
+01-02 09:38:01.454     0     0 I init    : processing action (sys-boot-completed-set) from (/vendor/etc/init/hw/init.ranchu.rc:92)
+01-02 09:38:01.459     0     0 I init    : starting service 'ranchu-adb-start'...
+01-02 09:38:01.496     0     0 I init    : ... started service 'ranchu-adb-start' has pid 13698
+01-02 09:38:01.500     0     0 I init    : processing action (persist.sys.zram_enabled=1 && sys-boot-completed-set) from (/vendor/etc/init/hw/init.ranchu.rc:246)
+01-02 09:38:01.506     0     0 W init    : [libfs_mgr] mmd is recommended to set up zram over swapon_all command with fstab entry.
+01-02 09:38:01.544     0     0 E init    : [libfs_mgr] mkswap failed for /dev/block/zram0
+01-02 09:38:01.553     0     0 I init    : Command 'swapon_all /vendor/etc/fstab.${ro.hardware}' action=persist.sys.zram_enabled=1 && sys-boot-completed-set (/vendor/etc/init/hw/init.ranchu.rc:247) took 47ms and failed: fs_mgr_swapon_all() failed
+01-02 09:38:01.563     0     0 I init    : Service 'ranchu-adb-start' (pid 13698) exited with status 0 oneshot service took 0.100000 seconds in background
+01-02 09:38:01.567     0     0 I init    : Sending SIGKILL to service 'ranchu-adb-start' (pid 13698) process group...
+01-02 09:38:01.574     0     0 I init    : processing action (bootreceiver.enable=1 && dmesgd.start=1 && ro.product.cpu.abilist64=*) from (/system/etc/init/dmesgd.rc:12)
+01-02 09:38:01.582     0     0 I init    : starting service 'dmesgd'...
+01-02 09:38:01.621     0     0 I init    : ... started service 'dmesgd' has pid 13715
+01-02 09:38:01.624     0     0 I init    : processing action (sys.user.0.ce_available=true) from (/system/etc/init/wifi.rc:21)
+01-02 09:38:01.658     0     0 I init    : processing action (mmd.enabled_aconfig=true) from (/system/etc/init/mmd.rc:28)
+01-02 09:38:01.660     0     0 I init    : starting service 'mmd_setup'...
+01-02 09:38:01.554 12625 12798 I Watchdog: Pausing of HandlerChecker: monitor thread for reason: #mount might be slow. Pause end time: 478982
+01-02 09:38:01.596 12625 12714 I Watchdog: Interesting Java process com.google.android.providers.media.module started. Pid 13726
+01-02 09:38:01.806     0     0 I init    : ... started service 'mmd_setup' has pid 13723
+01-02 09:38:01.807     0     0 I init    : Command 'start mmd_setup' action=mmd.enabled_aconfig=true (/system/etc/init/mmd.rc:34) took 146ms and succeeded
+01-02 09:38:01.817     0     0 I init    : Service 'dmesgd' (pid 13715) exited with status 0 oneshot service took 0.231000 seconds in background
+01-02 09:38:01.831     0     0 I init    : Sending SIGKILL to service 'dmesgd' (pid 13715) process group...
+01-02 09:38:01.871     0     0 I init    : Service 'mmd_setup' (pid 13723) exited with status 0 oneshot service took 0.197000 seconds in background
+01-02 09:38:01.878     0     0 I init    : Sending SIGKILL to service 'mmd_setup' (pid 13723) process group...
+01-02 09:38:01.896     0     0 I init    : Sending SIGKILL to service 'idmap2d' (pid 12752) process group...
+01-02 09:38:01.926     0     0 I init    : Control message: Processed ctl.stop for 'idmap2d' from pid: 12625 (system_server)
+01-02 09:38:01.936     0     0 I init    : Service 'idmap2d' (pid 12752) received SIGKILL
+01-02 09:38:01.937     0     0 I init    : Sending SIGKILL to service 'idmap2d' (pid 12752) process group...
+01-02 09:38:01.837 12625 12974 W OverlayManager: service 'idmap' died
+01-02 09:38:04.802 12625 12828 V WifiLastResortWatchdog: updateAvailableNetworks: size = 0
+01-02 09:38:04.803 12625 12828 V WifiLastResortWatchdog: mWatchdogFeatureEnabled: true
+01-02 09:38:04.803 12625 12828 V WifiLastResortWatchdog: mWatchdogAllowedToTrigger: true
+01-02 09:38:04.803 12625 12828 V WifiLastResortWatchdog: mRecentAvailableNetworks: 0
+01-02 09:38:04.803 12625 12828 V WifiLastResortWatchdog: mSsidFailureCount:
+01-02 09:38:06.740   456  1434 W statsd  : AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:38:07.437     0     0 I init    : Service 'apexd' (pid 13565) exited with status 0 oneshot service took 7.494000 seconds in background
+01-02 09:38:07.442     0     0 I init    : Sending SIGKILL to service 'apexd' (pid 13565) process group...
+01-02 09:38:09.493 12924 12951 V WindowManagerShell: No transition roots in (#6) android.os.BinderProxy@7d6ec6a@0 so abort
+01-02 09:38:09.494 12924 12951 V WindowManagerShell: Transition animation finished (aborted=true), notifying core (#6) android.os.BinderProxy@7d6ec6a@0
+01-02 09:38:09.523 12924 12951 V WindowManagerShell: No transition roots in (#7) android.os.BinderProxy@9acfb2f@1 so abort
+01-02 09:38:09.523 12924 12951 V WindowManagerShell: Transition animation finished (aborted=true), notifying core (#7) android.os.BinderProxy@9acfb2f@1
+01-02 09:38:14.894 13070 13070 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: F with appInfoTitle: Files
+01-02 09:38:14.894 13070 13070 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: F with appInfoTitle: Files
+01-02 09:38:16.764     0     0 I init    : starting service 'vendor.drm-clearkey-service'...
+01-02 09:38:16.879     0     0 I init    : ... started service 'vendor.drm-clearkey-service' has pid 15031
+01-02 09:38:16.881     0     0 I init    : Control message: Processed ctl.interface_start for 'aidl/android.hardware.drm.IDrmFactory/clearkey' from pid: 293 (/system/bin/servicemanager)
+01-02 09:38:17.296     0     0 I init    : Service 'vendor.drm-clearkey-service' (pid 15031) exited with status 0 oneshot service took 0.526000 seconds in background
+01-02 09:38:17.302     0     0 I init    : Sending SIGKILL to service 'vendor.drm-clearkey-service' (pid 15031) process group...
+01-02 09:38:18.446   318 12917 W keystore2: system/security/keystore2/watchdog/src/lib.rs:142 - ### Keystore Watchdog report - BEGIN ###
+01-02 09:38:18.446   318 12917 W keystore2: system/security/keystore2/watchdog/src/lib.rs:205 - ### Keystore Watchdog report - END ###
+01-02 09:38:18.447   318   318 I keystore2: system/security/keystore2/watchdog/src/lib.rs:215 - Watchdog complete for: ThreadId(1)  KeystoreSecurityLevel::add_required_parameters: calling get_aaid Started: 01-02 09:38:17.946 UTC Pending: 501.513767ms Overdue 1
+01-02 09:38:18.675 13070 13179 E AndroidRuntime: FATAL EXCEPTION: loaderExecutor
+01-02 09:38:19.534     0     0 I binder  : undelivered transaction 636451, process died.
+01-02 09:38:19.449 12625 12638 D WindowManager: TaskFragmentOrganizer=android.window.ITaskFragmentOrganizer$Stub$Proxy@86a762d died
+01-02 09:38:22.085 12924 12951 V WindowManagerShell: Transition animation finished (aborted=false), notifying core (#8) android.os.BinderProxy@7c19e2c@0
+01-02 09:38:22.311 12924 12951 V WindowManagerShell: No transition roots in (#9) android.os.BinderProxy@4c07118@1 so abort
+01-02 09:38:22.311 12924 12951 V WindowManagerShell: Transition animation finished (aborted=true), notifying core (#9) android.os.BinderProxy@4c07118@1
+01-02 09:38:22.314 12924 12951 V WindowManagerShell: No transition roots in (#10) android.os.BinderProxy@f2890cf@2 so abort
+01-02 09:38:22.314 12924 12951 V WindowManagerShell: Transition animation finished (aborted=true), notifying core (#10) android.os.BinderProxy@f2890cf@2
+01-02 09:38:22.581     0     0 I init    : processing action (persist.device_config.lmkd_native.thrashing_limit_critical=*) from (/system/etc/init/lmkd.rc:53)
+01-02 09:38:22.598     0     0 I init    : processing action (lmkd.reinit=1) from (/system/etc/init/lmkd.rc:10)
+01-02 09:38:22.602     0     0 I init    : starting service 'exec 41 (/system/bin/lmkd --reinit)'...
+01-02 09:38:22.618     0     0 I init    : ... started service 'exec 41 (/system/bin/lmkd --reinit)' has pid 15321
+01-02 09:38:22.510   292   292 I lowmemorykiller: lmkd data connection established
+01-02 09:38:22.557   292   292 I lowmemorykiller: Wakeup counter is reset from 0 to 0
+01-02 09:38:22.557   292   292 I lowmemorykiller: Using psi monitors for memory pressure detection
+01-02 09:38:22.557   292   292 I lowmemorykiller: Properties reinitilized
+01-02 09:38:22.557 15321 15321 I lowmemorykiller: lmkd updated properties successfully
+01-02 09:38:22.557   292   292 I lowmemorykiller: lmkd data connection dropped
+01-02 09:38:22.557   292   292 I lowmemorykiller: closing lmkd data connection
+01-02 09:38:22.695     0     0 I init    : Service 'exec 41 (/system/bin/lmkd --reinit)' (pid 15321) exited with status 0 oneshot service took 0.090000 seconds in background
+01-02 09:38:22.713     0     0 I init    : Sending SIGKILL to service 'exec 41 (/system/bin/lmkd --reinit)' (pid 15321) process group...
+01-02 09:38:23.620 12625 12828 V WifiLastResortWatchdog: updateAvailableNetworks: size = 0
+01-02 09:38:23.620 12625 12828 V WifiLastResortWatchdog: mWatchdogFeatureEnabled: true
+01-02 09:38:23.620 12625 12828 V WifiLastResortWatchdog: mWatchdogAllowedToTrigger: true
+01-02 09:38:23.620 12625 12828 V WifiLastResortWatchdog: mRecentAvailableNetworks: 0
+01-02 09:38:23.620 12625 12828 V WifiLastResortWatchdog: mSsidFailureCount:
+01-02 09:38:24.487 15199 15199 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: F with appInfoTitle: Files
+01-02 09:38:24.487 15199 15199 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: F with appInfoTitle: Files
+01-02 09:38:25.422     0     0 I init    : processing action (persist.device_config.lmkd_native.thrashing_limit_critical=*) from (/system/etc/init/lmkd.rc:53)
+01-02 09:38:25.426     0     0 I init    : processing action (lmkd.reinit=1) from (/system/etc/init/lmkd.rc:10)
+01-02 09:38:25.429     0     0 I init    : starting service 'exec 42 (/system/bin/lmkd --reinit)'...
+01-02 09:38:25.444     0     0 I init    : ... started service 'exec 42 (/system/bin/lmkd --reinit)' has pid 15344
+01-02 09:38:25.320   292   292 I lowmemorykiller: lmkd data connection established
+01-02 09:38:25.343   292   292 I lowmemorykiller: Wakeup counter is reset from 0 to 0
+01-02 09:38:25.343   292   292 I lowmemorykiller: Using psi monitors for memory pressure detection
+01-02 09:38:25.344   292   292 I lowmemorykiller: Properties reinitilized
+01-02 09:38:25.344 15344 15344 I lowmemorykiller: lmkd updated properties successfully
+01-02 09:38:25.344   292   292 I lowmemorykiller: lmkd data connection dropped
+01-02 09:38:25.344   292   292 I lowmemorykiller: closing lmkd data connection
+01-02 09:38:25.477     0     0 I init    : Service 'exec 42 (/system/bin/lmkd --reinit)' (pid 15344) exited with status 0 oneshot service took 0.044000 seconds in background
+01-02 09:38:25.481     0     0 I init    : Sending SIGKILL to service 'exec 42 (/system/bin/lmkd --reinit)' (pid 15344) process group...
+01-02 09:38:29.348 14426 14676 V NativeCrypto: Read error: ssl=0x79778320a058: I/O error during system call, Software caused connection abort
+01-02 09:38:32.966   318 12917 I keystore2: system/security/keystore2/watchdog/src/lib.rs:371 - Watchdog thread idle -> terminating. Have a great day.
+01-02 09:39:03.576 12625 12828 V WifiLastResortWatchdog: updateAvailableNetworks: size = 0
+01-02 09:39:03.576 12625 12828 V WifiLastResortWatchdog: mWatchdogFeatureEnabled: true
+01-02 09:39:03.576 12625 12828 V WifiLastResortWatchdog: mWatchdogAllowedToTrigger: true
+01-02 09:39:03.576 12625 12828 V WifiLastResortWatchdog: mRecentAvailableNetworks: 0
+01-02 09:39:03.576 12625 12828 V WifiLastResortWatchdog: mSsidFailureCount:
+01-02 09:39:38.451 12625 12828 V WifiLastResortWatchdog: updateAvailableNetworks: size = 0
+01-02 09:39:38.451 12625 12828 V WifiLastResortWatchdog: mWatchdogFeatureEnabled: true
+01-02 09:39:38.451 12625 12828 V WifiLastResortWatchdog: mWatchdogAllowedToTrigger: true
+01-02 09:39:38.451 12625 12828 V WifiLastResortWatchdog: mRecentAvailableNetworks: 0
+01-02 09:39:38.451 12625 12828 V WifiLastResortWatchdog: mSsidFailureCount:
+01-02 09:39:51.034   318 15895 I keystore2: system/security/keystore2/watchdog/src/lib.rs:371 - Watchdog thread idle -> terminating. Have a great day.
+01-02 09:40:23.587 12625 12828 V WifiLastResortWatchdog: updateAvailableNetworks: size = 0
+01-02 09:40:23.587 12625 12828 V WifiLastResortWatchdog: mWatchdogFeatureEnabled: true
+01-02 09:40:23.587 12625 12828 V WifiLastResortWatchdog: mWatchdogAllowedToTrigger: true
+01-02 09:40:23.587 12625 12828 V WifiLastResortWatchdog: mRecentAvailableNetworks: 0
+01-02 09:40:23.587 12625 12828 V WifiLastResortWatchdog: mSsidFailureCount:
+01-02 09:43:03.624 12625 12828 V WifiLastResortWatchdog: updateAvailableNetworks: size = 0
+01-02 09:43:03.624 12625 12828 V WifiLastResortWatchdog: mWatchdogFeatureEnabled: true
+01-02 09:43:03.624 12625 12828 V WifiLastResortWatchdog: mWatchdogAllowedToTrigger: true
+01-02 09:43:03.624 12625 12828 V WifiLastResortWatchdog: mRecentAvailableNetworks: 0
+01-02 09:43:03.624 12625 12828 V WifiLastResortWatchdog: mSsidFailureCount:
+01-02 09:43:25.925 12625 12722 I PackageWatchdog: Syncing state, reason: observing new packages
+01-02 09:43:25.925 12625 12722 I PackageWatchdog: Not pruning observers, elapsed time: 0ms
+01-02 09:43:25.925 12625 12722 I PackageWatchdog: Cancelling state sync, nothing to sync
+01-02 09:43:25.925 12625 12722 D PackageWatchdog: rescue-party-observer added the following packages to monitor [com.google.android.networkstack]
+01-02 09:43:25.925 12625 12722 I PackageWatchdog: Syncing state, reason: updated observers
+01-02 09:43:25.925 12625 12722 I PackageWatchdog: Not pruning observers, elapsed time: 0ms
+01-02 09:43:25.925 12625 12722 I PackageWatchdog: Saving observer state to file
+01-02 09:43:25.927 12625 12625 I PackageWatchdog: Syncing health check requests for packages: {com.google.android.networkstack}
+01-02 09:43:25.928 12625 12625 I PackageWatchdog: Syncing health check requests for packages: {com.google.android.networkstack}
+01-02 09:43:25.929 12625 13995 D PackageWatchdog: Received supported packages [PackageConfig{com.google.android.networkstack, 86400000}]
+01-02 09:43:25.929 12625 13995 I PackageWatchdog: Updated health check state for package com.google.android.networkstack: INACTIVE -> ACTIVE
+01-02 09:43:25.929 12625 13995 I PackageWatchdog: Syncing state, reason: updated health check supported packages [PackageConfig{com.google.android.networkstack, 86400000}]
+01-02 09:43:25.929 12625 12722 I PackageWatchdog: Saving observer state to file
+01-02 09:43:25.931 12625 13995 I PackageWatchdog: Health check passed for package: com.google.android.networkstack
+01-02 09:43:25.931 12625 13995 I PackageWatchdog: Updated health check state for package com.google.android.networkstack: ACTIVE -> PASSED
+01-02 09:43:25.931 12625 13995 I PackageWatchdog: Syncing state, reason: health check passed for com.google.android.networkstack
+01-02 09:43:25.931 12625 12722 I PackageWatchdog: Saving observer state to file
+01-02 09:43:25.931 12625 12625 I PackageWatchdog: Syncing health check requests for packages: {}
+01-02 09:43:25.932 12625 14153 D PackageWatchdog: Received supported packages [PackageConfig{com.google.android.networkstack, 86400000}]
+01-02 09:45:43.687 12625 12828 V WifiLastResortWatchdog: updateAvailableNetworks: size = 0
+01-02 09:45:43.687 12625 12828 V WifiLastResortWatchdog: mWatchdogFeatureEnabled: true
+01-02 09:45:43.687 12625 12828 V WifiLastResortWatchdog: mWatchdogAllowedToTrigger: true
+01-02 09:45:43.687 12625 12828 V WifiLastResortWatchdog: mRecentAvailableNetworks: 0
+01-02 09:45:43.687 12625 12828 V WifiLastResortWatchdog: mSsidFailureCount:
+01-02 09:48:23.671 12625 12828 V WifiLastResortWatchdog: updateAvailableNetworks: size = 0
+01-02 09:48:23.671 12625 12828 V WifiLastResortWatchdog: mWatchdogFeatureEnabled: true
+01-02 09:48:23.671 12625 12828 V WifiLastResortWatchdog: mWatchdogAllowedToTrigger: true
+01-02 09:48:23.671 12625 12828 V WifiLastResortWatchdog: mRecentAvailableNetworks: 0
+01-02 09:48:23.671 12625 12828 V WifiLastResortWatchdog: mSsidFailureCount:
+01-02 09:51:03.775 12625 12828 V WifiLastResortWatchdog: updateAvailableNetworks: size = 0
+01-02 09:51:03.775 12625 12828 V WifiLastResortWatchdog: mWatchdogFeatureEnabled: true
+01-02 09:51:03.775 12625 12828 V WifiLastResortWatchdog: mWatchdogAllowedToTrigger: true
+01-02 09:51:03.775 12625 12828 V WifiLastResortWatchdog: mRecentAvailableNetworks: 0
+01-02 09:51:03.775 12625 12828 V WifiLastResortWatchdog: mSsidFailureCount:
+01-02 09:53:43.875 12625 12828 V WifiLastResortWatchdog: updateAvailableNetworks: size = 0
+01-02 09:53:43.875 12625 12828 V WifiLastResortWatchdog: mWatchdogFeatureEnabled: true
+01-02 09:53:43.875 12625 12828 V WifiLastResortWatchdog: mWatchdogAllowedToTrigger: true
+01-02 09:53:43.875 12625 12828 V WifiLastResortWatchdog: mRecentAvailableNetworks: 0
+01-02 09:53:43.875 12625 12828 V WifiLastResortWatchdog: mSsidFailureCount:
+01-02 09:55:04.036 12924 12951 V WindowManagerShell: Transition animation finished (aborted=false), notifying core (#12) android.os.BinderProxy@5915c03@0
