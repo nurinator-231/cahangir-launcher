@@ -1,0 +1,400 @@
+01-02 09:33:28.550  8195  8195 F DEBUG   :       #01 pc 00000000008ea8f7  /apex/com.android.art/lib64/libart.so (art::Runtime::Abort(char const*)+1607) (BuildId: ee39087e94b33f52a6702ae4ffb86dc0)
+01-02 09:33:28.550  8195  8195 F DEBUG   :       #02 pc 00000000000165be  /apex/com.android.art/lib64/libbase.so (android::base::SetAborter(std::__1::function<void (char const*)>&&)::$_0::__invoke(char const*)+62) (BuildId: 2ecca23d34d49b8e847226a61f55ed7d)
+01-02 09:33:28.550  8195  8195 F DEBUG   :       #03 pc 000000000000ce8b  /system/lib64/liblog.so (__android_log_assert+315) (BuildId: 90d6577c9d21ddf3d77ab53737981c66)
+01-02 09:33:28.550  8195  8195 F DEBUG   :       #04 pc 0000000000005adf  /vendor/lib64/hw/mapper.ranchu.so ((anonymous namespace)::GoldfishMapper::readFromHost(cb_handle_t const&) const+543) (BuildId: 7b353e53a651ae1223cbe45b0946e22b)
+01-02 09:33:28.550  8195  8195 F DEBUG   :       #05 pc 00000000000055b0  /vendor/lib64/hw/mapper.ranchu.so ((anonymous namespace)::GoldfishMapper::GoldfishMapper()::'lambda'(native_handle const*, unsigned long, ARect, int, void**)::__invoke(native_handle cons
+01-02 09:33:28.550  8195  8195 F DEBUG   :       #06 pc 00000000000498cf  /system/lib64/libui.so (android::Gralloc5Mapper::lock(native_handle const*, unsigned long, android::Rect const&, int, void**, int*, int*) const+63) (BuildId: b1f5ff732233939b9394d7d0e4df
+01-02 09:33:28.550  8195  8195 F DEBUG   :       #07 pc 00000000000338d6  /system/lib64/libui.so (android::GraphicBufferMapper::lock(native_handle const*, long, android::Rect const&, android::base::unique_fd_impl<android::base::DefaultCloser>&&)+198) (BuildId:
+01-02 09:33:28.550  8195  8195 F DEBUG   :       #08 pc 000000000002a751  /system/lib64/libui.so (android::GraphicBuffer::lockAsync(unsigned long, unsigned long, android::Rect const&, void**, int, int*, int*)+545) (BuildId: b1f5ff732233939b9394d7d0e4dfca13)
+01-02 09:33:28.550  8195  8195 F DEBUG   :       #09 pc 000000000002d4cd  /system/lib64/libui.so (android::GraphicBuffer::lockAsync(unsigned int, android::Rect const&, void**, int, int*, int*)+29) (BuildId: b1f5ff732233939b9394d7d0e4dfca13)
+01-02 09:33:28.550  8195  8195 F DEBUG   :       #10 pc 000000000017e926  /system/lib64/libandroid_runtime.so (android::lockImageFromBuffer(android::sp<android::GraphicBuffer>, unsigned int, android::Rect const&, int, android::CpuConsumer::LockedBuffer*)+374) 
+01-02 09:33:28.550  8195  8195 F DEBUG   :       #11 pc 000000000017e6f1  /system/lib64/libandroid_runtime.so (android::lockImageFromBuffer(android::BufferItem*, unsigned int, int, android::CpuConsumer::LockedBuffer*)+113) (BuildId: e2564b9361f25203d4d8bb218bf
+01-02 09:33:28.550  8195  8195 F DEBUG   :       #12 pc 00000000001000ee  /system/lib64/libandroid_runtime.so (Image_createSurfacePlanes(_JNIEnv*, _jobject*, int, int, unsigned long) (.__uniq.88697204270599846072908047188773788973)+302) (BuildId: e2564b9361f25
+01-02 09:33:28.550  8195  8195 F DEBUG   :       #13 pc 000000000083825e  /system/framework/x86_64/boot-framework.oat (art_jni_trampoline+142) (BuildId: 352c2c5738847a4a02974ce476488c8b226cafc1)
+01-02 09:33:28.550  8195  8195 F DEBUG   :       #14 pc 0000000000209f97  /apex/com.android.art/lib64/libart.so (nterp_helper+5643) (BuildId: ee39087e94b33f52a6702ae4ffb86dc0)
+01-02 09:33:28.550  8195  8195 F DEBUG   :       #15 pc 00000000004b4afa  /system/framework/framework.jar (offset 0x96b000) (android.media.ImageReader$SurfaceImage.getPlanes+50)
+01-02 09:33:28.550  8195  8195 F DEBUG   :       #16 pc 0000000000209824  /apex/com.android.art/lib64/libart.so (nterp_helper+3736) (BuildId: ee39087e94b33f52a6702ae4ffb86dc0)
+01-02 09:33:28.550  8195  8195 F DEBUG   :       #17 pc 000000000027ecc0  /system/framework/services.jar (offset 0x12f4000) (com.android.server.wm.TaskSnapshotConvertUtil.copyToSwBitmapDirect+56)
+01-02 09:33:28.550  8195  8195 F DEBUG   :       #18 pc 00000000002125d6  /apex/com.android.art/lib64/libart.so (art_quick_invoke_static_stub+806) (BuildId: ee39087e94b33f52a6702ae4ffb86dc0)
+01-02 09:33:28.550  8195  8195 F DEBUG   :       #19 pc 0000000000476428  /apex/com.android.art/lib64/libart.so (art::ArtMethod::Invoke(art::Thread*, unsigned int*, unsigned int, art::JValue*, char const*)+264) (BuildId: ee39087e94b33f52a6702ae4ffb86dc0)
+01-02 09:33:28.550  8195  8195 F DEBUG   :       #20 pc 000000000061c02c  /apex/com.android.art/lib64/libart.so (bool art::interpreter::DoCall<false>(art::ArtMethod*, art::Thread*, art::ShadowFrame&, art::Instruction const*, unsigned short, bool, art::JValue*)
+01-02 09:33:28.550  8195  8195 F DEBUG   :       #21 pc 00000000002351f7  /apex/com.android.art/lib64/libart.so (void art::interpreter::ExecuteSwitchImplCpp<false>(art::interpreter::SwitchImplContext*)+16615) (BuildId: ee39087e94b33f52a6702ae4ffb86dc0)
+01-02 09:33:28.550  8195  8195 F DEBUG   :       #22 pc 0000000000210c55  /apex/com.android.art/lib64/libart.so (ExecuteSwitchImplAsm+5) (BuildId: ee39087e94b33f52a6702ae4ffb86dc0)
+01-02 09:33:28.550  8195  8195 F DEBUG   :       #23 pc 000000000027ec40  /system/framework/services.jar (offset 0x12f4000) (com.android.server.wm.TaskSnapshotConvertUtil.copySWBitmap+0)
+01-02 09:33:28.550  8195  8195 F DEBUG   :       #24 pc 0000000000613361  /apex/com.android.art/lib64/libart.so (art::interpreter::Execute(art::Thread*, art::CodeItemDataAccessor const&, art::ShadowFrame&, art::JValue, bool, bool) (.__uniq.11243541801175191679
+01-02 09:33:28.550  8195  8195 F DEBUG   :       #25 pc 0000000000a09149  /apex/com.android.art/lib64/libart.so (artQuickToInterpreterBridge+777) (BuildId: ee39087e94b33f52a6702ae4ffb86dc0)
+01-02 09:33:28.550  8195  8195 F DEBUG   :       #26 pc 000000000022ce3c  /apex/com.android.art/lib64/libart.so (art_quick_to_interpreter_bridge+140) (BuildId: ee39087e94b33f52a6702ae4ffb86dc0)
+01-02 09:33:28.550  8195  8195 F DEBUG   :       #27 pc 0000000000208a31  /apex/com.android.art/lib64/libart.so (nterp_helper+165) (BuildId: ee39087e94b33f52a6702ae4ffb86dc0)
+01-02 09:33:28.550  8195  8195 F DEBUG   :       #28 pc 0000000000266c42  /system/framework/services.jar (offset 0x12f4000) (com.android.server.wm.SnapshotPersistQueue$StoreWriteQueueItem.writeBuffer+66)
+01-02 09:33:28.550  8195  8195 F DEBUG   :       #29 pc 0000000000209824  /apex/com.android.art/lib64/libart.so (nterp_helper+3736) (BuildId: ee39087e94b33f52a6702ae4ffb86dc0)
+01-02 09:33:28.550  8195  8195 F DEBUG   :       #30 pc 00000000002671a8  /system/framework/services.jar (offset 0x12f4000) (com.android.server.wm.SnapshotPersistQueue$StoreWriteQueueItem.write+140)
+01-02 09:33:28.550  8195  8195 F DEBUG   :       #31 pc 0000000000209824  /apex/com.android.art/lib64/libart.so (nterp_helper+3736) (BuildId: ee39087e94b33f52a6702ae4ffb86dc0)
+01-02 09:33:28.550  8195  8195 F DEBUG   :       #32 pc 000000000026641e  /system/framework/services.jar (offset 0x12f4000) (com.android.server.wm.SnapshotPersistQueue$1.run+186)
+01-02 09:33:28.550  8195  8195 F DEBUG   :       #33 pc 0000000000212274  /apex/com.android.art/lib64/libart.so (art_quick_invoke_stub+756) (BuildId: ee39087e94b33f52a6702ae4ffb86dc0)
+01-02 09:33:28.550  8195  8195 F DEBUG   :       #34 pc 00000000004763e1  /apex/com.android.art/lib64/libart.so (art::ArtMethod::Invoke(art::Thread*, unsigned int*, unsigned int, art::JValue*, char const*)+193) (BuildId: ee39087e94b33f52a6702ae4ffb86dc0)
+01-02 09:33:28.550  8195  8195 F DEBUG   :       #35 pc 000000000093bf03  /apex/com.android.art/lib64/libart.so (art::Thread::CreateCallback(void*)+1603) (BuildId: ee39087e94b33f52a6702ae4ffb86dc0)
+01-02 09:33:28.550  8195  8195 F DEBUG   :       #36 pc 000000000093b8b8  /apex/com.android.art/lib64/libart.so (art::Thread::CreateCallbackWithUffdGc(void*)+8) (BuildId: ee39087e94b33f52a6702ae4ffb86dc0)
+01-02 09:33:28.550  8195  8195 F DEBUG   :       #37 pc 000000000008c7af  /apex/com.android.runtime/lib64/bionic/libc.so (__pthread_start(void*) (.__uniq.67847048707805468364044055584648682506)+63) (BuildId: aa76614279c09bc4bbbbbec6ba4a811e)
+01-02 09:33:28.550  8195  8195 F DEBUG   :       #38 pc 000000000008670d  /apex/com.android.runtime/lib64/bionic/libc.so (__start_thread+45) (BuildId: aa76614279c09bc4bbbbbec6ba4a811e)
+01-02 09:33:28.550  8195  8195 F DEBUG   : Note: To display stack pointer information, use the pbtombstone tool:
+01-02 09:33:28.550  8195  8195 F DEBUG   :         pbtombstone --display-sp tombstone_XX.pb
+01-02 09:33:28.654   361   361 E tombstoned: Tombstone written to: tombstone_02
+01-02 09:33:28.656  3475  3615 I BootReceiver: Filtering tombstone file: tombstone_02.pb
+01-02 09:33:28.675  3475  4978 I Telecom : CallAnomalyWatchdog: onCallStateChanged: call=[Call id=TC@3, state=DISCONNECTING, tpac=ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, 1, UserHandle{0}, cmgr=ComponentInfo{c
+01-02 09:33:28.690  3475  3615 I BootReceiver: Generated tombstone file: tombstone_02.pb4832054701448880261.pb.tmp
+01-02 09:33:28.690  3475  3615 I BootReceiver: Adding tombstone tombstone_02.pb4832054701448880261.pb.tmp to dropbox
+01-02 09:33:28.779  3475  3615 I BootReceiver: Adding text tombstone version of tombstone_02.pb4832054701448880261.pb.tmp to dropbox
+01-02 09:33:29.121     0     0 I init    : Untracked process (pid: 8258 name: (pbtombstone) ppid: 1 pgrp: 3417 state: Z) exited with status 1
+01-02 09:33:29.124     0     0 I init    : Untracked process (pid: 8258 name: (pbtombstone) ppid: 1 pgrp: 3417 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:33:29.181     0     0 I init    : Untracked process (pid: 8195 name: (crash_dump64) ppid: 1 pgrp: 8189 state: Z) exited with status 0
+01-02 09:33:29.189     0     0 I init    : Untracked process (pid: 8195 name: (crash_dump64) ppid: 1 pgrp: 8189 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:33:28.950  3475  3565 I ActivityManager: Process PhantomProcessRecord {7c4e476 8195:3475:crash_dump64/1000} died
+01-02 09:33:29.002  3475  3615 I BootReceiver: Copying /data/tombstones/tombstone_02.pb4832054701448880261.pb.tmp4904773758695415905.pb.txt.tmp to DropBox (system_server_native_crash)
+01-02 09:33:29.267     0     0 I init    : Untracked process (pid: 8198 name: (TaskSnapshotPer) ppid: 1 pgrp: 8198 state: Z) exited with status 0
+01-02 09:33:29.274     0     0 I init    : Untracked process (pid: 8198 name: (TaskSnapshotPer) ppid: 1 pgrp: 8198 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:33:29.360  3915  3915 E AndroidRuntime: FATAL EXCEPTION: main
+01-02 09:33:29.360  3915  3915 E AndroidRuntime: DeadSystemException: The system died; earlier logs will point to the root cause
+01-02 09:33:29.368  3915  4059 W Binder  : DeadSystemException: The system died; earlier logs will point to the root cause
+01-02 09:33:29.540   291   291 I lowmemorykiller: lmkd data connection dropped
+01-02 09:33:29.540   291   291 I lowmemorykiller: closing lmkd data connection
+01-02 09:33:29.670  4567  4685 E AndroidRuntime: FATAL EXCEPTION: GoogleApiHandler
+01-02 09:33:29.670  4567  4685 E AndroidRuntime: DeadSystemException: The system died; earlier logs will point to the root cause
+01-02 09:33:29.691  4567  4685 W CrashMetricFactory: DeadSystemException: The system died; earlier logs will point to the root cause
+01-02 09:33:29.736  4464  4904 W Sensors : sensorservice died [0x72fd2a633240]
+01-02 09:33:29.737  3757  3757 F ot-daemon: [CRIT]-BINDER--: system_server is dead, removing configs and callbacks...
+01-02 09:33:29.737  3772  3772 E wpa_supplicant: Client died. Terminating...
+01-02 09:33:29.738   548   548 I android.hardware.uwb: uwb_default_hal::uwb_chip: Uwb service has died
+01-02 09:33:29.738   491   491 I android.hardware.wifi-service: Callback died. cookie=0x73173b0057f0
+01-02 09:33:29.738   491   491 I android.hardware.wifi-service: Callback died. cookie=0x73173b007410
+01-02 09:33:29.738   491   491 I android.hardware.wifi-service: Callback died. cookie=0x73173b006e70
+01-02 09:33:29.739   457  1246 W statsd  : statscompanion service died
+01-02 09:33:29.739  3992  4186 W Sensors : sensorservice died [0x72fd2a65a070]
+01-02 09:33:29.740  7674  8084 W Sensors : sensorservice died [0x72fd2a63bdd0]
+01-02 09:33:29.741  3783  4509 W Sensors : sensorservice died [0x72fd2a6438e0]
+01-02 09:33:29.743  4042  4112 W Sensors : sensorservice died [0x72fd2a657b50]
+01-02 09:33:29.744  5329  7632 W Sensors : sensorservice died [0x72fd2a63b4e0]
+01-02 09:33:29.746  4503  4991 W Sensors : sensorservice died [0x72fd2a63d740]
+01-02 09:33:29.749  4502  4562 W Sensors : sensorservice died [0x72fd2a646220]
+01-02 09:33:29.749  3409  8289 I CaptureStateNotifier: Listener binder died
+01-02 09:33:29.755  3409  3705 W AudioFlinger: power manager service died !!!
+01-02 09:33:29.755  3409  3705 W AudioFlinger: power manager service died !!!
+01-02 09:33:29.755  3409  3705 W AudioFlinger: power manager service died !!!
+01-02 09:33:29.755  3409  3705 W AudioFlinger: power manager service died !!!
+01-02 09:33:29.755  4502  4562 E VoiceInteractionService: system service binder died shutting down
+01-02 09:33:30.002     0     0 E init    : Control message: Could not find 'aidl/activity' for ctl.interface_start from pid: 292 (/system/bin/servicemanager)
+01-02 09:33:30.048     0     0 I init    : Service 'zygote' (pid 3417) received SIGKILL
+01-02 09:33:30.057     0     0 I init    : Sending SIGKILL to service 'zygote' (pid 3417) process group...
+01-02 09:33:29.999   492   492 I swoff_hal: bluetooth_offload_hal::service: Bluetooth stack has died
+01-02 09:33:30.320  3763  3763 F ot-rcp  : 00:02:11.985 [C] Platform------: platformUartProcess() at uart.c:287: I/O error
+01-02 09:33:30.596     0     0 I init    : starting service 'exec 29 (/system/bin/vdc volume abort_fuse)'...
+01-02 09:33:30.615     0     0 I init    : ... started service 'exec 29 (/system/bin/vdc volume abort_fuse)' has pid 8336
+01-02 09:33:30.617     0     0 I init    : Command 'write /sys/power/state on' action=onrestart (<Service 'zygote' onrestart>:2) took 0ms and failed: Unable to write to file '/sys/power/state': Unable to write file contents: Invalid argument
+01-02 09:33:30.377   309   309 D vold    : Aborting fuse connection entry /sys/fs/fuse/connections/93/abort
+01-02 09:33:30.378   309   309 W vold    : Skip fsync /sys/fs/fuse/connections/93/abort on a file system does not support synchronization: Invalid argument
+01-02 09:33:30.621     0     0 I init    : Sending SIGKILL to service 'audioserver' (pid 3409) process group...
+01-02 09:33:30.629     0     0 I init    : Sending SIGKILL to service 'cameraserver' (pid 1757) process group...
+01-02 09:33:30.635     0     0 I init    : Sending SIGKILL to service 'media' (pid 1758) process group...
+01-02 09:33:30.641     0     0 I init    : Command 'restart --only-if-running media.tuner' action=onrestart (<Service 'zygote' onrestart>:7) took 0ms and failed: service media.tuner not found
+01-02 09:33:30.644     0     0 I init    : Sending SIGKILL to service 'netd' (pid 3407) process group...
+01-02 09:33:30.648     0     0 I init    : Command 'restart wificond' action=onrestart (<Service 'zygote' onrestart>:9) took 0ms and failed: service wificond not found
+01-02 09:33:30.652     0     0 I init    : Service 'cameraserver' (pid 1757) received SIGKILL
+01-02 09:33:30.653     0     0 I init    : Sending SIGKILL to service 'cameraserver' (pid 1757) process group...
+01-02 09:33:30.657     0     0 I init    : Service 'media' (pid 1758) received SIGKILL
+01-02 09:33:30.659     0     0 I init    : Sending SIGKILL to service 'media' (pid 1758) process group...
+01-02 09:33:30.663     0     0 I init    : Service 'netd' (pid 3407) received SIGKILL
+01-02 09:33:30.664     0     0 I init    : Sending SIGKILL to service 'netd' (pid 3407) process group...
+01-02 09:33:30.668     0     0 I init    : Command 'restart zygote_secondary' action=onrestart (<Service 'netd' onrestart>:2) took 0ms and failed: service zygote_secondary not found
+01-02 09:33:30.671     0     0 I init    : Service 'audioserver' (pid 3409) received SIGKILL
+01-02 09:33:30.672     0     0 I init    : Sending SIGKILL to service 'audioserver' (pid 3409) process group...
+01-02 09:33:30.676     0     0 I init    : Sending SIGKILL to service 'vendor.audio-hal' (pid 3395) process group...
+01-02 09:33:30.681     0     0 I init    : Command 'restart vendor.audio-hal-aidl' action=onrestart (<Service 'audioserver' onrestart>:2) took 0ms and failed: service vendor.audio-hal-aidl not found
+01-02 09:33:30.684     0     0 I init    : Command 'restart vendor.audio-effect-hal-aidl' action=onrestart (<Service 'audioserver' onrestart>:3) took 0ms and failed: service vendor.audio-effect-hal-aidl not found
+01-02 09:33:30.688     0     0 I init    : Command 'restart vendor.audio-hal-4-0-msd' action=onrestart (<Service 'audioserver' onrestart>:4) took 0ms and failed: service vendor.audio-hal-4-0-msd not found
+01-02 09:33:30.691     0     0 I init    : Command 'restart audio_proxy_service' action=onrestart (<Service 'audioserver' onrestart>:5) took 0ms and failed: service audio_proxy_service not found
+01-02 09:33:30.694     0     0 I init    : Service 'vendor.audio-hal' (pid 3395) received SIGKILL
+01-02 09:33:30.695     0     0 I init    : Sending SIGKILL to service 'vendor.audio-hal' (pid 3395) process group...
+01-02 09:33:30.700     0     0 I init    : Service 'vendor.biometrics.fingerprint-service.ranchu' (pid 3730) exited with status 0 oneshot service took 132.522003 seconds in background
+01-02 09:33:30.703     0     0 I init    : Sending SIGKILL to service 'vendor.biometrics.fingerprint-service.ranchu' (pid 3730) process group...
+01-02 09:33:30.707     0     0 I init    : Service 'ot-daemon' (pid 3757) exited with status 0 oneshot service took 132.184998 seconds in background
+01-02 09:33:30.709     0     0 I init    : Sending SIGKILL to service 'ot-daemon' (pid 3757) process group...
+01-02 09:33:30.713     0     0 I init    : Service 'wpa_supplicant' (pid 3772) exited with status 0 oneshot service took 132.057007 seconds in background
+01-02 09:33:30.715     0     0 I init    : Sending SIGKILL to service 'wpa_supplicant' (pid 3772) process group...
+01-02 09:33:30.720     0     0 I init    : Service 'vendor.gnss.ranchu' (pid 3810) exited with status 0 oneshot service took 131.710007 seconds in background
+01-02 09:33:30.722     0     0 I init    : Sending SIGKILL to service 'vendor.gnss.ranchu' (pid 3810) process group...
+01-02 09:33:30.726     0     0 I init    : Untracked process (pid: 3783 name: (ndroid.systemui) ppid: 1 pgrp: 3417 state: Z) received SIGKILL
+01-02 09:33:30.728     0     0 I init    : Untracked process (pid: 3783 name: (ndroid.systemui) ppid: 1 pgrp: 3417 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:33:30.732     0     0 I init    : Untracked process (pid: 3844 name: (rkstack.process) ppid: 1 pgrp: 3417 state: Z) received SIGKILL
+01-02 09:33:30.734     0     0 I init    : Untracked process (pid: 3844 name: (rkstack.process) ppid: 1 pgrp: 3417 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:33:30.737     0     0 I init    : Untracked process (pid: 3860 name: (droid.bluetooth) ppid: 1 pgrp: 3417 state: Z) received SIGKILL
+01-02 09:33:30.739     0     0 I init    : Untracked process (pid: 3860 name: (droid.bluetooth) ppid: 1 pgrp: 3417 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:33:30.742     0     0 I init    : Untracked process (pid: 3877 name: (webview_zygote) ppid: 1 pgrp: 3417 state: Z) received SIGKILL
+01-02 09:33:30.744     0     0 I init    : Untracked process (pid: 3877 name: (webview_zygote) ppid: 1 pgrp: 3417 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:33:30.747     0     0 I init    : Untracked process (pid: 3891 name: (com.android.se) ppid: 1 pgrp: 3417 state: Z) received SIGKILL
+01-02 09:33:30.750     0     0 I init    : Untracked process (pid: 3891 name: (com.android.se) ppid: 1 pgrp: 3417 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:33:30.753     0     0 I init    : Untracked process (pid: 3992 name: (ndroid.settings) ppid: 1 pgrp: 3417 state: Z) received SIGKILL
+01-02 09:33:30.755     0     0 I init    : Untracked process (pid: 3992 name: (ndroid.settings) ppid: 1 pgrp: 3417 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:33:30.763     0     0 I init    : Untracked process (pid: 4097 name: (ssioncontroller) ppid: 1 pgrp: 3417 state: Z) received SIGKILL
+01-02 09:33:30.765     0     0 I init    : Untracked process (pid: 4097 name: (ssioncontroller) ppid: 1 pgrp: 3417 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:33:30.768     0     0 I init    : Untracked process (pid: 4140 name: (oadcastreceiver) ppid: 1 pgrp: 3417 state: Z) received SIGKILL
+01-02 09:33:30.770     0     0 I init    : Untracked process (pid: 4140 name: (oadcastreceiver) ppid: 1 pgrp: 3417 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:33:30.773     0     0 I init    : Untracked process (pid: 4209 name: (d.process.acore) ppid: 1 pgrp: 3417 state: Z) received SIGKILL
+01-02 09:33:30.776     0     0 I init    : Untracked process (pid: 4209 name: (d.process.acore) ppid: 1 pgrp: 3417 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:33:30.779     0     0 I init    : Untracked process (pid: 4236 name: (rrierdefaultapp) ppid: 1 pgrp: 3417 state: Z) received SIGKILL
+01-02 09:33:30.781     0     0 I init    : Untracked process (pid: 4236 name: (rrierdefaultapp) ppid: 1 pgrp: 3417 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:33:30.784     0     0 I init    : Untracked process (pid: 4311 name: (putmethod.latin) ppid: 1 pgrp: 3417 state: Z) received SIGKILL
+01-02 09:33:30.786     0     0 I init    : Untracked process (pid: 4311 name: (putmethod.latin) ppid: 1 pgrp: 3417 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:33:30.794     0     0 I init    : Untracked process (pid: 4466 name: (rs.media.module) ppid: 1 pgrp: 3417 state: Z) received SIGKILL
+01-02 09:33:30.796     0     0 I init    : Untracked process (pid: 4466 name: (rs.media.module) ppid: 1 pgrp: 3417 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:33:30.800     0     0 I init    : Untracked process (pid: 4502 name: (hbox:interactor) ppid: 1 pgrp: 3417 state: Z) received SIGKILL
+01-02 09:33:30.802     0     0 I init    : Untracked process (pid: 4502 name: (hbox:interactor) ppid: 1 pgrp: 3417 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:33:30.805     0     0 I init    : Untracked process (pid: 4503 name: (ogle.android.as) ppid: 1 pgrp: 3417 state: Z) received SIGKILL
+01-02 09:33:30.807     0     0 I init    : Untracked process (pid: 4503 name: (ogle.android.as) ppid: 1 pgrp: 3417 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:33:30.810     0     0 I init    : Untracked process (pid: 4551 name: (or.multidisplay) ppid: 1 pgrp: 3417 state: Z) received SIGKILL
+01-02 09:33:30.812     0     0 I init    : Untracked process (pid: 4551 name: (or.multidisplay) ppid: 1 pgrp: 3417 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:33:30.815     0     0 I init    : Untracked process (pid: 4565 name: (id.printspooler) ppid: 1 pgrp: 3417 state: Z) received SIGKILL
+01-02 09:33:30.817     0     0 I init    : Untracked process (pid: 4565 name: (id.printspooler) ppid: 1 pgrp: 3417 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:33:30.820     0     0 I init    : Untracked process (pid: 4671 name: (ndroid.keychain) ppid: 1 pgrp: 3417 state: Z) received SIGKILL
+01-02 09:33:30.822     0     0 I init    : Untracked process (pid: 4671 name: (ndroid.keychain) ppid: 1 pgrp: 3417 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:33:30.825     0     0 I init    : Untracked process (pid: 4738 name: (id.partnersetup) ppid: 1 pgrp: 3417 state: Z) received SIGKILL
+01-02 09:33:30.827     0     0 I init    : Untracked process (pid: 4738 name: (id.partnersetup) ppid: 1 pgrp: 3417 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:33:30.830     0     0 I init    : Untracked process (pid: 4769 name: (.android.as.oss) ppid: 1 pgrp: 3417 state: Z) received SIGKILL
+01-02 09:33:30.833     0     0 I init    : Untracked process (pid: 4769 name: (.android.as.oss) ppid: 1 pgrp: 3417 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:33:30.835     0     0 I init    : Untracked process (pid: 4864 name: (oid.photopicker) ppid: 1 pgrp: 3417 state: Z) received SIGKILL
+01-02 09:33:30.838     0     0 I init    : Untracked process (pid: 4864 name: (oid.photopicker) ppid: 1 pgrp: 3417 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:33:30.841     0     0 I init    : Untracked process (pid: 4900 name: (d.process.media) ppid: 1 pgrp: 3417 state: Z) received SIGKILL
+01-02 09:33:30.843     0     0 I init    : Untracked process (pid: 4900 name: (d.process.media) ppid: 1 pgrp: 3417 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:33:30.846     0     0 I init    : Untracked process (pid: 5013 name: (.localtransport) ppid: 1 pgrp: 3417 state: Z) received SIGKILL
+01-02 09:33:30.849     0     0 I init    : Untracked process (pid: 5013 name: (.localtransport) ppid: 1 pgrp: 3417 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:33:30.852     0     0 I init    : Untracked process (pid: 5028 name: (gedprovisioning) ppid: 1 pgrp: 3417 state: Z) received SIGKILL
+01-02 09:33:30.854     0     0 I init    : Untracked process (pid: 5028 name: (gedprovisioning) ppid: 1 pgrp: 3417 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:33:30.857     0     0 I init    : Untracked process (pid: 5057 name: (externalstorage) ppid: 1 pgrp: 3417 state: Z) received SIGKILL
+01-02 09:33:30.860     0     0 I init    : Untracked process (pid: 5057 name: (externalstorage) ppid: 1 pgrp: 3417 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:33:30.863     0     0 I init    : Untracked process (pid: 5072 name: (id.apps.restore) ppid: 1 pgrp: 3417 state: Z) received SIGKILL
+01-02 09:33:30.865     0     0 I init    : Untracked process (pid: 5072 name: (id.apps.restore) ppid: 1 pgrp: 3417 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:33:30.868     0     0 I init    : Untracked process (pid: 5085 name: (viders.calendar) ppid: 1 pgrp: 3417 state: Z) received SIGKILL
+01-02 09:33:30.870     0     0 I init    : Untracked process (pid: 5085 name: (viders.calendar) ppid: 1 pgrp: 3417 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:33:30.873     0     0 I init    : Untracked process (pid: 5118 name: (gle.android.tts) ppid: 1 pgrp: 3417 state: Z) received SIGKILL
+01-02 09:33:30.875     0     0 I init    : Untracked process (pid: 5118 name: (gle.android.tts) ppid: 1 pgrp: 3417 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:33:30.878     0     0 I init    : Untracked process (pid: 5185 name: (oid.documentsui) ppid: 1 pgrp: 3417 state: Z) received SIGKILL
+01-02 09:33:30.880     0     0 I init    : Untracked process (pid: 5185 name: (oid.documentsui) ppid: 1 pgrp: 3417 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:33:30.893     0     0 I init    : Untracked process (pid: 5329 name: (.android.dialer) ppid: 1 pgrp: 3417 state: Z) received SIGKILL
+01-02 09:33:30.896     0     0 I init    : Untracked process (pid: 5329 name: (.android.dialer) ppid: 1 pgrp: 3417 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:33:30.899     0     0 I init    : Untracked process (pid: 5532 name: (viceentitlement) ppid: 1 pgrp: 3417 state: Z) received SIGKILL
+01-02 09:33:30.901     0     0 I init    : Untracked process (pid: 5532 name: (viceentitlement) ppid: 1 pgrp: 3417 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:33:30.904     0     0 I init    : Untracked process (pid: 5605 name: (android.traceur) ppid: 1 pgrp: 3417 state: Z) received SIGKILL
+01-02 09:33:30.906     0     0 I init    : Untracked process (pid: 5605 name: (android.traceur) ppid: 1 pgrp: 3417 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:33:30.909     0     0 I init    : Untracked process (pid: 5681 name: (.apps.wallpaper) ppid: 1 pgrp: 3417 state: Z) received SIGKILL
+01-02 09:33:30.911     0     0 I init    : Untracked process (pid: 5681 name: (.apps.wallpaper) ppid: 1 pgrp: 3417 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:33:30.914     0     0 I init    : Untracked process (pid: 5743 name: (android.camera2) ppid: 1 pgrp: 3417 state: Z) received SIGKILL
+01-02 09:33:30.916     0     0 I init    : Untracked process (pid: 5743 name: (android.camera2) ppid: 1 pgrp: 3417 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:33:30.919     0     0 I init    : Untracked process (pid: 5792 name: (oid.apps.photos) ppid: 1 pgrp: 3417 state: Z) received SIGKILL
+01-02 09:33:30.921     0     0 I init    : Untracked process (pid: 5792 name: (oid.apps.photos) ppid: 1 pgrp: 3417 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:33:30.924     0     0 I init    : Untracked process (pid: 5809 name: (vicediagnostics) ppid: 1 pgrp: 3417 state: Z) received SIGKILL
+01-02 09:33:30.926     0     0 I init    : Untracked process (pid: 5809 name: (vicediagnostics) ppid: 1 pgrp: 3417 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:33:30.929     0     0 I init    : Untracked process (pid: 5812 name: (ndroid.verifier) ppid: 1 pgrp: 3417 state: Z) received SIGKILL
+01-02 09:33:30.931     0     0 I init    : Untracked process (pid: 5812 name: (ndroid.verifier) ppid: 1 pgrp: 3417 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:33:30.934     0     0 I init    : Untracked process (pid: 5856 name: (droid.dynsystem) ppid: 1 pgrp: 3417 state: Z) received SIGKILL
+01-02 09:33:30.936     0     0 I init    : Untracked process (pid: 5856 name: (droid.dynsystem) ppid: 1 pgrp: 3417 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:33:30.939     0     0 I init    : Untracked process (pid: 5859 name: (android.rkpdapp) ppid: 1 pgrp: 3417 state: Z) received SIGKILL
+01-02 09:33:30.941     0     0 I init    : Untracked process (pid: 5859 name: (android.rkpdapp) ppid: 1 pgrp: 3417 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:33:30.944     0     0 I init    : Untracked process (pid: 5883 name: (ystem:dynsystem) ppid: 1 pgrp: 3417 state: Z) received SIGKILL
+01-02 09:33:30.947     0     0 I init    : Untracked process (pid: 5883 name: (ystem:dynsystem) ppid: 1 pgrp: 3417 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:33:30.949     0     0 I init    : Untracked process (pid: 5928 name: (m.android.shell) ppid: 1 pgrp: 3417 state: Z) received SIGKILL
+01-02 09:33:30.952     0     0 I init    : Untracked process (pid: 5928 name: (m.android.shell) ppid: 1 pgrp: 3417 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:33:30.955     0     0 I init    : Untracked process (pid: 5955 name: (id.ext.services) ppid: 1 pgrp: 3417 state: Z) received SIGKILL
+01-02 09:33:30.957     0     0 I init    : Untracked process (pid: 5955 name: (id.ext.services) ppid: 1 pgrp: 3417 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:33:30.960     0     0 I init    : Untracked process (pid: 5998 name: (roid.apps.pulse) ppid: 1 pgrp: 3417 state: Z) received SIGKILL
+01-02 09:33:30.962     0     0 I init    : Untracked process (pid: 5998 name: (roid.apps.pulse) ppid: 1 pgrp: 3417 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:33:30.965     0     0 I init    : Untracked process (pid: 6077 name: (d.configupdater) ppid: 1 pgrp: 3417 state: Z) received SIGKILL
+01-02 09:33:30.967     0     0 I init    : Untracked process (pid: 6077 name: (d.configupdater) ppid: 1 pgrp: 3417 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:33:30.970     0     0 I init    : Untracked process (pid: 6200 name: (ederatedcompute) ppid: 1 pgrp: 3417 state: Z) received SIGKILL
+01-02 09:33:30.972     0     0 I init    : Untracked process (pid: 6200 name: (ederatedcompute) ppid: 1 pgrp: 3417 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:33:30.975     0     0 I init    : Untracked process (pid: 6286 name: (zation.services) ppid: 1 pgrp: 3417 state: Z) received SIGKILL
+01-02 09:33:30.977     0     0 I init    : Untracked process (pid: 6286 name: (zation.services) ppid: 1 pgrp: 3417 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:33:30.980     0     0 I init    : Untracked process (pid: 6305 name: (on.gearhead:car) ppid: 1 pgrp: 3417 state: Z) received SIGKILL
+01-02 09:33:30.982     0     0 I init    : Untracked process (pid: 6305 name: (on.gearhead:car) ppid: 1 pgrp: 3417 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:33:30.985     0     0 I init    : Untracked process (pid: 6429 name: (.android.chrome) ppid: 1 pgrp: 3417 state: Z) received SIGKILL
+01-02 09:33:30.987     0     0 I init    : Untracked process (pid: 6429 name: (.android.chrome) ppid: 1 pgrp: 3417 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:33:30.991     0     0 I init    : Untracked process (pid: 6606 name: (ackageinstaller) ppid: 1 pgrp: 3417 state: Z) received SIGKILL
+01-02 09:33:30.993     0     0 I init    : Untracked process (pid: 6606 name: (ackageinstaller) ppid: 1 pgrp: 3417 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:33:30.995     0     0 I init    : Untracked process (pid: 6898 name: (.adservices.api) ppid: 1 pgrp: 3417 state: Z) received SIGKILL
+01-02 09:33:30.998     0     0 I init    : Untracked process (pid: 6898 name: (.adservices.api) ppid: 1 pgrp: 3417 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:33:31.006     0     0 I init    : Untracked process (pid: 7718 name: (chbox:googleapp) ppid: 1 pgrp: 3417 state: Z) received SIGKILL
+01-02 09:33:31.008     0     0 I init    : Untracked process (pid: 7718 name: (chbox:googleapp) ppid: 1 pgrp: 3417 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:33:31.011     0     0 I init    : Untracked process (pid: 7760 name: (droid.telecomui) ppid: 1 pgrp: 3417 state: Z) received SIGKILL
+01-02 09:33:31.013     0     0 I init    : Untracked process (pid: 7760 name: (droid.telecomui) ppid: 1 pgrp: 3417 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:33:31.016     0     0 I init    : Untracked process (pid: 7805 name: (ahangir.asistan) ppid: 1 pgrp: 3417 state: Z) received SIGKILL
+01-02 09:33:31.018     0     0 I init    : Untracked process (pid: 7805 name: (ahangir.asistan) ppid: 1 pgrp: 3417 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:33:31.021     0     0 I init    : Untracked process (pid: 7842 name: (ndroid.contacts) ppid: 1 pgrp: 3417 state: Z) received SIGKILL
+01-02 09:33:31.023     0     0 I init    : Untracked process (pid: 7842 name: (ndroid.contacts) ppid: 1 pgrp: 3417 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:33:31.026     0     0 I init    : Untracked process (pid: 7984 name: (gs.intelligence) ppid: 1 pgrp: 3417 state: Z) received SIGKILL
+01-02 09:33:31.028     0     0 I init    : Untracked process (pid: 7984 name: (gs.intelligence) ppid: 1 pgrp: 3417 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:33:31.031     0     0 I init    : Service 'exec 29 (/system/bin/vdc volume abort_fuse)' (pid 8336) exited with status 0 oneshot service took 0.432000 seconds in background
+01-02 09:33:31.034     0     0 I init    : Sending SIGKILL to service 'exec 29 (/system/bin/vdc volume abort_fuse)' (pid 8336) process group...
+01-02 09:33:31.038     0     0 I init    : Untracked process (pid: 3410 name: (iptables-restor) ppid: 1 pgrp: 3407 state: Z) received SIGKILL
+01-02 09:33:31.040     0     0 I init    : Untracked process (pid: 3410 name: (iptables-restor) ppid: 1 pgrp: 3407 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:33:31.043     0     0 I init    : Untracked process (pid: 3411 name: (ip6tables-resto) ppid: 1 pgrp: 3407 state: Z) received SIGKILL
+01-02 09:33:31.046     0     0 I init    : Untracked process (pid: 3411 name: (ip6tables-resto) ppid: 1 pgrp: 3407 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:33:31.049     0     0 I init    : processing action (init.svc.media=*) from (/system/etc/init/mediaserver.rc:1)
+01-02 09:33:31.051     0     0 I init    : starting service 'zygote'...
+01-02 09:33:31.052     0     0 I init    : Created socket '/dev/socket/zygote', mode 660, user 0, group 1000
+01-02 09:33:31.053     0     0 I init    : Created socket '/dev/socket/usap_pool_primary', mode 660, user 0, group 1000
+01-02 09:33:31.087     0     0 I init    : ... started service 'zygote' has pid 8342
+01-02 09:33:31.088     0     0 I init    : starting service 'audioserver'...
+01-02 09:33:31.102     0     0 I init    : ... started service 'audioserver' has pid 8344
+01-02 09:33:31.103     0     0 I init    : starting service 'cameraserver'...
+01-02 09:33:31.110     0     0 I init    : ... started service 'cameraserver' has pid 8345
+01-02 09:33:31.112     0     0 I init    : starting service 'media'...
+01-02 09:33:31.122     0     0 I init    : ... started service 'media' has pid 8346
+01-02 09:33:31.124     0     0 I init    : starting service 'netd'...
+01-02 09:33:31.125     0     0 I init    : Created socket '/dev/socket/dnsproxyd', mode 660, user 0, group 3003
+01-02 09:33:31.130     0     0 I init    : Created socket '/dev/socket/mdns', mode 660, user 0, group 1000
+01-02 09:33:31.132     0     0 I init    : Created socket '/dev/socket/fwmarkd', mode 660, user 0, group 3003
+01-02 09:33:31.138     0     0 I init    : ... started service 'netd' has pid 8347
+01-02 09:33:31.140     0     0 I init    : starting service 'vendor.audio-hal'...
+01-02 09:33:31.148     0     0 I init    : ... started service 'vendor.audio-hal' has pid 8351
+01-02 09:33:31.150     0     0 I init    : processing action (init.svc.media=*) from (/system/etc/init/mediaserver.rc:1)
+01-02 09:33:31.154     0     0 I init    : processing action (init.svc.audioserver=running) from (/system/etc/init/audioserver.rc:43)
+01-02 09:33:31.163     0     0 I init    : service 'vendor.audio-hal' requested start, but it is already running (flags: 4, pid: 8351, started 21ms ago)
+01-02 09:33:31.167     0     0 E init    : Control message: Could not find 'android.hardware.audio@7.1::IDevicesFactory/default' for ctl.interface_start from pid: 296 (/system/system_ext/bin/hwservicemanager)
+01-02 09:33:31.171     0     0 I init    : Command 'start vendor.audio-hal-aidl' action=init.svc.audioserver=running (/system/etc/init/audioserver.rc:45) took 0ms and failed: service vendor.audio-hal-aidl not found
+01-02 09:33:31.175     0     0 E init    : Control message: Could not find 'android.hardware.audio@7.1::IDevicesFactory/default' for ctl.interface_start from pid: 296 (/system/system_ext/bin/hwservicemanager)
+01-02 09:33:31.178     0     0 I init    : Command 'start vendor.audio-effect-hal-aidl' action=init.svc.audioserver=running (/system/etc/init/audioserver.rc:46) took 0ms and failed: service vendor.audio-effect-hal-aidl not found
+01-02 09:33:31.182     0     0 I init    : Command 'start vendor.audio-hal-4-0-msd' action=init.svc.audioserver=running (/system/etc/init/audioserver.rc:47) took 0ms and failed: service vendor.audio-hal-4-0-msd not found
+01-02 09:33:31.194     0     0 I init    : Command 'start audio_proxy_service' action=init.svc.audioserver=running (/system/etc/init/audioserver.rc:48) took 0ms and failed: service audio_proxy_service not found
+01-02 09:33:31.199     0     0 I init    : processing action (init.svc.media=*) from (/system/etc/init/mediaserver.rc:1)
+01-02 09:33:31.333     0     0 E init    : Control message: Could not find 'aidl/activity' for ctl.interface_start from pid: 292 (/system/bin/servicemanager)
+01-02 09:33:31.438  8405  8405 D SystemServerTiming: StartWatchdog
+01-02 09:33:31.454  8405  8405 V SystemServerTiming: StartWatchdog took to complete: 16ms
+01-02 09:33:31.706     0     0 I init    : starting service 'apexd'...
+01-02 09:33:31.711     0     0 I init    : ... started service 'apexd' has pid 8437
+01-02 09:33:31.713     0     0 I init    : Control message: Processed ctl.interface_start for 'aidl/apexservice' from pid: 292 (/system/bin/servicemanager)
+01-02 09:33:31.806  8405  8405 I Watchdog: Pausing HandlerChecker: main thread for reason: packagemanagermain. Pause count: 1
+01-02 09:33:32.207     0     0 I init    : starting service 'media.codeclist.generator'...
+01-02 09:33:32.219     0     0 I init    : ... started service 'media.codeclist.generator' has pid 8535
+01-02 09:33:32.221     0     0 I init    : Control message: Processed ctl.interface_start for 'aidl/media.codeclist.generator' from pid: 292 (/system/bin/servicemanager)
+01-02 09:33:32.347     0     0 E init    : Control message: Could not find 'aidl/activity' for ctl.interface_start from pid: 292 (/system/bin/servicemanager)
+01-02 09:33:32.252  8405  8405 I Watchdog: Resuming HandlerChecker: main thread for reason: packagemanagermain. Pause count: 0
+01-02 09:33:32.284   291   291 I lowmemorykiller: lmkd data connection established
+01-02 09:33:32.284  8405  8499 I ActivityManager: Connection with lmkd established
+01-02 09:33:32.286  8405  8405 D SystemServerTiming: InitWatchdog
+01-02 09:33:32.286  8405  8405 V SystemServerTiming: InitWatchdog took to complete: 0ms
+01-02 09:33:32.530     0     0 E init    : Control message: Could not find 'aidl/sensor_privacy' for ctl.interface_start from pid: 292 (/system/bin/servicemanager)
+01-02 09:33:32.302  8405  8405 I Watchdog: Pausing HandlerChecker: main thread for reason: idmap creation may be slow. Pause count: 1
+01-02 09:33:32.548     0     0 I init    : starting service 'idmap2d'...
+01-02 09:33:32.552     0     0 I init    : ... started service 'idmap2d' has pid 8558
+01-02 09:33:32.554     0     0 I init    : Control message: Processed ctl.start for 'idmap2d' from pid: 8405 (system_server)
+01-02 09:33:32.343  8405  8405 I Watchdog: Resuming HandlerChecker: main thread for reason: idmap creation may be slow. Pause count: 0
+01-02 09:33:32.366  8405  8561 W system_server: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:33:32.375  8405  8405 I PackageWatchdog: Syncing state, reason: added new observer
+01-02 09:33:32.375  8405  8405 I PackageWatchdog: Not pruning observers, elapsed time: 0ms
+01-02 09:33:32.375  8405  8405 I PackageWatchdog: Cancelling state sync, nothing to sync
+01-02 09:33:32.375  8405  8506 I PackageWatchdog: Saving observer state to file
+01-02 09:33:32.797     0     0 I init    : processing action (sys.sysctl.extra_free_kbytes=*) from (/system/etc/init/hw/init.rc:1246)
+01-02 09:33:32.799     0     0 I init    : starting service 'exec 30 (/system/bin/extra_free_kbytes.sh 30375)'...
+01-02 09:33:32.565  8405  8405 I Watchdog: Pausing HandlerChecker: main thread for reason: dexopt. Pause count: 1
+01-02 09:33:32.565  8405  8405 I Watchdog: Resuming HandlerChecker: main thread for reason: dexopt. Pause count: 0
+01-02 09:33:32.810     0     0 I init    : ... started service 'exec 30 (/system/bin/extra_free_kbytes.sh 30375)' has pid 8603
+01-02 09:33:32.877     0     0 I init    : Service 'exec 30 (/system/bin/extra_free_kbytes.sh 30375)' (pid 8603) exited with status 0 oneshot service took 0.074000 seconds in background
+01-02 09:33:32.880     0     0 I init    : Sending SIGKILL to service 'exec 30 (/system/bin/extra_free_kbytes.sh 30375)' (pid 8603) process group...
+01-02 09:33:33.051     0     0 I init    : starting service 'vendor.biometrics.fingerprint-service.ranchu'...
+01-02 09:33:33.067     0     0 I init    : ... started service 'vendor.biometrics.fingerprint-service.ranchu' has pid 8706
+01-02 09:33:33.069     0     0 I init    : Control message: Processed ctl.interface_start for 'aidl/android.hardware.biometrics.fingerprint.IFingerprint/default' from pid: 292 (/system/bin/servicemanager)
+01-02 09:33:33.199     0     0 I init    : starting service 'ot-daemon'...
+01-02 09:33:33.203     0     0 I init    : Created socket '/dev/socket/ot-daemon/thread-wpan.sock', mode 660, user 1084, group 1084
+01-02 09:33:32.979   491  1116 W android.hardware.wifi-service: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:33:33.223     0     0 I init    : ... started service 'ot-daemon' has pid 8733
+01-02 09:33:33.225     0     0 I init    : Control message: Processed ctl.interface_start for 'aidl/ot_daemon' from pid: 292 (/system/bin/servicemanager)
+01-02 09:33:32.989  8733  8733 W ot-daemon: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:33:32.992  8405  8405 I PackageWatchdog: Syncing state, reason: added new observer
+01-02 09:33:32.992  8405  8405 I PackageWatchdog: Not pruning observers, elapsed time: 0ms
+01-02 09:33:32.992  8405  8405 I PackageWatchdog: Cancelling state sync, nothing to sync
+01-02 09:33:32.992  8405  8506 I PackageWatchdog: Saving observer state to file
+01-02 09:33:32.995  8733  8733 F ot-daemon: [C] P-SpinelDrive-: Software reset co-processor successfully
+01-02 09:33:33.010  8733  8733 W ot-daemon: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:33:33.020   491  1116 W android.hardware.wifi-service: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:33:33.020   491  1116 W android.hardware.wifi-service: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:33:33.295     0     0 I init    : starting service 'wpa_supplicant'...
+01-02 09:33:33.296     0     0 I init    : Created socket '/dev/socket/wpa_wlan0', mode 660, user 1010, group 1010
+01-02 09:33:33.311     0     0 I init    : ... started service 'wpa_supplicant' has pid 8749
+01-02 09:33:33.312     0     0 I init    : Control message: Processed ctl.interface_start for 'aidl/android.hardware.wifi.supplicant.ISupplicant/default' from pid: 292 (/system/bin/servicemanager)
+01-02 09:33:33.111  8405  8571 I BootReceiver: Filtering tombstone file: tombstone_02.pb
+01-02 09:33:33.123  8405  8571 I BootReceiver: Generated tombstone file: tombstone_02.pb293120523791711985.pb.tmp
+01-02 09:33:33.123  8405  8571 I BootReceiver: Adding tombstone tombstone_02.pb293120523791711985.pb.tmp to dropbox
+01-02 09:33:33.148  8405  8571 I BootReceiver: Adding text tombstone version of tombstone_02.pb293120523791711985.pb.tmp to dropbox
+01-02 09:33:33.185  8405  8499 I ActivityManager: Process PhantomProcessRecord {3b4c522 8758:8405:pbtombstone/1000} died
+01-02 09:33:33.186  8347  8377 W netd    : AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:33:33.186  8347  8377 W netd    : AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:33:33.428     0     0 I init    : Untracked process (pid: 8765 name: (pbtombstone) ppid: 1 pgrp: 8342 state: Z) exited with status 1
+01-02 09:33:33.431     0     0 I init    : Untracked process (pid: 8765 name: (pbtombstone) ppid: 1 pgrp: 8342 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:33:33.244  8405  8782 W system_server: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:33:33.250  8102  8542 W mediaswcodec: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:33:33.250  8405  8764 W system_server: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:33:33.253  8102  8542 W mediaswcodec: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:33:33.254  8405  8782 W system_server: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:33:33.254  8405  8571 I BootReceiver: Copying /data/tombstones/tombstone_02.pb293120523791711985.pb.tmp8107248009755677218.pb.txt.tmp to DropBox (system_server_native_crash)
+01-02 09:33:33.255  8405  8494 W system_server: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:33:33.255  8102  8799 W mediaswcodec: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:33:33.255  8405  8494 W system_server: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:33:33.255  8102  8800 W mediaswcodec: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:33:33.265  8405  8571 I dropbox_file_copy: [/data/tombstones/tombstone_02.pb293120523791711985.pb.tmp8107248009755677218.pb.txt.tmp,98304,system_server_native_crash]
+01-02 09:33:33.265  8405  8571 I BootReceiver: Copying /data/tombstones/tombstone_02.pb293120523791711985.pb.tmp8107248009755677218.pb.txt.tmp to DropBox (SYSTEM_TOMBSTONE)
+01-02 09:33:33.266  8405  8571 I dropbox_file_copy: [/data/tombstones/tombstone_02.pb293120523791711985.pb.tmp8107248009755677218.pb.txt.tmp,98304,SYSTEM_TOMBSTONE]
+01-02 09:33:33.517     0     0 I init    : starting service 'vendor.gnss.ranchu'...
+01-02 09:33:33.528     0     0 I init    : ... started service 'vendor.gnss.ranchu' has pid 8811
+01-02 09:33:33.529     0     0 I init    : Control message: Processed ctl.interface_start for 'aidl/android.hardware.gnss.IGnss/default' from pid: 292 (/system/bin/servicemanager)
+01-02 09:33:33.290  8405  8807 W system_server: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:33:33.305  8405  8731 I ActivityManager: Process WebViewLoader-x86_64 (pid 8781) has died: psvc PER 
+01-02 09:33:33.306  8405  8731 I am_proc_died: [0,8781,WebViewLoader-x86_64,-700,0]
+01-02 09:33:33.311  8405  8819 W system_server: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:33:33.313  8102  8801 W mediaswcodec: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:33:33.313  8405  8807 W system_server: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:33:33.317  8405  8731 W system_server: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:33:33.317  8102  8827 W mediaswcodec: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:33:33.321  8102  8801 W mediaswcodec: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:33:33.321  8405  8819 W system_server: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:33:33.324  8405  8418 W system_server: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:33:33.324  8102  8833 W mediaswcodec: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:33:33.347  8405  8839 W system_server: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:33:33.353   457  8284 W statsd  : AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:33:33.359  8405  8848 W system_server: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:33:33.359  8405  8405 I PackageWatchdog: Syncing state, reason: health check state enabled
+01-02 09:33:33.359  8405  8405 I PackageWatchdog: Not pruning observers, elapsed time: 0ms
+01-02 09:33:33.359  8405  8405 I PackageWatchdog: Cancelling state sync, nothing to sync
+01-02 09:33:33.364  8102  8543 W mediaswcodec: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:33:33.364  8405  8839 W system_server: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:33:33.364  8102  8543 W mediaswcodec: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:33:33.364  8405  8848 W system_server: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:33:33.365  8405  8506 I PackageWatchdog: Saving observer state to file
+01-02 09:33:33.367  8405  8419 W system_server: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:33:33.367  8102  8847 W mediaswcodec: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:33:33.368  8405  8494 W system_server: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:33:33.368  8102  8852 W mediaswcodec: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:33:33.462  8405  8405 D SystemServerTiming: UpdateWatchdogTimeout
+01-02 09:33:33.462  8405  8405 I Watchdog: Watchdog timeout updated to 60000 millis
+01-02 09:33:33.462  8405  8405 V SystemServerTiming: UpdateWatchdogTimeout took to complete: 1ms
+01-02 09:33:33.485  8405  8498 I Watchdog: Interesting Java process com.android.phone started. Pid 8907
+01-02 09:33:33.669  8405  8405 I PackageWatchdog: Syncing health check requests for packages: {}
+01-02 09:33:33.714  8405  8405 I PackageWatchdog: Syncing health check requests for packages: {}
+01-02 09:33:33.718  8405  8943 D PackageWatchdog: Received supported packages [PackageConfig{com.google.android.networkstack, 86400000}]
+01-02 09:33:33.748  8405  8628 V WifiLastResortWatchdog: clearAllFailureCounts.
+01-02 09:33:33.755  8874  8874 W droid.bluetooth: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:33:33.771  8874  8874 W droid.bluetooth: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:33:33.892  8405  8405 W ContentCapturePerUserService: remote service died: RemoteContentCaptureService[ComponentInfo{com.google.android.as/com.google.android.apps.miphone.aiai.app.AiAiContentCaptureService} 193057284 (unbound)]
+01-02 09:33:33.892  8405  8405 W ContentCapturePerUserService: remote service died: RemoteContentCaptureService[ComponentInfo{com.google.android.as/com.google.android.apps.miphone.aiai.app.AiAiContentCaptureService} 201102515 (unbound)]
+01-02 09:33:33.974  8763  8784 V ShellDesktopMode: DesktopDisplayEventHandler: handlePotentialReconnect: Keyguard locked; aborting.
+01-02 09:33:33.978  8763  8784 V ShellDesktopMode: DesktopDisplayEventHandler: handlePotentialReconnect: Keyguard locked; aborting.
+01-02 09:33:33.979  8763  8784 V ShellDesktopMode: FullscreenReconnectHandler: handlePotentialReconnect: Keyguard is locked; aborting.
+01-02 09:33:33.979  8763  8784 V ShellDesktopMode: FullscreenReconnectHandler: handlePotentialReconnect: Keyguard is locked; aborting.
+01-02 09:33:33.979  8763  8784 V WindowManagerShell: PipDisplayReconnectHandler: handlePotentialReconnect: Keyguard is locked; aborting.
+01-02 09:33:33.979  8763  8784 V WindowManagerShell: PipDisplayReconnectHandler: handlePotentialReconnect: Keyguard is locked; aborting.
+01-02 09:33:34.467  8763  8784 V WindowManagerShell: No transition roots in (#1) android.os.BinderProxy@df65830@0 so abort
+01-02 09:33:34.513  8763  8784 V WindowManagerShell: Transition animation finished (aborted=true), notifying core (#1) android.os.BinderProxy@df65830@0
+01-02 09:33:34.519  8763  8784 V WindowManagerShell: No transition roots in (#2) android.os.BinderProxy@5e25ca9@0 so abort
+01-02 09:33:34.529  8763  8784 V WindowManagerShell: Transition animation finished (aborted=true), notifying core (#2) android.os.BinderProxy@5e25ca9@0
+01-02 09:33:34.835  8874  9020 W droid.bluetooth: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:33:34.953  8874  9020 W droid.bluetooth: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:33:35.511     0     0 I init    : Service 'media.codeclist.generator' (pid 8535) exited with status 0 oneshot service took 3.302000 seconds in background
+01-02 09:33:35.517     0     0 I init    : Sending SIGKILL to service 'media.codeclist.generator' (pid 8535) process group...
+01-02 09:33:35.528     0     0 I init    : Service 'apexd' (pid 8437) exited with status 0 oneshot service took 3.819000 seconds in background
+01-02 09:33:35.532     0     0 I init    : Sending SIGKILL to service 'apexd' (pid 8437) process group...

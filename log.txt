@@ -1,0 +1,30 @@
+  32.5       steady 4, install: Performing Streamed Install
+Success
+  32.5 ok    installed
+  32.8 Android 17, size Physical size: 1080x2400
+  34.6       ent { cmp=com.cahangir.asistan/.MainActivity } Status: ok LaunchState: COLD Activity: com.cahangir.asistan/.MainActivity TotalTime: 1688 WaitTime: 1693 Complete
+  42.5       on the screen: Pixel Launcher isn't responding | Close app | Wait
+  42.5 WRONG greets
+  48.5       on the screen: Pixel Launcher isn't responding | Close app | Wait
+  48.5 WRONG offers the set-up
+  53.6 ok    draws nothing while it waits (0 frames in 5 s)
+  53.7       memory TOTAL PSS:    22405
+  57.7       nothing called “Mikrofon, kontakt”: Pixel Launcher isn't responding | Close app | Wait
+  59.8 WRONG asks for permissions
+  73.3       nothing called “22426447 ilə”: Pixel Launcher isn't responding | Close app | Wait
+  77.8       role window: com.cahangir.asistan/.MainActivity | Pixel Launcher isn't responding | Close app | Wait
+  81.8       nothing called “Cancel”: Pixel Launcher isn't responding | Close app | Wait
+  83.9 ok    can be chosen for the number
+  87.0 ok    a call to 22426447 opens the assistant, now on top: com.cahangir.asistan/.MainActivity
+  92.4 ok    and no call is made (state 0)
+  99.3 ok    the second time too: com.cahangir.asistan/.MainActivity
+  99.4 ok    still without a call
+ 104.2 ok    any other number is called as always
+ 104.5 ok    without the assistant
+ 108.9       hung up (state 0)
+ 110.3 ok    never crashed 
+
+3 wrong
+greets
+offers the set-up
+asks for permissions
