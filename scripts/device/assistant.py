@@ -295,7 +295,7 @@ def model():
     tap("Sına"); time.sleep(40); shot("modeltest"); note(f"      memory while it thinks {pss()} MB"); expect(sees("Nəticəni kopyala", 1100), "its own test ends"); note("      " + " | ".join(v for v, _ in LAST)[:300]); shot("modelresult")
     time.sleep(3); note(f"      memory after the test {pss()} MB")
     say("anamla danismaq isteyirem"); ok = sees("Zəng edirəm", 60); note("      a sentence the rules don't know: " + ("becomes a call" if ok else "no answer in 40 s on this slow machine, and it says so")); shot("modelcall"); hang_up(); time.sleep(4); note(f"      memory after leaving {pss()} MB"); expect(pss() < 400, "and the memory is given back")
-say("Fransanin paytaxti haradir"); expect(sees("Mənbə", 200) or sees("tapmadım", 1), "a question about the world: from a page, or it says that it found none"); shot("modelask"); note("      " + " | ".join(v for v, _ in LAST)[:400])
+    say("Fransanin paytaxti haradir"); expect(sees("Mənbə", 200) or sees("tapmadım", 1), "a question about the world: from a page, or it says that it found none"); shot("modelask"); note("      " + " | ".join(v for v, _ in LAST)[:400])
     for q in ("bu gun cox yoruldum dersler cetindir", "mene bir fikir ver bos vaxtimda ne edim"): say(q); expect(sees("Səhv başa düşdün?", 240), "talks: " + q); note("      " + " | ".join(v for v, _ in LAST)[:400]); shot("modeltalk" + str(len(q)))
     sh("screencap -p /sdcard/Pictures/look.png; am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Pictures/look.png; content call --uri content://media --method scan_volume --arg external_primary"); time.sleep(5)
     k = re.findall(r"_id=(\d+)", sh("content query --uri content://media/external/images/media --projection _id"))
