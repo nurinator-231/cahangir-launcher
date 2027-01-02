@@ -167,13 +167,17 @@ class MainActivity : Activity() {
         greeted = turn; news()
     }
 
+    /** What waits for the user: due messages, who wrote, a file from the computer. */
+    private fun waiting(talks: List<Inbox.Talk> = if (memory.news > 0) Inbox.talks(InboxReader.notes()) else emptyList()) =
+        Notice.due(this).map { (title, go) -> Row(title, "göndər") { try { go.send() } catch (_: Exception) {} } } +
+            (if (talks.isEmpty()) emptyList() else listOf(Row(Inbox.names(talks), "oxu") { doing.missed() })) + listOfNotNull(fromPc)
+
     /** Who wrote, as one line to touch. */
     internal fun news(): List<Inbox.Talk> {
         val talks = if (memory.news > 0) Inbox.talks(InboxReader.notes()) else emptyList()
-        val due = Notice.due(this).map { (title, go) -> Row(title, "göndər") { try { go.send() } catch (_: Exception) {} } }
         // Words already heard are not covered.
-        fun rows() = if (ear.hasWords) Unit else ui.rows(due + (if (talks.isEmpty()) emptyList() else listOf(Row(Inbox.names(talks), "oxu") { doing.missed() })) + listOfNotNull(fromPc) + todo())
-        if (talks.isNotEmpty() || due.isNotEmpty()) rows()
+        fun rows() = if (ear.hasWords) Unit else ui.rows(waiting(talks) + todo())
+        if (waiting(talks).isNotEmpty()) rows()
         if (fromPc == null) { val mine = turn; Pc.glance(this) { n -> if (mine == turn && greeted == turn) { fromPc = Row("Kompüterdən $n fayl gəlib", "götür") { Pc(this, doing).outbox(true) }; rows() } } }
         val newest = talks.maxOfOrNull { it.last.at } ?: return emptyList()
         return talks.filter { it.last.at > memory.told }.also { memory.told = maxOf(memory.told, newest) }
@@ -315,7 +319,8 @@ class MainActivity : Activity() {
     /** Twice nothing. The record says what the recognizer did; it leaves the phone only if the user pastes it somewhere. */
     internal fun lost(why: String) {
         listened(); home(listen = false); ui.sub.text = why
-        ui.rows(todo() + Row("Dinləmənin qeydi", "kopyala") { copyRecord() })
+        // What waits (messages, a file from the computer) stays on the screen when nothing was heard.
+        ui.rows(waiting() + todo() + Row("Dinləmənin qeydi", "kopyala") { copyRecord() })
     }
 
     internal fun copyRecord() {

@@ -248,7 +248,7 @@ def quiet():
 
 
 def rest():
-    sh(f"am force-stop {PKG}"); launch(5); tap("Ayarlar"); time.sleep(2); shot("settings1"); sh("input swipe 540 1700 540 900 300"); time.sleep(1); tap("Açan nömrə"); time.sleep(1.5); sh("input text 2864"); sh("input keyevent 66"); expect(sees("2864", 5), "another opening number"); shot("number")
+    sh(f"am force-stop {PKG}"); setting("Açan nömrə"); time.sleep(1.5); sh("input text 2864"); sh("input keyevent 66"); expect(sees("2864", 5), "another opening number"); shot("number")
     setting("Uzun giriş"); time.sleep(1); sh(f"am force-stop {PKG}"); sh("input keyevent KEYCODE_HOME"); time.sleep(1)
     rec = subprocess.Popen(["adb", "shell", "for i in 1 2 3 4 5 6 7 8 9 10 11 12; do screencap -p /sdcard/n$i.png; done" if PICTURES else "sleep 6"])
     sh("am start -a android.intent.action.CALL -d tel:2864"); expect(until(lambda: PKG in top(), 12), "opens with the new number"); rec.wait(); [adb("pull", f"/sdcard/n{i}.png", str(OUT / f"number{i}.png")) for i in range(1, 13) if PICTURES]; expect(state() == 0, "without a call")
@@ -297,7 +297,7 @@ def everywhere():
     # the pages
     say("hesablarima bax"); expect(sees("Hələ boşdur", 6), "no page yet: says so"); shot("first"); tap("Hesab əlavə et"); time.sleep(1); typed("https://github.com/torvalds?tab=x", "Link və ya ad"); expect(sees("GitHub", 8) and sees("izləyici", 12), "a link is recognised and read"); shot("github")
     for t in ("https://t.me/durov", "instagram.com/cahangir?igsh=1", "tiktok cahangir", "youtube.com/@GoogleDevelopers"): sh(f"am force-stop {PKG}"); say("hesab elave et"); time.sleep(2); typed(t.replace(" ", "%s"), "Link və ya ad")
-    ok = sees("abunəçi", 15) and sees("TikTok", 1) and sees("Instagram", 1); sh("input swipe 540 1700 540 1100 300"); time.sleep(1); expect(ok and sees("baxış", 15), "all in one list"); sh("input swipe 540 1100 540 1700 300"); time.sleep(3); shot("pages"); tap("Mesaj yaza bildiyim"); expect(sees("özüm", 3) or sees("toxunursan", 1), "and which apps can be written in"); shot("carriers"); tap("Geri"); time.sleep(4)
+    ok = sees("abunəçi", 15) and sees("TikTok", 1) and sees("Instagram", 1); sh("input swipe 540 1700 540 1100 300"); time.sleep(1); expect(ok and sees("baxış", 15), "all in one list"); sh("input swipe 540 1100 540 1700 300"); sh("input swipe 540 1100 540 1700 300"); time.sleep(1); time.sleep(3); shot("pages"); tap("Mesaj yaza bildiyim"); expect(sees("özüm", 3) or sees("toxunursan", 1), "and which apps can be written in"); shot("carriers"); tap("Geri"); time.sleep(4)
     tap("TikTok"); expect(sees("kənar app-a vermir", 4), "says plainly what TikTok does not give"); shot("closed")
     # Telegram's real library, as far as it goes without an account
     def to_telegram(): say("telegrami qos"); time.sleep(2)
