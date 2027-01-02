@@ -67,7 +67,7 @@ jobs:
       matrix:
         image: ['android-36;google_apis', 'android-37.0;google_apis']
         part: [open, talk]
-        include: [{ image: 'android-36;google_apis', part: ear }, { image: 'android-36;google_apis', part: calls }, { image: 'android-36;google_apis', part: chat }, { image: 'android-36;google_apis', part: later }, { image: 'android-36;google_apis', part: day }, { image: 'android-36;google_apis', part: pc }, { image: 'android-36;google_apis', part: all }, { image: 'android-36;google_apis', part: model }, { image: 'android-36;google_apis', part: fetch }, { image: 'android-37.0;google_apis', part: fetch }]
+        include: [{ image: 'android-36;google_apis', part: ear }, { image: 'android-36;google_apis', part: calls }, { image: 'android-36;google_apis', part: chat }, { image: 'android-36;google_apis', part: later }, { image: 'android-36;google_apis', part: day }, { image: 'android-36;google_apis', part: pc }, { image: 'android-36;google_apis', part: all }, { image: 'android-36;google_apis', part: model }, { image: 'android-36;google_apis', part: model4 }, { image: 'android-36;google_apis', part: fetch }, { image: 'android-37.0;google_apis', part: fetch }]
     env:
       ANDROID_AVD_HOME: /home/runner/avd
     steps:
@@ -79,8 +79,9 @@ jobs:
       - uses: android-actions/setup-android@v3
         with: { packages: 'platform-tools emulator' }
       - name: The model
-        if: matrix.part == 'model'
-        run: curl -sSLf -o "$RUNNER_TEMP/model" 'https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/resolve/main/gemma-4-E2B-it.litertlm'; ls -la "$RUNNER_TEMP/model"; df -h / | tail -1
+        if: startsWith(matrix.part, 'model')
+        env: { M: "${{ matrix.part == 'model4' && 'E4B' || 'E2B' }}" }
+        run: curl -sSLf -o "$RUNNER_TEMP/model" "https://huggingface.co/litert-community/gemma-4-$M-it-litert-lm/resolve/main/gemma-4-$M-it.litertlm"; ls -la "$RUNNER_TEMP/model"; df -h / | tail -1
       # The version the user has: its unfinished download has to be taken over.
       - name: The version before
         if: matrix.part == 'fetch'

@@ -287,10 +287,13 @@ def rest():
 
 def model():
     """The real model, put where the app's own download would put it. The emulator has no graphics chip for it, so that way has to fail and the processor stay."""
-    d = f"/sdcard/Android/data/{PKG}/files"; real = f"/data/media/0/Android/data/{PKG}/files"; name = "gemma-4-E2B-it.litertlm"
+    d = f"/sdcard/Android/data/{PKG}/files"; real = f"/data/media/0/Android/data/{PKG}/files"; big = PART == "model4"; name = f"gemma-4-E{4 if big else 2}B-it.litertlm"
     setting("Telefondakı AI"); expect(sees("2,5 GB", 5) and sees("Yüklə", 1), "offers the download"); shot("modeloffer"); sh(f"am force-stop {PKG}"); adb("root"); time.sleep(4); adb("wait-for-device"); note("      " + adb("push", sys.argv[4], f"{real}/{name}", wait=400)[-120:])
     sh(f"chown $(stat -c %u:%g {real}) {real}/{name}; chmod 660 {real}/{name}; restorecon {real}/{name}"); note("      " + sh(f"ls -la {real}")); pathlib.Path(sys.argv[4]).unlink()
     pss = lambda: int((re.findall(r"TOTAL PSS:\s+(\d+)", sh(f"dumpsys meminfo {PKG}")) or [0])[0]) // 1024
+    if big:
+        (OUT / "mind.xml").write_text("<?xml version='1.0' encoding='utf-8' standalone='yes' ?>\n<map>\n    <boolean name=\"fetchBig\" value=\"true\" />\n</map>\n"); f = f"/data/data/{PKG}/shared_prefs/mind.xml"
+        own = sh(f"stat -c %u:%g /data/data/{PKG}/shared_prefs"); adb("push", str(OUT / "mind.xml"), f); sh(f"chown {own} {f}; chmod 660 {f}; restorecon {f}")
     setting("Telefondakı AI"); expect(sees("Gemma 4", 90) and sees("Sına", 20), "the file is checked and accepted"); shot("model"); note(f"      memory before {pss()} MB")
     # Its own test of twelve sentences takes ten minutes here and passed on 2 January; talk matters more now.
     say("salam"); expect(sees("Nurəli", 9), "a greeting needs no model")
@@ -398,7 +401,7 @@ def crashes():
 PARTS = {
     "open": [first], "ear": [rights, contacts, ear], "calls": [rights, contacts, calls], "chat": [rights, contacts, fake, inbox, by_itself],
     "later": [rights, contacts, fake, plans], "day": [rights, contacts, quiet, rest],
-    "model": [rights, contacts, model], "fetch": [rights, fetch], "all": [rights, contacts, everywhere], "pc": [rights, pc], "talk": [rights, contacts, talk],
+    "model": [rights, contacts, model], "model4": [rights, contacts, model], "fetch": [rights, fetch], "all": [rights, contacts, everywhere], "pc": [rights, pc], "talk": [rights, contacts, talk],
 }
 try:
     ready()
