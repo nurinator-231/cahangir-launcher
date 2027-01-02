@@ -13,12 +13,13 @@ permissions:
 jobs:
   measure:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { id: gemma4-e2b, repo: litert-community/gemma-4-E2B-it-litert-lm, want: 'gemma-4-E2B-it.litertlm' }
+        part: [route, chat, tasks, round, fresh]
+        repo: [litert-community/gemma-4-E2B-it-litert-lm]
+        want: ['gemma-4-E2B-it.litertlm']
 
     steps:
       - uses: actions/checkout@v4
@@ -33,10 +34,17 @@ jobs:
           F='${{ matrix.want }}'; [ -n "$F" ] || F=$(awk '$3 ~ /\.litertlm$/ {print $1, $3}' out/files.txt | sort -n | head -1 | cut -d' ' -f2)
           df -h "$RUNNER_TEMP" | tail -1; free -g | head -2
           curl -sSL -o "$RUNNER_TEMP/m/$F" -w 'download %{http_code} %{size_download} bytes %{time_total} s\n' "https://huggingface.co/${{ matrix.repo }}/resolve/main/$F" | tee -a out/files.txt
-          ./gradlew -p lab/brain run --args="$RUNNER_TEMP/m/$F $RUNNER_TEMP/c" --console=plain 2>&1 | tee out/result.txt | tail -60
+          mkdir -p "$RUNNER_TEMP/p"; python3 -m pip install -q pillow; cp app/src/main/assets/intro/jet.webp "$RUNNER_TEMP/p/"
+          python3 -c "
+          import sys; from PIL import Image, ImageDraw, ImageFont
+          f = lambda n: ImageFont.truetype('pc/AlbertSans-Regular.ttf', n)
+          Image.open(sys.argv[1] + '/jet.webp').convert('RGB').save(sys.argv[1] + '/jet.png')
+          a = Image.new('RGB', (900, 600), 'white'); d = ImageDraw.Draw(a); d.text((60, 60), 'İmtahan cədvəli', 'black', f(60)); d.text((60, 190), 'Fizika: 5 yanvar, saat 10:00, otaq 412', 'black', f(40)); d.text((60, 270), 'Xətti cəbr: 9 yanvar, saat 12:00, otaq 305', 'black', f(40)); a.save(sys.argv[1] + '/table.png')
+          " "$RUNNER_TEMP/p"; rm "$RUNNER_TEMP/p/jet.webp"
+          ./gradlew -p lab/brain run --args="$RUNNER_TEMP/m/$F $RUNNER_TEMP/c ${{ matrix.part }} $RUNNER_TEMP/p" --console=plain 2>&1 | tee out/result.txt | tail -60
       - name: Keep the result
         if: always()
         run: |
-          B="look/brain-${{ matrix.id }}"; cd out && git init -q -b "$B" && git add .
+          B="look/brain-${{ matrix.part }}"; cd out && git init -q -b "$B" && git add .
           git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "Measured $GITHUB_SHA"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" "$B"

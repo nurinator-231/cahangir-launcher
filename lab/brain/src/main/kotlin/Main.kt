@@ -92,11 +92,55 @@ val fresh = listOf(
 
 fun rss() = java.io.File("/proc/self/status").readLines().filter { it.startsWith("VmRSS") || it.startsWith("VmHWM") || it.startsWith("RssAnon") }.joinToString("  ") { it.replace(Regex("\\s+"), " ") }
 
+/** Talk. None of these may become a command, and each needs a sensible Azerbaijani answer. */
+val talk = listOf("necəsən bu gün", "bu gün çox yoruldum", "sabahkı imtahandan qorxuram", "canım sıxılır nə edim", "mənə bir zarafat danış", "sən kimsən", "sən məni sevirsən", "hansı musiqini dinləyim dərs oxuyanda",
+    "dostumla dalaşmışam", "vlogumuz üçün mənə bir ideya ver", "bu gün nə bişirim evdə yumurta və pomidor var", "xətti cəbri necə öyrənim", "həyatın mənası nədir səncə", "C dilini öyrənmək istəyirəm haradan başlayım", "sən Siridən ağıllısan",
+    "mənə qısa bir nağıl danış", "təyyarə havada necə qalır", "yuxum gəlmir", "qəhvə içim yoxsa çay", "çox sağ ol kömək etdin", "bu gün hava soyuqdur", "mənimlə ingiliscə danış", "atam mənə hirslənib", "Camal yaxşı oğlandır", "mən proqramçı olmaq istəyirəm", "işığın sürəti nə qədərdir", "sən nə bacarırsan", "dünən kinoya getdik əla idi")
+val world = listOf("Fransanın paytaxtı haradır", "Nizami Gəncəvi kimdir", "fotosintez nədir", "Bakının əhalisi neçə nəfərdir", "Ay Yerdən nə qədər uzaqdır", "Eynşteyn nə vaxt anadan olub", "Arduino nədir", "termodinamikanın birinci qanunu nədir", "İkinci Dünya müharibəsi nə vaxt bitib", "Şah İsmayıl Xətai kim olub", "F-16 təyyarəsini kim istehsal edir", "Python dilini kim yaradıb")
+val tasks = listOf("İngiliscəyə çevir, yalnız tərcüməni yaz: Sabah saat onda universitetin qarşısında görüşək.", "Azərbaycancaya çevir, yalnız tərcüməni yaz: The meeting was moved to Friday because the teacher is ill.",
+    "Camala göndərmək üçün bir-iki cümləlik mesaj yaz, yalnız mesajın özünü yaz: dünən görüşə gecikdiyim üçün üzr istəyirəm", "Ayselə göndərmək üçün bir-iki cümləlik mesaj yaz, yalnız mesajın özünü yaz: ad günü təbriki",
+    "Bu mətni iki cümlə ilə qısalt: Termodinamika istilik və iş arasındakı əlaqəni öyrənən fizika bölməsidir. Onun birinci qanunu enerjinin saxlanmasını ifadə edir: sistemə verilən istilik daxili enerjinin artmasına və sistemin gördüyü işə sərf olunur. İkinci qanuna görə istilik öz-özünə soyuq cisimdən isti cismə keçə bilməz.",
+    "Bu cümlədəki səhvləri düzəlt, yalnız düz cümləni yaz: men sabah universitete gedecem sora kitabxanada oturacam")
+
+fun fetch(u: String) = (java.net.URI(u).toURL().openConnection() as java.net.HttpURLConnection).run { setRequestProperty("User-Agent", "AssistantLab/0.1 (personal assistant test)"); connectTimeout = 15000; readTimeout = 15000; inputStream.bufferedReader().readText() }
+fun enc(s: String) = java.net.URLEncoder.encode(s, "UTF-8")
+fun unjson(s: String) = Regex("\\\\u([0-9a-fA-F]{4})").replace(s) { it.groupValues[1].toInt(16).toChar().toString() }.replace("\\n", "\n").replace("\\\"", "\"")
+fun wiki(q: String): List<Pair<String, String>> {
+    val r = fetch("https://az.wikipedia.org/w/api.php?action=query&format=json&generator=search&gsrlimit=4&gsrsearch=${enc(q)}&prop=extracts&exintro=1&explaintext=1&exlimit=4&exchars=900")
+    return Regex("\"index\":(\\d+).*?(?=\"index\":|$)", RegexOption.DOT_MATCHES_ALL).let { _ -> Regex("\"title\":\"((?:[^\"\\\\]|\\\\.)*)\",\"index\":(\\d+)(?:,\"extract\":\"((?:[^\"\\\\]|\\\\.)*)\")?").findAll(r).sortedBy { it.groupValues[2].toInt() }.map { unjson(it.groupValues[1]) to unjson(it.groupValues[3]) }.toList() }
+}
+
 fun main(args: Array<String>) {
-    val now = LocalDateTime.of(2027, 1, 1, 18, 40)
+    val now = LocalDateTime.of(2027, 1, 2, 18, 40)
     var t = System.currentTimeMillis()
     val engine = Engine(EngineConfig(modelPath = args[0], backend = Backend.CPU(), cacheDir = args[1])); engine.initialize()
     println("loaded in ${System.currentTimeMillis() - t} ms; ${rss()}")
+    val sure = SamplerConfig(topK = 1, topP = 1.0, temperature = 0.0); val free = SamplerConfig(topK = 40, topP = .95, temperature = .7)
+    fun ask(system: String, q: String, before: List<Turn> = emptyList(), how: SamplerConfig = sure): Pair<String, Long> {
+        val s = System.currentTimeMillis()
+        val a = try { engine.createConversation(ConversationConfig(systemInstruction = Contents.of(system), initialMessages = before.map { if (it.mine) Message.model(it.text) else Message.user(it.text) }, samplerConfig = how)).use { it.sendMessage(q).toString() } } catch (e: Throwable) { "FAILED $e" }
+        return a to System.currentTimeMillis() - s
+    }
+    val part = args.getOrElse(2) { "route" }
+    if (part == "route") {
+        var acts = 0
+        for (s in talk + world) { val c = Commands.parse(s, now); val (a, ms) = if (c is Command.Unknown) ask(Brain.PROMPT, Brain.question(s)) else "rules" to 0L
+            val cmd = if (c is Command.Unknown) Brain.command(a, s, now) else c; if (cmd != null) acts++; println("${if (cmd == null) "ok   " else "ACTS "} $ms ms  $s  ->  ${a.trim().take(100)}  ->  $cmd") }
+        println("TALK THAT BECAME A COMMAND: $acts of ${talk.size + world.size}")
+    }
+    if (part == "chat") {
+        val knows = listOf("Universitetdə oxuyuram, kompüter elmləri", "Camalla təyyarə düzəldirik", "Ən sevdiyim rəng narıncıdır")
+        for (how in listOf(sure, free)) { println(if (how === sure) "==== SURE" else "==== FREE"); for (s in talk) { val (a, ms) = ask(Chat.prompt("Nurəli", knows, now), s, how = how); println("$ms ms  $s\n      ${Chat.tidy(a).replace("\n", " / ")}") } }
+        println("==== SEVERAL TURNS"); val before = ArrayList<Turn>()
+        for (s in listOf("salam", "sabah fizikadan imtahanım var", "ən çətini termodinamikadır", "bəs onu necə yadda saxlayım", "yaxşı bəs sabah hansı imtahanım var idi", "mənim adım nədir", "mənə hansı rəngdə kurtka alım", "sağ ol gedim yatım")) { val (a, ms) = ask(Chat.prompt("Nurəli", knows, now), s, before); val x = Chat.tidy(a); println("$ms ms  $s\n      ${x.replace("\n", " / ")}"); before += Turn(false, s); before += Turn(true, x) }
+    }
+    if (part == "tasks") {
+        for (s in tasks) { val (a, ms) = ask("Sən Azərbaycan dilini yaxşı bilən köməkçisən.", s); println("$ms ms  $s\n      ${Chat.tidy(a).replace("\n", " / ")}") }
+        for (q in world) try { val w = wiki(q.replace(Regex("(?iu)\\s(haradır|kimdir|nədir|neçə nəfərdir|nə qədər|nə vaxt|kim|kim olub)(?=\\s|$)"), " ").trim()); println("\n$q   <- ${w.map { it.first }}")
+            val (a, ms) = ask("Sən mətndən dəqiq cavab tapan köməkçisən.", Chat.grounded(q, w.filter { it.second.isNotBlank() }.take(3).joinToString("\n\n") { "${it.first}: ${it.second}" })); val (b, _) = ask(Chat.prompt("Nurəli", emptyList(), now), q); println("$ms ms  TEXT: ${Chat.tidy(a).replace("\n", " / ")}\n      OWN: ${Chat.tidy(b).replace("\n", " / ")}") } catch (e: Exception) { println("$q: $e") }
+        for (u in listOf("https://cbar.az/currencies/01.01.2027.xml", "https://geocoding-api.open-meteo.com/v1/search?name=G%C9%99nc%C9%99&count=3&language=az", "https://api.open-meteo.com/v1/forecast?latitude=40.4&longitude=49.9&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=3")) println("\n$u\n" + try { fetch(u).take(900) } catch (e: Exception) { "$e" })
+    }
+    if (part == "round" || part == "fresh") {
     fun round(name: String, all: List<Triple<String, String, String>>) {
         var right = 0; var byRules = 0; var asked = 0; var ms = 0L; var harm = 0
         for ((s, want, holds) in all) {
@@ -111,6 +155,13 @@ fun main(args: Array<String>) {
         }
         println("$name RIGHT: $right of ${all.size}; the rules took $byRules, the model $asked at ${if (asked > 0) ms / asked else 0} ms; wrong ones that would write or call: $harm; ${rss()}")
     }
-    round("KNOWN", cases.map { Triple(it.first, it.second, "") }); round("SECOND", second); round("FRESH", fresh)
+    if (part == "round") { round("KNOWN", cases.map { Triple(it.first, it.second, "") }); round("SECOND", second) } else round("FRESH", fresh)
+    }
     engine.close()
+    if (part == "route") try {
+        val eyes = Engine(EngineConfig(modelPath = args[0], backend = Backend.CPU(), visionBackend = Backend.CPU(), cacheDir = args[1])); eyes.initialize(); println("eyes: ${rss()}")
+        for (f in java.io.File(args[3]).listFiles()!!.sorted()) for (q in listOf("Bu şəkildə nə var? Azərbaycan dilində iki cümlə ilə de.", "Şəkildəki yazını olduğu kimi köçür.")) { t = System.currentTimeMillis()
+            val a = eyes.createConversation(ConversationConfig(samplerConfig = sure)).use { it.sendMessage(Contents.of(Content.ImageFile(f.path), Content.Text(q))).toString() }; println("${System.currentTimeMillis() - t} ms  ${f.name}: $q\n      ${a.replace("\n", " / ").take(500)}") }
+        println(rss()); eyes.close()
+    } catch (e: Throwable) { println("EYES FAILED $e") }
 }
