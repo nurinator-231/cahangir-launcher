@@ -9,7 +9,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /** Something set to happen later. [at]: ms since 1970. */
-data class Plan(val id: Int, val kind: Kind, val at: Long, val who: String = "", val number: String = "", val text: String = "", /** Name of the [com.cahangir.asistan.core.Way]. */ val way: String = "", /** Set when Telegram itself will send it. */ val mark: String = "") {
+data class Plan(val id: Int, val kind: Kind, val at: Long, val who: String = "", val number: String = "", val text: String = "", /** Name of the [com.cahangir.asistan.core.Way]. */ val way: String = "", /** Set when Telegram itself will send it. */ val mark: String = "", /** Days of the week it comes again on. */ val every: String = "") {
     enum class Kind { /** Send [text] to [who]. */ MESSAGE, REMIND, /** The quiet time ends. */ STUDY, NIGHT, /** Tell when [who] writes; [at] is when to remind that they have not. */ WAIT }
 }
 
@@ -24,17 +24,17 @@ object Plans {
 
     @Synchronized private fun list(c: Context, key: String): List<Plan> = try {
         val a = JSONArray(prefs(c).getString(key, "[]"))
-        (0 until a.length()).map { i -> a.getJSONObject(i).let { Plan(it.getInt("id"), Plan.Kind.valueOf(it.getString("kind")), it.getLong("at"), it.optString("who"), it.optString("number"), it.optString("text"), it.optString("way"), it.optString("mark")) } }.sortedBy { it.at }
+        (0 until a.length()).map { i -> a.getJSONObject(i).let { Plan(it.getInt("id"), Plan.Kind.valueOf(it.getString("kind")), it.getLong("at"), it.optString("who"), it.optString("number"), it.optString("text"), it.optString("way"), it.optString("mark"), it.optString("every")) } }.sortedBy { it.at }
     } catch (_: Exception) { emptyList() }
 
     private fun save(c: Context, all: List<Plan>, key: String = "all") = prefs(c).edit().putString(key, JSONArray(all.map {
-        JSONObject().put("id", it.id).put("kind", it.kind.name).put("at", it.at).put("who", it.who).put("number", it.number).put("text", it.text).put("way", it.way).put("mark", it.mark)
+        JSONObject().put("id", it.id).put("kind", it.kind.name).put("at", it.at).put("who", it.who).put("number", it.number).put("text", it.text).put("way", it.way).put("mark", it.mark).put("every", it.every)
     }).toString()).commit()
 
-    @Synchronized fun add(c: Context, kind: Plan.Kind, at: Long, who: String = "", number: String = "", text: String = "", way: String = "", mark: String = ""): Plan {
+    @Synchronized fun add(c: Context, kind: Plan.Kind, at: Long, who: String = "", number: String = "", text: String = "", way: String = "", mark: String = "", every: String = ""): Plan {
         val id = prefs(c).getInt("next", 1)
         prefs(c).edit().putInt("next", id + 1).commit()
-        val p = Plan(id, kind, at, who, number, text, way, mark)
+        val p = Plan(id, kind, at, who, number, text, way, mark, every)
         save(c, all(c) + p); ring(c, p)
         return p
     }

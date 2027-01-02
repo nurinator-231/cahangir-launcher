@@ -16,6 +16,8 @@ class Memory(context: Context) {
     /** Known only to our own notifications: another app can open the screen, but not make it write to someone. */
     val key: String get() = prefs.getString("key", null) ?: java.util.UUID.randomUUID().toString().also { prefs.edit().putString("key", it).commit() }
     var speaks get() = prefs.getBoolean("speaks", true); set(v) = prefs.edit().putBoolean("speaks", v).apply()
+    /** How many small answers were given, so that they vary. */
+    var small get() = prefs.getInt("small", 0); set(v) = prefs.edit().putInt("small", v).apply()
     var used get() = prefs.getBoolean("used", false); set(v) = prefs.edit().putBoolean("used", v).apply()
     var contactSaved get() = prefs.getBoolean("contact", false); set(v) = prefs.edit().putBoolean("contact", v).apply()
     /** The newest message already announced on opening, so that it is announced once. */
@@ -48,8 +50,8 @@ class Memory(context: Context) {
     fun way(name: String, w: String) = prefs.edit().putString("way " + com.cahangir.asistan.core.Az.fold(name), w).apply()
     var pc: String? get() = prefs.getString("pc", null); set(v) = prefs.edit().putString("pc", v).apply()
 
-    fun facts(): List<Fact> = list("facts") { Fact(it.getString("text"), it.getLong("at")) }
-    fun facts(all: List<Fact>) = save("facts", all.takeLast(500)) { JSONObject().put("text", it.text).put("at", it.at) }
+    fun facts(): List<Fact> = list("facts") { Fact(it.getString("text"), it.getLong("at"), it.optBoolean("self")) }
+    fun facts(all: List<Fact>) = save("facts", all.takeLast(500)) { JSONObject().put("text", it.text).put("at", it.at).put("self", it.self) }
     fun phrases(): List<Phrase> = list("phrases") { o -> Phrase(o.getString("said"), o.getJSONArray("steps").let { a -> (0 until a.length()).map(a::getString) }) }
     fun phrases(all: List<Phrase>) = save("phrases", all) { JSONObject().put("said", it.said).put("steps", JSONArray(it.steps)) }
 

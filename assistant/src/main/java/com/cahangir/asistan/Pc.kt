@@ -91,6 +91,15 @@ class Pc(private val a: MainActivity, private val d: Doing) {
         }
     }
 
+    /** Something to be done on the computer itself: its sound, music, lock, an app. */
+    fun order(what: String, arg: String) {
+        if (saved(a) == null) { screen(); return }
+        fun send() = allowed { busy("Kompüterə deyirəm", "")
+            work({ talk { w -> w.send(JSONObject().put("do", "order").put("what", what).put("arg", arg).toString()); JSONObject(w.takeText()) } }) { r, why ->
+                if (r == null) { show("Kompüterə çatmadım", why); a.speak("Kompüterə çatmadım") } else if (r.has("error")) { val e = r.getString("error").let { if (it == "?") "Kompüterdəki Cahangir köhnədir, yenisini aç." else it }; show("Alınmadı", e); a.speak("Alınmadı") } else d.done(r.optString("ok", "Oldu"), "Kompüterdə") } }
+        if (what == "off" || what == "sleep") show(if (what == "off") "Kompüteri söndürüm?" else "Kompüteri yatırım?", if (what == "off") "Açıq qalan işlər saxlanmaya bilər. 30 saniyə vaxt verirəm, orada dayandıra bilərsən." else "", close, Button(if (what == "off") "Söndür" else "Yatır", true) { send() }) else send()
+    }
+
     class Found(val id: String, val name: String, val size: Long, val place: String, val sure: Boolean)
     private fun files(o: JSONObject): List<Found> { val l = o.getJSONArray("files"); return (0 until l.length()).map { i -> l.getJSONObject(i).run { Found(getString("id"), getString("name"), getLong("size"), optString("place"), optBoolean("sure")) } } }
     private fun size(n: Long) = when { n < 1 shl 20 -> "${maxOf(1, n shr 10)} KB"; n < 1L shl 30 -> "${n shr 20} MB"; else -> "%.1f GB".format(n / 1073741824.0) }

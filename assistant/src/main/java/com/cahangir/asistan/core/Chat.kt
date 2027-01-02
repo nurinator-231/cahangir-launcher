@@ -34,6 +34,9 @@ Sən Cahangirsən, $owner adlı gəncin telefonunda yaşayan köməkçisən. Az�
     /** What may go into the model. Letters beyond the basic ones (emoji, mathematical script) reach its native side as broken text and take the whole app down. */
     fun safe(text: String, most: Int = 6000) = text.filter { !it.isSurrogate() && (it >= ' ' || it == '\n') }.take(most)
 
+    /** One piece of an answer that is still being written, its spaces kept. */
+    fun piece(p: String) = p.replace(Regex("[*_#`]+"), "").filter { !it.isSurrogate() }
+
     /** Without marks that would be read aloud. */
     fun tidy(answer: String) = answer.replace(Regex("(?s)<think>.*?</think>"), "").replace(Regex("[*_#`]+"), "").replace(Regex("(?m)^\\s*[-•]\\s+"), "")
         .replace(Regex("[\\uD800-\\uDFFF\\u2600-\\u27BF\\uFE0F\\u200D]"), "").replace(Regex("[ \\t]+"), " ").replace(Regex("\\s*\\n\\s*"), "\n").trim()

@@ -9,13 +9,18 @@ import android.os.SystemClock
 import com.cahangir.asistan.Screen.Button
 import com.cahangir.asistan.Screen.Row
 import com.cahangir.asistan.core.Brain
+import com.cahangir.asistan.core.Chat
+import com.cahangir.asistan.core.Turn
 import com.cahangir.asistan.core.Motion
 import com.google.ai.edge.litertlm.Backend
+import com.google.ai.edge.litertlm.Content
 import com.google.ai.edge.litertlm.Contents
 import com.google.ai.edge.litertlm.Conversation
 import com.google.ai.edge.litertlm.ConversationConfig
 import com.google.ai.edge.litertlm.Engine
 import com.google.ai.edge.litertlm.EngineConfig
+import com.google.ai.edge.litertlm.Message
+import com.google.ai.edge.litertlm.MessageCallback
 import com.google.ai.edge.litertlm.SamplerConfig
 import java.util.concurrent.Executors
 
@@ -48,7 +53,8 @@ class Mind(private val a: MainActivity) {
         return e
     }
 
-    private fun fresh(e: Engine) = e.createConversation(ConversationConfig(systemInstruction = Contents.of(Brain.PROMPT), samplerConfig = SamplerConfig(topK = 1, topP = 1.0, temperature = 0.0)))
+    private fun fresh(e: Engine, system: String = Brain.PROMPT, before: List<Turn> = emptyList()) = e.createConversation(ConversationConfig(systemInstruction = Contents.of(Chat.safe(system)),
+        initialMessages = before.map { if (it.mine) Message.model(Chat.safe(it.text)) else Message.user(Chat.safe(it.text)) }, samplerConfig = SamplerConfig(topK = 1, topP = 1.0, temperature = 0.0)))
 
     private fun gpuGood(): Boolean { if (prefs.getBoolean("gpuTrying", false)) prefs.edit().putBoolean("gpu", false).putBoolean("gpuTrying", false).commit(); return prefs.getBoolean("gpu", false) }
 
@@ -57,12 +63,43 @@ class Mind(private val a: MainActivity) {
     private fun open(): Engine? = engine ?: try { load(gpuGood()).also { engine = it } } catch (_: Throwable) { try { if (prefs.getBoolean("gpu", false)) { prefs.edit().putBoolean("gpu", false).commit(); load(false).also { engine = it } } else { broken = true; null } } catch (_: Throwable) { broken = true; null } }
 
     /** [then] on the main thread; null when it could not answer. */
-    fun ask(question: String, then: (String?) -> Unit) = one.execute {
+    fun ask(question: String, system: String = Brain.PROMPT, then: (String?) -> Unit) = one.execute {
         val e = open()
-        val r = if (e == null) null else try { answer(e, question) } catch (_: Throwable) { null }
+        val r = if (e == null) null else try { answer(e, question, system) } catch (_: Throwable) { null }
         main.post { then(r) }
     }
-    private fun answer(e: Engine, question: String): String { val c = fresh(e); talk = c; return try { c.sendMessage(question).toString() } finally { talk = null; c.close() } }
+    private fun answer(e: Engine, question: String, system: String = Brain.PROMPT): String { val c = fresh(e, system); talk = c; return try { c.sendMessage(Chat.safe(question)).toString() } finally { talk = null; c.close() } }
+
+    /** An answer in pieces as it is being written; [then] with the whole, null when it failed. Both on the main thread. */
+    fun chat(system: String, before: List<Turn>, said: String, piece: (String) -> Unit, then: (String?) -> Unit) = one.execute {
+        val e = open(); if (e == null) { main.post { then(null) }; return@execute }
+        val all = StringBuilder(); var good = false; val over = java.util.concurrent.CountDownLatch(1)
+        try {
+            val c = fresh(e, system, before); talk = c
+            try {
+                c.sendMessageAsync(Chat.safe(said), object : MessageCallback {
+                    override fun onMessage(message: Message) { val t = message.toString(); all.append(t); main.post { piece(t) } }
+                    override fun onDone() { good = true; over.countDown() }
+                    override fun onError(throwable: Throwable) { over.countDown() }
+                })
+                // Small models sometimes go on and on.
+                if (!over.await(45, java.util.concurrent.TimeUnit.SECONDS)) { c.cancelProcess(); over.await(5, java.util.concurrent.TimeUnit.SECONDS) }
+            } finally { talk = null; c.close() }
+        } catch (_: Throwable) {}
+        main.post { then(all.toString().takeIf { it.isNotBlank() && (good || all.length > 20) }) }
+    }
+    /** Stops what is being written now. */
+    fun hush() { try { talk?.cancelProcess() } catch (_: Throwable) {} }
+
+    /** What a picture shows, or the writing in it. The eyes need more memory, so they are opened for this one look and closed again. */
+    fun look(picture: String, question: String, then: (String?) -> Unit) = one.execute {
+        val r = try {
+            engine?.close(); engine = null
+            Engine(EngineConfig(modelPath = file.path, backend = Backend.CPU(), visionBackend = Backend.CPU(), cacheDir = a.codeCacheDir.path)).use { e -> e.initialize()
+                e.createConversation(ConversationConfig(samplerConfig = SamplerConfig(topK = 1, topP = 1.0, temperature = 0.0))).use { c -> c.sendMessage(Contents.of(Content.ImageFile(picture), Content.Text(Chat.safe(question)))).toString() } }
+        } catch (_: Throwable) { null }
+        main.post { then(r) }
+    }
 
     /** Gives the memory back. */
     fun close() {

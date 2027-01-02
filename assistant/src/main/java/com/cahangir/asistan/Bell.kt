@@ -23,7 +23,8 @@ class Bell : BroadcastReceiver() {
         // The phone was off: a message is not sent late without asking.
         val late = System.currentTimeMillis() - p.at > 3 * 60_000
         when (p.kind) {
-            Plan.Kind.REMIND -> Notice.remind(c, p, late)
+            Plan.Kind.REMIND -> { Notice.remind(c, p, late)
+                if (p.every.isNotEmpty()) Plans.add(c, p.kind, Notice.ms(com.cahangir.asistan.core.Skills.next(Notice.time(p.at), p.every, java.time.LocalDateTime.now())), text = p.text, every = p.every) }
             Plan.Kind.MESSAGE -> if (p.mark.isNotEmpty()) {} else if (late) Notice.toSend(c, p, true) else send(c, p)
             Plan.Kind.NIGHT -> Quiet.end(c)
             Plan.Kind.STUDY -> { Quiet.end(c); who(c) { names -> Notice.studyOver(c, names) } }

@@ -29,6 +29,10 @@ import com.cahangir.asistan.core.Sites
 import com.cahangir.asistan.core.Way
 import com.cahangir.asistan.core.Ways
 import com.cahangir.asistan.core.When
+import com.cahangir.asistan.core.Compose
+import com.cahangir.asistan.core.Lessons
+import com.cahangir.asistan.core.Lookup
+import com.cahangir.asistan.core.Skills
 import java.time.LocalDateTime
 
 /** Does what a sentence asks for, and shows each step on the one screen of [a]. */
@@ -38,6 +42,12 @@ class Doing(private val a: MainActivity) {
     private val phone get() = a.phone
     private val minds = lazy { Mind(a) }
     val mind by minds
+    private val everyday by lazy { Everyday(a, this) }
+    private val talking by lazy { Talking(a, this) }
+    private val learned get() = a.learned
+    /** What to go on with after a permission of Settings. */
+    internal var again: (() -> Unit)? = null
+    fun search(t: String) = everyday.search(t)
     private val sender by lazy { Sender(a) }
 
     /** The conversations that were just told, so that "Camala de ki…" and "cavab yaz ki…" answer there. */
@@ -56,15 +66,15 @@ class Doing(private val a: MainActivity) {
     private val close get() = Button("Bağla") { a.home(false) }
 
     /** A new picture of the screen. */
-    private fun show(title: String, note: String = "", vararg buttons: Button = arrayOf(close), rows: List<Row> = emptyList()) {
+    internal fun show(title: String, note: String = "", vararg buttons: Button = arrayOf(close), rows: List<Row> = emptyList()) {
         a.fresh(); a.rest(); a.backWorks(true); a.hideKeyboard(); ui.center(); ui.words(true); ui.line(); ui.typed.setText("")
         ui.title.text = title; ui.sub.text = note; ui.buttons(*buttons); ui.rows(rows)
     }
 
-    private fun say(title: String, note: String = "", speak: String = title) { show(title, note); a.speak(speak) }
+    internal fun say(title: String, note: String = "", speak: String = title) { show(title, note); a.speak(speak) }
 
     /** Something was done. With more to do it goes on; otherwise the assistant leaves by itself. */
-    private fun done(title: String, note: String = "", speak: String = title) {
+    internal fun done(title: String, note: String = "", speak: String = title) {
         show(title, note); used()
         val mine = a.turn
         a.speak(speak) {
@@ -77,12 +87,12 @@ class Doing(private val a: MainActivity) {
     }
 
     /** Listens for what comes next while the screen stays as it is. Silence is fine. */
-    private fun stay() { if (a.canListen) a.listen(none = { ui.sub.text = ui.sub.text.toString().removeSuffix("Eşitmədim, bir də de.").trim() }) { a.run(it, spoken = true) } }
+    internal fun stay() { if (a.canListen) a.listen(none = { ui.sub.text = ui.sub.text.toString().removeSuffix("Eşitmədim, bir də de.").trim() }) { a.run(it, spoken = true) } }
 
-    private fun used() { if (!memory.used) memory.used = true }
+    internal fun used() { if (!memory.used) memory.used = true; if (pending.isNotEmpty()) { learned.sample(said, pending, "kept"); pending = "" } }
 
     /** Opens something else; the assistant leaves the screen and ends. */
-    private fun go(intent: Intent): Boolean = try { a.startActivity(intent); used(); a.finishAndRemoveTask(); true }
+    internal fun go(intent: Intent): Boolean = try { a.startActivity(intent); used(); a.finishAndRemoveTask(); true }
     catch (_: Exception) { say("Açılmadı", "Telefonda buna uyğun app tapılmadı."); false }
 
     private fun now() = LocalDateTime.now()
@@ -90,25 +100,36 @@ class Doing(private val a: MainActivity) {
     // ---- from a sentence to a command ----
 
     fun start(text: String, askAgain: Boolean) {
-        said = text; guessed = false; queue.clear()
+        said = text; guessed = false; pending = ""; queue.clear()
         val own = Phrases.find(text, memory.phrases())
         if (own != null) { queue.addAll(Phrases.order(own.steps.map { Commands.parse(it) })); act(queue.removeFirst(), false); return }
-        act(Commands.parse(text), askAgain)
+        // What was corrected once is right from then on, before any rule.
+        val lessons = learned.lessons(); val taught = Lessons.same(text, lessons)?.let { Commands.parse(it.sentence) }
+        val c = taught ?: Commands.parse(text)
+        if (c is Command.Wrong) { talking.correct(learned.last, c.right); return }
+        if (c is Command.Unknown) Lessons.alike(text, lessons) { Commands.parse(it) }?.let { f -> learned.last = text; guess(text, Commands.parse(f.sentence)); return }
+        if (c !is Command.Unknown) learned.last = text
+        act(c, askAgain)
     }
+
+    /** The model, or a way of speaking learned from a correction, chose this: there is more time to stop it, and what was kept becomes an example. */
+    fun guess(text: String, c: Command) { said = text; guessed = true; pending = Brain.line(c).orEmpty(); act(c, false) }
+    private var pending = ""
 
     private fun act(c: Command, askAgain: Boolean) {
         when (c) {
             is Command.Open -> {
                 val app = Apps.find(c.app, a.apps.get())
                 if (app == null) say("Belə app tapmadım", "“${c.app}” telefonda görünmür.")
-                else { ui.title.text = app.second; ui.sub.text = ""; go(app.first) }
+                else { ui.title.text = app.second; ui.sub.text = ""; learned.used("${app.second} aç"); go(app.first) }
             }
             is Command.Call -> if (c.number != null) confirmCall(Person(0, c.number, c.number), c.who) else find(c.who, "Kimə zəng edim?") { p, w -> confirmCall(p, w) }
             is Command.Message -> {
                 val t = current
                 if (c.who.isEmpty() && t != null && c.at == null) answer(t, c.text)
                 else if (c.app.isNotEmpty() && stranger(c)) Unit
-                else find(c.who, "Kimə yazım?") { p, w -> if (c.text.isEmpty()) askText(p) { message(p, it, c.at, w, c.app) } else message(p, c.text, c.at, w, c.app) }
+                else find(c.who, "Kimə yazım?") { p, w -> if (c.text.isEmpty()) askText(p) { message(p, it, c.at, w, c.app) } else { val ready = Compose.of(c.text, p.name); if (ready.isEmpty()) message(p, c.text, c.at, w, c.app) else {
+                    show("Hansını yazım?", "Kimə: ${p.name}", close, rows = ready.map { t -> Row(t) { message(p, t, c.at, w, c.app) } } + Row("Özüm deyim") { askText(p) { message(p, it, c.at, w, c.app) } }); a.speak("Hansını yazım?") } } }
             }
             is Command.Reply -> current?.let { answer(it, c.text) } ?: find("", "Kimə yazım?") { p, w -> message(p, c.text, null, w) }
             is Command.Alarm -> clock(phone.alarm(c.hour, c.minute), "Zəngli saat %02d:%02d".format(c.hour, c.minute))
@@ -116,7 +137,7 @@ class Doing(private val a: MainActivity) {
             is Command.Torch -> if (phone.torch(c.on)) done(if (c.on) "Fənər yandı" else "Fənər söndü") else say("Fənər işləmədi", "Kamera başqa app-da açıq ola bilər.")
             is Command.Inbox -> inbox(c.app, c.who)
             Command.Missed -> missed()
-            is Command.Remind -> remind(c.text, c.at)
+            is Command.Remind -> if (c.every.isNotEmpty()) repeat(c) else remind(c.text, c.at)
             is Command.Study -> study(c.minutes)
             Command.StudyEnd -> { Plans.drop(a, Plan.Kind.STUDY); Quiet.end(a); missed("Dərs bitdi. ") }
             is Command.Night -> night(c.at)
@@ -130,55 +151,21 @@ class Doing(private val a: MainActivity) {
             is Command.FromPc -> Pc(a, this).bring(c.file)
             Command.Plans -> plans()
             Command.Help -> help()
-            is Command.Say -> { show(c.text, ""); a.speak(c.text) }
-            is Command.Unknown -> unknown(c.text, askAgain)
+            is Command.Say -> { show(c.text, ""); used(); val m = a.turn; a.speak(c.text) { if (m == a.turn) stay() } }
+            is Command.Wrong -> talking.correct(learned.last, c.right)
+            Command.Know -> talking.know()
+            Command.Learned -> talking.lessons()
+            is Command.PcDo -> Pc(a, this).order(c.what, c.arg)
+            is Command.Unknown -> talking.take(c.text, askAgain)
+            else -> { if (c is Command.Media || c is Command.Play || c == Command.Brief || c is Command.Weather) learned.used(said.trim().trimEnd('.', '?', '!')); everyday.act(c) }
         }
     }
 
     /** The clock app takes it without a screen of its own; where it shows one, that is the result. */
     private fun clock(i: Intent, title: String) = try { a.startActivity(i); done(title, "Saat app-ına ötürüldü.") } catch (_: Exception) { say("Saat app-ı tapılmadı") }
 
-    private fun unknown(text: String, askAgain: Boolean) {
-        if (mind.ready) { think(text, askAgain); return }
-        notUnderstood(text, askAgain)
-    }
-
-    private fun think(text: String, askAgain: Boolean) {
-        show("Fikirləşirəm", "“$text”")
-        val mine = a.turn
-        // The ball goes round for as long as it takes; at most 40 s.
-        a.animate(40_000.0, { x -> ui.stage.show(9.0, Motion.Live(orbit = (x * 22) % 1.0)) }) { if (mine == a.turn) notUnderstood(text, false) }
-        mind.ask(Brain.question(text)) { answer ->
-            if (mine != a.turn) return@ask
-            a.rest()
-            val c = answer?.let { Brain.command(it, text) }?.let { m -> if (m is Command.Message) m.copy(app = Az.words(text).map(Az::fold).takeWhile { it != "ki" }.firstNotNullOfOrNull { Ways.named(it) }?.name ?: "") else m }
-            if (c == null || c is Command.Unknown) notUnderstood(text, askAgain && answer?.trim()?.startsWith("ASK") != true) else { guessed = true; act(c, false) }
-        }
-    }
-
-    /** Questions about the world are Gemini's: a model small enough for the phone states wrong things as facts. */
-    private fun gemini(text: String): Array<Button> {
-        val g = phone.gemini ?: return arrayOf(close)
-        return arrayOf(close, Button("Gemini-də soruş", true) {
-            a.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("sual", text))
-            ui.sub.text = "Sual kopyalandı, orada yapışdır."; a.main.postDelayed({ go(g) }, 1100)
-        })
-    }
-
-    /** A sentence the recognizer got wrong looks the same as one we can't do, so a spoken one may be said once more, without a touch. */
-    private fun notUnderstood(text: String, askAgain: Boolean) {
-        queue.clear()
-        val buttons = gemini(text)
-        val offers = offers(text)
-        if (offers.isNotEmpty() && (!askAgain || !a.canListen)) { show("Hansını edim?", "“$text”", *buttons, rows = offers); a.speak("Hansını edim?"); return }
-        if (!askAgain || !a.canListen) { show("Bunu hələ bacarmıram", "“$text”", *buttons); a.speak("Bunu hələ bacarmıram"); return }
-        show("Başa düşmədim", "Eşitdiyim: “$text”. Bir də de.", *buttons, rows = offers)
-        val mine = a.turn
-        a.speak("Başa düşmədim, bir də de") { if (mine == a.turn) a.listen(none = { notUnderstood(text, false) }) { a.run(it, spoken = true, second = true) } }
-    }
-
     /** Someone or some app was named, only the verb was not caught: what it can have been, one touch away. */
-    private fun offers(text: String): List<Row> {
+    internal fun offers(text: String): List<Row> {
         val w = Az.words(text); if (w.size > 14) return emptyList()
         Apps.named(w.map(Az::fold))?.let { i -> Apps.find(w[i], a.apps.get())?.let { app -> return listOf(Row("${app.second} aç") { go(app.first) }) } }
         fun who(i: Int) = People.find(w[i].trim(',', '.', ':', '?', '!'), memory.map(), phone.contacts()) as? People.Found.One
@@ -221,7 +208,10 @@ class Doing(private val a: MainActivity) {
         a.rest()
         a.animate(if (guessed) ms + 1600 else ms, { x -> ui.stage.show(9.0, Motion.Live(close = x)) }) { ui.performHapticFeedback(HapticFeedbackConstants.CONFIRM); then() }
     }
-    private val stop get() = Button("Dayandır", true) { a.home(false) }
+    private val stop get() = Button("Dayandır", true) { stopped() }
+    /** Stopped before anything left. If it was understood wrongly, this is the moment to teach it. */
+    private fun stopped() { val t = said; pending = ""; if (t.isEmpty()) { a.home(false); return }
+        show("Dayandırdım", "“$t”. Heç nə getmədi.", close, Button("Düzünü öyrət", true) { talking.correct(t) }) }
     private fun short(name: String) = name.split(' ').first().let { if (it.length > 11) it.take(10) + "…" else it }
 
     private fun confirmCall(p: Person, said: String) {
@@ -280,7 +270,7 @@ class Doing(private val a: MainActivity) {
             if (far == Phone.Far.COPIED) copy(text); this.go(go)
         }
     }
-    private fun copy(t: String) = a.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("mesaj", t))
+    internal fun copy(t: String) = a.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("mesaj", t))
 
     private fun ringTo(p: Person, text: String, app: String, said: String, rows: List<Row>, note: String, ms: Double, then: () -> Unit) {
         val b = if (said.isEmpty()) arrayOf(stop) else arrayOf(wrong(said) { q, s -> write(q, text, s, app) }, stop)
@@ -428,11 +418,11 @@ class Doing(private val a: MainActivity) {
             rows = if (tried) listOf(Row("App məlumatı", "aç") { ask(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", a.packageName, null)), INBOX) }) else emptyList())
     }
 
-    private fun ask(i: Intent, code: Int) = a.leaveFor { a.startActivityForResult(i, code) }
+    internal fun ask(i: Intent, code: Int) = a.leaveFor { a.startActivityForResult(i, code) }
 
     // ---- later ----
 
-    private fun askWhen(question: String, note: String, then: (LocalDateTime, LocalDateTime?) -> Unit) {
+    internal fun askWhen(question: String, note: String, then: (LocalDateTime, LocalDateTime?) -> Unit) {
         show(question, note)
         val mine = a.turn
         a.speak(question) { if (mine == a.turn) a.listen { heard ->
@@ -453,6 +443,14 @@ class Doing(private val a: MainActivity) {
         if (other != null && other > now() && queue.isEmpty()) ui.rows(listOf(Row("Yox, ${When.say(other, now())}", "dəyiş") { Plans.take(a, p.id); reminder(text, other, at) }))
     }
 
+    /** "Hər gün səhər 9-da xatırlat ki…" */
+    private fun repeat(c: Command.Remind) {
+        if (c.text.isEmpty()) { show("Nəyi xatırladım?"); val mine = a.turn; a.speak("Nəyi xatırladım?") { if (mine == a.turn) a.listen { repeat(c.copy(text = it)) } }; return }
+        if (c.at == null) { askWhen("Saat neçədə?", "“${c.text}”, ${Skills.sayDays(c.every)}") { t, _ -> repeat(c.copy(at = When.Found(Skills.first(t, c.every), emptySet()))) }; return }
+        Plans.add(a, Plan.Kind.REMIND, Notice.ms(c.at.at), text = c.text, every = c.every); val t = "${Skills.sayDays(c.every)} %02d:%02d".format(c.at.at.hour, c.at.at.minute)
+        done("Xatırladacağam", "$t: “${c.text}”. Dayandırmaq üçün “gözləyənlər” de.", "$t xatırladacağam")
+    }
+
     private fun wait(who: String) = reading {
         find(who, "Kimi gözləyim?") { p, _ ->
             val t = now(); val until = if (t.hour < 17) t.withHour(20).withMinute(0) else t.plusHours(3)
@@ -470,7 +468,7 @@ class Doing(private val a: MainActivity) {
             val t = When.say(Notice.time(p.at), now())
             when (p.kind) {
                 Plan.Kind.MESSAGE -> Row("${p.who}${if (p.way.isEmpty()) "" else ", " + p.way}\n“${p.text}”", t) { plan(p) }
-                Plan.Kind.REMIND -> Row(p.text, t) { plan(p) }
+                Plan.Kind.REMIND -> Row(p.text, if (p.every.isEmpty()) t else Skills.sayDays(p.every) + " " + t.takeLast(5)) { plan(p) }
                 Plan.Kind.STUDY -> Row("Dərs rejimi bitir", t) { plan(p) }
                 Plan.Kind.NIGHT -> Row("Gecə sakitliyi bitir", t) { plan(p) }
                 Plan.Kind.WAIT -> Row("${p.who} yazanda de", "$t-dək") { plan(p) }
@@ -486,7 +484,7 @@ class Doing(private val a: MainActivity) {
             Tele.cancel(a, p.mark, p.text) { ok, why -> if (mine != a.turn) { if (ok) Plans.take(a, p.id); return@cancel }; if (ok) then() else { show("Geri ala bilmədim", "$why Telegram-da söhbəti açıb planlaşdırılmış mesajı özün silə bilərsən.", Button("Geri") { plans() }, Button("Siyahıdan çıxar", true) { Plans.take(a, p.id); plans() }); a.speak("Geri ala bilmədim") } }
         }
         fun again(at: Long = p.at, text: String = p.text) = back {
-            if (Plans.take(a, p.id) != null) { if (p.mark.isNotEmpty()) { schedule(Person(1, p.who, p.number), text, Notice.time(at), null, "", p.way); return@back }; Plans.add(a, p.kind, at, p.who, p.number, text, p.way) }; plans() }
+            if (Plans.take(a, p.id) != null) { if (p.mark.isNotEmpty()) { schedule(Person(1, p.who, p.number), text, Notice.time(at), null, "", p.way); return@back }; Plans.add(a, p.kind, at, p.who, p.number, text, p.way, every = p.every) }; plans() }
         val editable = p.kind == Plan.Kind.MESSAGE || p.kind == Plan.Kind.REMIND
         show(if (p.kind == Plan.Kind.MESSAGE) p.who else if (p.kind == Plan.Kind.REMIND) "Xatırlatma" else "Dayandırılsın?", (if (editable) "“${p.text}”\n" else "") + When.say(Notice.time(p.at), now()),
             Button("Qalsın") { plans() }, Button("Sil", true) { back { Plans.take(a, p.id); if (p.kind == Plan.Kind.STUDY || p.kind == Plan.Kind.NIGHT) Quiet.end(a); InboxReader.loosen(a); plans() } },
@@ -542,13 +540,14 @@ class Doing(private val a: MainActivity) {
 
     private fun recall(question: String, askAgain: Boolean) {
         val f = Facts.find(question, memory.facts())
-        if (f.isEmpty()) { if (memory.facts().isEmpty()) notUnderstood(question, askAgain) else { show("Bunu mənə deməmisən", "“$question”", *gemini(question)); a.speak("Bunu mənə deməmisən") }; return }
+        // Nothing of the user's own was told about it: then it is a question about the world, or talk.
+        if (f.isEmpty()) { if (Lookup.asks(question)) talking.world(question) else if (memory.facts().isNotEmpty() && Az.words(question).map(Az::fold).any { it.endsWith("um") || it.endsWith("im") || it.startsWith("qoy") || it.startsWith("ver") || it.startsWith("yad") }) { show("Bunu mənə deməmisən", "“$question”. De: “Yadında saxla, …”, bir də unutmaram."); a.speak("Bunu mənə deməmisən") } else if (guessed || !mind.ready) talking.talk(question) else talking.take(question, askAgain); return }
         val day = When.day(Notice.time(f[0].at), now())
         show("“${f[0].text}”", "${day.replaceFirstChar { it.uppercase() }} demisən.", close, rows = f.drop(1).take(5).map { Row(it.text, When.day(Notice.time(it.at), now())) { fact(it) } })
         a.speak(f[0].text)
     }
     private fun fact(f: Fact) = show("“${f.text}”", When.say(Notice.time(f.at), now()), Button("Qalsın") { facts() }, Button("Unut", true) { memory.facts(memory.facts() - f); facts() })
-    private fun facts() { val all = memory.facts().reversed(); show("Yadımda saxladıqlarım", if (all.isEmpty()) "Hələ heç nə. De: “Yadında saxla, …”" else "", back(), rows = all.take(100).map { f -> Row(f.text, When.day(Notice.time(f.at), now())) { fact(f) } }) }
+    internal fun facts() { val all = memory.facts().reversed(); show("Yadımda saxladıqlarım", if (all.isEmpty()) "Hələ heç nə. De: “Yadında saxla, …”" else "", back(), rows = all.take(100).map { f -> Row(f.text, When.day(Notice.time(f.at), now())) { fact(f) } }) }
 
     private fun teach(c: Command.Teach) {
         val steps = c.steps.map { it to Commands.parse(it) }
@@ -712,6 +711,7 @@ class Doing(private val a: MainActivity) {
     fun back(code: Int, ok: Boolean, data: Intent?): Boolean {
         when (code) {
             INBOX -> if (InboxReader.allowed(a)) { InboxReader.open(a) {}; missed() } else askInbox(tried = true)
+            WRITE -> { val f = again; again = null; if (Settings.System.canWrite(a)) f?.invoke() ?: a.home(false) else a.home(false) }
             QUIET -> if (Quiet.allowed(a)) { val f = after; after = null; f?.invoke() ?: a.home(false) } else askQuiet(tried = true)
             FILE -> {
                 val uri = data?.data
@@ -729,7 +729,7 @@ class Doing(private val a: MainActivity) {
 
     // ---- what it can do, and settings ----
 
-    private val examples = listOf("Nə qaçırmışam?", "00:00-da Camala yaz ki, ad günün mübarək", "Camal yazanda mənə de", "Dərsə başlayıram", "Yadında saxla, kitabı Camala verdim", "Kitab kimdədir?",
+    private val examples = listOf("Salam, necəsən?", "Günüm necədir?", "Sabah hava necə olacaq?", "Növbəti mahnı", "Siyahıya süd və çörək yaz", "100 dollar neçə manatdır?", "Nizami Gəncəvi kimdir?", "Hər gün səhər 9-da xatırlat ki, su iç", "Səhv başa düşdün", "Məni necə tanıyırsan?", "Ayselə ad günü təbriki yaz", "28 May metrosuna yol göstər", "Kompüteri kilidlə", "Səsi azalt", "Nə qaçırmışam?", "00:00-da Camala yaz ki, ad günün mübarək", "Camal yazanda mənə de", "Dərsə başlayıram", "Yadında saxla, kitabı Camala verdim", "Kitab kimdədir?",
         "Gecən xeyrə, 7-də oyat", "Hesablarıma bax", "Camala Telegram-dan yaz ki, gəlirəm", "YouTube baxışlarım", "Fizika faylını kompüterdən gətir", "Axşam 8-də xatırlat ki, dərmanı al", "Evə gedirəm deyəndə mamama yaz ki, çıxdım, sonra xəritəni aç")
     fun hint(): String = "Məsələn: “${examples[(System.currentTimeMillis() / 60_000 % examples.size).toInt()]}”"
     fun help() { show("Belə deyə bilərsən", rows = examples.map { e -> Row(e) { ui.rows(emptyList()); show("“$e”", "Bunu elə bu sözlərlə de. Yalnız adı və vaxtı dəyiş.") } }); a.speak("Belə deyə bilərsən") }
@@ -740,9 +740,9 @@ class Doing(private val a: MainActivity) {
         val names = memory.names()
         show("Ayarlar", rows = a.todo().filter { it.note != "qoş" } + listOfNotNull(
             Row("Nə edə bilirəm", "bax") { help() },
+            Row("Səni necə tanıyıram", "${memory.facts().size + learned.lessons().size}") { talking.know(back()) },
             Row("Hesablarım və mesajlar", Pages.all(a).size.let { if (it == 0) "əlavə et" else "$it" }) { accounts() },
             Row("Gözləyənlər", "${Plans.all(a).size + Plans.due(a).size}") { plans() },
-            Row("Yadımda saxladıqlarım", "${memory.facts().size}") { facts() },
             Row("Mənim sözlərim", "${memory.phrases().size}") { phrases() },
             Row("Tanıdığım adlar", "${names.size}") { names() },
             Row("Uzun giriş", listOf("gündə bir dəfə", "hər dəfə", "heç vaxt")[memory.opening]) { memory.opening = (memory.opening + 1) % 3; settings() },
@@ -752,6 +752,7 @@ class Doing(private val a: MainActivity) {
             else Row("Mənə kim yazıb", "qoş") { memory.noInbox = false; askInbox() },
             Row("Dərsdə açılacaq fayl", memory.studyFile?.second ?: "seç") { pickFile() },
             Row("Telefondakı AI", mind.state()) { mindScreen() },
+            Row("Daha güclü söhbət", if (talking.strong.on) "Gemini" else "sönülü") { talking.strongScreen(back()) },
             Row("Kompüter", if (memory.pc == null) "qoş" else "qoşulub") { Pc(a, this).screen() },
             if (a.ear.record.isEmpty()) null else Row("Son dinləmənin qeydi", "kopyala") { a.copyRecord() },
         ))
@@ -775,8 +776,8 @@ class Doing(private val a: MainActivity) {
     }
 
     private fun screen(t: String, n: String, b: Array<out Button>, r: List<Row>) = show(t, n, *b, rows = r)
-    private fun mindScreen() = mind.screen(this, ::screen, back())
+    internal fun mindScreen() = mind.screen(this, ::screen, back())
     private fun senderScreen() = sender.screen(::screen, Button("Geri") { carriers() })
 
-    companion object { const val INBOX = 11; const val QUIET = 12; const val FILE = 13 }
+    companion object { const val INBOX = 11; const val QUIET = 12; const val FILE = 13; const val WRITE = 14 }
 }

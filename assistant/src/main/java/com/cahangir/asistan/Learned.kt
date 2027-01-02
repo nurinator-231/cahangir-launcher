@@ -31,6 +31,7 @@ class Learned(private val c: Context) {
     fun habits(): List<Pair<String, Int>> = uses().groupBy { it.what }.map { (w, u) -> w to u.map { it.day }.toSet().size }.sortedByDescending { it.second }
     fun dropHabit(w: String) = save("uses", uses().filter { it.what != w }) { JSONObject().put("w", it.what).put("d", it.day).put("h", it.hour) }
     private fun quiet() = prefs.getStringSet("quiet", emptySet())!!
+    var askedCalendar get() = prefs.getBoolean("calendar", false); set(v) = prefs.edit().putBoolean("calendar", v).apply()
     var watches get() = prefs.getBoolean("watches", true); set(v) = prefs.edit().putBoolean("watches", v).apply()
 
     /** The talk goes on where it was when the assistant is opened again within two hours. */

@@ -40,6 +40,12 @@ class MainActivity : Activity() {
     internal lateinit var ui: Screen
     internal lateinit var phone: Phone
     internal lateinit var memory: Memory
+    internal lateinit var learned: Learned
+    /** Everything the recognizer took the last sentence for, the likeliest first. */
+    internal var readings = emptyList<String>()
+    private var keeps = false
+    /** A new picture of the screen while the voice goes on. */
+    internal fun settle(draw: () -> Unit) { keeps = true; try { draw() } finally { keeps = false } }
     internal lateinit var ear: Ear
     internal lateinit var voice: Voice
     internal lateinit var sound: Sound
@@ -70,7 +76,7 @@ class MainActivity : Activity() {
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
         seenAt = SystemClock.elapsedRealtime()
-        phone = Phone(this); memory = Memory(this); ear = Ear(this); voice = Voice(this); sound = Sound(this); doing = Doing(this)
+        phone = Phone(this); memory = Memory(this); learned = Learned(this); ear = Ear(this); voice = Voice(this); sound = Sound(this); doing = Doing(this)
         window.setDecorFitsSystemWindows(false)
         ui = Screen(this)
         setContentView(ui)
@@ -170,7 +176,11 @@ class MainActivity : Activity() {
     /** What waits for the user: due messages, who wrote, a file from the computer. */
     private fun waiting(talks: List<Inbox.Talk> = if (memory.news > 0) Inbox.talks(InboxReader.notes()) else emptyList()) =
         Notice.due(this).map { (title, go) -> Row(title, "göndər") { try { go.send() } catch (_: Exception) {} } } +
-            (if (talks.isEmpty()) emptyList() else listOf(Row(Inbox.names(talks), "oxu") { doing.missed() })) + listOfNotNull(fromPc)
+            (if (talks.isEmpty()) emptyList() else listOf(Row(Inbox.names(talks), "oxu") { doing.missed() })) + listOfNotNull(fromPc) + offer()
+
+    /** One thing that is usually done at this hour, or the day after a night's sleep. */
+    private fun offer(): List<Row> = if (morning) listOf(Row("Günüm necədir?", "xülasə") { run("Günüm necədir") }) else learned.usual()?.let { w -> listOf(Row(w, "adətən bu vaxt") { run(w) }) } ?: emptyList()
+    private var morning = false
 
     /** Who wrote, as one line to touch. */
     internal fun news(): List<Inbox.Talk> {
@@ -197,6 +207,7 @@ class MainActivity : Activity() {
         val mine = turn
         ui.words(true, animate)
         greeted = turn
+        morning = memory.slept
         val new = news(); val hi = hello
         memory.slept = false
         speak(hi + if (memory.news == 2 && new.isNotEmpty()) ". ${Inbox.names(new)}." else "") { hear(mine) }
@@ -218,7 +229,7 @@ class MainActivity : Activity() {
     }
 
     /** A new screen: whatever the old one was doing stops. */
-    internal fun fresh() { turn++; main.removeCallbacksAndMessages(null); motion?.cancel(); ear.stop(); voice.stop(); opening = false; backWorks(false); if (searching != null || entering != null) { searching = null; entering = null; ui.line(); ui.typed.setText(""); hideKeyboard() } }
+    internal fun fresh() { turn++; main.removeCallbacksAndMessages(null); motion?.cancel(); ear.stop(); if (!keeps) voice.stop(); opening = false; backWorks(false); if (searching != null || entering != null) { searching = null; entering = null; ui.line(); ui.typed.setText(""); hideKeyboard() } }
     internal fun rest() = ui.stage.show(9.0)
 
     internal fun backWorks(on: Boolean) {
@@ -287,6 +298,7 @@ class MainActivity : Activity() {
             override fun partly(text: String) { if (mine == turn) { if (ask == null && text.count { it == ' ' } >= 2 && Commands.parse(text) is Command.Unknown) doing.mind.prepare(); if (ask == null) { ui.title.text = text; ui.rows(emptyList()); ui.sub.text = "" } else ui.sub.text = text } }
             override fun heard(all: List<String>) {
                 if (mine != turn) return
+                if (ask == null) readings = all
                 val text = if (ask == null) Commands.best(all, ::knows) else all.firstOrNull()
                 when {
                     text != null -> { listened(); if (ask != null) ask(text) else run(text, spoken = true) }
