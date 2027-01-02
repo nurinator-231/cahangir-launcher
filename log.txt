@@ -1,0 +1,28 @@
+  31.2       steady 4, install: Performing Streamed Install
+Success
+  31.3 ok    installed
+  31.8 Android 16, size Physical size: 1080x2400
+  51.9       contacts: Row: 0 display_name=Mamam, data1=0501112233
+Row: 1 display_name=Camal Usta, data1=0502223344
+Row: 2 display_name=Aysel Dost, data1=0503334455
+Row: 3 display_name=Aysel Qonsu, data1=0504445566
+Row: 4 display_name=Zaur, data1=0505556677
+  52.3       fake chat: Performing Streamed Install
+Success
+  57.9 ok    the reader is not running while the assistant is closed
+  69.8 ok    says on opening who wrote
+  86.2 ok    nə qaçırmışam
+  86.5       Danış | 636s qrupu və Mamam yazıb | Cavab üçün de: “Mamama yaz ki…” | 636s&#10;sabah ders var | WhatsApp | Mamam&#10;evde corek yoxdur | WhatsApp, 2 | Bağla
+ 104.1 ok    anam nə yazıb: reads her messages
+ 123.9 ok    answers through the notification, without opening WhatsApp
+ 148.6 ok    no notification: opens WhatsApp with the text
+ 151.7 ok    and leaves the sending to the user
+ 155.8 ok    and the reader lets go when the screen closes
+ 216.1 ok    the message goes by itself
+ 218.2 ok    and the accessibility service is off again: null
+ 218.3 ok    sent once
+ 256.3 ok    another person's chat on the screen: nothing is pressed
+ 256.3 ok    and it is off again
+ 256.5 ok    never crashed 
+
+0 wrong
