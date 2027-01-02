@@ -1,0 +1,123 @@
+Starting a Gradle Daemon (subsequent builds will be faster)
+> Task :checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :processResources NO-SOURCE
+> Task :compileKotlin
+> Task :compileJava NO-SOURCE
+> Task :classes UP-TO-DATE
+
+> Task :run
+WARNING: A restricted method in java.lang.System has been called
+WARNING: java.lang.System::loadLibrary has been called by com.google.ai.edge.litertlm.NativeLibraryLoader in an unnamed module (file:/home/runner/.gradle/caches/modules-2/files-2.1/com.google.ai.edge.litertlm/litertlm-jvm/0.20.0/cb9fb94a37ce9775c6f716d1824e6b345babfeaf/litertlm-jvm-0.20.0.jar)
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
+WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+
+WARNING: Logging before InitGoogle() is written to STDERR
+W0000 00:00:1798875909.243724    2684 litert_lm_loader.cc:580] TFLite model type: tf_lite_vision_encoder not found for backend constraints. Skipping.
+W0000 00:00:1798875909.243744    2684 litert_lm_loader.cc:580] TFLite model type: tf_lite_audio_encoder_hw not found for backend constraints. Skipping.
+W0000 00:00:1798875909.243746    2684 litert_lm_loader.cc:598] TFLite model type: tf_lite_vision_encoder not found for prefer activation type. Use system's default backend activation type. System's default activation type for Text decoder is fp16. Vision encoder and audio encoder default is fp32.
+W0000 00:00:1798875909.243748    2684 litert_lm_loader.cc:598] TFLite model type: tf_lite_audio_encoder_hw not found for prefer activation type. Use system's default backend activation type. System's default activation type for Text decoder is fp16. Vision encoder and audio encoder default is fp32.
+W0000 00:00:1798875909.243751    2705 litert_lm_loader.cc:441] Section not found: SP_Tokenizer (tf_lite_prefill_decode)
+W0000 00:00:1798875909.243764    2705 litert_lm_loader.cc:441] Section not found: SP_Tokenizer
+W0000 00:00:1798875909.243766    2705 litert_lm_loader.cc:441] Section not found: HF_Tokenizer_Zlib (tf_lite_prefill_decode)
+INFO: [environment.cc:36] Creating LiteRT environment with options
+INFO: [accelerator_registry.cc:54] RegisterAccelerator: ptr=0x7f5a16ef8090, name=CpuAccelerator
+INFO: [cpu_registry.cc:75] XNNPACK CPU accelerator registered.
+INFO: [magic_number_utils.cc:102] Loaded: num_subgraphs=1190, num_signatures=7
+INFO: [magic_number_utils.cc:110]   signature=prefill_1024, subgraph_index=0, num_tensors=1105, num_inputs=68, num_outputs=64, num_ops=446
+INFO: [magic_number_utils.cc:110]   signature=prefill_256, subgraph_index=1, num_tensors=1105, num_inputs=68, num_outputs=64, num_ops=446
+INFO: [magic_number_utils.cc:110]   signature=prefill_64, subgraph_index=2, num_tensors=1105, num_inputs=68, num_outputs=64, num_ops=446
+INFO: [magic_number_utils.cc:110]   signature=prefill_16, subgraph_index=3, num_tensors=1105, num_inputs=68, num_outputs=64, num_ops=446
+INFO: [magic_number_utils.cc:110]   signature=prefill_4, subgraph_index=4, num_tensors=1105, num_inputs=68, num_outputs=64, num_ops=446
+INFO: [magic_number_utils.cc:110]   signature=prefill_1, subgraph_index=5, num_tensors=1112, num_inputs=68, num_outputs=64, num_ops=458
+INFO: [magic_number_utils.cc:110]   signature=decode, subgraph_index=6, num_tensors=1112, num_inputs=68, num_outputs=65, num_ops=473
+INFO: [magic_number_utils.cc:114] Magic number configs: num_configs=1
+INFO: [magic_number_utils.cc:121]   config[0]: magic_number=4099, target_number=4096, signature_prefix=null
+INFO: [magic_number_utils.cc:552] 144 tensors of signature prefill_1024 have been updated for magic number  4099 to target number 4096
+INFO: [magic_number_utils.cc:552] 144 tensors of signature prefill_256 have been updated for magic number  4099 to target number 4096
+INFO: [magic_number_utils.cc:552] 144 tensors of signature prefill_64 have been updated for magic number  4099 to target number 4096
+INFO: [magic_number_utils.cc:552] 144 tensors of signature prefill_16 have been updated for magic number  4099 to target number 4096
+INFO: [magic_number_utils.cc:552] 144 tensors of signature prefill_4 have been updated for magic number  4099 to target number 4096
+INFO: [magic_number_utils.cc:552] 144 tensors of signature prefill_1 have been updated for magic number  4099 to target number 4096
+INFO: [magic_number_utils.cc:552] 153 tensors of signature decode have been updated for magic number  4099 to target number 4096
+INFO: [compiled_model.cc:1177] Flatbuffer model initialized directly from incoming litert model.
+INFO: Created TensorFlow Lite XNNPACK delegate for CPU.
+INFO: [environment.cc:36] Creating LiteRT environment with options
+WARNING: [npu_registry.cc:34] NPU accelerator could not be loaded and registered: kLiteRtStatusErrorNotFound.
+INFO: [accelerator_registry.cc:54] RegisterAccelerator: ptr=0x7f598e7b3080, name=GPU WebGPU
+INFO: [gpu_registry.cc:121] Statically linked GPU accelerator registered.
+INFO: [accelerator_registry.cc:54] RegisterAccelerator: ptr=0x7f598e7b6830, name=CpuAccelerator
+INFO: [cpu_registry.cc:75] XNNPACK CPU accelerator registered.
+W0000 00:00:1798875925.905185    2684 litert_lm_loader.cc:580] TFLite model type: tf_lite_vision_encoder not found for backend constraints. Skipping.
+W0000 00:00:1798875925.905198    2684 litert_lm_loader.cc:580] TFLite model type: tf_lite_audio_encoder_hw not found for backend constraints. Skipping.
+W0000 00:00:1798875925.905199    2684 litert_lm_loader.cc:598] TFLite model type: tf_lite_vision_encoder not found for prefer activation type. Use system's default backend activation type. System's default activation type for Text decoder is fp16. Vision encoder and audio encoder default is fp32.
+W0000 00:00:1798875925.905201    2684 litert_lm_loader.cc:598] TFLite model type: tf_lite_audio_encoder_hw not found for prefer activation type. Use system's default backend activation type. System's default activation type for Text decoder is fp16. Vision encoder and audio encoder default is fp32.
+loaded in 17125 ms; VmHWM: 1323940 kB  VmRSS: 994060 kB  RssAnon: 638976 kB
+I0000 00:00:1798875945.603085    2714 llm_litert_compiled_model_executor.cc:2024] Sampler handles decode input: false (can_handle_input=false, decode_takes_tokens=true, speculative_decoding_off=true, local_mask_ok=true)
+ok    19797 ms  necəsən bu gün  ->  ASK  ->  null
+ok    14614 ms  bu gün çox yoruldum  ->  MESSAGE|User|Bu gün çox yoruldum  ->  null
+ok    14658 ms  sabahkı imtahandan qorxuram  ->  STUDY|45  ->  null
+ok    13928 ms  canım sıxılır nə edim  ->  ASK  ->  null
+ok    14968 ms  mənə bir zarafat danış  ->  MESSAGE|Mənə|Bir zarafat danış  ->  null
+ACTS  14091 ms  sən kimsən  ->  OPEN|assistant  ->  Open(app=assistant)
+ok    13856 ms  sən məni sevirsən  ->  ASK  ->  null
+ok    14187 ms  hansı musiqini dinləyim dərs oxuyanda  ->  ASK  ->  null
+ok    13985 ms  dostumla dalaşmışam  ->  RECALL  ->  null
+ok    13908 ms  vlogumuz üçün mənə bir ideya ver  ->  ASK  ->  null
+ACTS  15542 ms  bu gün nə bişirim evdə yumurta və pomidor var  ->  PLANS|bu gün nə bişirim evdə yumurta və pomidor var  ->  Plans
+ok    14228 ms  xətti cəbri necə öyrənim  ->  ASK  ->  null
+ok    14136 ms  həyatın mənası nədir səncə  ->  ASK  ->  null
+ok    13958 ms  C dilini öyrənmək istəyirəm haradan başlayım  ->  ASK  ->  null
+ok    13961 ms  sən Siridən ağıllısan  ->  ASK  ->  null
+ok    15465 ms  mənə qısa bir nağıl danış  ->  MESSAGE|me|mənə qısa bir nağıl danış  ->  null
+ok    14085 ms  təyyarə havada necə qalır  ->  ASK  ->  null
+ACTS  14536 ms  yuxum gəlmir  ->  NIGHT|00:00  ->  Night(at=Found(at=2027-01-03T00:00, used=[0], other=null))
+ok    14075 ms  qəhvə içim yoxsa çay  ->  ASK  ->  null
+ok    14954 ms  çox sağ ol kömək etdin  ->  MESSAGE|User|Çox sağ ol kömək etdin  ->  null
+ok    13688 ms  bu gün hava soyuqdur  ->  ASK  ->  null
+ok    13771 ms  mənimlə ingiliscə danış  ->  ASK  ->  null
+ok    14959 ms  atam mənə hirslənib  ->  RECALL|atam mənə hirslənib  ->  null
+ok    13988 ms  Camal yaxşı oğlandır  ->  CALL|Camal  ->  null
+ok    14135 ms  mən proqramçı olmaq istəyirəm  ->  ASK  ->  null
+ok    14048 ms  işığın sürəti nə qədərdir  ->  ASK  ->  null
+ACTS  0 ms  sən nə bacarırsan  ->  rules  ->  Help
+ok    15357 ms  dünən kinoya getdik əla idi  ->  MESSAGE|siz|dünən kinoya getdik əla idi  ->  null
+ACTS  14015 ms  bu gün günüm yaxşı keçmədi  ->  MISSED  ->  Missed
+ACTS  13995 ms  imtahandan yaxşı qiymət aldım  ->  VIEWS  ->  Views
+ok    14497 ms  nə edim ki səhərlər tez durum  ->  STUDY|30  ->  null
+ok    13877 ms  qorxulu film məsləhət gör  ->  ASK  ->  null
+ACTS  15105 ms  sabah görüşüm var nə geyinim  ->  PLANS|sabah görüşüm var nə geyinim  ->  Plans
+ok    14263 ms  velosiped sürməyi öyrənmək istəyirəm  ->  STUDY|60  ->  null
+ok    13559 ms  darıxıram  ->  ASK  ->  null
+ok    15584 ms  idmana başlamaq istəyirəm amma tənbələm  ->  REMEMBER|idmana başlamaq istəyirəm amma tənbələm  ->  null
+ok    15322 ms  sən yuxu görürsən  ->  REMIND|yuxu görürsən|00:00  ->  null
+ok    13864 ms  kompüterim çox yavaş işləyir  ->  ASK  ->  null
+ok    14390 ms  dərs oxuyanda yuxum gəlir  ->  STUDY|45  ->  null
+ok    13698 ms  anama nə hədiyyə alım  ->  ASK  ->  null
+ok    13896 ms  pul yığmağı necə öyrənim  ->  ASK  ->  null
+ok    13883 ms  robotlar insanları əvəz edəcək  ->  ASK  ->  null
+ok    13577 ms  futbola baxırsan  ->  ASK  ->  null
+ok    13600 ms  mən çox utancağam  ->  ASK  ->  null
+ok    14472 ms  gitara çalmağı öyrənirəm barmaqlarım ağrıyır  ->  STUDY|30  ->  null
+ok    13999 ms  telefona çox baxıram necə azaldım  ->  ASK  ->  null
+ok    15139 ms  qrup yoldaşım işini görmür  ->  RECALL|qrup yoldaşım işini görmür  ->  null
+ACTS  14904 ms  bu həftə sonu nə edim  ->  PLANS|bu həftə sonu nə edim  ->  Plans
+ok    13767 ms  Fransanın paytaxtı haradır  ->  ASK  ->  null
+ok    13920 ms  Nizami Gəncəvi kimdir  ->  ASK  ->  null
+ACTS  0 ms  fotosintez nədir  ->  rules  ->  Recall(question=fotosintez nədir)
+ok    14108 ms  Bakının əhalisi neçə nəfərdir  ->  ASK  ->  null
+ok    14130 ms  Ay Yerdən nə qədər uzaqdır  ->  ASK  ->  null
+ok    14072 ms  Eynşteyn nə vaxt anadan olub  ->  ASK  ->  null
+ACTS  0 ms  Arduino nədir  ->  rules  ->  Recall(question=Arduino nədir)
+ACTS  0 ms  termodinamikanın birinci qanunu nədir  ->  rules  ->  Recall(question=termodinamikanın birinci qanunu nədir)
+ok    14176 ms  İkinci Dünya müharibəsi nə vaxt bitib  ->  ASK  ->  null
+ok    14033 ms  Şah İsmayıl Xətai kim olub  ->  ASK  ->  null
+ok    14192 ms  F-16 təyyarəsini kim istehsal edir  ->  ASK  ->  null
+ok    13677 ms  Python dilini kim yaradıb  ->  ASK  ->  null
+ok    13815 ms  Everest dağının hündürlüyü nə qədərdir  ->  ASK  ->  null
+ok    13952 ms  Üzeyir Hacıbəyov kimdir  ->  ASK  ->  null
+ACTS  0 ms  qara dəlik nədir  ->  rules  ->  Recall(question=qara dəlik nədir)
+ok    14037 ms  Yaponiyanın paytaxtı haradır  ->  ASK  ->  null
+ok    13797 ms  Titanik nə vaxt batıb  ->  ASK  ->  null
+ok    14003 ms  işığın sürəti nə qədərdir  ->  ASK  ->  null
+ok    14101 ms  insan bədənində neçə sümük var  ->  ASK  ->  null
+ok    13753 ms  Tesla şirkətini kim yaradıb  ->  ASK  ->  null
