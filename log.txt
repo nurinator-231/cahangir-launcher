@@ -1,0 +1,64 @@
+  38.7       steady 4, install: Performing Streamed Install
+Success
+  38.8 ok    installed
+  39.2 Android 16, size Physical size: 1080x2400
+  70.3 ok    offers the download
+  80.2       old: Performing Streamed Install
+Success
+ 116.0       on the screen: Danış | Yüklənir, %2 | Asistanı bağlaya bilərsən, yükləmə davam edir. Bildirişlərdə də görünür. | Geri | Dayandır
+ 149.0       the old way after 30 s: Danış | Yüklənir, %19 | Asistanı bağlaya bilərsən, yükləmə davam edir. Bildirişlərdə də görünür. | Geri | Dayandır
+ 149.1       JOB #u0a106/-101: 180f736 com.android.providers.downloads/.MediaScanTriggerJob
+    Required constraints: CHARGING IDLE FLEXIBILITY [0x200005]
+    Unsatisfied constraints: IDLE [0x4]
+    Num Required Flexible constraints: 0
+      readyNotDozing: true
+      readyNotRestrictedInBg: true
+      readyComponentEnabled: true
+  JOB #u0a106/-100: 21885b7 com.android.providers.downloads/.DownloadIdleService
+    Required constraints: CHARGING TIMING_DELAY DEADLINE IDLE FLEXIBILITY [0xc0200005]
+    Unsatisfied constraints: DEADLINE IDLE [0x40000004]
+    Num Required Flexible constraints: 0
+      readyNotDozing: true
+Failed to write while dumping service jobscheduler: Broken pipe
+ 149.2       total 2423688
+drwxrws--- 2 u0_a217 ext_data_rw       4096 2027-01-02 09:33 .
+drwxrws--- 3 u0_a217 ext_data_rw       4096 2027-01-02 09:32 ..
+-rw-rw---- 1 u0_a106 ext_data_rw 2481831936 2027-01-02 09:33 gemma-4-E2B-it.litertlm
+ 152.5       new: Performing Streamed Install
+Success
+ 192.1       Danış | Yüklənir, %38 | 964 / 2481 MB, saniyədə 14,4 MB, təxminən 2 dəqiqə qalıb&#10;&#10;Asistanı bağlaya bilərsən, yükləmə davam edir. Bildirişlərdə də görünür. | Yükləmənin qeydi | kopyala | Geri | Dayandır
+ 195.1 ok    it goes on by itself in the new version and says how much
+ 195.2       <?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <boolean name="mobile" value="false" />
+    <string name="log">09:33:57 iş qəbul olundu, şəbəkə 1&#10;09:33:57 köhnə yükləmə: hal 2, səbəb 0, 588221168 bayt&#10;09:33:58 iş başladı&#10;09:33:59 götürüldü: 588221168&#10;09:34 588221168 baytdan, cavab 206, us.aws.cdn.hf.co, GOOD</string>
+    <boolean name="want" value="true" />
+</map>
+run-as: package not debuggable: com.cahangir.asistan
+ 204.4 ok    and while the assistant is closed 1036 -> 1091 MB
+ 204.5 ok    the notification shows it: android.title=String (Yüklənir, %43)                 android.text=String (1076 / 2481 MB, saniyədə 9,6 MB, təxminən 2 dəqiqə qalıb)                 android.title=String (AT Translated Set 2 keyboard c
+ 236.8 ok    a limited network: says what it waits for
+ 241.2 ok    and takes nothing
+ 245.0 ok    until told to
+ 251.1 ok    no network: says so
+ 254.8 ok    and goes on when it is back
+ 282.8 ok    stopped by force at 1105 MB it goes on from there
+ 282.9 ok    nothing thrown away
+ 288.6 ok    can be stopped
+ 293.0 ok    and keeps what came
+ 299.2 ok    and goes on
+ 386.2 ok    the whole file comes with the assistant closed, and is the right one
+ 386.3       <?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <boolean name="mobile" value="false" />
+    <boolean name="checked" value="true" />
+    <boolean name="fresh" value="true" />
+    <string name="log">09:33:57 iş qəbul olundu, şəbəkə 1&#10;09:33:57 köhnə yükləmə: hal 2, səbəb 0, 588221168 bayt&#10;09:33:58 iş başladı&#10;09:33:59 götürüldü: 588221168&#10;09:34 588221168 baytdan, cavab 206, us.aws.cdn.hf.co, GOOD&#10;09:34:47 iş dayandırıldı: 7&#10;09:34:47 java.net.SocketException: Socket closed&#10;09:34:47 iş başladı&#10;09:34:47 iş dayandırıldı: 7&#10;09:34:48 iş başladı&#10;09:34:50 iş bitdi, davam: true&#10;09:34:54 iş qəbul olundu, şəbəkə 2&#10;09:35:26 iş qəbul olundu, şəbəkə 1&#10;09:35:26 iş başladı&#10;09:35:27 1093874663 baytdan, cavab 206, us.aws.cdn.hf.co, METERED&#10;09:35:28 iş dayandırıldı: 7&#10;09:35:28 java.net.SocketException: Software caused connection abort&#10;09:35:36 iş başladı&#10;09:35:37 1104446633 baytdan, cavab 206, us.aws.cdn.hf.co, METERED&#10;09:35:40 iş qəbul olundu, şəbəkə 1&#10;09:35:41 1105286507 baytdan, cavab 206, us.aws.cdn.hf.co, METERED&#10;09:35:42 iş başladı&#10;09:36:08 dayandırıldı&#10;09:36:08 iş bitdi, davam: false&#10;09:36:08 iş dayandırıldı: 1&#10;09:36:20 iş qəbul olundu, şəbəkə 1&#10;09:36:21 iş başladı&#10;09:36:21 1361771988 baytdan, cavab 206, us.aws.cdn.hf.co, GOOD&#10;09:37:48 yoxlama: true&#10;09:37:48 iş bitdi, davam: false</string>
+    <boolean name="want" value="false" />
+</map>
+run-as: package not debuggable: com.cahangir.asistan
+ 389.3 ok    says when it is ready
+ 419.3 ok    ready to be tried
+ 419.8 ok    never crashed 
+
+0 wrong
