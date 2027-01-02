@@ -103,6 +103,8 @@ object Commands {
         // "mənə de ki nə qaçırmışam", "mənə de görüm kim yazıb"
         val ask = w.indices.takeWhile { w[it] in setOf("mene", "de", "deyin", "ki", "gorum", "gorek", "hey", "cahangir") }.size
         if (ask in 2 until w.size && w.take(ask).let { "mene" in it && ("de" in it || "deyin" in it) }) parse(raw.drop(ask).joinToString(" "), now).let { if (it !is Command.Unknown) return it }
+        // What stands after "çevir" is text, whatever it says.
+        if (w.size > 2 && Skills.turns(w)) Skills.parse(raw, w, now)?.let { if (it is Command.Translate) return it }
         timer(w)?.let { return it }
         val call = w.indices.firstOrNull { w[it] in CALL || (w[it] == "telefon" && it > 0 && w.getOrNull(it + 1) in setOf("ac", "acarsan", "acsana", "ele", "et", "edersen", "vur")) || (w[it] in CALL_ALONE && it > 0) } ?: Int.MAX_VALUE
         // "sonra" and "axşama" end like a person who is spoken to, but they are the moment.
@@ -128,7 +130,7 @@ object Commands {
         if (first == write && write != Int.MAX_VALUE) return message(raw, w, write, now)
         if (first == clock && clock != Int.MAX_VALUE) clock(w)?.let { return it }
         // "anamla danışmaq istəyirəm", "Camalnan danışım"
-        val talk = w.indices.firstOrNull { i -> i > 0 && w[i].startsWith("danis") && w[i - 1].let { it.length > 4 && (it.endsWith("la") || it.endsWith("le") || it.endsWith("nan") || it.endsWith("nen")) } }
+        val talk = w.indices.firstOrNull { i -> i > 0 && w[i].startsWith("danis") && w[i - 1].let { it.length > 4 && (it.endsWith("la") || it.endsWith("le") || it.endsWith("nan") || it.endsWith("nen")) && it !in setOf("menimle", "menle", "mennen", "bizimle", "seninle", "onunla", "bununla") } }
         if (talk != null && call == Int.MAX_VALUE) return Command.Call(clean(name(raw.subList(0, talk), w.subList(0, talk)).split(' ').let { n -> n.dropLast(1) + n.last().dropLast(if (Az.fold(n.last()).last() == 'n') 3 else 2) }))
         if (call != Int.MAX_VALUE) {
             val before = name(raw.subList(0, call), w.subList(0, call))

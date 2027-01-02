@@ -28,7 +28,7 @@ class Asked(private val a: MainActivity, private val d: Doing) {
         d.show("Bununla nə edim?", "“$short”", close, rows = listOfNotNull(
             if (text.length > 200) Row("Qısalt", "iki-üç cümlə") { ask("Qısası", "Verilən mətnin əsas fikrini Azərbaycan dilində iki-üç qısa cümlə ilə yaz. Mətndə olmayanı əlavə etmə.", text) } else null,
             Row("Azərbaycancaya çevir") { ask("Tərcüməsi", "You translate any text into simple, correct Azerbaijani (Latin script). Answer with the translation only.", text) },
-            Row("İngiliscəyə çevir") { d.start("ingiliscəyə tərcümə elə: $text", false) },
+            Row("İngiliscəyə çevir") { d.english(text) },
             Row("Səhvlərini düzəlt") { ask("Düzəldilmiş", "Verilən Azərbaycan mətnindəki yazı səhvlərini düzəlt. Mənasını və sözlərini dəyişmə. Yalnız düzəldilmiş mətni yaz.", text) },
             Row("Oxu", "səslə") { a.speak(text.take(3000), force = true) },
             if (text.length <= 300 && !Private.holds(text)) Row("Yadda saxla") { d.remember(text) } else null,

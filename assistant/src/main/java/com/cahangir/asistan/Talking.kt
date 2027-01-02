@@ -72,6 +72,7 @@ class Talking(private val a: MainActivity, private val d: Doing) {
         // "Ad günüm nə vaxtdır": told once, so known.
         if (w.any { it in setOf("ne", "nece", "neçə", "hansi", "kim", "kimdi", "harada", "hara") || it.startsWith("nec") } && Facts.find(said, memory.facts()).isNotEmpty()) { d.recall(said, askAgain); return }
         // What the user has told is known better here than in any encyclopedia.
+        if (w.size <= 3 && w.last().startsWith("kimdi")) d.offers(said).let { o -> if (o.isNotEmpty()) { d.show("Kontaktlarındadır", "“$said”. Kim olduğunu desən, yadımda saxlayaram.", close, rows = o + Row("Vikipediyada axtar") { world(said) }); a.speak("Kontaktlarındadır"); return } }
         if (Lookup.asks(said) && Facts.find(said, memory.facts()).isEmpty()) { world(said); return }
         if (!mind.ready) { withoutMind(said, askAgain); return }
         thinking(said)

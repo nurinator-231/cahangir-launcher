@@ -48,6 +48,8 @@ class Doing(private val a: MainActivity) {
     /** What to go on with after a permission of Settings. */
     internal var again: (() -> Unit)? = null
     fun search(t: String) = everyday.search(t)
+    /** Text from elsewhere is only translated, never read as an order. */
+    fun english(t: String) = everyday.act(Command.Translate(t, "ingilis"))
     private val sender by lazy { Sender(a) }
 
     /** The conversations that were just told, so that "Camala de ki…" and "cavab yaz ki…" answer there. */

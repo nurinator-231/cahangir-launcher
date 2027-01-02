@@ -57,7 +57,7 @@ object Skills {
         if (w.size <= 4 && any("mezenne", "valyuta")) return Command.Money(1.0, "USD", "AZN")
 
         // ---- weather ----
-        if (w.size <= 9 && (w.any { it == "hava" || it == "havasi" || it == "havalar" || it == "havani" || it == "temperatur" } && !has("hava alma", "hava hucum", "hava yolu") && (asks || w.size <= 3) && !any("suyun", "qaynama", "gunesin") || (any("yagis", "qar ", "kulek", "cetir") && any("yagacaq", "olacaq", "yagir", "yagar", "varmi", "goturum", "lazim")))) {
+        if (w.size <= 9 && (w.any { it == "hava" || it == "havasi" || it == "havalar" || it == "havani" || it == "temperatur" } && !has("hava alma", "hava hucum", "hava yolu", "hava liman") && (asks || w.size <= 3) && !any("suyun", "qaynama", "gunesin") || (any("yagis", "qar ", "kulek", "cetir") && any("yagacaq", "olacaq", "yagir", "yagar", "varmi", "goturum", "lazim")))) {
             val place = w.indices.firstOrNull { i -> w[i].length > 4 && !w[i].startsWith("hava") && raw[i].first().isLetter() && (w[i].endsWith("da") || w[i].endsWith("de") || w[i].endsWith("nin") || w[i].endsWith("nun")) && w[i] !in setOf("gunde", "seherde", "burada", "bizde", "colde", "axsamda") && When.find(listOf(w[i]), now) == null }
             return Command.Weather(place?.let { city(raw[it]) } ?: "", if (has("hefte", "heftelik", "gelen gunler", "nece gun")) 6 else day.toInt().coerceAtLeast(0))
         }
@@ -93,6 +93,8 @@ object Skills {
         list(raw, w)?.let { return it }
 
         // ---- the day ----
+        if (w.size <= 7 && (t.endsWith(" ne vaxtdir ") || t.endsWith(" ne vaxtdi ") || t.endsWith(" ne zamandir ")) && any("imtahan", "ders", "gorus", "zacot", "kollokvium", "teqdimat", "bayram", "toy", "yarisma", "mehlet"))
+            return Command.Until(raw.take(raw.size - 2).filter { Az.fold(it) != "menim" }.joinToString(" "))
         if (has("gunum nece", "gunume bax", "gunumu de", "bu gunu xulase", "gunun xulasesi", "gundelik xulase", "brifinq", "seher xulasesi", "gun xulasesi", "gunum haqqinda") || t == " xulase " || t == " xulase ver ") return Command.Brief
         if (w.none { it == "yadima" || (it.endsWith("im") && it.startsWith("gey")) || it == "edim" || it.startsWith("xatirlat") || it.startsWith("unut") } && any("teqvim", "cedvel", "gorus", "isim", "isler", "neyim", "derslerim", "dersim") && has("neyim var", "ne isim", "ne var", "isim var", "dersim var", "gorusum var", "nece ders", "hansi ders", "teqvimde", "teqvimime bax", "teqvimimde", "ne islerim", "gorusler")) {
             val at = When.find(w, now)?.at?.toLocalDate(); return Command.Agenda((at?.let { ChronoUnit.DAYS.between(now.toLocalDate(), it).toInt() } ?: day.toInt()).coerceIn(0, 60)) }
@@ -124,6 +126,7 @@ object Skills {
         return null
     }
 
+    fun turns(w: List<String>) = w.take(3).any { x -> LANGS.any { x.startsWith(it.first) } } && w.take(5).any { it.startsWith("cevir") || it.startsWith("tercume") }
     private val LANGS = listOf("ingilis" to "ingilis", "rus" to "rus", "turk" to "türk", "alman" to "alman", "fransiz" to "fransız", "ispan" to "ispan", "ereb" to "ərəb", "azerbaycan" to "Azərbaycan", "italyan" to "italyan", "koreya" to "koreya", "yapon" to "yapon", "cin" to "çin")
 
     /** "Gəncədə" → "Gəncə", "Bakının" → "Bakı" */
