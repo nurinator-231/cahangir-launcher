@@ -42,7 +42,7 @@ object Skills {
         // ---- time ----
         if (w.size <= 5 && (has("saat nece") || t == " saat ")) return Command.Say("Saat %02d:%02d".format(now.hour, now.minute))
         val day = when { has("sabah") && !has("sabahin") -> 1L; has("birigun", "birisigun") -> 2L; has("dunen") -> -1L; else -> 0L }
-        if (w.size <= 6 && (has("ayin nece") || has("tarix nece", "tarix ned") || has("hansi gundu", "hansi gundur", "gunlerden ne", "gunlerden hansi", "hefte nin nece", "heftenin nece", "heftenin hansi"))) return Command.Say(now.toLocalDate().plusDays(day).let { (if (day == 0L) "Bu gün " else if (day == 1L) "Sabah " else if (day == 2L) "Birigün " else "Dünən ") + date(it) })
+        if (w.size <= 6 && w.none { it.startsWith("teqvim") } && (has("ayin nece") || has("tarix nece", "tarix ned") || has("hansi gundu", "hansi gundur", "gunlerden ne", "gunlerden hansi", "hefte nin nece", "heftenin nece", "heftenin hansi"))) return Command.Say(now.toLocalDate().plusDays(day).let { (if (day == 0L) "Bu gün " else if (day == 1L) "Sabah " else if (day == 2L) "Birigün " else "Dünən ") + date(it) })
         if (has("nece gun", "ne qeder", "ne qeder vaxt", "nece hefte") && any("qalib", "qaldi", "qalir", "var")) until(raw, w, now)?.let { return it }
 
         // ---- sums ----
@@ -83,7 +83,7 @@ object Skills {
         }
         // "Spotify-da Miri Yusif çal", "Rəqsanə mahnısını qoy"
         val play = w.indexOfLast { it in setOf("cal", "calsana", "calarsan", "oynat", "oxut", "sesindir", "sesletdir") || (it in setOf("qoy", "qoysana", "ac") && song) }
-        if (play > 0 && w.none { it.startsWith("zeng") || it.startsWith("taymer") }) {
+        if (play > 0 && w.none { it.startsWith("proqram") || it.startsWith("app") || it.startsWith("tetbiq") || it.startsWith("zeng") || it.startsWith("taymer") }) {
             val app = w.indices.firstOrNull { it < play && (w[it].startsWith("spotif") || w[it].startsWith("yutub") || w[it].startsWith("youtube") || w[it].startsWith("deezer")) }
             val what = raw.take(play).filterIndexed { i, _ -> i != app && w[i] !in setOf("mene", "bir", "music") && SONG.none { w[i].startsWith(it) } }.joinToString(" ").trim(' ', ',')
             if (what.isNotEmpty()) return Command.Play(what, app?.let { if (w[it].startsWith("y")) "YouTube" else if (w[it].startsWith("d")) "Deezer" else "Spotify" } ?: "")
@@ -94,7 +94,7 @@ object Skills {
 
         // ---- the day ----
         if (has("gunum nece", "gunume bax", "gunumu de", "bu gunu xulase", "gunun xulasesi", "gundelik xulase", "brifinq", "seher xulasesi", "gun xulasesi", "gunum haqqinda") || t == " xulase " || t == " xulase ver ") return Command.Brief
-        if (any("teqvim", "cedvel", "gorus", "isim", "isler", "neyim", "derslerim", "dersim") && has("neyim var", "ne isim", "ne var", "isim var", "dersim var", "gorusum var", "nece ders", "hansi ders", "teqvimde", "teqvimime bax", "teqvimimde", "ne islerim", "gorusler")) {
+        if (w.none { it == "yadima" || it.startsWith("xatirlat") || it.startsWith("unut") } && any("teqvim", "cedvel", "gorus", "isim", "isler", "neyim", "derslerim", "dersim") && has("neyim var", "ne isim", "ne var", "isim var", "dersim var", "gorusum var", "nece ders", "hansi ders", "teqvimde", "teqvimime bax", "teqvimimde", "ne islerim", "gorusler")) {
             val at = When.find(w, now)?.at?.toLocalDate(); return Command.Agenda((at?.let { ChronoUnit.DAYS.between(now.toLocalDate(), it).toInt() } ?: day.toInt()).coerceIn(0, 60)) }
         if (w.any { it.startsWith("teqvime") } && any("yaz", "elave", "qeyd", "sal", "qoy")) {
             val f = When.find(w, now); return Command.Event(rest("teqvime", "teqvimime", "yaz", "elave", "ele", "et", "qeyd", "sal", "qoy", "ki", "mene", used = f?.used.orEmpty()).replaceFirstChar { if (it == 'i') "İ" else it.uppercase() }, f) }

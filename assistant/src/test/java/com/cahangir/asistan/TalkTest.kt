@@ -38,7 +38,7 @@ class TalkTest {
         assertEquals(Command.Volume(null, 1), p("səsi artır")); assertEquals(Command.Volume(50, 1), p("səsi 50 faiz elə")); assertEquals(Command.Volume(0, 1).to, (p("səsi bağla") as Command.Volume).to); assertEquals(-1, (p("səsi azalt") as Command.Volume).by)
         assertEquals(Command.Battery, p("batareya neçə faizdir")); assertEquals(-1, (p("ekranın parlaqlığını azalt") as Command.Bright).by)
         assertEquals("WIFI", (p("wifi ayarlarını aç") as Command.Setting).page); assertEquals("BLUETOOTH", (p("bluetooth-u aç") as Command.Setting).page)
-        assertEquals(Command.Camera(true), p("selfi çək")); assertEquals(Command.Camera(false), p("şəkil çək"))
+        assertEquals(Command.Camera(true), p("selfi çək")); assertEquals(Command.Camera(false), p("şəkil çək")); assertTrue(p("mənə bir musiqi proqramı aç Spotify") is Command.Open); assertTrue(p("sabah on birdə bankla görüşüm var yadıma salarsan") is Command.Remind)
     }
 
     @Test fun `lists, calendar, repeating`() {

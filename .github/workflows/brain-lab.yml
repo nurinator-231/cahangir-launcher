@@ -17,8 +17,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [route, chat, tasks, round, fresh]
-        repo: [litert-community/gemma-4-E2B-it-litert-lm, litert-community/gemma-4-E4B-it-litert-lm]
+        part: [chat, tasks, fresh]
+        repo: [litert-community/Qwen3.5-4B]
 
     steps:
       - uses: actions/checkout@v4
@@ -31,7 +31,7 @@ jobs:
           mkdir -p out "$RUNNER_TEMP/m" "$RUNNER_TEMP/c"
           curl -sS "https://huggingface.co/api/models/${{ matrix.repo }}/tree/main" | python3 -c "import json,sys;[print(f['size'],f.get('lfs',{}).get('oid',''),f['path']) for f in json.load(sys.stdin)]" | tee out/files.txt
           curl -sS "https://huggingface.co/api/models?author=litert-community&limit=300&sort=lastModified" | python3 -c "import json,sys;[print(m['id'],m.get('lastModified','')[:10],m.get('downloads')) for m in json.load(sys.stdin)]" > out/models.txt
-          F=$(basename '${{ matrix.repo }}' | sed 's/-litert-lm$/.litertlm/')
+          F=$(basename '${{ matrix.repo }}' | sed 's/-litert-lm$/.litertlm/'); grep -q " $F$" out/files.txt || F=$(awk '$3 ~ /\.litertlm$/ {print $1, $3}' out/files.txt | grep -v -i 'web\|qualcomm\|tensor\|mtk\|mediatek\|npu\|sm8' | sort -n | head -1 | cut -d' ' -f2)
           df -h "$RUNNER_TEMP" | tail -1; free -g | head -2
           curl -sSL -o "$RUNNER_TEMP/m/$F" -w 'download %{http_code} %{size_download} bytes %{time_total} s\n' "https://huggingface.co/${{ matrix.repo }}/resolve/main/$F" | tee -a out/files.txt
           mkdir -p "$RUNNER_TEMP/p"; python3 -m pip install -q pillow; cp app/src/main/assets/intro/jet.webp "$RUNNER_TEMP/p/"
@@ -45,6 +45,6 @@ jobs:
       - name: Keep the result
         if: always()
         run: |
-          B="look/brain-${{ matrix.part }}-$(echo '${{ matrix.repo }}' | grep -o 'E[24]B')"; cd out && git init -q -b "$B" && git add .
+          B="look/brain-${{ matrix.part }}-$(echo '${{ matrix.repo }}' | grep -o 'E[24]B\|Qwen3.5-4B')"; cd out && git init -q -b "$B" && git add .
           git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "Measured $GITHUB_SHA"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" "$B"

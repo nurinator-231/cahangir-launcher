@@ -93,12 +93,12 @@ Fransanın paytaxtı haradır = ASK
             "TIMER" -> minutes(a(1))?.takeIf { it in 1..600 }?.let { Command.Timer(it * 60) }
             "ALARM" -> time(1)?.let { f -> (f.other?.takeIf { it.hour in 4..11 } ?: f.at).let { Command.Alarm(it.hour, it.minute) } }
             // "səhər yeddidə məni durquz" is a clock, whatever the model calls it.
-            "REMIND" -> if (Az.words(said).map(Az::fold).any { w -> listOf("oyad", "oyat", "durquz", "durmali", "qalxmali", "yuxudan").any { w.startsWith(it) } } && time(2) != null)
-                time(2)!!.let { f -> (f.other?.takeIf { it.hour in 4..11 } ?: f.at).let { Command.Alarm(it.hour, it.minute) } } else a(1).takeIf { wasSaid(it, said, .5) }?.let { Command.Remind(it, time(2)) }
+            "REMIND" -> if (Az.words(said).map(Az::fold).any { w -> listOf("oyad", "oyat", "durquz", "durmali", "qalxmali", "yuxudan").any { w.startsWith(it) } } && (When.find(f, now) ?: time(2)) != null)
+                (When.find(f, now) ?: time(2))!!.let { f -> (f.other?.takeIf { it.hour in 4..11 } ?: f.at).let { Command.Alarm(it.hour, it.minute) } } else a(1).takeIf { wasSaid(it, said, .5) }?.let { Command.Remind(it, time(2)) }
             // The user's own words are kept, not the model's.
             "REMEMBER" -> if (asked) Command.Recall(said) else if (When.find(f, now) != null || asksFor("unut", "yad", "bilmis", "qeyd", "qoy", "ver", "qal", "borc", "kod", "ad", "nomre", "saxla", "goturub", "apar", "ustunde", "altinda", "icinde")) kept() else null
             // A question has a question word in it; without one, something was told.
-            "RECALL" -> if (asked) Command.Recall(said) else if (asksFor("unut", "yad", "qoy", "ver", "qal", "borc", "gil", "saxla")) kept() else null
+            "RECALL" -> if (asked) Command.Recall(said) else if (asksFor("unut", "yad", "qoy", "ver", "qal", "borc", "gil", "saxla", "bilmis", "ustunde", "altinda", "icinde")) kept() else null
             "WAIT" -> name(1)?.takeIf { Az.fold(it).let { n -> n != "hec kim" && n != "kimse" } }?.let { Command.Wait(it) }
             "STUDY" -> Command.Study(minutes(a(1))?.takeIf { it in 5..600 })
             "NIGHT" -> Command.Night(time(1))
