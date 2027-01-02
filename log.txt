@@ -1,0 +1,22 @@
+  31.0       steady 4, install: Performing Streamed Install
+Success
+  31.4 ok    installed
+  31.9 Android 16, size Physical size: 1080x2400
+  34.4       ent { cmp=com.cahangir.asistan/.MainActivity } Status: ok LaunchState: COLD Activity: com.cahangir.asistan/.MainActivity TotalTime: 2348 WaitTime: 2371 Complete
+  41.2 ok    greets
+  44.1 ok    offers the set-up
+  49.9 ok    draws nothing while it waits (0 frames in 5 s)
+  49.9       memory TOTAL PSS:    22867
+  54.3 ok    asks for permissions
+  75.0       role window: com.google.android.permissioncontroller/com.android.permissioncontroller.role.ui.RequestRoleActivity | Set Cahangir Asistan as your default call redirection app? | None | Current default | Cahangir Asistan | Cahangir Asistan | Cancel | Set as default
+  79.4 ok    can be chosen for the number
+  82.5 ok    a call to 22426447 opens the assistant, now on top: com.cahangir.asistan/.MainActivity
+  90.0 ok    and no call is made (state 0)
+  95.1 ok    the second time too: com.cahangir.asistan/.MainActivity
+ 107.7 ok    still without a call
+ 111.1 ok    any other number is called as always
+ 111.1 ok    without the assistant
+ 113.8       hung up (state 0)
+ 116.2 ok    never crashed 
+
+0 wrong
