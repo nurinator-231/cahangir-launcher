@@ -89,4 +89,10 @@ class TalkTest {
         assertEquals(Command.Wrong(""), p("düz deyil")); assertEquals("zaura zəng elə", Lessons.swap("yox Camala deyil zaura", "Camala zəng elə")); assertNull(Lessons.swap("yox bu düz deyil ona", "Camala zəng elə"))
         assertEquals(8, (p("hər bazar ertəsi 8-də xatırlat zibili at") as Command.Remind).at!!.at.hour); assertEquals(100, (p("səsi tam aç") as Command.Volume).to)
     }
+
+    @Test fun likesOnlyWhenTheyHelp() {
+        val f = listOf(Fact("Narıncı rəngi sevirəm", 1, true), Fact("Kompüter elmləri oxuyuram", 2, true))
+        assertEquals(listOf("Kompüter elmləri oxuyuram"), Me.known("bu gün hava soyuqdur", f)); assertTrue("Narıncı rəngi sevirəm" in Me.known("hansı rəngdə kurtka alım", f))
+        assertEquals("Salam!", Chat.tidy("Salam! \uD83D\uDE02"))
+    }
 }

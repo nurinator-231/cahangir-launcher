@@ -39,5 +39,5 @@ Sən Cahangirsən, $owner adlı gəncin telefonunda yaşayan köməkçisən. Az�
 
     /** Without marks that would be read aloud. */
     fun tidy(answer: String) = answer.replace(Regex("(?s)<think>.*?</think>"), "").replace(Regex("[*_#`]+"), "").replace(Regex("(?m)^\\s*[-•]\\s+"), "")
-        .replace(Regex("[\\uD800-\\uDFFF\\u2600-\\u27BF\\uFE0F\\u200D]"), "").replace(Regex("[ \\t]+"), " ").replace(Regex("\\s*\\n\\s*"), "\n").trim()
+        .filterNot { it.isSurrogate() }.replace(Regex("[\\u2600-\\u27BF\\uFE0F\\u200D]"), "").replace(Regex("[ \\t]+"), " ").replace(Regex("\\s*\\n\\s*"), "\n").trim()
 }

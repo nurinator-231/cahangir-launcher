@@ -18,6 +18,16 @@ object Me {
         return from.joinToString(" ").trim(' ', ',', '.').replaceFirstChar { if (it == 'i') "İ" else it.uppercase() }.takeIf { from.size >= 3 }
     }
 
-    /** What to tell the model about the user: what fits the sentence first, then the newest. */
-    fun known(said: String, facts: List<Fact>, most: Int = 8): List<String> = (Facts.find(said, facts).take(4) + facts.filter { it.self }.sortedByDescending { it.at }).distinct().filter { !Private.holds(it.text) }.take(most).map { it.text }
+    private val LIFE = listOf("oxuyuram", "isleyirem", "yasayiram", "telebe", "adim", "duzeldir", "qurur")
+    private val ADVICE = listOf("ne edim", "ne elem", "neyle", "meslehet", "ideya", "fikir ver", "hansi", "sixil", "darix", "ne alim", "sence", "teklif", "bos vaxt", "hara ged")
+
+    /**
+     * What to tell the model about the user: what fits the sentence, and how they live. What they like is added only when they ask for
+     * advice; told every time, a small model puts a favourite colour into every answer.
+     */
+    fun known(said: String, facts: List<Fact>, most: Int = 6): List<String> {
+        val t = Az.words(said).joinToString(" ") { Az.fold(it) }; val self = facts.filter { it.self }.sortedByDescending { it.at }
+        val life = self.filter { f -> Az.fold(f.text).let { x -> LIFE.any { it in x } } }.take(2)
+        return (Facts.find(said, facts).take(4) + life + if (ADVICE.any { it in t }) self.take(4) else emptyList()).distinct().filter { !Private.holds(it.text) }.take(most).map { it.text }
+    }
 }
