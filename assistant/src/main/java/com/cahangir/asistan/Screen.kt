@@ -29,7 +29,7 @@ class Screen(context: Context) : ViewGroup(context) {
     val big = label(38f, 300); val small = label(15f, 400, StageView.SOFT)
     private val center = column(Gravity.CENTER_HORIZONTAL).apply { addView(big); addView(small) }
     val title = label(37f, 300).apply { setLineSpacing(0f, .95f); accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE }
-    val sub = label(17f, 400, StageView.SOFT).apply { setPadding(0, px(10), 0, 0) }
+    val sub = label(17f, 400, StageView.SOFT).apply { setPadding(0, px(10), 0, 0); movementMethod = android.text.method.ScrollingMovementMethod(); isVerticalFadingEdgeEnabled = true; setFadingEdgeLength(px(28)) }
     private val say = column(Gravity.CENTER_HORIZONTAL).apply { addView(title); addView(sub) }
     private val rows = column(Gravity.NO_GRAVITY)
     private val list = ScrollView(context).apply { addView(rows); isVerticalScrollBarEnabled = false; isFillViewport = false }
@@ -128,8 +128,13 @@ class Screen(context: Context) : ViewGroup(context) {
         stage.place = place
         stage.measure(exact(w), exact(h))
         val d = px(big * 2.5); touch.measure(exact(d), exact(d)); center.measure(most(px(big * 1.6)), most(px(big * 1.5)))
-        say.measure(exact(zone), most(free)); foot.measure(exact(zone), most(free))
-        val room = (if (wide) free - px(24) else h - insetBottom - px(cy + big * 1.2) - px(24)) - say.measuredHeight - foot.measuredHeight - px(42)
+        foot.measure(exact(zone), most(free))
+        val whole = (if (wide) free - px(24) else h - insetBottom - px(cy + big * 1.2) - px(24)) - foot.measuredHeight - px(42)
+        // A long answer scrolls between the title and the choices instead of running under the buttons.
+        title.measure(exact(zone), most(free)); val tall = max(px(96), whole - title.measuredHeight - if (rows.childCount > 0) px(124) else 0)
+        if (sub.maxHeight != tall) sub.maxHeight = tall
+        say.measure(exact(zone), most(free))
+        val room = whole - say.measuredHeight
         list.measure(exact(zone), most(room))
     }
 

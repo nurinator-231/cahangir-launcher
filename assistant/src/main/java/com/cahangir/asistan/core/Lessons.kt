@@ -50,7 +50,7 @@ object Lessons {
             .sortedWith(compareByDescending<Pair<Lesson, Int>> { it.second }.thenByDescending { it.first.at }).take(most).mapNotNull { (l, _) -> line(l.right)?.let { "${l.said} = $it" } }
     }
 
-    private val WRONG = listOf("sehv basa dusdun", "sehv basa dusmusen", "duz basa dusmedin", "sehv etdin", "sehv eledin", "sehvdir", "sehv oldu", "ele demedim", "ele demirem", "bunu demedim", "bele demedim", "onu demedim", "basqa sey dedim", "yanlis basa dusdun")
+    private val WRONG = listOf("sehv basa dusdun", "sehv basa dusdu", "sehv basa dusmusen", "duz basa dusmedin", "sehv etdin", "sehv eledin", "sehvdir", "sehv oldu", "ele demedim", "ele demirem", "bunu demedim", "bele demedim", "onu demedim", "basqa sey dedim", "yanlis basa dusdun")
     /** "yox, Zaura yaz dedim", "səhv başa düşdün, Camala zəng et": null when it is no correction, else what should have been done (empty when not said). */
     /** "Yox, Camala deyil, Zaura": [last] with the one word changed; null when it is something else. */
     fun swap(said: String, last: String): String? {

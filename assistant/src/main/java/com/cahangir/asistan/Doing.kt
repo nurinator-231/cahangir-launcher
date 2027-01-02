@@ -70,7 +70,7 @@ class Doing(private val a: MainActivity) {
     /** A new picture of the screen. */
     internal fun show(title: String, note: String = "", vararg buttons: Button = arrayOf(close), rows: List<Row> = emptyList()) {
         a.fresh(); a.rest(); a.backWorks(true); a.hideKeyboard(); ui.center(); ui.words(true); ui.line(); ui.typed.setText("")
-        ui.title.text = title; ui.sub.text = note; ui.buttons(*buttons); ui.rows(rows)
+        ui.title.text = title; ui.sub.text = note; ui.sub.scrollTo(0, 0); ui.buttons(*buttons); ui.rows(rows)
     }
 
     internal fun say(title: String, note: String = "", speak: String = title) { show(title, note); a.speak(speak) }

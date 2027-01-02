@@ -39,7 +39,7 @@ def sees(w, wait=6):
     while True:
         t = LAST = texts()
         if any(w.lower() in v.lower() for v, _ in t): return True
-        if time.time() > end: note("      on the screen: " + " | ".join(v for v, _ in t)[:500]); return False
+        if time.time() > end: (OUT / "last.xml").write_text(sh("cat /sdcard/w.xml")); note("      on the screen: " + " | ".join(v for v, _ in t)[:500]); return False
 
 
 def tap(w):
@@ -253,7 +253,7 @@ def talk():
     def q(words, want, what, wait=9): say(words); ok = sees(want, wait); expect(ok and not seen_bad(), what + f" (“{words}”)"); note("      " + " | ".join(v for v, _ in LAST)[:260])
     q("salam", "Nurəli", "a greeting is answered"); shot("salam"); q("necesen", "Sə", "how are you"); q("zarafat danis", "“", "a joke"); q("sag ol", "", "thanks")
     q("saat necedir", "Saat ", "the time"); q("250 vur 4 ustegel 10", "1 010", "a sum"); q("100 dollar nece manatdir", "manat", "money, from the Central Bank", 20); shot("money")
-    q("bu gun hava necedir", "Open-Meteo", "weather", 20); shot("weather"); q("fotosintez nedir", "Vikipediya", "a question about the world", 30); shot("wiki"); q("Nizami Gencevi kimdir", "Vikipediya", "who someone was", 30)
+    q("bu gun hava necedir", "Open-Meteo", "weather", 20); shot("weather"); q("fotosintez nedir", "Vikipediya", "a question about the world", 30); shot("wiki"); q("Nizami Gencevi kimdir", "Vikipediya", "who someone was", 30); shot("who")
     q("siyahiya sud ve corek yaz", "Siyahıya yazdım", "a list"); q("siyahida ne var", "sud", "and what is on it"); shot("list"); q("siyahidan sudu sil", "Sildim", "and off it")
     q("sesi 50 faiz ele", "faiz", "the volume"); q("batareya nece faizdir", "Batareya", "the battery"); q("her gun 9da xatirlat ki su ic", "hər gün", "a reminder for every day"); time.sleep(4); q("gozleyenler", "hər gün", "stands among what waits") if False else None
     q("men futbolu sevirem", "Yadımda saxladım", "what is told is kept"); shot("kept"); q("meni nece taniyirsan", "futbol", "and shown"); shot("know")
