@@ -112,7 +112,7 @@ fun fetchOnce(u: String) = (java.net.URI(u).toURL().openConnection() as java.net
 fun main(args: Array<String>) {
     if (args[2] == "exact") {
         for (q in world + world2 + listOf("Azərbaycanın prezidenti kimdir", "Türkiyənin əhalisi neçədir", "Nizami Gəncəvi nə vaxt anadan olub", "Heydər Əliyev Mərkəzi nə vaxt tikilib", "Eyfel qülləsinin hündürlüyü nə qədərdir", "Kür çayının uzunluğu nə qədərdir", "Gürcüstanın valyutası nədir", "Azərbaycanın ərazisi nə qədərdir", "Nyuton nə vaxt vəfat edib", "Braziliyanın rəsmi dili nədir"))
-            try { val t0 = System.currentTimeMillis(); val p = Lookup.queries(q).flatMap { Lookup.find(it, "az", ::fetch, 2) }.distinctBy { it.title }.take(3); println("$q  <- ${p.map { it.title + " " + it.item }}\n      ${System.currentTimeMillis() - t0} ms  ${Exact.find(q, p, ::fetch)?.first ?: if (Lookup.plain(q) && p.isNotEmpty()) "AS IT STANDS: " + Lookup.opening(p[0]) else null}") } catch (e: Exception) { println("$q: $e") }
+            try { val t0 = System.currentTimeMillis(); val p = Lookup.pages(q, ::fetch); println("$q  <- ${p.map { it.title + " " + it.item }}\n      ${System.currentTimeMillis() - t0} ms  ${Exact.find(q, p, ::fetch)?.first ?: if (Lookup.plain(q) && p.isNotEmpty()) "AS IT STANDS: " + Lookup.opening(p[0]) else null}") } catch (e: Exception) { println("$q: $e") }
         return
     }
     val now = LocalDateTime.of(2027, 1, 2, 18, 40)
@@ -141,7 +141,7 @@ fun main(args: Array<String>) {
     }
     if (part == "tasks") {
         for (s in tasks) { val (a, ms) = ask("Sən Azərbaycan dilini yaxşı bilən köməkçisən.", s); println("$ms ms  $s\n      ${Chat.tidy(a).replace("\n", " / ")}") }
-        for (q in world + world2) try { val t0 = System.currentTimeMillis(); val p = Lookup.queries(q).flatMap { Lookup.find(it, "az", ::fetch, 2) }.distinctBy { it.title }.take(3); val a = if (p.isEmpty()) "" else if (Lookup.plain(q)) "AS IT STANDS: " + Lookup.opening(p[0]) else ask(Lookup.READER, Lookup.question(q, p)).first
+        for (q in world + world2) try { val t0 = System.currentTimeMillis(); val p = Lookup.pages(q, ::fetch); val a = if (p.isEmpty()) "" else if (Lookup.plain(q)) "AS IT STANDS: " + Lookup.opening(p[0]) else ask(Lookup.READER, Lookup.question(q, p)).first
             println("\n${if (Lookup.asks(q)) "" else "(NOT SEEN AS A QUESTION) "}$q   <- az ${p.map { it.title }}\n      ${System.currentTimeMillis() - t0} ms  ${Lookup.answer(a)}   [${a.trim().take(60)}]")
             val e = Chat.tidy(ask(Lookup.SEARCHER, q).first).lines().first(); val r = Lookup.find(e, "en", ::fetch, 2); val b = ask(Lookup.READER, Lookup.question("$q ($e)", r)).first
             println("      <- en “$e” ${r.map { it.title }}\n      ${System.currentTimeMillis() - t0} ms  ${Lookup.answer(b)}   [${b.trim().take(60)}]") } catch (e: Exception) { println("$q: $e") }

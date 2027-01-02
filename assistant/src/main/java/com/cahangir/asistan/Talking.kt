@@ -154,7 +154,7 @@ class Talking(private val a: MainActivity, private val d: Doing) {
         }
         Thread {
             var net = true; var busy = false
-            val pages = try { Lookup.queries(said).flatMap { Lookup.find(it, "az", { u -> Net.get(u) }, 2) }.distinctBy { it.title }.take(3) } catch (_: Net.Refused) { busy = true; emptyList() } catch (_: Exception) { net = false; emptyList() }
+            val pages = try { Lookup.pages(said) { u -> Net.get(u) } } catch (_: Net.Refused) { busy = true; emptyList() } catch (_: Exception) { net = false; emptyList() }
             val exact = if (pages.isNotEmpty() && Exact.can(said)) try { Exact.find(said, pages) { u -> Net.get(u) } } catch (_: Exception) { null } else null
             a.main.post {
                 if (mine != a.turn) return@post

@@ -25,7 +25,7 @@ object Lookup {
             (i > 0 && w[i - 1].first().isUpperCase() && Regex(".{2,}(sı|si|su|sü)").matches(x) && !Exact.can(x)) }.ifEmpty { w }
         return big.mapIndexed { i, x -> if (i == big.lastIndex) listOf("nın", "nin", "nun", "nün", "ın", "in", "un", "ün", "sını", "sini").firstOrNull { x.endsWith(it) && x.length - it.length >= 2 }?.let { x.dropLast(it.length) } ?: x else x }.joinToString(" ") }
     /** What to search for, the surest first. "X nədir", "X kimdir" ask for the page X itself. */
-    fun queries(said: String): List<String> = listOf(thing(said), words(said)).filter { it.isNotBlank() }.distinct()
+    internal fun queries(said: String): List<String> = listOf(thing(said), words(said)).filter { it.isNotBlank() }.distinct()
     /** Whether the first sentence of the page answers it as it stands, without the model. */
     fun plain(said: String): Boolean { val w = Az.words(said).map(Az::fold); return w.size <= 6 && (w.last() in setOf("nedir", "nedi", "kimdir", "kimdi", "demekdir") || (w.last() == "olub" && w[w.size - 2] == "kim")) && w.none { it.startsWith("haqqinda") } }
     /** Whether the page is the very thing that was asked about: no word of its name is new. */
@@ -36,14 +36,20 @@ object Lookup {
     private val OWN_WORDS = ASK - setOf("hundurluyu", "derinliyi", "uzunlugu", "sureti", "paytaxti", "ehalisi", "yaradib", "istehsal", "uzaqdir")
     fun words(said: String) = Az.words(said).filter { Az.fold(it) !in OWN_WORDS }.joinToString(" ") { it.trim('?', '.', ',', '!', '"') }
 
-    /** [get] fetches an address. The fitting pages, the best first. */
-    fun find(query: String, lang: String, get: (String) -> String, most: Int = 3): List<Page> {
-        if (query.isBlank()) return emptyList()
-        fun ask(how: String) = get("https://$lang.wikipedia.org/w/api.php?action=query&format=xml&$how&prop=extracts%7Cpageprops&ppprop=wikibase_item&exintro=1&explaintext=1&exlimit=6&exchars=1100")
-        val said = URLEncoder.encode(query, "UTF-8")
-        // The page of exactly this name first: a search for a country finds its people.
-        return (read(ask("titles=$said&redirects=1"), query, lang) + read(ask("generator=search&gsrlimit=6&gsrsearch=$said"), query, lang)).distinctBy { it.title }.take(most)
+    /** "Azərbaycanın" may be Azərbaycan or Azərbayca; "Bakının" Bakı or Bakın: each is tried as a page's name. */
+    private fun names(said: String): List<String> { val a = thing(said); val last = Az.words(said).map { it.trim('?', '.', ',', '!', '"') }.firstOrNull { x -> x.startsWith(a.split(' ').last()) && x != a.split(' ').last() } ?: return listOf(a)
+        val m = Regex("n[ıiuü]n$").find(last) ?: return listOf(a); return listOf(a, (a.split(' ').dropLast(1) + last.dropLast(2)).joinToString(" ")).filter { it.isNotBlank() }.distinct() }
+
+    /** The pages that fit a question in Azerbaijani, the thing itself first. */
+    fun pages(said: String, get: (String) -> String): List<Page> {
+        val names = names(said); val own = read(get(address("az", "titles=" + (names + words(said)).distinct().joinToString("%7C") { URLEncoder.encode(it, "UTF-8") } + "&redirects=1")), said, "az").sortedByDescending { fits(said, it) }
+        val more = queries(said).let { q -> if (own.any { fits(said, it) }) q.take(1) else q }.flatMap { find(it, "az", get, 2) }
+        return (own + more).distinctBy { it.title }.take(3)
     }
+    private fun address(lang: String, how: String) = "https://$lang.wikipedia.org/w/api.php?action=query&format=xml&$how&prop=extracts%7Cpageprops&ppprop=wikibase_item&exintro=1&explaintext=1&exlimit=6&exchars=1100"
+
+    /** [get] fetches an address. The fitting pages, the best first. */
+    fun find(query: String, lang: String, get: (String) -> String, most: Int = 3): List<Page> = if (query.isBlank()) emptyList() else read(get(address(lang, "generator=search&gsrlimit=6&gsrsearch=" + URLEncoder.encode(query, "UTF-8"))), query, lang).take(most)
     private fun read(x: String, query: String, lang: String): List<Page> {
         val d = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(x.byteInputStream()).getElementsByTagName("page")
         val q = Az.words(query).map(Az::fold).map { Az.stems(it) }; val items = HashMap<String, String>()
