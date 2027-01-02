@@ -1,0 +1,4 @@
+PUT Fizika serbest is.pdf 3500000
+ORDER quieter 
+ORDER open Word
+ORDER off 

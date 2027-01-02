@@ -1,0 +1,22 @@
+  36.0       steady 4, install: Performing Streamed Install
+Success
+  36.1 ok    installed
+  36.5 Android 16, size Physical size: 1080x2400
+  79.1 ok    asks for the computer's code
+  97.5 ok    says on opening that a file waits on the computer
+ 115.7 ok    and shows it
+ 121.2 ok    brings it
+ 121.7 ok    into Downloads/Cahangir
+ 149.1 ok    a file by its name
+ 149.4 ok    whole, 3.5 MB
+ 170.1 ok    says when there is none
+ 173.9 ok    sharing sends a file to the computer, whole
+ 193.0 ok    the computer's sound from the phone
+ 195.5 ok    and said so
+ 213.7 ok    opens a program there
+ 234.2 ok    asks before it turns the computer off
+ 237.8 ok    and then does it
+ 265.3 ok    says when the computer is off
+ 265.7 ok    never crashed 
+
+0 wrong
