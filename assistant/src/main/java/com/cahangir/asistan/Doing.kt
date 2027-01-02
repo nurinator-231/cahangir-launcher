@@ -687,11 +687,11 @@ class Doing(private val a: MainActivity) {
         fun s(k: String) = i?.getStringExtra(k).orEmpty()
         // "Cahangirdən soruş" on marked words or on a picture.
         if (i?.action == Intent.ACTION_PROCESS_TEXT || (i?.action == Intent.ACTION_SEND && i.component?.className.orEmpty().endsWith("ToAsk"))) {
-            val t = i?.getCharSequenceExtra(if (i.action == Intent.ACTION_SEND) Intent.EXTRA_TEXT else Intent.EXTRA_PROCESS_TEXT)?.toString().orEmpty(); val u = i?.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
+            val t = i?.getCharSequenceExtra(if (i.action == Intent.ACTION_SEND) Intent.EXTRA_TEXT else Intent.EXTRA_PROCESS_TEXT)?.toString().orEmpty(); val u = i?.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)?.takeIf { it.scheme == "content" }
             a.intent = Intent(); ui.words(true); a.rest(); if (u != null) Asked(a, this).picture(u) else Asked(a, this).words(t); return true
         }
         if (i?.action == Intent.ACTION_SEND) {
-            val uri = i.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java) ?: run {
+            val uri = i.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)?.takeIf { it.scheme == "content" } ?: run {
                 val t = s(Intent.EXTRA_TEXT); val f = Sites.read(t); a.intent = Intent(); ui.words(true); a.rest()
                 if (f is Sites.Seen.One) show(f.account.site, "${f.account.name}. Bu, sənin hesabındır? Hesablarına əlavə edim?", close, Button("Əlavə et", true) { added(t) }) else show("Bu, profil linki deyil", "Profilinin linkini paylaş.", close)
                 return true

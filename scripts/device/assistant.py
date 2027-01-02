@@ -302,7 +302,13 @@ def model():
     for q in ("bu gun cox yoruldum dersler cetindir", "mene bir fikir ver bos vaxtimda ne edim"): say(q); ok = sees("Səhv başa düşdün?", 240); expect(ok and not any("alınmadı" in v for v, _ in LAST), "talks: " + q); note("      " + " | ".join(v for v, _ in LAST)[:400]); shot("modeltalk" + str(len(q)))
     sh("screencap -p /sdcard/Pictures/look.png; am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Pictures/look.png; content call --uri content://media --method scan_volume --arg external_primary"); time.sleep(5)
     k = re.findall(r"_id=(\d+)", sh("content query --uri content://media/external/images/media --projection _id"))
-    if k: note("      " + sh(f"am force-stop {PKG}; am start -n {PKG}/.ToAsk -a android.intent.action.SEND -t image/png --eu android.intent.extra.STREAM content://media/external/images/media/{k[-1]} --grant-read-uri-permission")); ok = sees("Yazını köçür", 12); expect(ok, "a shared picture is offered to be read"); tap("Yazını köçür"); ok = sees("Kopyala", 400); expect(ok, "and read"); note("      " + " | ".join(v for v, _ in LAST)[:500]); shot("picture")
+    if k:
+        # As a real app gives it: from someone who may read the picture, with leave to read it. Root may not give that leave, the shell may.
+        u = f"content://media/external/images/media/{k[-1]}"
+        note("      " + sh(f"am force-stop {PKG}; su 2000 am start -n {PKG}/.ToAsk -a android.intent.action.SEND -d {u} -t image/png --eu android.intent.extra.STREAM {u} --grant-read-uri-permission"))
+        expect(sees("Yazını köçür", 12), "a shared picture is offered to be read"); tap("Yazını köçür")
+        until(lambda: any(w in v for v, _ in texts() for w in ("Kopyala", "bilmədim", "Oxuya")), 400)
+        expect(sees("Kopyala", 3), "and read"); note("      " + " | ".join(v for v, _ in LAST)[:500]); note(sh("logcat -d -s asistan | tail -5")); shot("picture")
 
 
 def everywhere():
