@@ -37,7 +37,8 @@ class Screen(context: Context) : ViewGroup(context) {
     val typed = EditText(context).apply {
         typeface = face; textSize = 17f; setTextColor(StageView.INK); setHintTextColor(StageView.SOFT); hint = "Yaz"
         background = round(StageView.RAISED, 26f); setPadding(px(20), 0, px(20), 0); minHeight = px(52); isSingleLine = true
-        inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES; imeOptions = EditorInfo.IME_ACTION_GO or EditorInfo.IME_FLAG_NO_FULLSCREEN
+        // No corrections by the keyboard: it turned "qoş" and names into other words.
+        inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS; imeOptions = EditorInfo.IME_ACTION_GO or EditorInfo.IME_FLAG_NO_FULLSCREEN
     }
     val more = label(17f, 500).apply { text = "Ayarlar"; background = press(round(StageView.RAISED, 26f)); setPadding(px(20), 0, px(20), 0); minHeight = px(52); gravity = Gravity.CENTER; isClickable = true; isFocusable = true }
     private val line = LinearLayout(context).apply {
@@ -80,7 +81,7 @@ class Screen(context: Context) : ViewGroup(context) {
     fun line(hint: String = "Yaz", other: String = "Ayarlar") { secret(false); typed.hint = hint; more.text = other }
     /** Dots instead of letters, and the keyboard learns nothing. */
     fun secret(on: Boolean) {
-        val want = if (on) InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD else InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+        val want = if (on) InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD else InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
         if (typed.inputType != want) { typed.inputType = want; typed.typeface = face }
     }
 
