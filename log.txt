@@ -1,0 +1,36 @@
+  35.4       steady 4, install: Performing Streamed Install
+Success
+  35.5 ok    installed
+  35.9 Android 16, size Physical size: 1080x2400
+  55.4       contacts: Row: 0 display_name=Mamam, data1=0501112233
+Row: 1 display_name=Camal Usta, data1=0502223344
+Row: 2 display_name=Aysel Dost, data1=0503334455
+Row: 3 display_name=Aysel Qonsu, data1=0504445566
+Row: 4 display_name=Zaur, data1=0505556677
+  83.9 ok    offers the download
+ 114.2       /home/runner/work/_temp/model: 1 file pushed, 0 skipped. 97.1 MB/s (2481831936 bytes in 24.365s)
+ 114.4       total 2423688
+drwxrws--- 2 u0_a216 ext_data_rw       4096 2027-01-02 09:32 .
+drwxrws--- 3 u0_a216 ext_data_rw       4096 2027-01-02 09:32 ..
+-rw-rw---- 1 u0_a216 ext_data_rw 2481831936 2027-01-02 09:29 gemma-4-E2B-it.litertlm
+ 174.9 ok    the file is checked and accepted
+ 175.3       memory before 26 MB
+ 198.4 ok    a greeting needs no model
+ 218.2       a sentence the rules don't know: becomes a call
+ 219.9       hung up (state 0)
+ 225.8       memory after leaving 70 MB
+ 225.8 ok    and the memory is given back
+ 249.9 ok    a question about the world: from a page, or it says that it found none
+ 250.2       Danış | “Fransanin paytaxti haradir” | Fransa, paytaxt: Paris&#10;&#10;Vikidata və Vikipediya: Fransa | Səhv başa düşdün? | düzəlt | Bağla | Mənbə
+ 473.1 ok    talks: bu gun cox yoruldum dersler cetindir
+ 473.1       Danış | “bu gun cox yoruldum dersler cetindir” | Anlayıram, bəzən çox iş var. Bir neçə dəqiqə dinlə, sonra bir çay iç. Nə haqqında yoruldun? | Səhv başa düşdün? | düzəlt | Bağla
+ 654.9 ok    talks: mene bir fikir ver bos vaxtimda ne edim
+ 654.9       Danış | “mene bir fikir ver bos vaxtimda ne edim” | Bir az yürüyüş et. Ya da kiçik bir oyun oynamaq. Bəlkə də yeni bir müzik dinləyə bilərsən. | Səhv başa düşdün? | düzəlt | Bağla
+ 665.3       Starting: Intent { act=android.intent.action.SEND dat=content://media/... typ=image/png flg=0x1 cmp=com.cahangir.asistan/.ToAsk (has extras) }
+ 669.2 ok    a shared picture is offered to be read
+ 856.8 ok    and read
+ 856.8       Danış | Şəkildəki yazı | "mene bir fikr ver bos vaxtımda ne edim"&#10;Bir az yürüyüş et. Ya da kiçik bir oyun oynamaq. Bəlkə də yeni bir müzik dinləyə bilərsən.&#10;Səhv başa düşdün? düzəlt&#10;Bağla | Geri | Kopyala
+ 857.0 
+ 857.6 ok    never crashed 
+
+0 wrong
