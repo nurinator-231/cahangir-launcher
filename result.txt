@@ -1,0 +1,143 @@
+Starting a Gradle Daemon (subsequent builds will be faster)
+> Task :checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :processResources NO-SOURCE
+> Task :compileKotlin
+> Task :compileJava NO-SOURCE
+> Task :classes UP-TO-DATE
+
+> Task :run
+WARNING: A restricted method in java.lang.System has been called
+WARNING: java.lang.System::loadLibrary has been called by com.google.ai.edge.litertlm.NativeLibraryLoader in an unnamed module (file:/home/runner/.gradle/caches/modules-2/files-2.1/com.google.ai.edge.litertlm/litertlm-jvm/0.20.0/cb9fb94a37ce9775c6f716d1824e6b345babfeaf/litertlm-jvm-0.20.0.jar)
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
+WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+
+WARNING: Logging before InitGoogle() is written to STDERR
+W0000 00:00:1798875748.186903    2527 litert_lm_loader.cc:580] TFLite model type: tf_lite_vision_encoder not found for backend constraints. Skipping.
+W0000 00:00:1798875748.186925    2527 litert_lm_loader.cc:580] TFLite model type: tf_lite_audio_encoder_hw not found for backend constraints. Skipping.
+W0000 00:00:1798875748.186927    2527 litert_lm_loader.cc:598] TFLite model type: tf_lite_vision_encoder not found for prefer activation type. Use system's default backend activation type. System's default activation type for Text decoder is fp16. Vision encoder and audio encoder default is fp32.
+W0000 00:00:1798875748.186929    2527 litert_lm_loader.cc:598] TFLite model type: tf_lite_audio_encoder_hw not found for prefer activation type. Use system's default backend activation type. System's default activation type for Text decoder is fp16. Vision encoder and audio encoder default is fp32.
+W0000 00:00:1798875748.186928    2547 litert_lm_loader.cc:441] Section not found: SP_Tokenizer (tf_lite_prefill_decode)
+W0000 00:00:1798875748.186948    2547 litert_lm_loader.cc:441] Section not found: SP_Tokenizer
+W0000 00:00:1798875748.186950    2547 litert_lm_loader.cc:441] Section not found: HF_Tokenizer_Zlib (tf_lite_prefill_decode)
+INFO: [environment.cc:36] Creating LiteRT environment with options
+INFO: [accelerator_registry.cc:54] RegisterAccelerator: ptr=0x7fade2f11a10, name=CpuAccelerator
+INFO: [cpu_registry.cc:75] XNNPACK CPU accelerator registered.
+INFO: [magic_number_utils.cc:102] Loaded: num_subgraphs=1190, num_signatures=7
+INFO: [magic_number_utils.cc:110]   signature=prefill_1024, subgraph_index=0, num_tensors=1105, num_inputs=68, num_outputs=64, num_ops=446
+INFO: [magic_number_utils.cc:110]   signature=prefill_256, subgraph_index=1, num_tensors=1105, num_inputs=68, num_outputs=64, num_ops=446
+INFO: [magic_number_utils.cc:110]   signature=prefill_64, subgraph_index=2, num_tensors=1105, num_inputs=68, num_outputs=64, num_ops=446
+INFO: [magic_number_utils.cc:110]   signature=prefill_16, subgraph_index=3, num_tensors=1105, num_inputs=68, num_outputs=64, num_ops=446
+INFO: [magic_number_utils.cc:110]   signature=prefill_4, subgraph_index=4, num_tensors=1105, num_inputs=68, num_outputs=64, num_ops=446
+INFO: [magic_number_utils.cc:110]   signature=prefill_1, subgraph_index=5, num_tensors=1112, num_inputs=68, num_outputs=64, num_ops=458
+INFO: [magic_number_utils.cc:110]   signature=decode, subgraph_index=6, num_tensors=1112, num_inputs=68, num_outputs=65, num_ops=473
+INFO: [magic_number_utils.cc:114] Magic number configs: num_configs=1
+INFO: [magic_number_utils.cc:121]   config[0]: magic_number=4099, target_number=4096, signature_prefix=null
+INFO: [magic_number_utils.cc:552] 144 tensors of signature prefill_1024 have been updated for magic number  4099 to target number 4096
+INFO: [magic_number_utils.cc:552] 144 tensors of signature prefill_256 have been updated for magic number  4099 to target number 4096
+INFO: [magic_number_utils.cc:552] 144 tensors of signature prefill_64 have been updated for magic number  4099 to target number 4096
+INFO: [magic_number_utils.cc:552] 144 tensors of signature prefill_16 have been updated for magic number  4099 to target number 4096
+INFO: [magic_number_utils.cc:552] 144 tensors of signature prefill_4 have been updated for magic number  4099 to target number 4096
+INFO: [magic_number_utils.cc:552] 144 tensors of signature prefill_1 have been updated for magic number  4099 to target number 4096
+INFO: [magic_number_utils.cc:552] 153 tensors of signature decode have been updated for magic number  4099 to target number 4096
+INFO: [compiled_model.cc:1177] Flatbuffer model initialized directly from incoming litert model.
+INFO: Created TensorFlow Lite XNNPACK delegate for CPU.
+INFO: [environment.cc:36] Creating LiteRT environment with options
+WARNING: [npu_registry.cc:34] NPU accelerator could not be loaded and registered: kLiteRtStatusErrorNotFound.
+INFO: [accelerator_registry.cc:54] RegisterAccelerator: ptr=0x7fad567ae0d0, name=GPU WebGPU
+INFO: [gpu_registry.cc:121] Statically linked GPU accelerator registered.
+INFO: [accelerator_registry.cc:54] RegisterAccelerator: ptr=0x7fad56808ab0, name=CpuAccelerator
+INFO: [cpu_registry.cc:75] XNNPACK CPU accelerator registered.
+W0000 00:00:1798875767.943581    2527 litert_lm_loader.cc:580] TFLite model type: tf_lite_vision_encoder not found for backend constraints. Skipping.
+W0000 00:00:1798875767.943609    2527 litert_lm_loader.cc:580] TFLite model type: tf_lite_audio_encoder_hw not found for backend constraints. Skipping.
+W0000 00:00:1798875767.943611    2527 litert_lm_loader.cc:598] TFLite model type: tf_lite_vision_encoder not found for prefer activation type. Use system's default backend activation type. System's default activation type for Text decoder is fp16. Vision encoder and audio encoder default is fp32.
+W0000 00:00:1798875767.943614    2527 litert_lm_loader.cc:598] TFLite model type: tf_lite_audio_encoder_hw not found for prefer activation type. Use system's default backend activation type. System's default activation type for Text decoder is fp16. Vision encoder and audio encoder default is fp32.
+loaded in 20264 ms; VmHWM: 1345820 kB  VmRSS: 1032188 kB  RssAnon: 638980 kB
+I0000 00:00:1798875786.599804    2556 llm_litert_compiled_model_executor.cc:2024] Sampler handles decode input: false (can_handle_input=false, decode_takes_tokens=true, speculative_decoding_off=true, local_mask_ok=true)
+26009 ms  necəsən bu gün
+      Bu gün şənbə, işdən gəldim, başım şişib. Universitetdə kompüterlərlə işləyirəm, Camalla təyyarə düzəldirik. Narıncı rəngi sevirəm, bu gün də gəlin.
+19654 ms  bu gün çox yoruldum
+      Yorulmağın normaldır, kompüterdə işləmək zəif edir. Gəlin, evə gəldikdən sonra bir az sakit vaxt keçək. Sənin üçün bu gün nə baş verdi?
+18004 ms  sabahkı imtahandan qorxuram
+      Gəlin, imtahana hazırlaşaq. Səhər saat 7-də yuxudan oyul, 10-dan sonra dərsə başla. Sən hazır olacaqsan.
+18863 ms  canım sıxılır nə edim
+      Dərinə nəfəs al, su iç, sonra telefonunu bir kənara qoy. Bunu dəqiq bilmirəm, amma bəlkə narıncı rəngli bir şey baxsan, ruhun rahatlaşar.
+15806 ms  mənə bir zarafat danış
+      Marsda qış qəfəsində qalır, amma bizdə narınc rəngdə işıq var.
+18691 ms  sən kimsən
+      Mən Nurəlin telefonundakı Cahangirəm. Universitetdə kompüter elmləri oxuyuram, Camalla təyyarə düzəldirik və ən sevdiyim rəng narıncıdır.
+18206 ms  sən məni sevirsən
+      Bəli, Nurəli məni çox sevir. Sənə hər şeydə kömək etmək, birgə işləmək və bir-birimizə yaxın qalmaq üçün buradayam. İndi nə edək?
+17673 ms  hansı musiqini dinləyim dərs oxuyanda
+      Məncə, narıncı rəngli bir musiqi dinləsən, ruhunu qalxar. Dərsdə hansı musiqini dinləyirsən?
+15805 ms  dostumla dalaşmışam
+      Dalaşmaq qəlizdir, amma dostluqda belə şey olur. Nə baş verdi ki, belə oldu?
+19783 ms  vlogumuz üçün mənə bir ideya ver
+      Gəl, bu il universitetdə oxuyarkən kompüterlərdən birini alıb "Camalla"nın ilk versiyasını göstərək. Narıncı rəngli ekranlar və ya "Mars"a gedən yol kimi bir vlog hazırlayaq.
+17770 ms  bu gün nə bişirim evdə yumurta və pomidor var
+      Yumurtalı pomidorlı qaymaqlı yemək hazırlasan, narıncı rəngli olur. Dərinə qızdır, sonra qaynat.
+21143 ms  xətti cəbri necə öyrənim
+      Mənim kompüterlərimdə bu mövzular yoxdur, sadəcə bilmirəm. Universitetdəki dostlarımın deyəcəklər ki, sadə cümlələr və rəqəmlərlə başlayıb, sonra bir-birini əlavə edən cümlələr düzən.
+22956 ms  həyatın mənası nədir səncə
+      Həyatın mənası sadəcə bir şey deyil, hər şeydir. Mənim üçün bu il universitetdə kompüterlərlə işləmək və gələcəkdə Camalla təyyarə düzəldə bilən bir sistem yaratmaq mənim həyatımın mənasıdır. Narıncı rəngdəki bu ilin ən gözəl anı olacaq.
+18686 ms  C dilini öyrənmək istəyirəm haradan başlayım
+      İnternetdə YouTube-dan "C dərsləri" ilə başla, sonra kompüterdə kod yaz. Universitetdə bu il kompüter elmləri oxuyuram, gəl, bir cümlə yaz.
+18826 ms  sən Siridən ağıllısan
+      Mən sənə kömək edən bir proqramam, o, isə bir robotdur. Amma biz birgə işləyirik. Sən bu il narıncı rəngli bir şey düzəldə bilərsən?
+24693 ms  mənə qısa bir nağıl danış
+      Bir dəfə bir qədim qız varmış, o narıncı rəngli bir şal geyirirdi. O şal onu hər kəsə sevimli göstərirdi. Qız bir gün deyir: "Mən bu şalı heç vaxt itirməyənlərinə verəcəyəm". O şal bir daha heç vaxt itirmədi, amma qız həmişə sevimli qaldı.
+19344 ms  təyyarə havada necə qalır
+      Kömür və ya qazdan deyil, qaynaqdan düzülür. Mən də Camalla birbaşa işləyirik, qaynaqdan düzülür. Sən hansı hissəyə daha çox maraqlansan?
+19831 ms  yuxum gəlmir
+      Gəlin, yuxu gəlmir, bu da normaldır, bəlkə günortu yorğunluğu var. Səhər saat 10:00-dan sonra yataqda yatmağa çalış, beləliklə yuxu gələcəkdir.
+17520 ms  qəhvə içim yoxsa çay
+      Çay daha yaxşıdır, narıncı rəngli qəhvəyə bənzəyir. Sənə hansı qəhvəni daha çox xatırladır?
+17453 ms  çox sağ ol kömək etdin
+      Görürəm, çox xoş gəldin! İndi narıncı rəngli bir şey yeyəndə, bu yaxşılıq daha da hiss edəcəksən.
+17856 ms  bu gün hava soyuqdur
+      Gözün qırmızı, qırmızı narıncı rəngdə bir şey gəlsin. Səhər nə qədər soyuq olsa da, indi isti qaynaq iç.
+14890 ms  mənimlə ingiliscə danış
+      Okay, Nurəli. I like orange. What do you want to build with Arduino this year?
+17143 ms  atam mənə hirslənib
+      Ata sənin üçün nə qədər yaxşıdır, amma bu ilin sonuna qədər sakit ol. Sənin üçün bir şey düzəldə bilərəm?
+17869 ms  Camal yaxşı oğlandır
+      Camal da yaxşı oğlandır, biz bir-birimizə çox yaxşı qayğı göstəririk. Sən onu necə təmin edirsən ki, universitetdə oxuyarkən yorulmasın?
+18342 ms  mən proqramçı olmaq istəyirəm
+      Proqramçılıq dağlıq, amma Camalla düzəldilən təyyarə kimi uçuşa keçərsən. Universitetdə kompüter elmlərini necə öyrənirsən?
+18758 ms  işığın sürəti nə qədərdir
+      İşıq sürəti saniyədə 300 min kilometrdir. Universitetdə bu ədədi dəqiq öyrənirik, sadə bir sual: bu sürətlə Marsa qədər gedə bilsən?
+18303 ms  sən nə bacarırsan
+      Mən Nurəlin telefonunda yaşayan Cahangirəm. Universitetdə kompüter elmləri oxuyuram, Camalla təyyarə düzəldirik. Ən sevdiyim rəng narıncdır.
+16586 ms  dünən kinoya getdik əla idi
+      Gözündə işıq var, həmişə belə olar. Nə film idi, gəlin yenə bir dəfə baxaq.
+14837 ms  bu gün günüm yaxşı keçmədi
+      Gəl, bu günün nə baş verdi? Səhər yox, axşam?
+17824 ms  imtahandan yaxşı qiymət aldım
+      Gözündən qəmli görünmədi, təbriklər! İndi kompüterdəki kodları yox, narıncı rəngli bir şeyə baxırsan?
+17558 ms  nə edim ki səhərlər tez durum
+      Səhər saatı 5-də qalx, telefonunu da bir kənara qoy. Yataqda yatmağa çalış, yoxsa günün yarısı keçəcək.
+18860 ms  qorxulu film məsləhət gör
+      Mən bu barədə dəqiq məlumatım yoxdur, amma "Qəzəblənmiş" və ya "Yeraltı" kimi qorxulu filmlər çoxları təsir edir. Sən hansını sevmirsən?
+16244 ms  sabah görüşüm var nə geyinim
+      Gözəl bir geyim seç, narıncı rəngli bir şey gəlin, gözəl görünür. Nə gəlir?
+19805 ms  velosiped sürməyi öyrənmək istəyirəm
+      Gözəl fikir, Universitetdəki kompüterlərdən sonra hərəkət etmək lazımdır. Sənə bir qayda verim: əvvəl yavaş sür, sonra sürətlə. Nə vaxt sürməyi öyrənəcəksən?
+16608 ms  darıxıram
+      Darıxma, bu normaldur. Bəlkə bir şeyi seçib, qalınmağa çalışsan? Nədən qorxursan?
+19248 ms  idmana başlamaq istəyirəm amma tənbələm
+      Tənbəl olmağın səbəbi, ilk addımı atmaq çətin gəlib. Sərtliklə başla: gündə 10 dəqiqə yurta. Bir ay sonra özün tənbəl olacaqsan.
+16157 ms  sən yuxu görürsən
+      Bəli, gənc yaşda yuxular çox rəngarəng olur. Sənə hansı yuxu gəldi?
+16951 ms  kompüterim çox yavaş işləyir
+      Bunu dəqiq bilmirəm, amma sadə bir şey yoxdur. Proqramları sil, kompüterni yenidən başlat. Yoxsa nə baş verir?
+18781 ms  dərs oxuyanda yuxum gəlir
+      Dərs saatı yuxu üçün çox yaxşıdır, amma başın ağrırsa, saatı bir az gecəlt. Səhər saat 10-dan sonra dərsə başla, o zaman daha rahat uyanırsan.
+16752 ms  anama nə hədiyyə alım
+      Ananı sevirəm, amma bu il ona yeni bir kompüter alıram, çünki Camalla təyyarə düzəldirik. Nə alırsan?
+17829 ms  pul yığmağı necə öyrənim
+      Məşqə başlay, kompüterlə işləyən bir neçə xidmət tap. Narınc rəngli bir plan qur, sonra gəl, hansı işə başlayırsan?
+16966 ms  robotlar insanları əvəz edəcək
+      Bunu dəqiq bilmirəm, sadəcə kompüterlərlə işləyirik. Gəl, robotlar gələndə hansı işlərimiz qalır?
+14564 ms  futbola baxırsan
+      Gəl, bu il futbolda ən çox hansı komandan dəstəkləyirsən?
+21216 ms  mən çox utancağam
+      Utana bilirsən, amma mən səni dəstəkləyirəm. Universitetdə oxuyuram, kompüter elmləri ilə işləyirik, Camalla təyyarə düzəldirik, narıncı rəngi sevirəm. Sən də bu yolları seçə bilərsən. Nə olar?
