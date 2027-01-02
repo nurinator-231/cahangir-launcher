@@ -335,7 +335,7 @@ def everywhere():
     for _ in range(4):
         sh("input swipe 540 1700 540 1100 400"); time.sleep(1)
         if sees("baxış", 6): break
-    expect(ok and sees("baxış", 2), "all in one list"); sh("input swipe 540 1100 540 1700 300"); sh("input swipe 540 1100 540 1700 300"); time.sleep(1); time.sleep(3); shot("pages"); tap("Mesaj yaza bildiyim"); expect(sees("özüm", 3) or sees("toxunursan", 1), "and which apps can be written in"); shot("carriers"); tap("Geri"); time.sleep(4)
+    expect(ok and sees("baxış", 2), "all in one list"); sh("input swipe 540 1500 540 2050 300"); sh("input swipe 540 1500 540 2050 300"); time.sleep(1); time.sleep(3); shot("pages"); tap("Mesaj yaza bildiyim"); expect(sees("özüm", 3) or sees("toxunursan", 1), "and which apps can be written in"); shot("carriers"); tap("Geri"); time.sleep(4)
     tap("TikTok"); expect(sees("kənar app-a vermir", 4), "says plainly what TikTok does not give"); shot("closed")
     # Telegram's real library, as far as it goes without an account
     def to_telegram():
