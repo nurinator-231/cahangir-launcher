@@ -302,7 +302,7 @@ def model():
     for q in ("bu gun cox yoruldum dersler cetindir", "mene bir fikir ver bos vaxtimda ne edim"): say(q); expect(sees("Səhv başa düşdün?", 240), "talks: " + q); note("      " + " | ".join(v for v, _ in LAST)[:400]); shot("modeltalk" + str(len(q)))
     sh("screencap -p /sdcard/Pictures/look.png; am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Pictures/look.png; content call --uri content://media --method scan_volume --arg external_primary"); time.sleep(5)
     k = re.findall(r"_id=(\d+)", sh("content query --uri content://media/external/images/media --projection _id"))
-    if k: sh(f"am force-stop {PKG}; am start -n {PKG}/.ToAsk -a android.intent.action.SEND -t image/png --eu android.intent.extra.STREAM content://media/external/images/media/{k[-1]} --grant-read-uri-permission"); ok = sees("Yazını köçür", 12); expect(ok, "a shared picture is offered to be read"); tap("Yazını köçür"); ok = sees("Kopyala", 400); expect(ok, "and read"); note("      " + " | ".join(v for v, _ in LAST)[:500]); shot("picture")
+    if k: note("      " + sh(f"am force-stop {PKG}; am start -n {PKG}/.ToAsk -a android.intent.action.SEND -t image/png --eu android.intent.extra.STREAM content://media/external/images/media/{k[-1]} --grant-read-uri-permission")); ok = sees("Yazını köçür", 12); expect(ok, "a shared picture is offered to be read"); tap("Yazını köçür"); ok = sees("Kopyala", 400); expect(ok, "and read"); note("      " + " | ".join(v for v, _ in LAST)[:500]); shot("picture")
 
 
 def everywhere():

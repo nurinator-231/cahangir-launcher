@@ -41,7 +41,7 @@ class Asked(private val a: MainActivity, private val d: Doing) {
         fun look(title: String, q: String) { think(title, "Şəkil telefondan çıxmır."); val mine = a.turn
             Thread {
                 val f = File(a.cacheDir, "look.jpg")
-                val ok = try { val b = ImageDecoder.decodeBitmap(ImageDecoder.createSource(a.contentResolver, u)) { x, i, _ -> x.allocator = ImageDecoder.ALLOCATOR_SOFTWARE; val k = maxOf(i.size.width, i.size.height) / 1280f; if (k > 1) x.setTargetSize((i.size.width / k).toInt().coerceAtLeast(1), (i.size.height / k).toInt().coerceAtLeast(1)) }; f.outputStream().use { b.compress(Bitmap.CompressFormat.JPEG, 92, it) } } catch (_: Exception) { false }
+                val ok = try { val b = ImageDecoder.decodeBitmap(ImageDecoder.createSource(java.nio.ByteBuffer.wrap(a.contentResolver.openInputStream(u)!!.use { it.readBytes() }))) { x, i, _ -> x.allocator = ImageDecoder.ALLOCATOR_SOFTWARE; val k = maxOf(i.size.width, i.size.height) / 1280f; if (k > 1) x.setTargetSize((i.size.width / k).toInt().coerceAtLeast(1), (i.size.height / k).toInt().coerceAtLeast(1)) }; f.outputStream().use { b.compress(Bitmap.CompressFormat.JPEG, 92, it) } } catch (e: Exception) { android.util.Log.w("asistan", "picture $u: $e"); false }
                 a.main.post { if (mine != a.turn) return@post; if (!ok) { a.rest(); d.show("Şəkli aça bilmədim", "", close); return@post }
                     d.mind.look(f.path, q) { r -> f.delete(); if (mine == a.turn) { val x = r?.let(Chat::tidy).orEmpty(); if (x.isEmpty()) { a.rest(); d.show("Baxa bilmədim", "Yaddaş çatmadı və ya şəkil açılmadı.", back) } else answer(title, x, back) } } }
             }.start() }
