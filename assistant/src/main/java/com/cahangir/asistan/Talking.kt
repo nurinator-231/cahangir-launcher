@@ -179,7 +179,7 @@ class Talking(private val a: MainActivity, private val d: Doing) {
         if (said.isEmpty()) { d.show("Hansı cümləni?", "Düzəltdiyim son cümlə yoxdur. Əmri bir də de, səhv etsəm, “səhv başa düşdün” de."); a.speak("Hansı cümləni səhv başa düşdüm?"); return }
         if (right.isNotEmpty()) { learn(said, right); return }
         val other = a.readings.filter { Az.fold(it) != Az.fold(said) && Commands.parse(it) !is Command.Unknown }.take(3)
-        d.show("Nə etməli idim?", "“$said”\n\nDüzünü de, məsələn: “Camala yaz ki, gəlirəm”. Bir daha səhv etməyəcəyəm.", close, Button("Yaz", true) { type(said) },
+        d.show("Nə etməli idim?", "“$said”\n\nDüzünü de, məsələn: “Camala yaz ki, gəlirəm”. Bu cümləni yadımda saxlayacağam.", close, Button("Yaz", true) { type(said) },
             rows = other.map { r -> Row("Bunu demişdim: “$r”") { learn(said, r) } } + Row("Sadəcə söhbət idi") { learned.sample(said, "TALK", "right"); learned.lessons(learned.lessons().filter { it.said != said }); talk(said) })
         val mine = a.turn
         a.speak("Nə etməli idim?") { if (mine == a.turn && a.canListen) { val before = ui.sub.text; a.listen(none = { ui.sub.text = before }, ask = { learn(said, it) }) } }
