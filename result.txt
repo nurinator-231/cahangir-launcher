@@ -1,0 +1,273 @@
+Starting a Gradle Daemon (subsequent builds will be faster)
+> Task :checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :processResources NO-SOURCE
+> Task :compileKotlin
+> Task :compileJava NO-SOURCE
+> Task :classes UP-TO-DATE
+
+> Task :run
+WARNING: A restricted method in java.lang.System has been called
+WARNING: java.lang.System::loadLibrary has been called by com.google.ai.edge.litertlm.NativeLibraryLoader in an unnamed module (file:/home/runner/.gradle/caches/modules-2/files-2.1/com.google.ai.edge.litertlm/litertlm-jvm/0.20.0/cb9fb94a37ce9775c6f716d1824e6b345babfeaf/litertlm-jvm-0.20.0.jar)
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
+WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+
+WARNING: Logging before InitGoogle() is written to STDERR
+W0000 00:00:1798876893.604291    2550 litert_lm_loader.cc:441] Section not found: SP_Tokenizer (tf_lite_prefill_decode)
+INFO: [environment.cc:36] Creating LiteRT environment with options
+INFO: [accelerator_registry.cc:54] RegisterAccelerator: ptr=0x7fac4976ad90, name=CpuAccelerator
+INFO: [cpu_registry.cc:75] XNNPACK CPU accelerator registered.
+W0000 00:00:1798876893.641945    2529 litert_lm_loader.cc:441] Section not found: ExecutorMetadataProto
+INFO: [magic_number_utils.cc:102] Loaded: num_subgraphs=1566, num_signatures=4
+INFO: [magic_number_utils.cc:110]   signature=decode, subgraph_index=0, num_tensors=3015, num_inputs=53, num_outputs=50, num_ops=2219
+INFO: [magic_number_utils.cc:110]   signature=verify, subgraph_index=1, num_tensors=3063, num_inputs=53, num_outputs=50, num_ops=2266
+INFO: [magic_number_utils.cc:110]   signature=prefill_1024, subgraph_index=2, num_tensors=1918, num_inputs=53, num_outputs=48, num_ops=1389
+INFO: [magic_number_utils.cc:110]   signature=prefill_128, subgraph_index=3, num_tensors=1918, num_inputs=53, num_outputs=48, num_ops=1389
+INFO: [magic_number_utils.cc:114] Magic number configs: num_configs=1
+INFO: [magic_number_utils.cc:121]   config[0]: magic_number=32003, target_number=4096, signature_prefix=null
+INFO: [magic_number_utils.cc:552] 577 tensors of signature decode have been updated for magic number  32003 to target number 4096
+INFO: [magic_number_utils.cc:552] 581 tensors of signature verify have been updated for magic number  32003 to target number 4096
+INFO: [magic_number_utils.cc:552] 445 tensors of signature prefill_1024 have been updated for magic number  32003 to target number 4096
+INFO: [magic_number_utils.cc:552] 426 tensors of signature prefill_128 have been updated for magic number  32003 to target number 4096
+INFO: [compiled_model.cc:1177] Flatbuffer model initialized directly from incoming litert model.
+INFO: Created TensorFlow Lite XNNPACK delegate for CPU.
+W0000 00:00:1798876896.660295    2529 litert_lm_loader.cc:441] Section not found: ExecutorMetadataProto
+INFO: [magic_number_utils.cc:102] Loaded: num_subgraphs=1, num_signatures=1
+INFO: [magic_number_utils.cc:110]   signature=embedder, subgraph_index=0, num_tensors=16, num_inputs=1, num_outputs=1, num_ops=8
+INFO: [magic_number_utils.cc:114] Magic number configs: num_configs=1
+INFO: [magic_number_utils.cc:121]   config[0]: magic_number=32003, target_number=4096, signature_prefix=null
+INFO: [compiled_model.cc:1177] Flatbuffer model initialized directly from incoming litert model.
+INFO: [magic_number_utils.cc:102] Loaded: num_subgraphs=1, num_signatures=1
+INFO: [magic_number_utils.cc:110]   signature=eoi, subgraph_index=0, num_tensors=1, num_inputs=0, num_outputs=1, num_ops=0
+INFO: [magic_number_utils.cc:114] Magic number configs: num_configs=1
+INFO: [magic_number_utils.cc:121]   config[0]: magic_number=32003, target_number=4096, signature_prefix=null
+INFO: [compiled_model.cc:1177] Flatbuffer model initialized directly from incoming litert model.
+INFO: [compiled_model.cc:2541] Tracked constant output tensor eoi_embedding with locked address
+INFO: [magic_number_utils.cc:102] Loaded: num_subgraphs=1, num_signatures=1
+INFO: [magic_number_utils.cc:110]   signature=eoa, subgraph_index=0, num_tensors=1, num_inputs=0, num_outputs=1, num_ops=0
+INFO: [magic_number_utils.cc:114] Magic number configs: num_configs=1
+INFO: [magic_number_utils.cc:121]   config[0]: magic_number=32003, target_number=4096, signature_prefix=null
+INFO: [compiled_model.cc:1177] Flatbuffer model initialized directly from incoming litert model.
+INFO: [compiled_model.cc:2541] Tracked constant output tensor eoa_embedding with locked address
+INFO: [magic_number_utils.cc:102] Loaded: num_subgraphs=1, num_signatures=1
+INFO: [magic_number_utils.cc:110]   signature=per_layer_embedder, subgraph_index=0, num_tensors=97, num_inputs=1, num_outputs=1, num_ops=49
+INFO: [magic_number_utils.cc:114] Magic number configs: num_configs=1
+INFO: [magic_number_utils.cc:121]   config[0]: magic_number=32003, target_number=4096, signature_prefix=null
+INFO: [compiled_model.cc:1177] Flatbuffer model initialized directly from incoming litert model.
+INFO: [environment.cc:36] Creating LiteRT environment with options
+WARNING: [npu_registry.cc:34] NPU accelerator could not be loaded and registered: kLiteRtStatusErrorNotFound.
+INFO: [accelerator_registry.cc:54] RegisterAccelerator: ptr=0x7faa7152b780, name=GPU WebGPU
+INFO: [gpu_registry.cc:121] Statically linked GPU accelerator registered.
+INFO: [accelerator_registry.cc:54] RegisterAccelerator: ptr=0x7fabcead2990, name=CpuAccelerator
+INFO: [cpu_registry.cc:75] XNNPACK CPU accelerator registered.
+loaded in 3838 ms; VmHWM: 674488 kB  VmRSS: 674488 kB  RssAnon: 408344 kB
+W0000 00:00:1798876897.024509    2529 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1798876898.460542    2554 llm_litert_compiled_model_executor.cc:2024] Sampler handles decode input: false (can_handle_input=false, decode_takes_tokens=false, speculative_decoding_off=true, local_mask_ok=true)
+2490 ms  İngiliscəyə çevir, yalnız tərcüməni yaz: Sabah saat onda universitetin qarşısında görüşək.
+      We will meet in front of the university at ten tomorrow.
+W0000 00:00:1798876899.505841    2529 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+3340 ms  Azərbaycancaya çevir, yalnız tərcüməni yaz: The meeting was moved to Friday because the teacher is ill.
+      Müəllim xəstə olduğu üçün görüş Cümə gününə təxirə salındı.
+W0000 00:00:1798876902.846257    2529 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+3613 ms  Camala göndərmək üçün bir-iki cümləlik mesaj yaz, yalnız mesajın özünü yaz: dünən görüşə gecikdiyim üçün üzr istəyirəm
+      Dünən görüşə gecikdiyim üçün çox üzgünəm, səbəb olaraq üzr istəyirəm.
+W0000 00:00:1798876906.459925    2529 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+4117 ms  Ayselə göndərmək üçün bir-iki cümləlik mesaj yaz, yalnız mesajın özünü yaz: ad günü təbriki
+      Sevgili Aysel, ad günün mübarək! Yeni yaşın sənə bol xoşbəxtlik, uğur və sevinc gətirsin.
+W0000 00:00:1798876910.578661    2529 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+8043 ms  Bu mətni iki cümlə ilə qısalt: Termodinamika istilik və iş arasındakı əlaqəni öyrənən fizika bölməsidir. Onun birinci qanunu enerjinin saxlanmasını ifadə edir: sistemə verilən istilik daxili enerjinin artmasına və sistemin gördüyü işə sərf olunur. İkinci qanuna görə istilik öz-özünə soyuq cisimdən isti cismə keçə bilməz.
+      Termodinamika, istilik və iş arasındakı əlaqəni öyrənən fizika sahəsidir. Onun qanunları enerjinin saxlanmasını və istilin təbii istiqamətini (isti cismdən soyuq cismə keçməsi) təsvir edir.
+W0000 00:00:1798876918.622655    2529 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+2594 ms  Bu cümlədəki səhvləri düzəlt, yalnız düz cümləni yaz: men sabah universitete gedecem sora kitabxanada oturacam
+      Mən sabah universitetə gedəcəm, sonra kitabxanada oturacağam.
+W0000 00:00:1798876926.892788    2529 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+
+Fransanın paytaxtı haradır   <- az [Fransa, Böyük Fransa inqilabı, Paris Salonu]
+      15800 ms  null   [Mətndə Fransanın paytaxtının adı qeyd olunmayıb.]
+W0000 00:00:1798876937.020843    2529 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+W0000 00:00:1798876941.177303    2529 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+      <- en “Paris” [Paris, Paris (disambiguation)]
+      25028 ms  Paris Fransanın paytaxtıdır.   [Paris Fransanın paytaxtıdır.]
+
+Nizami Gəncəvi kimdir   <- az [Nizami Gəncəvi, Nizami Gəncəvi adına qızıl medal]
+      2636 ms  AS IT STANDS: Nizami Gəncəvi — fars dilli poeziyasının klassiki, orta əsrlər Şərqinin ən böyük şairlərindən biri, fars dilli epik ədəbiyyatın ən böyük romantik şairi, farsdilli epik poeziyaya danışıq dili və realistik stili gətirmiş şairdir.   [AS IT STANDS: Nizami Gəncəvi — fars dilli poeziyasının klass]
+W0000 00:00:1798876948.887253    2529 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+W0000 00:00:1798876953.433399    2529 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+      <- en “Nizami Gəncəvi” [Nizami Gəncəvi (Baku Metro), Nizami Ganjavi]
+      13988 ms  Nizami Gəncəvi 12-ci əsrin Fars şairi, Nizami Ganjavi (c. 1141 – 1209) adlanır.   [Nizami Gəncəvi 12-ci əsrin Fars şairi, Nizami Ganjavi (c. 11]
+
+fotosintez nədir   <- az [Fotosintez, Xloroplastlar]
+      2622 ms  AS IT STANDS: Fotosintez — bitki və bir sıra başqa orqanizmdə gedən işıq enerjisinin kimyəvi enerjiyə çevrilməsi prosesidir. Fotosintez qanunauyğunluqla baş verən bir hadisədir. Bitkinin fotosintez prosesində iştirak edən əsas orqanı yarpağıdır.   [AS IT STANDS: Fotosintez — bitki və bir sıra başqa orqanizmd]
+W0000 00:00:1798876962.861112    2529 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+W0000 00:00:1798876966.836165    2529 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+      <- en “photosynthesis” [Photosynthesis, Photosynthesis (disambiguation)]
+      13026 ms  Fotosintez, işıq enerjisini kimyəvi enerjiyə çevirən bioloji bir prosesdir.   [Fotosintez, işıq enerjisini kimyəvi enerjiyə çevirən bioloji]
+W0000 00:00:1798876978.633650    2529 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+
+Bakının əhalisi neçə nəfərdir   <- az [Bakı, Bakı Soveti, Bakı əhalisi]
+      14728 ms  2018-ci ilin əvvəlinə qədər Bakının əhalisi 2 262 600 nəfər idi.   [2018-ci ilin əvvəlinə qədər Bakının əhalisi 2 262 600 nəfər ]
+W0000 00:00:1798876987.992622    2529 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+W0000 00:00:1798876992.068097    2529 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+      <- en “Population of Baku” [Baku, History of Baku]
+      25561 ms  Bakının şəhər əhalisinin iki milyondan çox olduğu təxmin edilir.   [Bakının şəhər əhalisinin iki milyondan çox olduğu təxmin edi]
+W0000 00:00:1798877004.322771    2529 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+
+Ay Yerdən nə qədər uzaqdır   <- az [Ay, Ay (zaman), Yer]
+      17596 ms  null   [YOXDUR]
+W0000 00:00:1798877016.421483    2529 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+W0000 00:00:1798877020.636224    2529 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+      <- en “distance from earth” [Earth mover's distance, Lunar distance]
+      32318 ms  null   [Mətndə Ayın Yerdən məsafəsi haqqında dəqiq bir rəqəm yoxdur,]
+W0000 00:00:1798877033.778623    2529 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+
+Eynşteyn nə vaxt anadan olub   <- az [Albert Eynşteyn, Eynşteyn sahə tənlikləri]
+      11525 ms  null   [YOXDUR]
+W0000 00:00:1798877042.668662    2529 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+W0000 00:00:1798877046.945320    2529 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+      <- en “Albert Einstein birth date” [Albert Einstein, Albert Einstein Memorial]
+      21410 ms  14 Mart 1879-da anadan olub.   [14 Mart 1879-da anadan olub.]
+
+Arduino nədir   <- az [Arduino, Rascal (bir-lövhəli kompüter)]
+      2651 ms  AS IT STANDS: Arduino — açıq qaynaq kodlu bir mikronəzarətçi kartı. Giriş çıxış kartı və Processing/Wiring dilinin programı daxil olan, bir fiziki proqramlaşdırma platformasıda demək olar.   [AS IT STANDS: Arduino — açıq qaynaq kodlu bir mikronəzarətçi]
+W0000 00:00:1798877055.204980    2529 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+W0000 00:00:1798877059.053884    2529 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+      <- en “Arduino” [Arduino, Arduino (name)]
+      14357 ms  Arduino, rəqəmsal və digər növ cihazlar qurmaq üçün tək kartlı mikroçip və mikroçip kitləri dizayn edən və istehsal edən bir layihə və istifadəçi cəmiyyətidir.   [Arduino, rəqəmsal və digər növ cihazlar qurmaq üçün tək kart]
+
+termodinamikanın birinci qanunu nədir   <- az [Termodinamikanın birinci qanunu, Termodinamikanın ikinci qanunu]
+      2804 ms  AS IT STANDS: Termodinamikanın birinci qanunu və ya Termodinamikanın birinci başlanğıcı — sistemin bir haldan başqa hala keçməsi onun daxili enerjisinin dəyişməsi, xarici qüvvələrin işi ilə verilən istilik miqdarının cəminə bərabərdir.   [AS IT STANDS: Termodinamikanın birinci qanunu və ya Termodin]
+W0000 00:00:1798877069.714999    2529 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+W0000 00:00:1798877073.870906    2529 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+      <- en “First law of thermodynamics” [First law of thermodynamics, First law of thermodynamics (fluid mechanics)]
+      13955 ms  Termodinamikanın birinci qanunu, termodinamik proseslərin kontekstində enerji qorunumu qanununun ifadəsidir.   [Termodinamikanın birinci qanunu, termodinamik proseslərin ko]
+W0000 00:00:1798877086.477630    2529 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+
+İkinci Dünya müharibəsi nə vaxt bitib   <- az [İkinci dünya, İkinci Dünya müharibəsi, Apokalipsis: İkinci Dünya müharibəsi]
+      20515 ms  İkinci Dünya müharibəsi 2 sentyabr 1945-ci ildə sona çatmışdır.   [İkinci Dünya müharibəsi 2 sentyabr 1945-ci ildə sona çatmışd]
+W0000 00:00:1798877101.380433    2529 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+W0000 00:00:1798877105.878636    2529 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+      <- en “World War II end date” [End of World War II in Asia, End of World War II in Europe]
+      34191 ms  İkinci Dünya müharibəsi Avliyoda may 1945-ci ildə, Asiyada isə 2 sentyabr 1945-ci ildə bitib.   [İkinci Dünya müharibəsi Avliyoda may 1945-ci ildə, Asiyada i]
+
+Şah İsmayıl Xətai kim olub   <- az [Şah İsmayıl Xətai (dəqiqləşdirmə), Şah İsmayıl Xətai metrostansiyası]
+      2757 ms  AS IT STANDS: Şah İsmayıl Xətai Şah İsmayıl Xətai həmçinin bu mənalarada gələ bilər: Şah İsmayıl Xətai metrostansiyası Şah İsmayıl Xətainin heykəli Şah İsmayıl Xətai küçəsi   [AS IT STANDS: Şah İsmayıl Xətai Şah İsmayıl Xətai həmçinin b]
+W0000 00:00:1798877117.814744    2529 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+W0000 00:00:1798877122.241534    2529 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+      <- en “Shah Ismail of Safavid Empire” [Safavid art, Safavid dynasty]
+      11810 ms  null   [YOXDUR]
+W0000 00:00:1798877132.417830    2529 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+
+F-16 təyyarəsini kim istehsal edir   <- az [General Dynamics F-16 Fighting Falcon, Qara Cəngavərlər, Convair F-102 Delta Dagger]
+      15541 ms  F-16 təyyarəsini Amerika Birləşmiş Ştatları "General Dynamics" şirkəti istehsal edir.   [F-16 təyyarəsini Amerika Birləşmiş Ştatları "General Dynamic]
+W0000 00:00:1798877142.408406    2529 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+W0000 00:00:1798877146.921043    2529 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+      <- en “F-16 manufacturer” [General Dynamics F-16 Fighting Falcon variants, General Dynamics F-16 Fighting Falcon]
+      26425 ms  F-16 təyyarəsi General Dynamics, Lockheed Corporation və Lockheed Martin tərəfindən istehsal olunur.   [F-16 təyyarəsi General Dynamics, Lockheed Corporation və Loc]
+W0000 00:00:1798877158.624234    2529 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+
+Python dilini kim yaradıb   <- az [Python (proqramlaşdırma dili), Python (dəqiqləşdirmə), Çoxməqsədli dil]
+      15802 ms  Python dilini 1991-ci ildə Guido van Rossum tərəfindən yaradılmışdır.   [Python dilini 1991-ci ildə Guido van Rossum tərəfindən yarad]
+W0000 00:00:1798877169.096256    2529 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+W0000 00:00:1798877173.544636    2529 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+      <- en “Python programming language creator” [Python (programming language), General-purpose programming language]
+      25441 ms  Python dilini Guido van Rossum yaradıb.   [Python dilini Guido van Rossum yaradıb.]
+W0000 00:00:1798877184.086087    2529 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+
+(NOT SEEN AS A QUESTION) Everest dağının hündürlüyü nə qədərdir   <- az [Everest, Corc Everest, Endryu Skott Vo]
+      20585 ms  null   [Everestin rəsmi hündürlüyü 1955-ci ildə 8,848 metr (29,029 f]
+W0000 00:00:1798877199.319770    2529 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+W0000 00:00:1798877203.362243    2529 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+      <- en “Everest height” [Mount Everest, George Everest]
+      32911 ms  Everest dağının hündürlüyü 8,848.86 m-dir.   [Everest dağının hündürlüyü 8,848.86 m-dir.]
+
+Üzeyir Hacıbəyov kimdir   <- az [Üzeyir Hacıbəyov, Üzeyir Hacıbəyov (dəqiqləşdirmə)]
+      2698 ms  AS IT STANDS: Üzeyir bəy Əbdülhüseyn bəy oğlu Hacıbəyov — Azərbaycan bəstəkarı, dirijor, musiqişünas, publisist, dramaturq, pedaqoq, ictimai xadim. SSRİ xalq artisti. II dərəcəli iki "Stalin" mükafatı laureatı. "Lenin" ordeni kavaleri.   [AS IT STANDS: Üzeyir bəy Əbdülhüseyn bəy oğlu Hacıbəyov — Az]
+W0000 00:00:1798877214.343508    2529 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+W0000 00:00:1798877219.896186    2529 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+      <- en “Üzeyir Hacıbəyov” [Uzeyir Hajibeyov, Donaupark]
+      13473 ms  Üzeyir Hacıbəyov Azərbaycan müziqisi, musiqiolog və müəllimdir.   [Üzeyir Hacıbəyov Azərbaycan müziqisi, musiqiolog və müəllimd]
+
+qara dəlik nədir   <- az [Qara dəlik, Qara dəlik məlumat paradoksu]
+      2641 ms  AS IT STANDS: Qara dəlik — zərrəciklər və işıq kimi elektromaqnit dalğaların içindən qaça bilmədiyi güclü qravitasiyaya sahib fəza-zamanın bir nahiyəsi.   [AS IT STANDS: Qara dəlik — zərrəciklər və işıq kimi elektrom]
+W0000 00:00:1798877227.759617    2529 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+W0000 00:00:1798877231.646039    2529 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+      <- en “black hole” []
+      8319 ms  null   [Mətndə yoxdur.]
+W0000 00:00:1798877238.816797    2529 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+
+Yaponiyanın paytaxtı haradır   <- az [Yaponiya, Yaponiya imperiyası, Tokio]
+      12712 ms  Yaponiyanın paytaxtı Tokiodur.   [Yaponiyanın paytaxtı Tokiodur.]
+W0000 00:00:1798877246.149376    2529 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+W0000 00:00:1798877250.106372    2529 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+      <- en “Tokyo” [Tokyo, Tokyo!]
+      21822 ms  Tokyo, Yaponiyanın paytaxtıdır.   [Tokyo, Yaponiyanın paytaxtıdır.]
+W0000 00:00:1798877257.894846    2529 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+
+Titanik nə vaxt batıb   <- az [Titanik, Titanik (dəqiqləşdirmə)]
+      12519 ms  Titanik ilk səyahəti zamanı 14 aprel 1912-ci ildə Atlantik okeanında aysberqlə toqquşaraq batmışdır.   [Titanik ilk səyahəti zamanı 14 aprel 1912-ci ildə Atlantik o]
+W0000 00:00:1798877267.778526    2529 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+W0000 00:00:1798877271.840364    2529 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+      <- en “Titanic sinking date” [Sinking of the Titanic, Titanic (1997 film)]
+      23523 ms  RMS Titanic 15 aprel 1912-ci ildə batıb.   [RMS Titanic 15 aprel 1912-ci ildə batıb.]
+W0000 00:00:1798877284.083758    2529 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+
+(NOT SEEN AS A QUESTION) işığın sürəti nə qədərdir   <- az [Cidaqaya (Tikantəpə), Faust (faciə), İşıq sürəti]
+      14197 ms  İşığın sürəti vakuumda saniyədə təxminən 299.792.458 metrdir.   [İşığın sürəti vakuumda saniyədə təxminən 299.792.458 metrdir]
+W0000 00:00:1798877292.980192    2529 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+W0000 00:00:1798877297.180613    2529 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+      <- en “speed of light” [Speed of light, The Speed of Light]
+      24894 ms  İşığın vakuumdakı sürəti 299792458 m⋅s−1-dir.   [İşığın vakuumdakı sürəti 299792458 m⋅s−1-dir.]
+W0000 00:00:1798877306.527364    2529 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+
+insan bədənində neçə sümük var   <- az [İnsan skeleti, Nikel]
+      11939 ms  Yetkin şəxsin skeletini təşkil edən sümüklərin ümumi sayı 200-dən artıqdır.   [Yetkin şəxsin skeletini təşkil edən sümüklərin ümumi sayı 20]
+W0000 00:00:1798877315.615283    2529 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+W0000 00:00:1798877319.607188    2529 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+      <- en “human skeleton” [Human skeleton, Skeleton]
+      23864 ms  Doğumda təxminən 270, böyüklükdə isə təxminən 206 sümük var.   [Doğumda təxminən 270, böyüklükdə isə təxminən 206 sümük var.]
+W0000 00:00:1798877332.843692    2529 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+
+Tesla şirkətini kim yaradıb   <- az [Tesla, Tesla (şirkət)]
+      10861 ms  null   [YOXDUR]
+W0000 00:00:1798877338.402461    2529 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+W0000 00:00:1798877342.312810    2529 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+      <- en “Tesla founders” []
+      17608 ms  null   [Tesla şirkətini kim yaradıb (Tesla founders) haqqında mətn y]
+W0000 00:00:1798877350.622720    2529 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+
+(NOT SEEN AS A QUESTION) Xəzər dənizinin dərinliyi nə qədərdir   <- az [Xəzər dənizi, Xəzər Universiteti, Volqa-Xəzər kanalı]
+      16296 ms  null   [YOXDUR]
+W0000 00:00:1798877361.445508    2529 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+W0000 00:00:1798877365.609874    2529 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+      <- en “depth of Caspian Sea” [Caspian Sea, List of lakes by depth]
+      25542 ms  null   [Cavab mətndə yoxdur.]
+W0000 00:00:1798877375.996072    2529 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+
+C proqramlaşdırma dilini kim yaradıb   <- az [C, C (proqramlaşdırma dili), Çoxməqsədli dil]
+      15348 ms  C proqramlaşdırma dilini Denis Ritçi və Ken Tompson yaradıb.   [C proqramlaşdırma dilini Denis Ritçi və Ken Tompson yaradıb.]
+W0000 00:00:1798877386.039272    2529 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+W0000 00:00:1798877390.313753    2529 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+      <- en “C programming language creator” [The C Programming Language, C (programming language)]
+      25137 ms  C proqramlaşdırma dilini Dennis Ritchie yaradıb.   [C proqramlaşdırma dilini Dennis Ritchie yaradıb.]
+
+DNT nədir   <- az [DNT, DNT replikasiyası]
+      2643 ms  AS IT STANDS: Dezoksiribonuklein turşusu — canlı orqanizmin formalaşması və həyati proseslərini davam etdirə bilməsi üçün irsi informasiyanın saxlanıldığı, nəsildən-nəslə ötürülən biopolimerdir. Bütün orqanizmlər, bəzi viruslar da daxil olmaq üzrə DNT-yə sahibdir.   [AS IT STANDS: Dezoksiribonuklein turşusu — canlı orqanizmin ]
+W0000 00:00:1798877398.471298    2529 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+W0000 00:00:1798877402.384022    2529 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+      <- en “DNT” [Do Not Track, HTTP 404]
+      16512 ms  Do Not Track (DNT), veb saytlarının istifadəçilərin fəaliyyətləri haqqında məlumat toplamasını, saxlamasını və ya paylaşmasını qəbul etməmək üçün nəzərdə tutulmuş köhnəlmiş standart olmayan bir HTTP başlıq sahəsidir.   [Do Not Track (DNT), veb saytlarının istifadəçilərin fəaliyyə]
+W0000 00:00:1798877417.692815    2529 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+
+Qız qalası nə vaxt tikilib   <- az [Qız, Qız (bürc), Qız qalası]
+      11037 ms  null   [YOXDUR]
+W0000 00:00:1798877423.378844    2529 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+W0000 00:00:1798877427.775814    2529 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+      <- en “Qız Qalası construction date” [Giz Galasi Dam, Maiden Tower (Baku)]
+      22583 ms  null   [Mətndə Qız Qalası tikilmə tarixi haqqında məlumat yoxdur.]
+INFO: [accelerator_registry.cc:43] DestroyAccelerator: ptr=0x7fac4976ad90, name=CpuAccelerator
+INFO: [accelerator_registry.cc:43] DestroyAccelerator: ptr=0x7fabcead2990, name=CpuAccelerator
+INFO: [accelerator_registry.cc:43] DestroyAccelerator: ptr=0x7faa7152b780, name=GPU WebGPU
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1798876856796.json
+
+BUILD SUCCESSFUL in 9m 43s
+2 actionable tasks: 2 executed
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.9.2/userguide/configuration_cache_enabling.html
