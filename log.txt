@@ -1,0 +1,28 @@
+  31.2       steady 4, install: Performing Streamed Install
+Success
+  31.2 ok    installed
+  31.5 Android 16, size Physical size: 1080x2400
+  50.4       contacts: Row: 0 display_name=Mamam, data1=0501112233
+Row: 1 display_name=Camal Usta, data1=0502223344
+Row: 2 display_name=Aysel Dost, data1=0503334455
+Row: 3 display_name=Aysel Qonsu, data1=0504445566
+Row: 4 display_name=Zaur, data1=0505556677
+  50.8       fake chat: Performing Streamed Install
+Success
+  56.4 ok    the reader is not running while the assistant is closed
+  81.3 ok    a message for later: shows who, when and what
+  84.9 ok    and keeps it
+ 104.7 ok    a reminder
+ 130.7 ok    the list of what waits
+ 222.3 ok    the reminder comes at its minute
+ 222.5 ok    the message comes due: a notification asks for one touch
+ 233.1 ok    another app can't make it write to someone
+ 255.2 ok    one touch on the notification opens the message ready
+ 275.4 ok    waits for someone
+ 282.6 ok    the reader stays while it waits
+ 283.7 ok    someone else writes: silent
+ 285.0 ok    tells when Zaur writes
+ 287.1 ok    and the reader is gone again
+ 291.8 ok    never crashed 
+
+0 wrong

@@ -1,0 +1,685 @@
+01-02 09:31:48.646   681   681 I Telecom : PhoneAccountRegistrar: getSimCallManager: SimCallManager for subId 1 queried, returning: null: TSI.gSCMFU(a)@AR8🔒
+01-02 09:31:48.881  3937  3937 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-02 09:31:48.886  3937  3937 I AndroidRuntime: Using default boot image
+01-02 09:31:48.886  3937  3937 I AndroidRuntime: Leaving lock profiling enabled
+01-02 09:31:49.015  3937  3937 D AndroidRuntime: Calling main entry com.android.commands.content.Content
+01-02 09:31:49.050  3937  3937 D AndroidRuntime: Shutting down VM
+01-02 09:31:50.032  4013  4013 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-02 09:31:50.037  4013  4013 I AndroidRuntime: Using default boot image
+01-02 09:31:50.037  4013  4013 I AndroidRuntime: Leaving lock profiling enabled
+01-02 09:31:50.195  4013  4013 D AndroidRuntime: Calling main entry com.android.commands.content.Content
+01-02 09:31:50.283  4013  4013 D AndroidRuntime: Shutting down VM
+01-02 09:31:51.323  4091  4091 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-02 09:31:51.329  4091  4091 I AndroidRuntime: Using default boot image
+01-02 09:31:51.329  4091  4091 I AndroidRuntime: Leaving lock profiling enabled
+01-02 09:31:51.487  4091  4091 D AndroidRuntime: Calling main entry com.android.commands.content.Content
+01-02 09:31:51.544  4091  4091 D AndroidRuntime: Shutting down VM
+01-02 09:31:52.506  4137  4137 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-02 09:31:52.509  4137  4137 I AndroidRuntime: Using default boot image
+01-02 09:31:52.509  4137  4137 I AndroidRuntime: Leaving lock profiling enabled
+01-02 09:31:52.619  4137  4137 D AndroidRuntime: Calling main entry com.android.commands.content.Content
+01-02 09:31:52.645  4137  4137 D AndroidRuntime: Shutting down VM
+01-02 09:31:53.556  4169  4169 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-02 09:31:53.560  4169  4169 I AndroidRuntime: Using default boot image
+01-02 09:31:53.560  4169  4169 I AndroidRuntime: Leaving lock profiling enabled
+01-02 09:31:53.663  4169  4169 D AndroidRuntime: Calling main entry com.android.commands.content.Content
+01-02 09:31:53.679  4169  4169 D AndroidRuntime: Shutting down VM
+01-02 09:31:54.597  4188  4188 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-02 09:31:54.602  4188  4188 I AndroidRuntime: Using default boot image
+01-02 09:31:54.602  4188  4188 I AndroidRuntime: Leaving lock profiling enabled
+01-02 09:31:54.728  4188  4188 D AndroidRuntime: Calling main entry com.android.commands.content.Content
+01-02 09:31:54.755  4188  4188 D AndroidRuntime: Shutting down VM
+01-02 09:31:55.674  4229  4229 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-02 09:31:55.678  4229  4229 I AndroidRuntime: Using default boot image
+01-02 09:31:55.678  4229  4229 I AndroidRuntime: Leaving lock profiling enabled
+01-02 09:31:55.803  4229  4229 D AndroidRuntime: Calling main entry com.android.commands.content.Content
+01-02 09:31:55.825  4229  4229 D AndroidRuntime: Shutting down VM
+01-02 09:31:56.768  4278  4278 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-02 09:31:56.772  4278  4278 I AndroidRuntime: Using default boot image
+01-02 09:31:56.772  4278  4278 I AndroidRuntime: Leaving lock profiling enabled
+01-02 09:31:56.915  4278  4278 D AndroidRuntime: Calling main entry com.android.commands.content.Content
+01-02 09:31:57.050  4278  4278 D AndroidRuntime: Shutting down VM
+01-02 09:31:58.000  4315  4315 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-02 09:31:58.006  4315  4315 I AndroidRuntime: Using default boot image
+01-02 09:31:58.006  4315  4315 I AndroidRuntime: Leaving lock profiling enabled
+01-02 09:31:58.135  4315  4315 D AndroidRuntime: Calling main entry com.android.commands.content.Content
+01-02 09:31:58.235  4315  4315 D AndroidRuntime: Shutting down VM
+01-02 09:31:59.294  4358  4358 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-02 09:31:59.301  4358  4358 I AndroidRuntime: Using default boot image
+01-02 09:31:59.301  4358  4358 I AndroidRuntime: Leaving lock profiling enabled
+01-02 09:31:59.451  4358  4358 D AndroidRuntime: Calling main entry com.android.commands.content.Content
+01-02 09:31:59.486  4358  4358 D AndroidRuntime: Shutting down VM
+01-02 09:32:00.571  4382  4382 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-02 09:32:00.579  4382  4382 I AndroidRuntime: Using default boot image
+01-02 09:32:00.579  4382  4382 I AndroidRuntime: Leaving lock profiling enabled
+01-02 09:32:00.732  4382  4382 D AndroidRuntime: Calling main entry com.android.commands.content.Content
+01-02 09:32:00.752  4382  4382 D AndroidRuntime: Shutting down VM
+01-02 09:32:01.731  4430  4430 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-02 09:32:01.737  4430  4430 I AndroidRuntime: Using default boot image
+01-02 09:32:01.737  4430  4430 I AndroidRuntime: Leaving lock profiling enabled
+01-02 09:32:01.856  4430  4430 D AndroidRuntime: Calling main entry com.android.commands.content.Content
+01-02 09:32:01.900  4430  4430 D AndroidRuntime: Shutting down VM
+01-02 09:32:02.852  4506  4506 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-02 09:32:02.858  4506  4506 I AndroidRuntime: Using default boot image
+01-02 09:32:02.858  4506  4506 I AndroidRuntime: Leaving lock profiling enabled
+01-02 09:32:02.992  4506  4506 D AndroidRuntime: Calling main entry com.android.commands.content.Content
+01-02 09:32:03.023  4506  4506 D AndroidRuntime: Shutting down VM
+01-02 09:32:03.964  4572  4572 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-02 09:32:03.968  4572  4572 I AndroidRuntime: Using default boot image
+01-02 09:32:03.968  4572  4572 I AndroidRuntime: Leaving lock profiling enabled
+01-02 09:32:04.089  4572  4572 D AndroidRuntime: Calling main entry com.android.commands.content.Content
+01-02 09:32:04.117  4572  4572 D AndroidRuntime: Shutting down VM
+01-02 09:32:05.087  4588  4588 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-02 09:32:05.096  4588  4588 I AndroidRuntime: Using default boot image
+01-02 09:32:05.096  4588  4588 I AndroidRuntime: Leaving lock profiling enabled
+01-02 09:32:05.245  4588  4588 D AndroidRuntime: Calling main entry com.android.commands.content.Content
+01-02 09:32:05.306  4588  4588 D AndroidRuntime: Shutting down VM
+01-02 09:32:06.232  4606  4606 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-02 09:32:06.235  4606  4606 I AndroidRuntime: Using default boot image
+01-02 09:32:06.235  4606  4606 I AndroidRuntime: Leaving lock profiling enabled
+01-02 09:32:06.355  4606  4606 D AndroidRuntime: Calling main entry com.android.commands.content.Content
+01-02 09:32:06.379  4606  4606 D AndroidRuntime: Shutting down VM
+01-02 09:32:07.685   681  2356 W ActivityTaskManager: callingPackage for (uid=2000, pid=4656) has no WPC
+01-02 09:32:07.753   681  2356 I ActivityTaskManager: START u0 {flg=0x10000000 xflg=0x5 cmp=com.whatsapp/com.cahangir.fakeear.Chat} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=0
+01-02 09:32:09.016  4660  4660 I FakeChat: com.whatsapp opened : 
+01-02 09:32:09.860   681   702 I ActivityTaskManager: Displayed com.whatsapp/com.cahangir.fakeear.Chat for user 0: +2s174ms
+01-02 09:32:10.934   681  2352 I ConditionProviders:  Allowing condition provider com.cahangir.asistan/com.cahangir.asistan.InboxReader (userSet: true)
+01-02 09:32:10.935   681  2352 I NotificationManagerService.NotificationListeners:  Allowing notification listener com.cahangir.asistan/com.cahangir.asistan.InboxReader (userSet: true)
+01-02 09:32:10.935   681  2352 D NotificationManagerService.NotificationListeners: Not binding notification listener service ComponentInfo{com.cahangir.asistan/com.cahangir.asistan.InboxReader}: has META_DATA_DEFAULT_AUTOBIND = false
+01-02 09:32:10.979   681  2468 I ConditionProviders:  Allowing condition provider com.cahangir.asistan (userSet: true)
+01-02 09:32:11.095   681   703 W ActivityTaskManager: callingPackage for (uid=-1, pid=0) has no WPC
+01-02 09:32:11.144   681   703 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cat=[android.intent.category.HOME] flg=0x10000100 cmp=com.google.android.apps.nexuslauncher/.NexusLauncherActivity (has extras)} with LAUNCH_SINGLE_TASK from uid 0 (BAL_ALLOW_ALLOWLISTED_UID) result code=2
+01-02 09:32:11.567   681  2038 W system_server: Long monitor contention with owner android.anim (706) at void com.android.server.wm.AbsAppSnapshotController.lambda$recordSnapshotInner$0(com.android.server.wm.WindowContainer, java.util.function.Consumer, android.window.TaskSnapshot)(AbsAppSnapshotController.java:208) waiters=3 in void com.android.server.wm.ActivityTaskManagerService.setRunningRemot
+01-02 09:32:11.567   681  2042 W system_server: Long monitor contention with owner android.anim (706) at void com.android.server.wm.AbsAppSnapshotController.lambda$recordSnapshotInner$0(com.android.server.wm.WindowContainer, java.util.function.Consumer, android.window.TaskSnapshot)(AbsAppSnapshotController.java:208) waiters=4 in android.app.ActivityTaskManager$RootTaskInfo com.android.server.wm.Ac
+01-02 09:32:13.272  4660  4660 I FakeChat: posted Mamam
+01-02 09:32:14.387  4660  4660 I FakeChat: posted Mamam
+01-02 09:32:15.433  4660  4660 I FakeChat: posted 636s
+01-02 09:32:16.741  4781  4781 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-02 09:32:16.745  4781  4781 I AndroidRuntime: Using default boot image
+01-02 09:32:16.745  4781  4781 I AndroidRuntime: Leaving lock profiling enabled
+01-02 09:32:16.873  4781  4781 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+01-02 09:32:17.904  4781  4781 D AndroidRuntime: Shutting down VM
+01-02 09:32:18.773   681  2005 I ActivityManager: Force stopping com.cahangir.asistan appid=10216 user=0: from pid 4800
+01-02 09:32:18.775   681  2005 I AppsFilter: interaction: PackageSetting{ed15fb3 com.android.microdroid.empty_payload/10203} -> PackageSetting{a474941 com.cahangir.asistan/10216} BLOCKED
+01-02 09:32:18.775   681  2005 I AppsFilter: interaction: PackageSetting{1c07970 com.whatsapp/10217} -> PackageSetting{a474941 com.cahangir.asistan/10216} BLOCKED
+01-02 09:32:18.779   681  1039 I AppWidgetServiceImpl: Updating package stopped masked state for uid 10216 package com.cahangir.asistan isStopped true
+01-02 09:32:18.781  1263  1263 D CarrierSvcBindHelper: onHandleForceStop: [com.cahangir.asistan]
+01-02 09:32:18.805   681  2365 W ActivityTaskManager: callingPackage for (uid=2000, pid=4805) has no WPC
+01-02 09:32:18.813   681  2365 I ActivityTaskManager: START u0 {flg=0x10000000 xflg=0x5 cmp=com.cahangir.asistan/.MainActivity} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=0
+01-02 09:32:18.816  1097  1156 V WindowManagerShell: Transition requested (#13): android.os.BinderProxy@6e1f711 TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=9 effectiveUid=10216 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=com.cahangir.asistan/.MainActivity } baseActivity=ComponentInfo{com.cahangir.asistan/com.cahangir.asistan.MainActivity} topAc
+01-02 09:32:18.837   681  2365 I AppsFilter: interaction: PackageSetting{ed15fb3 com.android.microdroid.empty_payload/10203} -> PackageSetting{6f10929 com.cahangir.asistan/10216} BLOCKED
+01-02 09:32:18.837   681  2365 I AppsFilter: interaction: PackageSetting{1c07970 com.whatsapp/10217} -> PackageSetting{6f10929 com.cahangir.asistan/10216} BLOCKED
+01-02 09:32:18.841   681  1039 I AppWidgetServiceImpl: Updating package stopped masked state for uid 10216 package com.cahangir.asistan isStopped false
+01-02 09:32:18.860   681   712 I ActivityManager: Start proc 4808:com.cahangir.asistan/u0a216 for next-top-activity {com.cahangir.asistan/com.cahangir.asistan.MainActivity}
+01-02 09:32:18.883  4808  4808 I ahangir.asistan: Using CollectorTypeCMC GC.
+01-02 09:32:18.884  4808  4808 W ahangir.asistan: Unexpected CPU variant for x86: x86_64.
+01-02 09:32:18.884  4808  4808 W ahangir.asistan: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, goldmont-without-sha-xsaves, tremont, kabylake, alderlake, default
+01-02 09:32:18.888  4808  4808 E ahangir.asistan: Not starting debugger since process cannot load the jdwp agent.
+01-02 09:32:18.936   681   702 V WindowManager: Sent Transition (#13) createdAt=01-02 09:32:18.807 via request=TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=9 effectiveUid=10216 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=com.cahangir.asistan/.MainActivity } baseActivity=ComponentInfo{com.cahangir.asistan/com.cahangir.asistan.MainActivity} topAct
+01-02 09:32:18.936   681   702 V WindowManager:         {WCT{RemoteToken{ff2855e Task{a64e0a #9 type=standard A=10216:com.cahangir.asistan}}} m=OPEN f=NONE leash=Surface(name=Task=9)/@0x40c5be0 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) epz=Point(1080, 2400) d=0 taskParent=-1},
+01-02 09:32:18.970  4808  4808 D nativeloader: Configuring clns-9 for other apk /data/app/~~Wc9CruMQij4s3l6L60C_DQ==/com.cahangir.asistan-UUYDCs56zK8VC2pxNi2gCQ==/base.apk. target_sdk_version=37, uses_libraries=, library_path=/data/app/~~Wc9CruMQij4s3l6L60C_DQ==/com.cahangir.asistan-UUYDCs56zK8VC2pxNi2gCQ==/lib/x86_64:/data/app/~~Wc9CruMQij4s3l6L60C_DQ==/com.cahangir.asistan-UUYDCs56zK8VC2pxNi2gCQ
+01-02 09:32:18.972  4808  4808 I ahangir.asistan: AssetManager2(0x715acfb07498) locale list changing from [] to [en-US]
+01-02 09:32:18.982  4808  4808 V GraphicsEnvironment: com.cahangir.asistan is not listed in per-application setting
+01-02 09:32:18.982  4808  4808 V GraphicsEnvironment: com.cahangir.asistan is not listed in ANGLE allowlist or settings, returning default
+01-02 09:32:19.014  4808  4808 I ahangir.asistan: AssetManager2(0x715acfb03618) locale list changing from [] to [en-US]
+01-02 09:32:19.048  4808  4808 I ahangir.asistan: AssetManager2(0x715acfb02358) locale list changing from [] to [en-US]
+01-02 09:32:19.225  4808  4830 I ahangir.asistan: AssetManager2(0x715acfb02cb8) locale list changing from [] to [en-US]
+01-02 09:32:19.302  4808  4830 I ahangir.asistan: AssetManager2(0x715acfb02fd8) locale list changing from [] to [en-US]
+01-02 09:32:19.326  4808  4830 I ahangir.asistan: AssetManager2(0x715acfb02038) locale list changing from [] to [en-US]
+01-02 09:32:19.338  4808  4830 I ahangir.asistan: AssetManager2(0x715acfb0b318) locale list changing from [] to [en-US]
+01-02 09:32:19.391  4808  4830 I ahangir.asistan: AssetManager2(0x715acfb0a378) locale list changing from [] to [en-US]
+01-02 09:32:19.395  4808  4830 I ahangir.asistan: AssetManager2(0x715acfb0e518) locale list changing from [] to [en-US]
+01-02 09:32:19.402   681   765 D NotificationManagerService.NotificationListeners: Enabling component com.cahangir.asistan/.InboxReader
+01-02 09:32:19.404  4808  4830 I ahangir.asistan: AssetManager2(0x715acfb0a058) locale list changing from [] to [en-US]
+01-02 09:32:19.405  4808  4830 I ahangir.asistan: AssetManager2(0x715acfb0aff8) locale list changing from [] to [en-US]
+01-02 09:32:19.405  4808  4830 I ahangir.asistan: AssetManager2(0x715acfb0c2b8) locale list changing from [] to [en-US]
+01-02 09:32:19.406   681   765 V NotificationManagerService.NotificationListeners: binding: Intent { act=android.service.notification.NotificationListenerService cmp=com.cahangir.asistan/.InboxReader (has extras) }
+01-02 09:32:19.411  4808  4830 I ahangir.asistan: AssetManager2(0x715acfb0d578) locale list changing from [] to [en-US]
+01-02 09:32:19.412  4808  4830 I ahangir.asistan: AssetManager2(0x715acfb0ded8) locale list changing from [] to [en-US]
+01-02 09:32:19.413  4808  4830 I ahangir.asistan: AssetManager2(0x715acfb18dd8) locale list changing from [] to [en-US]
+01-02 09:32:19.421  4808  4830 I ahangir.asistan: AssetManager2(0x715acfb13338) locale list changing from [] to [en-US]
+01-02 09:32:19.425  4808  4830 I ahangir.asistan: AssetManager2(0x715acfb11a38) locale list changing from [] to [en-US]
+01-02 09:32:19.434  4808  4830 I ahangir.asistan: AssetManager2(0x715acfb13018) locale list changing from [] to [en-US]
+01-02 09:32:19.435  4808  4830 I ahangir.asistan: AssetManager2(0x715acfb171b8) locale list changing from [] to [en-US]
+01-02 09:32:19.459  4808  4830 I ahangir.asistan: AssetManager2(0x715acfb13978) locale list changing from [] to [en-US]
+01-02 09:32:19.571   681   681 V NotificationManagerService.NotificationListeners: 0 notification listener service connected: ComponentInfo{com.cahangir.asistan/com.cahangir.asistan.InboxReader}
+01-02 09:32:19.592   681   765 D CoreBackPreview: Window{a39a8a5 u0 com.cahangir.asistan/com.cahangir.asistan.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@75f842b, mPriority=-1, mIsAnimationCallback=false, mOverrideBehavior=0}
+01-02 09:32:20.075   681   702 I ActivityTaskManager: Displayed com.cahangir.asistan/.MainActivity for user 0: +1s258ms
+01-02 09:32:20.239   681  2352 E AppOps  : attributionTag  not declared in manifest of com.cahangir.asistan
+01-02 09:32:20.242   681   765 E AppOps  : attributionTag  not declared in manifest of com.cahangir.asistan
+01-02 09:32:20.597  1679  1679 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1293 onStartInput(EditorInfo{EditorInfo{packageName=com.cahangir.asistan, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCap
+01-02 09:32:20.604   681  2365 W PackageConfigPersister: App-specific configuration not found for packageName: com.cahangir.asistan and userId: 0
+01-02 09:32:23.254  4808  4808 I ahangir.asistan: AssetManager2(0x715acfb1e558) locale list changing from [] to [en-US]
+01-02 09:32:23.259  4808  4808 I ahangir.asistan: AssetManager2(0x715acfb1c618) locale list changing from [] to [en-US]
+01-02 09:32:25.918  5053  5053 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-02 09:32:25.922  5053  5053 I AndroidRuntime: Using default boot image
+01-02 09:32:25.922  5053  5053 I AndroidRuntime: Leaving lock profiling enabled
+01-02 09:32:26.017  5053  5053 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+01-02 09:32:27.048  5053  5053 D AndroidRuntime: Shutting down VM
+01-02 09:32:27.907  4808  4808 I ImeTracker: com.cahangir.asistan:d08937d2: onRequestShow at ORIGIN_CLIENT reason SHOW_SOFT_INPUT fromUser true
+01-02 09:32:27.909  1679  1679 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1293 onStartInput(EditorInfo{EditorInfo{packageName=com.cahangir.asistan, inputType=84001, inputTypeString=Normal[NoSuggestion|CapSentences], enableLearning=false, autoCorrection=false, autoComplete=true, imeOptions=2000002, privateImeOptions=null, actionName=GO, actionLabel=null, initialSelStart=0, 
+01-02 09:32:27.916   681  1443 D ContentCapturePerUserService: Notified activity assist data for activity: Token{852767b ActivityRecord{150052469 u0 com.cahangir.asistan/.MainActivity t9}} without a session Id
+01-02 09:32:27.918   681  1443 W PackageConfigPersister: App-specific configuration not found for packageName: com.cahangir.asistan and userId: 0
+01-02 09:32:27.919  1679  1679 I GoogleInputMethodService: GoogleInputMethodService.onStartInputView():1392 onStartInputView(EditorInfo{EditorInfo{packageName=com.cahangir.asistan, inputType=84001, inputTypeString=Normal[NoSuggestion|CapSentences], enableLearning=false, autoCorrection=false, autoComplete=true, imeOptions=2000002, privateImeOptions=null, actionName=GO, actionLabel=null, initialSelS
+01-02 09:32:27.930  1679  1679 I AndroidIME: AbstractIme.onActivate():90 LatinIme.onActivate() : EditorInfo = EditorInfo{packageName=com.cahangir.asistan, inputType=84001, inputTypeString=Normal[NoSuggestion|CapSentences], enableLearning=false, autoCorrection=false, autoComplete=true, imeOptions=2000002, privateImeOptions=null, actionName=GO, actionLabel=null, initialSelStart=0, initialSelEnd=0, i
+01-02 09:32:28.211   681  1176 D CoreBackPreview: Window{a39a8a5 u0 com.cahangir.asistan/com.cahangir.asistan.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@63a71dd, mPriority=0, mIsAnimationCallback=true, mOverrideBehavior=0}
+01-02 09:32:28.990  4808  5112 W InteractionJankMonitor: Initializing without READ_DEVICE_CONFIG permission. enabled=true, interval=1, missedFrameThreshold=3, frameTimeThreshold=64, package=com.cahangir.asistan
+01-02 09:32:29.003   681  1443 D ContentCapturePerUserService: Notified activity assist data for activity: Token{852767b ActivityRecord{150052469 u0 com.cahangir.asistan/.MainActivity t9}} without a session Id
+01-02 09:32:29.202  4808  4808 I ImeTracker: com.cahangir.asistan:d08937d2: onShown
+01-02 09:32:29.340  4808  4808 W FrameTracker: Missed SF frame:JANK_COMPOSER, 11022, 6545049, CUJ=J<IME_INSETS_SHOW_ANIMATION::0@0@com.cahangir.asistan>
+01-02 09:32:34.251  4808  4808 I ImeTracker: com.cahangir.asistan:d8cb77f3: onRequestHide at ORIGIN_CLIENT reason HIDE_SOFT_INPUT fromUser false
+01-02 09:32:34.255   681  2467 D CoreBackPreview: Window{a39a8a5 u0 com.cahangir.asistan/com.cahangir.asistan.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@3a0961e, mPriority=-1, mIsAnimationCallback=false, mOverrideBehavior=0}
+01-02 09:32:34.257   681  2467 D CoreBackPreview: Window{a39a8a5 u0 com.cahangir.asistan/com.cahangir.asistan.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@2513eff, mPriority=0, mIsAnimationCallback=false, mOverrideBehavior=0}
+01-02 09:32:34.398  1679  1679 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1293 onStartInput(EditorInfo{EditorInfo{packageName=com.cahangir.asistan, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCap
+01-02 09:32:34.399   681  1443 W PackageConfigPersister: App-specific configuration not found for packageName: com.cahangir.asistan and userId: 0
+01-02 09:32:34.399  1679  1679 I GoogleInputMethodService: GoogleInputMethodService.onStartInputView():1392 onStartInputView(EditorInfo{EditorInfo{packageName=com.cahangir.asistan, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, in
+01-02 09:32:34.696  5148  5148 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-02 09:32:34.749  5148  5148 I AndroidRuntime: Using default boot image
+01-02 09:32:34.749  5148  5148 I AndroidRuntime: Leaving lock profiling enabled
+01-02 09:32:34.928  5148  5148 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+01-02 09:32:34.930  4808  4808 W WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=false callback=com.cahangir.asistan.MainActivity$$ExternalSyntheticLambda13@5d8b690
+01-02 09:32:34.930  4808  4808 I ImeTracker: com.cahangir.asistan:263c7c86: onRequestHide at ORIGIN_CLIENT reason HIDE_SOFT_INPUT fromUser false
+01-02 09:32:34.930  4808  4808 I ImeTracker: com.cahangir.asistan:263c7c86: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+01-02 09:32:34.930  1679  1679 I AndroidIME: AbstractIme.onActivate():90 PasswordIme.onActivate() : EditorInfo = EditorInfo{packageName=com.cahangir.asistan, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=
+01-02 09:32:34.931   681  2352 D CoreBackPreview: Window{a39a8a5 u0 com.cahangir.asistan/com.cahangir.asistan.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@6519bc9, mPriority=-1, mIsAnimationCallback=false, mOverrideBehavior=0}
+01-02 09:32:34.931   681  2352 D CoreBackPreview: Window{a39a8a5 u0 com.cahangir.asistan/com.cahangir.asistan.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@4acc2ce, mPriority=0, mIsAnimationCallback=false, mOverrideBehavior=0}
+01-02 09:32:35.487   681  2467 D CoreBackPreview: Window{a39a8a5 u0 com.cahangir.asistan/com.cahangir.asistan.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@24eae32, mPriority=0, mIsAnimationCallback=true, mOverrideBehavior=0}
+01-02 09:32:35.487   681  2467 D CoreBackPreview: Window{a39a8a5 u0 com.cahangir.asistan/com.cahangir.asistan.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@13f9783, mPriority=0, mIsAnimationCallback=false, mOverrideBehavior=0}
+01-02 09:32:35.874  4808  4808 W FrameTracker: Missed App frame:UNKNOWN: 3, 12039, 30919776, CUJ=J<IME_INSETS_HIDE_ANIMATION::1@0@com.cahangir.asistan>
+01-02 09:32:35.875  4808  4808 W FrameTracker: Missed SF frame:UNKNOWN: 3, 12039, 30919776, CUJ=J<IME_INSETS_HIDE_ANIMATION::1@0@com.cahangir.asistan>
+01-02 09:32:35.875  4808  4808 W FrameTracker: Missed SF frame:JANK_COMPOSER, 12061, 3898241, CUJ=J<IME_INSETS_HIDE_ANIMATION::1@0@com.cahangir.asistan>
+01-02 09:32:35.875  4808  4808 W FrameTracker: Missed App frame:UNKNOWN: 3, 12069, 85180448, CUJ=J<IME_INSETS_HIDE_ANIMATION::1@0@com.cahangir.asistan>
+01-02 09:32:35.875  4808  4808 W FrameTracker: Missed SF frame:UNKNOWN: 3, 12069, 85180448, CUJ=J<IME_INSETS_HIDE_ANIMATION::1@0@com.cahangir.asistan>
+01-02 09:32:37.214  5148  5148 D AndroidRuntime: Shutting down VM
+01-02 09:32:39.393  4808  4808 W WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=false callback=com.cahangir.asistan.MainActivity$$ExternalSyntheticLambda13@5d8b690
+01-02 09:32:39.393   681  2355 D CoreBackPreview: Window{a39a8a5 u0 com.cahangir.asistan/com.cahangir.asistan.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@411d63e, mPriority=-1, mIsAnimationCallback=false, mOverrideBehavior=0}
+01-02 09:32:39.393   681  1443 D CoreBackPreview: Window{a39a8a5 u0 com.cahangir.asistan/com.cahangir.asistan.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@94a41ec, mPriority=0, mIsAnimationCallback=false, mOverrideBehavior=0}
+01-02 09:32:39.393  4808  4808 I ImeTracker: com.cahangir.asistan:76b59fe4: onRequestHide at ORIGIN_CLIENT reason HIDE_SOFT_INPUT fromUser false
+01-02 09:32:39.393  4808  4808 I ImeTracker: com.cahangir.asistan:76b59fe4: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+01-02 09:32:39.637  5182  5182 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-02 09:32:39.653  5182  5182 I AndroidRuntime: Using default boot image
+01-02 09:32:39.653  5182  5182 I AndroidRuntime: Leaving lock profiling enabled
+01-02 09:32:39.809  5182  5182 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+01-02 09:32:40.833  5182  5182 D AndroidRuntime: Shutting down VM
+01-02 09:32:42.013  5207  5207 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-02 09:32:42.016  5207  5207 I AndroidRuntime: Using default boot image
+01-02 09:32:42.016  5207  5207 I AndroidRuntime: Leaving lock profiling enabled
+01-02 09:32:42.111  5207  5207 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+01-02 09:32:43.136  5207  5207 D AndroidRuntime: Shutting down VM
+01-02 09:32:43.986   681   765 I ActivityManager: Force stopping com.cahangir.asistan appid=10216 user=0: from pid 5224
+01-02 09:32:43.987   681   765 I ActivityManager: Killing 4808:com.cahangir.asistan/u0a216 (adj 0): stop com.cahangir.asistan due to from pid 5224
+01-02 09:32:43.988   681   681 V NotificationManagerService.NotificationListeners: 0 notification listener connection lost: ComponentInfo{com.cahangir.asistan/com.cahangir.asistan.InboxReader}
+01-02 09:32:43.988   681   681 W NotificationManagerService.NotificationListeners: 0 notification listener binding died: ComponentInfo{com.cahangir.asistan/com.cahangir.asistan.InboxReader}
+01-02 09:32:43.989   681  1967 E AppOps  : attributionTag  not declared in manifest of com.cahangir.asistan
+01-02 09:32:43.989   681  1967 E AppOps  : Operation not started: uid=10216 pkg=com.cahangir.asistan(null) op=CONTROL_AUDIO
+01-02 09:32:43.989   681   765 W ActivityTaskManager: Force removing ActivityRecord{150052469 u0 com.cahangir.asistan/.MainActivity t9 f}}: app died, no saved state
+01-02 09:32:43.990  1097  1156 V WindowManagerShell: Transition requested (#14): android.os.BinderProxy@835e30e TransitionRequestInfo { type = CLOSE, triggerTask = TaskInfo{userId=0 taskId=9 effectiveUid=10216 displayId=0 isRunning=false baseIntent=Intent { flg=0x10000000 cmp=com.cahangir.asistan/.MainActivity } baseActivity=null topActivity=null origActivity=null realActivity=ComponentInfo{com.ca
+01-02 09:32:43.993   681  2354 E AppOps  : attributionTag  not declared in manifest of com.cahangir.asistan
+01-02 09:32:43.993   681  2354 E AppOps  : Operation not started: uid=10216 pkg=com.cahangir.asistan(null) op=CONTROL_AUDIO_PARTIAL
+01-02 09:32:43.996   681   765 I AppsFilter: interaction: PackageSetting{ed15fb3 com.android.microdroid.empty_payload/10203} -> PackageSetting{e77737b com.cahangir.asistan/10216} BLOCKED
+01-02 09:32:43.996   681   765 I AppsFilter: interaction: PackageSetting{1c07970 com.whatsapp/10217} -> PackageSetting{e77737b com.cahangir.asistan/10216} BLOCKED
+01-02 09:32:44.028   681  1039 I AppWidgetServiceImpl: Updating package stopped masked state for uid 10216 package com.cahangir.asistan isStopped true
+01-02 09:32:44.037  1263  1263 D CarrierSvcBindHelper: onHandleForceStop: [com.cahangir.asistan]
+01-02 09:32:44.037   681   706 W ActivityTaskManager: Unable to send transaction to client proc com.cahangir.asistan: no app thread
+01-02 09:32:44.061   681  1967 V ActivityManager: Got obituary of 4808:com.cahangir.asistan
+01-02 09:32:44.061   681   764 I WindowManager: WIN DEATH: Window{a39a8a5 u0 com.cahangir.asistan/com.cahangir.asistan.MainActivity}
+01-02 09:32:44.064   681  1967 I ImeTracker: com.cahangir.asistan:27f96db0: onRequestHide at ORIGIN_SERVER reason HIDE_REMOVE_CLIENT fromUser false
+01-02 09:32:44.064   681  1967 I ImeTracker: com.cahangir.asistan:27f96db0: onCancelled at PHASE_SERVER_SHOULD_HIDE
+01-02 09:32:44.065   681   765 W ActivityTaskManager: callingPackage for (uid=2000, pid=5230) has no WPC
+01-02 09:32:44.066   681  2365 D NotificationManagerService.NotificationListeners: Removing active service ComponentInfo{com.cahangir.asistan/com.cahangir.asistan.InboxReader}
+01-02 09:32:44.070   681   681 V NotificationManagerService.NotificationListeners: enabling notification listener for 0: ComponentInfo{com.cahangir.asistan/com.cahangir.asistan.InboxReader}
+01-02 09:32:44.071   681   681 V NotificationManagerService.NotificationListeners: binding: Intent { act=android.service.notification.NotificationListenerService cmp=com.cahangir.asistan/.InboxReader (has extras) }
+01-02 09:32:44.082   681   681 I AppsFilter: interaction: PackageSetting{ed15fb3 com.android.microdroid.empty_payload/10203} -> PackageSetting{922c14b com.cahangir.asistan/10216} BLOCKED
+01-02 09:32:44.083   681   681 I AppsFilter: interaction: PackageSetting{1c07970 com.whatsapp/10217} -> PackageSetting{922c14b com.cahangir.asistan/10216} BLOCKED
+01-02 09:32:44.085   681   765 I ActivityTaskManager: Add Task{a64e0a #9 type=standard A=10216:com.cahangir.asistan} to hidden list because adding Task{4cc18c5 #10 type=standard A=10216:com.cahangir.asistan}
+01-02 09:32:44.088   681   765 I ActivityTaskManager: START u0 {flg=0x10000000 xflg=0x5 cmp=com.cahangir.asistan/.MainActivity} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=0
+01-02 09:32:44.111   681  1039 I AppWidgetServiceImpl: Updating package stopped masked state for uid 10216 package com.cahangir.asistan isStopped false
+01-02 09:32:44.129   681   712 I ActivityManager: Start proc 5235:com.cahangir.asistan/u0a216 for service {com.cahangir.asistan/com.cahangir.asistan.InboxReader}
+01-02 09:32:44.173  5235  5235 I ahangir.asistan: Using CollectorTypeCMC GC.
+01-02 09:32:44.173  5235  5235 W ahangir.asistan: Unexpected CPU variant for x86: x86_64.
+01-02 09:32:44.173  5235  5235 W ahangir.asistan: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, goldmont-without-sha-xsaves, tremont, kabylake, alderlake, default
+01-02 09:32:44.177  5235  5235 E ahangir.asistan: Not starting debugger since process cannot load the jdwp agent.
+01-02 09:32:44.239   681   706 W ActivityTaskManager: Unable to send transaction to client proc com.cahangir.asistan: no app thread
+01-02 09:32:44.254   681   806 I ImeTracker: com.cahangir.asistan:d8cb77f3: setFinished at PHASE_CLIENT_ANIMATION_CANCEL with STATUS_TIMEOUT
+01-02 09:32:44.296  5235  5235 D nativeloader: Configuring clns-9 for other apk /data/app/~~Wc9CruMQij4s3l6L60C_DQ==/com.cahangir.asistan-UUYDCs56zK8VC2pxNi2gCQ==/base.apk. target_sdk_version=37, uses_libraries=, library_path=/data/app/~~Wc9CruMQij4s3l6L60C_DQ==/com.cahangir.asistan-UUYDCs56zK8VC2pxNi2gCQ==/lib/x86_64:/data/app/~~Wc9CruMQij4s3l6L60C_DQ==/com.cahangir.asistan-UUYDCs56zK8VC2pxNi2gCQ
+01-02 09:32:44.328  5235  5235 I ahangir.asistan: AssetManager2(0x715acfb07498) locale list changing from [] to [en-US]
+01-02 09:32:44.342  5235  5235 V GraphicsEnvironment: com.cahangir.asistan is not listed in per-application setting
+01-02 09:32:44.342  5235  5235 V GraphicsEnvironment: com.cahangir.asistan is not listed in ANGLE allowlist or settings, returning default
+01-02 09:32:44.373   681   702 V WindowManager: Sent Transition (#14) createdAt=01-02 09:32:43.989 via request=TransitionRequestInfo { type = CLOSE, triggerTask = TaskInfo{userId=0 taskId=9 effectiveUid=10216 displayId=0 isRunning=false baseIntent=Intent { flg=0x10000000 cmp=com.cahangir.asistan/.MainActivity } baseActivity=null topActivity=null origActivity=null realActivity=ComponentInfo{com.cah
+01-02 09:32:44.374   681   702 V WindowManager:         {WCT{RemoteToken{c29f18 Task{4cc18c5 #10 type=standard A=10216:com.cahangir.asistan}}} m=OPEN f=MOVE_TO_TOP leash=Surface(name=Task=10)/@0xcfb667e sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) epz=Point(1080, 2400) d=0 taskParent=-1},
+01-02 09:32:44.374   681   702 V WindowManager:         {WCT{RemoteToken{ff2855e Task{a64e0a #9 type=standard A=10216:com.cahangir.asistan}}} m=CLOSE f=NONE leash=Surface(name=Task=9)/@0x40c5be0 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) epz=Point(1080, 2400) d=0 taskParent=-1}
+01-02 09:32:44.397  5235  5235 I ahangir.asistan: AssetManager2(0x715acfb03618) locale list changing from [] to [en-US]
+01-02 09:32:44.416  5235  5235 I ahangir.asistan: AssetManager2(0x715acfb02358) locale list changing from [] to [en-US]
+01-02 09:32:44.610  5235  5264 I ahangir.asistan: AssetManager2(0x715acfb110d8) locale list changing from [] to [en-US]
+01-02 09:32:44.611  5235  5264 I ahangir.asistan: AssetManager2(0x715acfb0bf98) locale list changing from [] to [en-US]
+01-02 09:32:44.615  5235  5264 I ahangir.asistan: AssetManager2(0x715acfb0ee78) locale list changing from [] to [en-US]
+01-02 09:32:44.616  5235  5264 I ahangir.asistan: AssetManager2(0x715acfb0aff8) locale list changing from [] to [en-US]
+01-02 09:32:44.623  5235  5264 I ahangir.asistan: AssetManager2(0x715acfb0cf38) locale list changing from [] to [en-US]
+01-02 09:32:44.625  5235  5264 I ahangir.asistan: AssetManager2(0x715acfb0acd8) locale list changing from [] to [en-US]
+01-02 09:32:44.630  5235  5264 I ahangir.asistan: AssetManager2(0x715acfb16858) locale list changing from [] to [en-US]
+01-02 09:32:44.631  5235  5264 I ahangir.asistan: AssetManager2(0x715acfb18dd8) locale list changing from [] to [en-US]
+01-02 09:32:44.634  5235  5264 I ahangir.asistan: AssetManager2(0x715acfb14918) locale list changing from [] to [en-US]
+01-02 09:32:44.635  5235  5264 I ahangir.asistan: AssetManager2(0x715acfb13018) locale list changing from [] to [en-US]
+01-02 09:32:44.635  5235  5264 I ahangir.asistan: AssetManager2(0x715acfb16e98) locale list changing from [] to [en-US]
+01-02 09:32:44.636  5235  5264 I ahangir.asistan: AssetManager2(0x715acfb158b8) locale list changing from [] to [en-US]
+01-02 09:32:44.638  5235  5264 I ahangir.asistan: AssetManager2(0x715acfb17e38) locale list changing from [] to [en-US]
+01-02 09:32:44.646  5235  5235 I ImeTracker: com.cahangir.asistan:de0494ed: onRequestHide at ORIGIN_CLIENT reason HIDE_SOFT_INPUT fromUser false
+01-02 09:32:44.650  5235  5235 I ImeTracker: com.cahangir.asistan:de0494ed: onFailed at PHASE_CLIENT_VIEW_SERVED
+01-02 09:32:44.663  5235  5264 I ahangir.asistan: AssetManager2(0x715acfb15bd8) locale list changing from [] to [en-US]
+01-02 09:32:44.664  5235  5264 I ahangir.asistan: AssetManager2(0x715acfb15598) locale list changing from [] to [en-US]
+01-02 09:32:44.665  5235  5264 I ahangir.asistan: AssetManager2(0x715acfb15ef8) locale list changing from [] to [en-US]
+01-02 09:32:44.685  5235  5264 I ahangir.asistan: AssetManager2(0x715acfb13658) locale list changing from [] to [en-US]
+01-02 09:32:44.698   681   681 V NotificationManagerService.NotificationListeners: 0 notification listener service connected: ComponentInfo{com.cahangir.asistan/com.cahangir.asistan.InboxReader}
+01-02 09:32:44.701   681  2005 D CoreBackPreview: Window{dfc8e49 u0 com.cahangir.asistan/com.cahangir.asistan.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@6a2bd81, mPriority=-1, mIsAnimationCallback=false, mOverrideBehavior=0}
+01-02 09:32:44.701   681  2005 D CoreBackPreview: Window{dfc8e49 u0 com.cahangir.asistan/com.cahangir.asistan.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@bce2e26, mPriority=0, mIsAnimationCallback=false, mOverrideBehavior=0}
+01-02 09:32:44.722   681   706 W ActivityTaskManager: Unable to send transaction to client proc com.cahangir.asistan: no app thread
+01-02 09:32:44.920   681  1969 W WindowManager: Exception thrown during dispatchAppVisibility Window{a39a8a5 u0 com.cahangir.asistan/com.cahangir.asistan.MainActivity EXITING}
+01-02 09:32:45.630   681   702 I ActivityTaskManager: Displayed com.cahangir.asistan/.MainActivity for user 0: +1s563ms
+01-02 09:32:45.638  5235  5235 I ahangir.asistan: AssetManager2(0x715acfb1c2f8) locale list changing from [] to [en-US]
+01-02 09:32:45.654  5235  5235 I ahangir.asistan: AssetManager2(0x715acfb1cf78) locale list changing from [] to [en-US]
+01-02 09:32:45.813  2492  2492 I RecognitionServiceImpl: RecognitionService#logStartListening: callingApp: com.cahangir.asistan, locale: az-AZ
+01-02 09:32:45.912  1679  1679 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1293 onStartInput(EditorInfo{EditorInfo{packageName=com.cahangir.asistan, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCap
+01-02 09:32:45.939   681  2365 W PackageConfigPersister: App-specific configuration not found for packageName: com.cahangir.asistan and userId: 0
+01-02 09:32:45.960  2492  2664 I BaseS3HeaderProducer: [RS][S3] triggerApplicationId: com.cahangir.asistan
+01-02 09:32:51.384  5312  5312 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-02 09:32:51.390  5312  5312 I AndroidRuntime: Using default boot image
+01-02 09:32:51.390  5312  5312 I AndroidRuntime: Leaving lock profiling enabled
+01-02 09:32:51.543  5312  5312 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+01-02 09:32:53.274  5312  5312 D AndroidRuntime: Shutting down VM
+01-02 09:32:54.023   681   681 V NotificationManagerService.NotificationListeners: Not registering ComponentInfo{com.cahangir.asistan/com.cahangir.asistan.InboxReader} is already bound
+01-02 09:32:54.107   681   705 W ActivityTaskManager: Launch timeout has expired, giving up wake lock!
+01-02 09:32:54.733  1679  1679 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1293 onStartInput(EditorInfo{EditorInfo{packageName=com.cahangir.asistan, inputType=84001, inputTypeString=Normal[NoSuggestion|CapSentences], enableLearning=false, autoCorrection=false, autoComplete=true, imeOptions=2000002, privateImeOptions=null, actionName=GO, actionLabel=null, initialSelStart=0, 
+01-02 09:32:54.736  5235  5235 I ImeTracker: com.cahangir.asistan:74a4162b: onRequestShow at ORIGIN_CLIENT reason SHOW_SOFT_INPUT fromUser true
+01-02 09:32:54.849   681  1084 W PackageConfigPersister: App-specific configuration not found for packageName: com.cahangir.asistan and userId: 0
+01-02 09:32:54.851  1679  1679 I GoogleInputMethodService: GoogleInputMethodService.onStartInputView():1392 onStartInputView(EditorInfo{EditorInfo{packageName=com.cahangir.asistan, inputType=84001, inputTypeString=Normal[NoSuggestion|CapSentences], enableLearning=false, autoCorrection=false, autoComplete=true, imeOptions=2000002, privateImeOptions=null, actionName=GO, actionLabel=null, initialSelS
+01-02 09:32:54.861  1679  1679 I AndroidIME: AbstractIme.onActivate():90 LatinIme.onActivate() : EditorInfo = EditorInfo{packageName=com.cahangir.asistan, inputType=84001, inputTypeString=Normal[NoSuggestion|CapSentences], enableLearning=false, autoCorrection=false, autoComplete=true, imeOptions=2000002, privateImeOptions=null, actionName=GO, actionLabel=null, initialSelStart=0, initialSelEnd=0, i
+01-02 09:32:54.881   681  1442 D ContentCapturePerUserService: Notified activity assist data for activity: Token{7d0c21a ActivityRecord{22465235 u0 com.cahangir.asistan/.MainActivity t10}} without a session Id
+01-02 09:32:55.123   681  1969 D CoreBackPreview: Window{dfc8e49 u0 com.cahangir.asistan/com.cahangir.asistan.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@ab671c, mPriority=0, mIsAnimationCallback=true, mOverrideBehavior=0}
+01-02 09:32:55.273  5235  5365 W InteractionJankMonitor: Initializing without READ_DEVICE_CONFIG permission. enabled=true, interval=1, missedFrameThreshold=3, frameTimeThreshold=64, package=com.cahangir.asistan
+01-02 09:32:55.526  5235  5235 I ImeTracker: com.cahangir.asistan:74a4162b: onShown
+01-02 09:32:55.600  5235  5235 W FrameTracker: Missed App frame:UNKNOWN: 3, 18468, 29978705, CUJ=J<IME_INSETS_SHOW_ANIMATION::0@0@com.cahangir.asistan>
+01-02 09:32:55.600  5235  5235 W FrameTracker: Missed SF frame:UNKNOWN: 3, 18468, 29978705, CUJ=J<IME_INSETS_SHOW_ANIMATION::0@0@com.cahangir.asistan>
+01-02 09:32:56.774  1350  3630 D TelecomUtil: Failed to find SubscriptionInfo for phoneAccountHandle
+01-02 09:32:56.777   681  1969 I Telecom : PhoneAccountRegistrar: getSimCallManager: SimCallManager for subId 1 queried, returning: null: TSI.gPA(cas)@AT8🔒
+01-02 09:32:58.575  5235  5235 I ImeTracker: com.cahangir.asistan:ff2afbbc: onRequestHide at ORIGIN_CLIENT reason HIDE_SOFT_INPUT fromUser false
+01-02 09:32:58.575   681  1443 D CoreBackPreview: Window{dfc8e49 u0 com.cahangir.asistan/com.cahangir.asistan.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@8ab9850, mPriority=0, mIsAnimationCallback=false, mOverrideBehavior=0}
+01-02 09:32:58.577  5235  5235 W WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=false callback=com.cahangir.asistan.MainActivity$$ExternalSyntheticLambda13@aa13807
+01-02 09:32:58.578   681  1443 D CoreBackPreview: Window{dfc8e49 u0 com.cahangir.asistan/com.cahangir.asistan.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@7586a49, mPriority=-1, mIsAnimationCallback=false, mOverrideBehavior=0}
+01-02 09:32:58.578   681  1193 D CoreBackPreview: Window{dfc8e49 u0 com.cahangir.asistan/com.cahangir.asistan.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@e7daf4e, mPriority=0, mIsAnimationCallback=false, mOverrideBehavior=0}
+01-02 09:32:58.785  1679  1679 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1293 onStartInput(EditorInfo{EditorInfo{packageName=com.cahangir.asistan, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCap
+01-02 09:32:58.786   681  2042 W PackageConfigPersister: App-specific configuration not found for packageName: com.cahangir.asistan and userId: 0
+01-02 09:32:58.787  1679  1679 I GoogleInputMethodService: GoogleInputMethodService.onStartInputView():1392 onStartInputView(EditorInfo{EditorInfo{packageName=com.cahangir.asistan, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, in
+01-02 09:32:58.795  5625  5625 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-02 09:32:58.800  5625  5625 I AndroidRuntime: Using default boot image
+01-02 09:32:58.800  5625  5625 I AndroidRuntime: Leaving lock profiling enabled
+01-02 09:32:59.033  1679  1679 I AndroidIME: AbstractIme.onActivate():90 PasswordIme.onActivate() : EditorInfo = EditorInfo{packageName=com.cahangir.asistan, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=
+01-02 09:32:59.145  5625  5625 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+01-02 09:32:59.230  5235  5235 W WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=false callback=com.cahangir.asistan.MainActivity$$ExternalSyntheticLambda13@aa13807
+01-02 09:32:59.231  5235  5235 I ImeTracker: com.cahangir.asistan:a54ee66: onRequestHide at ORIGIN_CLIENT reason HIDE_SOFT_INPUT fromUser false
+01-02 09:32:59.231  5235  5235 I ImeTracker: com.cahangir.asistan:a54ee66: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+01-02 09:32:59.234   681  2356 D CoreBackPreview: Window{dfc8e49 u0 com.cahangir.asistan/com.cahangir.asistan.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@89377b9, mPriority=-1, mIsAnimationCallback=false, mOverrideBehavior=0}
+01-02 09:32:59.234   681  2356 D CoreBackPreview: Window{dfc8e49 u0 com.cahangir.asistan/com.cahangir.asistan.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@75a87fe, mPriority=0, mIsAnimationCallback=false, mOverrideBehavior=0}
+01-02 09:32:59.628   681  1176 D CoreBackPreview: Window{dfc8e49 u0 com.cahangir.asistan/com.cahangir.asistan.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@d36ecae, mPriority=0, mIsAnimationCallback=true, mOverrideBehavior=0}
+01-02 09:32:59.628   681  1176 D CoreBackPreview: Window{dfc8e49 u0 com.cahangir.asistan/com.cahangir.asistan.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@913fa4f, mPriority=0, mIsAnimationCallback=false, mOverrideBehavior=0}
+01-02 09:33:00.665  5625  5625 D AndroidRuntime: Shutting down VM
+01-02 09:33:05.123  1097  1156 V WindowManagerShell: Transition requested (#15): android.os.BinderProxy@700e608 TransitionRequestInfo { type = CLOSE, triggerTask = TaskInfo{userId=0 taskId=10 effectiveUid=10216 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=com.cahangir.asistan/.MainActivity } baseActivity=ComponentInfo{com.cahangir.asistan/com.cahangir.asistan.MainActivity} top
+01-02 09:33:05.124   681   696 W ActivityTaskManager: callingPackage for (uid=-1, pid=-1) has no WPC
+01-02 09:33:05.334   681   702 V WindowManager: Sent Transition (#15) createdAt=01-02 09:33:05.122 via request=TransitionRequestInfo { type = CLOSE, triggerTask = TaskInfo{userId=0 taskId=10 effectiveUid=10216 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=com.cahangir.asistan/.MainActivity } baseActivity=ComponentInfo{com.cahangir.asistan/com.cahangir.asistan.MainActivity} topA
+01-02 09:33:05.334   681   702 V WindowManager:         {WCT{RemoteToken{c29f18 Task{4cc18c5 #10 type=standard A=10216:com.cahangir.asistan}}} m=CLOSE f=NONE leash=Surface(name=Task=10)/@0xcfb667e sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) epz=Point(1080, 2400) d=0 taskParent=-1},
+01-02 09:33:05.762   681  2042 D NotificationManagerService.NotificationListeners: Disabling component com.cahangir.asistan/.InboxReader
+01-02 09:33:05.769   681  2042 W ActivityTaskManager: Finishing task with all activities already finished
+01-02 09:33:05.769   681  2042 W ActivityTaskManager: Duplicate finish request for r=ActivityRecord{22465235 u0 com.cahangir.asistan/.MainActivity t10 f}}
+01-02 09:33:05.806  5235  5235 W WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=false callback=com.cahangir.asistan.MainActivity$$ExternalSyntheticLambda13@aa13807
+01-02 09:33:05.813   681  2042 I WindowManager: setOnBackInvokedCallback(): No window state for package:com.cahangir.asistan
+01-02 09:33:05.840  5659  5659 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-02 09:33:05.932  5659  5659 I AndroidRuntime: Using default boot image
+01-02 09:33:05.932  5659  5659 I AndroidRuntime: Leaving lock profiling enabled
+01-02 09:33:06.129  5659  5659 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+01-02 09:33:08.296  5659  5659 D AndroidRuntime: Shutting down VM
+01-02 09:33:08.577   681   806 I ImeTracker: com.cahangir.asistan:ff2afbbc: setFinished at PHASE_CLIENT_ANIMATION_CANCEL with STATUS_TIMEOUT
+01-02 09:33:09.226   681  1193 I ActivityManager: Force stopping com.cahangir.asistan appid=10216 user=0: from pid 5675
+01-02 09:33:09.228   681  1193 I ActivityManager: Killing 5235:com.cahangir.asistan/u0a216 (adj 905): stop com.cahangir.asistan due to from pid 5675
+01-02 09:33:09.233   681  1193 I AppsFilter: interaction: PackageSetting{ed15fb3 com.android.microdroid.empty_payload/10203} -> PackageSetting{78f8ae8 com.cahangir.asistan/10216} BLOCKED
+01-02 09:33:09.233   681  1193 I AppsFilter: interaction: PackageSetting{1c07970 com.whatsapp/10217} -> PackageSetting{78f8ae8 com.cahangir.asistan/10216} BLOCKED
+01-02 09:33:09.262   681  2364 V ActivityManager: Got obituary of 5235:com.cahangir.asistan
+01-02 09:33:09.271   681  1039 I AppWidgetServiceImpl: Updating package stopped masked state for uid 10216 package com.cahangir.asistan isStopped true
+01-02 09:33:09.274  1263  1263 D CarrierSvcBindHelper: onHandleForceStop: [com.cahangir.asistan]
+01-02 09:33:09.319   681  1193 W ActivityTaskManager: callingPackage for (uid=2000, pid=5680) has no WPC
+01-02 09:33:09.329   681  1193 I ActivityTaskManager: START u0 {flg=0x10000000 xflg=0x5 cmp=com.cahangir.asistan/.MainActivity} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=0
+01-02 09:33:09.339  1097  1156 V WindowManagerShell: Transition requested (#16): android.os.BinderProxy@8c82511 TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=11 effectiveUid=10216 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=com.cahangir.asistan/.MainActivity } baseActivity=ComponentInfo{com.cahangir.asistan/com.cahangir.asistan.MainActivity} topA
+01-02 09:33:09.354   681   712 I ActivityManager: Start proc 5683:com.cahangir.asistan/u0a216 for next-top-activity {com.cahangir.asistan/com.cahangir.asistan.MainActivity}
+01-02 09:33:09.398  5683  5683 I ahangir.asistan: Using CollectorTypeCMC GC.
+01-02 09:33:09.399  5683  5683 W ahangir.asistan: Unexpected CPU variant for x86: x86_64.
+01-02 09:33:09.399  5683  5683 W ahangir.asistan: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, goldmont-without-sha-xsaves, tremont, kabylake, alderlake, default
+01-02 09:33:09.402  5683  5683 E ahangir.asistan: Not starting debugger since process cannot load the jdwp agent.
+01-02 09:33:09.409   681  2042 I AppsFilter: interaction: PackageSetting{ed15fb3 com.android.microdroid.empty_payload/10203} -> PackageSetting{f5369ad com.cahangir.asistan/10216} BLOCKED
+01-02 09:33:09.409   681  2042 I AppsFilter: interaction: PackageSetting{1c07970 com.whatsapp/10217} -> PackageSetting{f5369ad com.cahangir.asistan/10216} BLOCKED
+01-02 09:33:09.424   681  1039 I AppWidgetServiceImpl: Updating package stopped masked state for uid 10216 package com.cahangir.asistan isStopped false
+01-02 09:33:09.429  5683  5683 D nativeloader: Configuring clns-9 for other apk /data/app/~~Wc9CruMQij4s3l6L60C_DQ==/com.cahangir.asistan-UUYDCs56zK8VC2pxNi2gCQ==/base.apk. target_sdk_version=37, uses_libraries=, library_path=/data/app/~~Wc9CruMQij4s3l6L60C_DQ==/com.cahangir.asistan-UUYDCs56zK8VC2pxNi2gCQ==/lib/x86_64:/data/app/~~Wc9CruMQij4s3l6L60C_DQ==/com.cahangir.asistan-UUYDCs56zK8VC2pxNi2gCQ
+01-02 09:33:09.448  5683  5683 I ahangir.asistan: AssetManager2(0x715acfb07498) locale list changing from [] to [en-US]
+01-02 09:33:09.463  5683  5683 V GraphicsEnvironment: com.cahangir.asistan is not listed in per-application setting
+01-02 09:33:09.463  5683  5683 V GraphicsEnvironment: com.cahangir.asistan is not listed in ANGLE allowlist or settings, returning default
+01-02 09:33:09.512  5683  5683 I ahangir.asistan: AssetManager2(0x715acfb03618) locale list changing from [] to [en-US]
+01-02 09:33:09.517  5683  5683 I ahangir.asistan: AssetManager2(0x715acfb02358) locale list changing from [] to [en-US]
+01-02 09:33:09.582  5683  5703 I ahangir.asistan: AssetManager2(0x715acfb0faf8) locale list changing from [] to [en-US]
+01-02 09:33:09.586  5683  5703 I ahangir.asistan: AssetManager2(0x715acfb0e1f8) locale list changing from [] to [en-US]
+01-02 09:33:09.589   681   702 V WindowManager: Sent Transition (#16) createdAt=01-02 09:33:09.324 via request=TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=11 effectiveUid=10216 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=com.cahangir.asistan/.MainActivity } baseActivity=ComponentInfo{com.cahangir.asistan/com.cahangir.asistan.MainActivity} topAc
+01-02 09:33:09.589   681   702 V WindowManager:         {WCT{RemoteToken{c3e1a8e Task{5961118 #11 type=standard A=10216:com.cahangir.asistan}}} m=OPEN f=NONE leash=Surface(name=Task=11)/@0xe32c190 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) epz=Point(1080, 2400) d=0 taskParent=-1},
+01-02 09:33:09.595  5683  5683 I ImeTracker: com.cahangir.asistan:e7bb028e: onRequestHide at ORIGIN_CLIENT reason HIDE_SOFT_INPUT fromUser false
+01-02 09:33:09.596  5683  5683 I ImeTracker: com.cahangir.asistan:e7bb028e: onFailed at PHASE_CLIENT_VIEW_SERVED
+01-02 09:33:09.603  5683  5703 I ahangir.asistan: AssetManager2(0x715acfb0bc78) locale list changing from [] to [en-US]
+01-02 09:33:09.604  5683  5703 I ahangir.asistan: AssetManager2(0x715acfb10a98) locale list changing from [] to [en-US]
+01-02 09:33:09.605  5683  5703 I ahangir.asistan: AssetManager2(0x715acfb10138) locale list changing from [] to [en-US]
+01-02 09:33:09.606  5683  5703 I ahangir.asistan: AssetManager2(0x715acfb0bf98) locale list changing from [] to [en-US]
+01-02 09:33:09.609  5683  5703 I ahangir.asistan: AssetManager2(0x715acfb0ee78) locale list changing from [] to [en-US]
+01-02 09:33:09.610  5683  5703 I ahangir.asistan: AssetManager2(0x715acfb0a058) locale list changing from [] to [en-US]
+01-02 09:33:09.611  5683  5703 I ahangir.asistan: AssetManager2(0x715acfb0cf38) locale list changing from [] to [en-US]
+01-02 09:33:09.612  5683  5703 I ahangir.asistan: AssetManager2(0x715acfb0acd8) locale list changing from [] to [en-US]
+01-02 09:33:09.613  5683  5703 I ahangir.asistan: AssetManager2(0x715acfb0d258) locale list changing from [] to [en-US]
+01-02 09:33:09.614  5683  5703 I ahangir.asistan: AssetManager2(0x715acfb16858) locale list changing from [] to [en-US]
+01-02 09:33:09.618  5683  5703 I ahangir.asistan: AssetManager2(0x715acfb13c98) locale list changing from [] to [en-US]
+01-02 09:33:09.620  5683  5703 I ahangir.asistan: AssetManager2(0x715acfb13018) locale list changing from [] to [en-US]
+01-02 09:33:09.620  5683  5703 I ahangir.asistan: AssetManager2(0x715acfb13338) locale list changing from [] to [en-US]
+01-02 09:33:09.631   681  1193 D NotificationManagerService.NotificationListeners: Enabling component com.cahangir.asistan/.InboxReader
+01-02 09:33:09.632   681  1193 V NotificationManagerService.NotificationListeners: binding: Intent { act=android.service.notification.NotificationListenerService cmp=com.cahangir.asistan/.InboxReader (has extras) }
+01-02 09:33:09.635  5683  5703 I ahangir.asistan: AssetManager2(0x715acfb16e98) locale list changing from [] to [en-US]
+01-02 09:33:09.717  5683  5703 I ahangir.asistan: AssetManager2(0x715acfb158b8) locale list changing from [] to [en-US]
+01-02 09:33:10.220   681  1193 D CoreBackPreview: Window{46b7c16 u0 com.cahangir.asistan/com.cahangir.asistan.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@e833784, mPriority=-1, mIsAnimationCallback=false, mOverrideBehavior=0}
+01-02 09:33:10.220   681  1193 D CoreBackPreview: Window{46b7c16 u0 com.cahangir.asistan/com.cahangir.asistan.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@ce10b6d, mPriority=0, mIsAnimationCallback=false, mOverrideBehavior=0}
+01-02 09:33:10.729   681   702 I ActivityTaskManager: Displayed com.cahangir.asistan/.MainActivity for user 0: +1s408ms
+01-02 09:33:10.730   681   681 V NotificationManagerService.NotificationListeners: 0 notification listener service connected: ComponentInfo{com.cahangir.asistan/com.cahangir.asistan.InboxReader}
+01-02 09:33:10.800  2492  2492 I RecognitionServiceImpl: RecognitionService#logStartListening: callingApp: com.cahangir.asistan, locale: az-AZ
+01-02 09:33:11.090  2492  3108 I BaseS3HeaderProducer: [RS][S3] triggerApplicationId: com.cahangir.asistan
+01-02 09:33:11.380  5683  5683 I ahangir.asistan: AssetManager2(0x715acfb19418) locale list changing from [] to [en-US]
+01-02 09:33:11.416  5683  5683 I ahangir.asistan: AssetManager2(0x715acfb1cc58) locale list changing from [] to [en-US]
+01-02 09:33:11.427  1679  1679 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1293 onStartInput(EditorInfo{EditorInfo{packageName=com.cahangir.asistan, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCap
+01-02 09:33:11.434   681  2354 W PackageConfigPersister: App-specific configuration not found for packageName: com.cahangir.asistan and userId: 0
+01-02 09:33:16.744  5781  5781 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-02 09:33:16.749  5781  5781 I AndroidRuntime: Using default boot image
+01-02 09:33:16.750  5781  5781 I AndroidRuntime: Leaving lock profiling enabled
+01-02 09:33:16.966  5781  5781 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+01-02 09:33:18.813  5781  5781 D AndroidRuntime: Shutting down VM
+01-02 09:33:19.330   681   705 W ActivityTaskManager: Launch timeout has expired, giving up wake lock!
+01-02 09:33:20.044  5683  5683 I ImeTracker: com.cahangir.asistan:33c7597e: onRequestShow at ORIGIN_CLIENT reason SHOW_SOFT_INPUT fromUser true
+01-02 09:33:20.044  1679  1679 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1293 onStartInput(EditorInfo{EditorInfo{packageName=com.cahangir.asistan, inputType=84001, inputTypeString=Normal[NoSuggestion|CapSentences], enableLearning=false, autoCorrection=false, autoComplete=true, imeOptions=2000002, privateImeOptions=null, actionName=GO, actionLabel=null, initialSelStart=0, 
+01-02 09:33:20.046   681  2468 D ContentCapturePerUserService: Notified activity assist data for activity: Token{aaac771 ActivityRecord{213216507 u0 com.cahangir.asistan/.MainActivity t11}} without a session Id
+01-02 09:33:20.056   681   765 W PackageConfigPersister: App-specific configuration not found for packageName: com.cahangir.asistan and userId: 0
+01-02 09:33:20.058  1679  1679 I GoogleInputMethodService: GoogleInputMethodService.onStartInputView():1392 onStartInputView(EditorInfo{EditorInfo{packageName=com.cahangir.asistan, inputType=84001, inputTypeString=Normal[NoSuggestion|CapSentences], enableLearning=false, autoCorrection=false, autoComplete=true, imeOptions=2000002, privateImeOptions=null, actionName=GO, actionLabel=null, initialSelS
+01-02 09:33:20.070  1679  1679 I AndroidIME: AbstractIme.onActivate():90 LatinIme.onActivate() : EditorInfo = EditorInfo{packageName=com.cahangir.asistan, inputType=84001, inputTypeString=Normal[NoSuggestion|CapSentences], enableLearning=false, autoCorrection=false, autoComplete=true, imeOptions=2000002, privateImeOptions=null, actionName=GO, actionLabel=null, initialSelStart=0, initialSelEnd=0, i
+01-02 09:33:20.240   681  2356 D CoreBackPreview: Window{46b7c16 u0 com.cahangir.asistan/com.cahangir.asistan.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@a1f9a68, mPriority=0, mIsAnimationCallback=true, mOverrideBehavior=0}
+01-02 09:33:20.365  5683  5815 W InteractionJankMonitor: Initializing without READ_DEVICE_CONFIG permission. enabled=true, interval=1, missedFrameThreshold=3, frameTimeThreshold=64, package=com.cahangir.asistan
+01-02 09:33:20.629  5683  5683 I ImeTracker: com.cahangir.asistan:33c7597e: onShown
+01-02 09:33:20.703  5683  5683 W FrameTracker: Missed App frame:JANK_APPLICATION, 26687, 33809587, CUJ=J<IME_INSETS_SHOW_ANIMATION::0@0@com.cahangir.asistan>
+01-02 09:33:22.638  5683  5683 I ImeTracker: com.cahangir.asistan:d55f39b2: onRequestHide at ORIGIN_CLIENT reason HIDE_SOFT_INPUT fromUser false
+01-02 09:33:22.639   681  2356 D CoreBackPreview: Window{46b7c16 u0 com.cahangir.asistan/com.cahangir.asistan.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@f57170c, mPriority=0, mIsAnimationCallback=false, mOverrideBehavior=0}
+01-02 09:33:22.640  5683  5683 W WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=false callback=com.cahangir.asistan.MainActivity$$ExternalSyntheticLambda13@b902e46
+01-02 09:33:22.640   681  2356 D CoreBackPreview: Window{46b7c16 u0 com.cahangir.asistan/com.cahangir.asistan.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@62a855, mPriority=-1, mIsAnimationCallback=false, mOverrideBehavior=0}
+01-02 09:33:22.640   681  2356 D CoreBackPreview: Window{46b7c16 u0 com.cahangir.asistan/com.cahangir.asistan.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@9c26a, mPriority=0, mIsAnimationCallback=false, mOverrideBehavior=0}
+01-02 09:33:22.765  1679  1679 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1293 onStartInput(EditorInfo{EditorInfo{packageName=com.cahangir.asistan, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCap
+01-02 09:33:22.773   681  2356 W PackageConfigPersister: App-specific configuration not found for packageName: com.cahangir.asistan and userId: 0
+01-02 09:33:22.773  1679  1679 I GoogleInputMethodService: GoogleInputMethodService.onStartInputView():1392 onStartInputView(EditorInfo{EditorInfo{packageName=com.cahangir.asistan, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, in
+01-02 09:33:22.824  5837  5837 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-02 09:33:22.839  5837  5837 I AndroidRuntime: Using default boot image
+01-02 09:33:22.839  5837  5837 I AndroidRuntime: Leaving lock profiling enabled
+01-02 09:33:23.027  5837  5837 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+01-02 09:33:23.041  1679  1679 I AndroidIME: AbstractIme.onActivate():90 PasswordIme.onActivate() : EditorInfo = EditorInfo{packageName=com.cahangir.asistan, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=
+01-02 09:33:23.321  5683  5683 W WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=false callback=com.cahangir.asistan.MainActivity$$ExternalSyntheticLambda13@b902e46
+01-02 09:33:23.322   681  2468 D CoreBackPreview: Window{46b7c16 u0 com.cahangir.asistan/com.cahangir.asistan.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@3c1c2d3, mPriority=-1, mIsAnimationCallback=false, mOverrideBehavior=0}
+01-02 09:33:23.322   681  2468 D CoreBackPreview: Window{46b7c16 u0 com.cahangir.asistan/com.cahangir.asistan.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@50e6e10, mPriority=0, mIsAnimationCallback=false, mOverrideBehavior=0}
+01-02 09:33:23.322  5683  5683 I ImeTracker: com.cahangir.asistan:7cba9283: onRequestHide at ORIGIN_CLIENT reason HIDE_SOFT_INPUT fromUser false
+01-02 09:33:23.322  5683  5683 I ImeTracker: com.cahangir.asistan:7cba9283: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+01-02 09:33:23.437   681   765 D CoreBackPreview: Window{46b7c16 u0 com.cahangir.asistan/com.cahangir.asistan.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@dbb92f, mPriority=0, mIsAnimationCallback=true, mOverrideBehavior=0}
+01-02 09:33:23.596   681  1193 D CoreBackPreview: Window{46b7c16 u0 com.cahangir.asistan/com.cahangir.asistan.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@9545b3c, mPriority=0, mIsAnimationCallback=false, mOverrideBehavior=0}
+01-02 09:33:23.686  5683  5683 W FrameTracker: Missed SF frame:JANK_COMPOSER, 27250, 3287480, CUJ=J<IME_INSETS_HIDE_ANIMATION::1@0@com.cahangir.asistan>
+01-02 09:33:23.686  5683  5683 W FrameTracker: Missed App frame:JANK_APPLICATION, 27301, 16889290, CUJ=J<IME_INSETS_HIDE_ANIMATION::1@0@com.cahangir.asistan>
+01-02 09:33:23.686  5683  5683 W FrameTracker: Missed SF frame:JANK_COMPOSER, 27308, 4940543, CUJ=J<IME_INSETS_HIDE_ANIMATION::1@0@com.cahangir.asistan>
+01-02 09:33:24.606  5837  5837 D AndroidRuntime: Shutting down VM
+01-02 09:33:25.523  5856  5856 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-02 09:33:25.526  5856  5856 I AndroidRuntime: Using default boot image
+01-02 09:33:25.526  5856  5856 I AndroidRuntime: Leaving lock profiling enabled
+01-02 09:33:25.610  5856  5856 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+01-02 09:33:26.636  5856  5856 D AndroidRuntime: Shutting down VM
+01-02 09:33:27.762   681   703 W ActivityTaskManager: callingPackage for (uid=-1, pid=0) has no WPC
+01-02 09:33:27.768   681   703 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cat=[android.intent.category.HOME] flg=0x10000100 cmp=com.google.android.apps.nexuslauncher/.NexusLauncherActivity (has extras)} with LAUNCH_SINGLE_TASK from uid 0 (BAL_ALLOW_ALLOWLISTED_UID) result code=2
+01-02 09:33:28.084   681  2356 W system_server: Long monitor contention with owner android.anim (706) at void com.android.server.wm.AbsAppSnapshotController.lambda$recordSnapshotInner$0(com.android.server.wm.WindowContainer, java.util.function.Consumer, android.window.TaskSnapshot)(AbsAppSnapshotController.java:208) waiters=3 in void com.android.server.wm.ActivityTaskManagerService.setRunningRemot
+01-02 09:33:28.089   681   702 V WindowManager:         {WCT{RemoteToken{c3e1a8e Task{5961118 #11 type=standard A=10216:com.cahangir.asistan}}} m=TO_BACK f=NONE leash=Surface(name=Task=11)/@0xe32c190 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) epz=Point(1080, 2400) d=0 taskParent=-1},
+01-02 09:33:28.390   681  2356 D NotificationManagerService.NotificationListeners: Disabling component com.cahangir.asistan/.InboxReader
+01-02 09:33:28.397  5683  5683 W WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=false callback=com.cahangir.asistan.MainActivity$$ExternalSyntheticLambda13@b902e46
+01-02 09:33:28.403   681  2356 D CoreBackPreview: Window{46b7c16 u0 com.cahangir.asistan/com.cahangir.asistan.MainActivity}: Setting back callback null
+01-02 09:33:32.638   681   806 I ImeTracker: com.cahangir.asistan:d55f39b2: setFinished at PHASE_CLIENT_ANIMATION_CANCEL with STATUS_TIMEOUT
+01-02 09:33:38.323  5683  5687 W ahangir.asistan: Cleared Reference was only reachable from finalizer (only reported once)
+01-02 09:33:38.405   681   787 D ActivityManager: freezing 5683 com.cahangir.asistan
+01-02 09:34:34.868   681   711 D ActivityManager: sync unfroze 5683 com.cahangir.asistan for 3
+01-02 09:34:34.877   681  2356 D NotificationManagerService.NotificationListeners: Enabling component com.cahangir.asistan/.InboxReader
+01-02 09:34:34.878   681  2356 V NotificationManagerService.NotificationListeners: binding: Intent { act=android.service.notification.NotificationListenerService cmp=com.cahangir.asistan/.InboxReader (has extras) }
+01-02 09:34:34.879   681   681 V NotificationManagerService.NotificationListeners: 0 notification listener service connected: ComponentInfo{com.cahangir.asistan/com.cahangir.asistan.InboxReader}
+01-02 09:34:34.889   681  2356 D NotificationManagerService.NotificationListeners: Disabling component com.cahangir.asistan/.InboxReader
+01-02 09:34:35.095  1373  1373 I NotificationListener: received notification posted event - com.cahangir.asistan#UserHandle{0},category=-1
+01-02 09:34:54.921   681   787 D ActivityManager: freezing 5683 com.cahangir.asistan
+01-02 09:34:59.049   681   711 D ActivityManager: sync unfroze 5683 com.cahangir.asistan for 3
+01-02 09:34:59.262  1373  1373 I NotificationListener: received notification posted event - com.cahangir.asistan#UserHandle{0},category=-1
+01-02 09:35:00.940   681  1176 W ActivityTaskManager: callingPackage for (uid=2000, pid=7070) has no WPC
+01-02 09:35:00.945   681  1176 I ActivityTaskManager: START u0 {act=send flg=0x10000000 xflg=0x5 cmp=com.cahangir.asistan/.MainActivity (has extras)} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=0
+01-02 09:35:00.945  1097  1156 V WindowManagerShell: Transition requested (#18): android.os.BinderProxy@a02d1b7 TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=12 effectiveUid=10216 displayId=0 isRunning=true baseIntent=Intent { act=send flg=0x10000000 cmp=com.cahangir.asistan/.MainActivity } baseActivity=ComponentInfo{com.cahangir.asistan/com.cahangir.asistan.MainActiv
+01-02 09:35:00.964  5683  5683 I ahangir.asistan: AssetManager2(0x715acfb19a58) locale list changing from [] to [en-US]
+01-02 09:35:00.971  5683  5683 I ahangir.asistan: AssetManager2(0x715acfb1a3b8) locale list changing from [] to [en-US]
+01-02 09:35:01.076  5683  7075 I ahangir.asistan: AssetManager2(0x715acfb045b8) locale list changing from [] to [en-US]
+01-02 09:35:01.079  5683  7075 I ahangir.asistan: AssetManager2(0x715acfb158b8) locale list changing from [] to [en-US]
+01-02 09:35:01.089  5683  5683 I ImeTracker: com.cahangir.asistan:6d9d223f: onRequestHide at ORIGIN_CLIENT reason HIDE_SOFT_INPUT fromUser false
+01-02 09:35:01.089  5683  5683 I ImeTracker: com.cahangir.asistan:6d9d223f: onFailed at PHASE_CLIENT_VIEW_SERVED
+01-02 09:35:01.109  5683  7075 I ahangir.asistan: AssetManager2(0x715acfb13338) locale list changing from [] to [en-US]
+01-02 09:35:01.124   681  1176 D NotificationManagerService.NotificationListeners: Enabling component com.cahangir.asistan/.InboxReader
+01-02 09:35:01.124   681  1176 V NotificationManagerService.NotificationListeners: binding: Intent { act=android.service.notification.NotificationListenerService cmp=com.cahangir.asistan/.InboxReader (has extras) }
+01-02 09:35:01.162  5683  7075 I ahangir.asistan: AssetManager2(0x715acfb11a38) locale list changing from [] to [en-US]
+01-02 09:35:01.164  5683  7075 I ahangir.asistan: AssetManager2(0x715acfb18dd8) locale list changing from [] to [en-US]
+01-02 09:35:01.165  5683  7075 I ahangir.asistan: AssetManager2(0x715acfb16858) locale list changing from [] to [en-US]
+01-02 09:35:01.180  5683  7075 I ahangir.asistan: AssetManager2(0x715acfb0acd8) locale list changing from [] to [en-US]
+01-02 09:35:01.180  5683  7075 I ahangir.asistan: AssetManager2(0x715acfb11718) locale list changing from [] to [en-US]
+01-02 09:35:01.181  5683  7075 I ahangir.asistan: AssetManager2(0x715acfb0c2b8) locale list changing from [] to [en-US]
+01-02 09:35:01.185  5683  7075 I ahangir.asistan: AssetManager2(0x715acfb0ee78) locale list changing from [] to [en-US]
+01-02 09:35:01.186  5683  7075 I ahangir.asistan: AssetManager2(0x715acfb0b638) locale list changing from [] to [en-US]
+01-02 09:35:01.187  5683  7075 I ahangir.asistan: AssetManager2(0x715acfb10138) locale list changing from [] to [en-US]
+01-02 09:35:01.194  5683  7075 I ahangir.asistan: AssetManager2(0x715acfb0a378) locale list changing from [] to [en-US]
+01-02 09:35:01.200  5683  7075 I ahangir.asistan: AssetManager2(0x715acfb0bc78) locale list changing from [] to [en-US]
+01-02 09:35:01.201  5683  7075 I ahangir.asistan: AssetManager2(0x715acfb10a98) locale list changing from [] to [en-US]
+01-02 09:35:01.201  5683  7075 I ahangir.asistan: AssetManager2(0x715acfb0a698) locale list changing from [] to [en-US]
+01-02 09:35:01.208  5683  7075 I ahangir.asistan: AssetManager2(0x715acfb0dbb8) locale list changing from [] to [en-US]
+01-02 09:35:01.227   681   702 V WindowManager: Sent Transition (#18) createdAt=01-02 09:35:00.942 via request=TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=12 effectiveUid=10216 displayId=0 isRunning=true baseIntent=Intent { act=send flg=0x10000000 cmp=com.cahangir.asistan/.MainActivity } baseActivity=ComponentInfo{com.cahangir.asistan/com.cahangir.asistan.MainActivi
+01-02 09:35:01.227   681   702 V WindowManager:         {WCT{RemoteToken{7e353dd Task{592e0c0 #12 type=standard A=10216:com.cahangir.asistan}}} m=OPEN f=NONE leash=Surface(name=Task=12)/@0x8ef5087 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) epz=Point(1080, 2400) d=0 taskParent=-1},
+01-02 09:35:01.399   681  1176 D CoreBackPreview: Window{f3dbf20 u0 com.cahangir.asistan/com.cahangir.asistan.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@b68ba9e, mPriority=-1, mIsAnimationCallback=false, mOverrideBehavior=0}
+01-02 09:35:01.399   681  1176 D CoreBackPreview: Window{f3dbf20 u0 com.cahangir.asistan/com.cahangir.asistan.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@8a7c97f, mPriority=0, mIsAnimationCallback=false, mOverrideBehavior=0}
+01-02 09:35:02.269  1373  1373 I NotificationListener: received notification posted event - com.cahangir.asistan#UserHandle{0},category=-1
+01-02 09:35:02.269  1373  1373 I NotificationListener: received notification posted event - com.cahangir.asistan#UserHandle{0},category=-1
+01-02 09:35:02.313   681   681 V NotificationManagerService.NotificationListeners: 0 notification listener service connected: ComponentInfo{com.cahangir.asistan/com.cahangir.asistan.InboxReader}
+01-02 09:35:02.317   681   702 I ActivityTaskManager: Displayed com.cahangir.asistan/.MainActivity for user 0: +1s368ms
+01-02 09:35:02.335  2492  2492 I RecognitionServiceImpl: RecognitionService#logStartListening: callingApp: com.cahangir.asistan, locale: az-AZ
+01-02 09:35:02.554  1373  1373 I NotificationListener: received notification removed event - com.cahangir.asistan#UserHandle{0},category=-1
+01-02 09:35:02.632  2492  7092 I BaseS3HeaderProducer: [RS][S3] triggerApplicationId: com.cahangir.asistan
+01-02 09:35:02.809  1679  1679 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1293 onStartInput(EditorInfo{EditorInfo{packageName=com.cahangir.asistan, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCap
+01-02 09:35:02.812   681  1193 W PackageConfigPersister: App-specific configuration not found for packageName: com.cahangir.asistan and userId: 0
+01-02 09:35:03.237  5683  5687 I ahangir.asistan: Background concurrent mark compact GC freed 3402KB AllocSpace bytes, 3(60KB) LOS objects, 49% free, 2244KB/4489KB, paused 84us,639us total 450.325ms
+01-02 09:35:06.538  1097  1097 W NotifRow: cancelAppearDrawing childKey: 0|com.cahangir.asistan|1002|null|10216 wasDrawing:false
+01-02 09:35:06.541  1097  1097 W NotifRow: cancelAppearDrawing childKey: 0|com.cahangir.asistan|1001|null|10216 wasDrawing:false
+01-02 09:35:09.998   681   703 W ActivityTaskManager: callingPackage for (uid=-1, pid=0) has no WPC
+01-02 09:35:10.022   681   703 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cat=[android.intent.category.HOME] flg=0x10000100 cmp=com.google.android.apps.nexuslauncher/.NexusLauncherActivity (has extras)} with LAUNCH_SINGLE_TASK from uid 0 (BAL_ALLOW_ALLOWLISTED_UID) result code=2
+01-02 09:35:10.401  1373  1373 I NotificationListener: Handling notification state refresh for com.cahangir.asistan#0
+01-02 09:35:10.401  1373  1373 I NotificationListener: Handling notification state refresh for com.cahangir.asistan#0
+01-02 09:35:10.670   681   702 V WindowManager:         {WCT{RemoteToken{7e353dd Task{592e0c0 #12 type=standard A=10216:com.cahangir.asistan}}} m=TO_BACK f=NONE leash=Surface(name=Task=12)/@0x8ef5087 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) epz=Point(1080, 2400) d=0 taskParent=-1},
+01-02 09:35:10.678   681  2352 W system_server: Long monitor contention with owner android.anim (706) at void com.android.server.wm.AbsAppSnapshotController.lambda$recordSnapshotInner$0(com.android.server.wm.WindowContainer, java.util.function.Consumer, android.window.TaskSnapshot)(AbsAppSnapshotController.java:208) waiters=4 in void com.android.server.wm.ActivityTaskManagerService.setRunningRemot
+01-02 09:35:10.678   681  1176 W system_server: Long monitor contention with owner android.anim (706) at void com.android.server.wm.AbsAppSnapshotController.lambda$recordSnapshotInner$0(com.android.server.wm.WindowContainer, java.util.function.Consumer, android.window.TaskSnapshot)(AbsAppSnapshotController.java:208) waiters=5 in android.app.ActivityTaskManager$RootTaskInfo com.android.server.wm.Ac
+01-02 09:35:11.730   681  2354 D NotificationManagerService.NotificationListeners: Disabling component com.cahangir.asistan/.InboxReader
+01-02 09:35:11.772  5683  5683 W WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=false callback=com.cahangir.asistan.MainActivity$$ExternalSyntheticLambda13@91c4a17
+01-02 09:35:11.772   681  2354 D CoreBackPreview: Window{f3dbf20 u0 com.cahangir.asistan/com.cahangir.asistan.MainActivity}: Setting back callback null
+01-02 09:35:12.211  2492  2492 I RecognitionServiceImpl: RecognitionService#logStartListening: callingApp: com.cahangir.asistan, locale: az-AZ
+01-02 09:35:12.273  2492  7115 I BaseS3HeaderProducer: [RS][S3] triggerApplicationId: com.cahangir.asistan
+01-02 09:35:13.524  7133  7133 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-02 09:35:13.527  7133  7133 I AndroidRuntime: Using default boot image
+01-02 09:35:13.528  7133  7133 I AndroidRuntime: Leaving lock profiling enabled
+01-02 09:35:13.621  7133  7133 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+01-02 09:35:14.761  7133  7133 D AndroidRuntime: Shutting down VM
+01-02 09:35:15.717  1097  1156 V WindowManagerShell: Transition requested (#20): android.os.BinderProxy@c43c396 TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=13 effectiveUid=10216 displayId=0 isRunning=true baseIntent=Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10000000 pkg=com.cahangir.asistan cmp=com.cahangir.asistan/.MainAct
+01-02 09:35:15.718   681  2467 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10000000 xflg=0x4 pkg=com.cahangir.asistan cmp=com.cahangir.asistan/.MainActivity} with LAUNCH_SINGLE_TASK from uid 10216 (realCallingUid=10184) (BAL_ALLOW_NON_APP_VISIBLE_WINDOW [realCaller]) result code=0
+01-02 09:35:15.843  5683  5683 I ahangir.asistan: AssetManager2(0x715acfb0a698) locale list changing from [] to [en-US]
+01-02 09:35:15.871   681   702 V WindowManager: Sent Transition (#20) createdAt=01-02 09:35:15.714 via request=TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=13 effectiveUid=10216 displayId=0 isRunning=true baseIntent=Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10000000 pkg=com.cahangir.asistan cmp=com.cahangir.asistan/.MainActi
+01-02 09:35:15.872   681   702 V WindowManager:         {WCT{RemoteToken{f61bb42 Task{5c34230 #13 type=standard A=10216:com.cahangir.asistan}}} m=OPEN f=NONE leash=Surface(name=Task=13)/@0xfdebe24 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) epz=Point(1080, 2400) d=0 taskParent=-1},
+01-02 09:35:15.935  5683  5683 I ImeTracker: com.cahangir.asistan:2637474b: onRequestHide at ORIGIN_CLIENT reason HIDE_SOFT_INPUT fromUser false
+01-02 09:35:15.935  5683  5683 I ImeTracker: com.cahangir.asistan:2637474b: onFailed at PHASE_CLIENT_VIEW_SERVED
+01-02 09:35:15.960   681   696 D NotificationManagerService.NotificationListeners: Enabling component com.cahangir.asistan/.InboxReader
+01-02 09:35:15.960   681   696 V NotificationManagerService.NotificationListeners: binding: Intent { act=android.service.notification.NotificationListenerService cmp=com.cahangir.asistan/.InboxReader (has extras) }
+01-02 09:35:15.974   681   696 D CoreBackPreview: Window{6770cd8 u0 com.cahangir.asistan/com.cahangir.asistan.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@91a4b16, mPriority=-1, mIsAnimationCallback=false, mOverrideBehavior=0}
+01-02 09:35:15.974   681   696 D CoreBackPreview: Window{6770cd8 u0 com.cahangir.asistan/com.cahangir.asistan.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@c16dc97, mPriority=0, mIsAnimationCallback=false, mOverrideBehavior=0}
+01-02 09:35:17.017   681   702 I ActivityTaskManager: Displayed com.cahangir.asistan/.MainActivity for user 0: +1s304ms
+01-02 09:35:17.446   681   681 V NotificationManagerService.NotificationListeners: 0 notification listener service connected: ComponentInfo{com.cahangir.asistan/com.cahangir.asistan.InboxReader}
+01-02 09:35:17.937  2492  2492 I RecognitionServiceImpl: RecognitionService#logStartListening: callingApp: com.cahangir.asistan, locale: az-AZ
+01-02 09:35:18.169  1679  1679 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1293 onStartInput(EditorInfo{EditorInfo{packageName=com.cahangir.asistan, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCap
+01-02 09:35:18.172   681  1969 W PackageConfigPersister: App-specific configuration not found for packageName: com.cahangir.asistan and userId: 0
+01-02 09:35:18.410  2492  7092 I BaseS3HeaderProducer: [RS][S3] triggerApplicationId: com.cahangir.asistan
+01-02 09:35:24.558  7299  7299 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-02 09:35:24.561  7299  7299 I AndroidRuntime: Using default boot image
+01-02 09:35:24.561  7299  7299 I AndroidRuntime: Leaving lock profiling enabled
+01-02 09:35:24.707  7299  7299 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+01-02 09:35:25.719   681   705 W ActivityTaskManager: Launch timeout has expired, giving up wake lock!
+01-02 09:35:26.432  2492  2492 I RecognitionServiceImpl: RecognitionService#logStartListening: callingApp: com.cahangir.asistan, locale: az-AZ
+01-02 09:35:26.458  2492  7087 I BaseS3HeaderProducer: [RS][S3] triggerApplicationId: com.cahangir.asistan
+01-02 09:35:27.772  7299  7299 D AndroidRuntime: Shutting down VM
+01-02 09:35:28.990   681  1969 I ActivityTaskManager: START u0 {act=send dat=notice: flg=0x10000000 xflg=0x4 cmp=com.cahangir.asistan/.MainActivity (has extras)} with LAUNCH_SINGLE_TASK from uid 10216 (BAL_ALLOW_VISIBLE_WINDOW) result code=3
+01-02 09:35:28.991  1097  1156 D WindowManagerShell: onActivityRestartAttempt: topActivity=ComponentInfo{com.cahangir.asistan/com.cahangir.asistan.MainActivity}, wasVisible=true
+01-02 09:35:29.252  5683  5683 W WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=false callback=com.cahangir.asistan.MainActivity$$ExternalSyntheticLambda13@ce3e043
+01-02 09:35:29.253   681  2354 D CoreBackPreview: Window{6770cd8 u0 com.cahangir.asistan/com.cahangir.asistan.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@25be184, mPriority=-1, mIsAnimationCallback=false, mOverrideBehavior=0}
+01-02 09:35:29.292  1373  1373 I NotificationListener: received notification removed event - com.cahangir.asistan#UserHandle{0},category=-1
+01-02 09:35:29.332  5683  5683 I ImeTracker: com.cahangir.asistan:7bc1a0a1: onRequestHide at ORIGIN_CLIENT reason HIDE_SOFT_INPUT fromUser false
+01-02 09:35:29.333  5683  5683 I ImeTracker: com.cahangir.asistan:7bc1a0a1: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+01-02 09:35:29.348   681  1176 D CoreBackPreview: Window{6770cd8 u0 com.cahangir.asistan/com.cahangir.asistan.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@ea968f, mPriority=0, mIsAnimationCallback=false, mOverrideBehavior=0}
+01-02 09:35:29.535  1373  1373 I NotificationListener: received notification removed event - com.cahangir.asistan#UserHandle{0},category=-1
+01-02 09:35:31.215   681  1193 I AppsFilter: interaction: PackageSetting{1c07970 com.whatsapp/10217} -> PackageSetting{f5369ad com.cahangir.asistan/10216} BLOCKED
+01-02 09:35:31.216   681  1193 I ActivityTaskManager: START u0 {act=android.intent.action.VIEW dat=https://api.whatsapp.com/... flg=0x10000000 xflg=0x4 pkg=com.whatsapp cmp=com.whatsapp/com.cahangir.fakeear.Chat} with LAUNCH_SINGLE_TASK from uid 10216 (sr=83022707) (BAL_ALLOW_VISIBLE_WINDOW) result code=2
+01-02 09:35:31.225   681   696 W ActivityTaskManager: callingPackage for (uid=-1, pid=-1) has no WPC
+01-02 09:35:31.535   681   702 V WindowManager:         {WCT{RemoteToken{f61bb42 Task{5c34230 #13 type=standard A=10216:com.cahangir.asistan}}} m=CLOSE f=NONE leash=Surface(name=Task=13)/@0xfdebe24 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) epz=Point(1080, 2400) d=0 taskParent=-1}
+01-02 09:35:31.574  4660  4660 I FakeChat: com.whatsapp opened Camal Usta: Ad gunun mubarek
+01-02 09:35:32.067   681   703 W ActivityTaskManager: callingPackage for (uid=-1, pid=0) has no WPC
+01-02 09:35:32.091   681   703 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cat=[android.intent.category.HOME] flg=0x10000100 cmp=com.google.android.apps.nexuslauncher/.NexusLauncherActivity (has extras)} with LAUNCH_SINGLE_TASK from uid 0 (BAL_ALLOW_ALLOWLISTED_UID) result code=2
+01-02 09:35:32.264  1373  1373 I NotificationListener: Handling notification state refresh for com.cahangir.asistan#0
+01-02 09:35:32.392   681   764 D NotificationManagerService.NotificationListeners: Disabling component com.cahangir.asistan/.InboxReader
+01-02 09:35:32.431   681  2356 W ActivityTaskManager: Finishing task with all activities already finished
+01-02 09:35:32.431   681  2356 W ActivityTaskManager: Duplicate finish request for r=ActivityRecord{83022707 u0 com.cahangir.asistan/.MainActivity t13 f}}
+01-02 09:35:32.437  5683  5683 W WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=false callback=com.cahangir.asistan.MainActivity$$ExternalSyntheticLambda13@ce3e043
+01-02 09:35:32.437   681  2005 D CoreBackPreview: Window{6770cd8 u0 com.cahangir.asistan/com.cahangir.asistan.MainActivity}: Setting back callback null
+01-02 09:35:32.599   681   705 W ActivityTaskManager: Activity top resumed state loss timeout for ActivityRecord{131322851 u0 com.whatsapp/com.cahangir.fakeear.Chat t8}
+01-02 09:35:33.331  7370  7370 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-02 09:35:33.339  7370  7370 I AndroidRuntime: Using default boot image
+01-02 09:35:33.339  7370  7370 I AndroidRuntime: Leaving lock profiling enabled
+01-02 09:35:33.540  7370  7370 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+01-02 09:35:34.759  7370  7370 D AndroidRuntime: Shutting down VM
+01-02 09:35:35.608   681   764 I ActivityManager: Force stopping com.cahangir.asistan appid=10216 user=0: from pid 7389
+01-02 09:35:35.608   681   764 I ActivityManager: Killing 5683:com.cahangir.asistan/u0a216 (adj 905): stop com.cahangir.asistan due to from pid 7389
+01-02 09:35:35.616   681   764 I AppsFilter: interaction: PackageSetting{ed15fb3 com.android.microdroid.empty_payload/10203} -> PackageSetting{6dfbb96 com.cahangir.asistan/10216} BLOCKED
+01-02 09:35:35.616   681   764 I AppsFilter: interaction: PackageSetting{1c07970 com.whatsapp/10217} -> PackageSetting{6dfbb96 com.cahangir.asistan/10216} BLOCKED
+01-02 09:35:35.617  1263  1263 D CarrierSvcBindHelper: onHandleForceStop: [com.cahangir.asistan]
+01-02 09:35:35.618   681  1039 I AppWidgetServiceImpl: Updating package stopped masked state for uid 10216 package com.cahangir.asistan isStopped true
+01-02 09:35:35.619   681  2356 V ActivityManager: Got obituary of 5683:com.cahangir.asistan
+01-02 09:35:35.627  1373  1373 I NotificationListener: received notification removed event - com.cahangir.asistan#UserHandle{0},category=-1
+01-02 09:35:35.628  1373  1373 I NotificationListener: received notification removed event - com.cahangir.asistan#UserHandle{0},category=-1
+01-02 09:35:35.638   681   765 W ActivityTaskManager: callingPackage for (uid=2000, pid=7394) has no WPC
+01-02 09:35:35.642   681   765 I ActivityTaskManager: START u0 {flg=0x10000000 xflg=0x5 cmp=com.cahangir.asistan/.MainActivity} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=0
+01-02 09:35:35.644   681   764 I AppsFilter: interaction: PackageSetting{ed15fb3 com.android.microdroid.empty_payload/10203} -> PackageSetting{6b7b282 com.cahangir.asistan/10216} BLOCKED
+01-02 09:35:35.646  1097  1156 V WindowManagerShell: Transition requested (#24): android.os.BinderProxy@29dba99 TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=14 effectiveUid=10216 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=com.cahangir.asistan/.MainActivity } baseActivity=ComponentInfo{com.cahangir.asistan/com.cahangir.asistan.MainActivity} topA
+01-02 09:35:35.646   681   764 I AppsFilter: interaction: PackageSetting{1c07970 com.whatsapp/10217} -> PackageSetting{6b7b282 com.cahangir.asistan/10216} BLOCKED
+01-02 09:35:35.647   681  1039 I AppWidgetServiceImpl: Updating package stopped masked state for uid 10216 package com.cahangir.asistan isStopped false
+01-02 09:35:35.691   681   712 I ActivityManager: Start proc 7397:com.cahangir.asistan/u0a216 for next-top-activity {com.cahangir.asistan/com.cahangir.asistan.MainActivity}
+01-02 09:35:35.708  7397  7397 I ahangir.asistan: Using CollectorTypeCMC GC.
+01-02 09:35:35.708  7397  7397 W ahangir.asistan: Unexpected CPU variant for x86: x86_64.
+01-02 09:35:35.708  7397  7397 W ahangir.asistan: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, goldmont-without-sha-xsaves, tremont, kabylake, alderlake, default
+01-02 09:35:35.712  7397  7397 E ahangir.asistan: Not starting debugger since process cannot load the jdwp agent.
+01-02 09:35:35.804  7397  7397 D nativeloader: Configuring clns-9 for other apk /data/app/~~Wc9CruMQij4s3l6L60C_DQ==/com.cahangir.asistan-UUYDCs56zK8VC2pxNi2gCQ==/base.apk. target_sdk_version=37, uses_libraries=, library_path=/data/app/~~Wc9CruMQij4s3l6L60C_DQ==/com.cahangir.asistan-UUYDCs56zK8VC2pxNi2gCQ==/lib/x86_64:/data/app/~~Wc9CruMQij4s3l6L60C_DQ==/com.cahangir.asistan-UUYDCs56zK8VC2pxNi2gCQ
+01-02 09:35:35.809  7397  7397 I ahangir.asistan: AssetManager2(0x715acfb07498) locale list changing from [] to [en-US]
+01-02 09:35:35.814  7397  7397 V GraphicsEnvironment: com.cahangir.asistan is not listed in per-application setting
+01-02 09:35:35.814  7397  7397 V GraphicsEnvironment: com.cahangir.asistan is not listed in ANGLE allowlist or settings, returning default
+01-02 09:35:35.833  7397  7397 I ahangir.asistan: AssetManager2(0x715acfb03618) locale list changing from [] to [en-US]
+01-02 09:35:35.835  7397  7397 I ahangir.asistan: AssetManager2(0x715acfb03f78) locale list changing from [] to [en-US]
+01-02 09:35:36.035   681   702 V WindowManager: Sent Transition (#24) createdAt=01-02 09:35:35.639 via request=TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=14 effectiveUid=10216 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=com.cahangir.asistan/.MainActivity } baseActivity=ComponentInfo{com.cahangir.asistan/com.cahangir.asistan.MainActivity} topAc
+01-02 09:35:36.035   681   702 V WindowManager:         {WCT{RemoteToken{9012eea Task{c84bcf6 #14 type=standard A=10216:com.cahangir.asistan}}} m=OPEN f=NONE leash=Surface(name=Task=14)/@0x1388f8c sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) epz=Point(1080, 2400) d=0 taskParent=-1},
+01-02 09:35:36.091  7397  7421 I ahangir.asistan: AssetManager2(0x715acfb110d8) locale list changing from [] to [en-US]
+01-02 09:35:36.092  7397  7421 I ahangir.asistan: AssetManager2(0x715acfb0bf98) locale list changing from [] to [en-US]
+01-02 09:35:36.094  7397  7421 I ahangir.asistan: AssetManager2(0x715acfb0ee78) locale list changing from [] to [en-US]
+01-02 09:35:36.095  7397  7421 I ahangir.asistan: AssetManager2(0x715acfb0aff8) locale list changing from [] to [en-US]
+01-02 09:35:36.096  7397  7421 I ahangir.asistan: AssetManager2(0x715acfb0cf38) locale list changing from [] to [en-US]
+01-02 09:35:36.119  7397  7421 I ahangir.asistan: AssetManager2(0x715acfb0acd8) locale list changing from [] to [en-US]
+01-02 09:35:36.120  7397  7421 I ahangir.asistan: AssetManager2(0x715acfb16858) locale list changing from [] to [en-US]
+01-02 09:35:36.121  7397  7421 I ahangir.asistan: AssetManager2(0x715acfb18dd8) locale list changing from [] to [en-US]
+01-02 09:35:36.122  7397  7421 I ahangir.asistan: AssetManager2(0x715acfb14918) locale list changing from [] to [en-US]
+01-02 09:35:36.123  7397  7421 I ahangir.asistan: AssetManager2(0x715acfb13018) locale list changing from [] to [en-US]
+01-02 09:35:36.123  7397  7421 I ahangir.asistan: AssetManager2(0x715acfb16e98) locale list changing from [] to [en-US]
+01-02 09:35:36.151  7397  7421 I ahangir.asistan: AssetManager2(0x715acfb158b8) locale list changing from [] to [en-US]
+01-02 09:35:36.152  7397  7421 I ahangir.asistan: AssetManager2(0x715acfb17e38) locale list changing from [] to [en-US]
+01-02 09:35:36.174  7397  7397 I ImeTracker: com.cahangir.asistan:ee56bffd: onRequestHide at ORIGIN_CLIENT reason HIDE_SOFT_INPUT fromUser false
+01-02 09:35:36.196  7397  7397 I ImeTracker: com.cahangir.asistan:ee56bffd: onFailed at PHASE_CLIENT_VIEW_SERVED
+01-02 09:35:36.215   681  1193 D NotificationManagerService.NotificationListeners: Enabling component com.cahangir.asistan/.InboxReader
+01-02 09:35:36.215   681  1193 V NotificationManagerService.NotificationListeners: binding: Intent { act=android.service.notification.NotificationListenerService cmp=com.cahangir.asistan/.InboxReader (has extras) }
+01-02 09:35:36.229  7397  7421 I ahangir.asistan: AssetManager2(0x715acfb15bd8) locale list changing from [] to [en-US]
+01-02 09:35:36.273  7397  7421 I ahangir.asistan: AssetManager2(0x715acfb15598) locale list changing from [] to [en-US]
+01-02 09:35:36.274  7397  7421 I ahangir.asistan: AssetManager2(0x715acfb15ef8) locale list changing from [] to [en-US]
+01-02 09:35:36.361  7397  7421 I ahangir.asistan: AssetManager2(0x715acfb13658) locale list changing from [] to [en-US]
+01-02 09:35:36.471   681  1193 D CoreBackPreview: Window{93b11fd u0 com.cahangir.asistan/com.cahangir.asistan.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@c1c969f, mPriority=-1, mIsAnimationCallback=false, mOverrideBehavior=0}
+01-02 09:35:36.471   681  1193 D CoreBackPreview: Window{93b11fd u0 com.cahangir.asistan/com.cahangir.asistan.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@c0ac3ec, mPriority=0, mIsAnimationCallback=false, mOverrideBehavior=0}
+01-02 09:35:37.073   681   681 V NotificationManagerService.NotificationListeners: 0 notification listener service connected: ComponentInfo{com.cahangir.asistan/com.cahangir.asistan.InboxReader}
+01-02 09:35:37.077   681   702 I ActivityTaskManager: Displayed com.cahangir.asistan/.MainActivity for user 0: +1s436ms
+01-02 09:35:37.095  2492  2492 I RecognitionServiceImpl: RecognitionService#logStartListening: callingApp: com.cahangir.asistan, locale: az-AZ
+01-02 09:35:37.130  2492  7092 I BaseS3HeaderProducer: [RS][S3] triggerApplicationId: com.cahangir.asistan
+01-02 09:35:37.243  7397  7397 I ahangir.asistan: AssetManager2(0x715acfb18478) locale list changing from [] to [en-US]
+01-02 09:35:37.250  7397  7397 I ahangir.asistan: AssetManager2(0x715acfb12398) locale list changing from [] to [en-US]
+01-02 09:35:37.568  1679  1679 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1293 onStartInput(EditorInfo{EditorInfo{packageName=com.cahangir.asistan, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCap
+01-02 09:35:37.581   681  2354 W PackageConfigPersister: App-specific configuration not found for packageName: com.cahangir.asistan and userId: 0
+01-02 09:35:42.971  7462  7462 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-02 09:35:42.975  7462  7462 I AndroidRuntime: Using default boot image
+01-02 09:35:42.976  7462  7462 I AndroidRuntime: Leaving lock profiling enabled
+01-02 09:35:43.162  7462  7462 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+01-02 09:35:44.907  7462  7462 D AndroidRuntime: Shutting down VM
+01-02 09:35:45.643   681   705 W ActivityTaskManager: Launch timeout has expired, giving up wake lock!
+01-02 09:35:46.288  7397  7397 I ImeTracker: com.cahangir.asistan:aafb8d9b: onRequestShow at ORIGIN_CLIENT reason SHOW_SOFT_INPUT fromUser true
+01-02 09:35:46.297  1679  1679 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1293 onStartInput(EditorInfo{EditorInfo{packageName=com.cahangir.asistan, inputType=84001, inputTypeString=Normal[NoSuggestion|CapSentences], enableLearning=false, autoCorrection=false, autoComplete=true, imeOptions=2000002, privateImeOptions=null, actionName=GO, actionLabel=null, initialSelStart=0, 
+01-02 09:35:46.410   681   765 W PackageConfigPersister: App-specific configuration not found for packageName: com.cahangir.asistan and userId: 0
+01-02 09:35:46.413  1679  1679 I GoogleInputMethodService: GoogleInputMethodService.onStartInputView():1392 onStartInputView(EditorInfo{EditorInfo{packageName=com.cahangir.asistan, inputType=84001, inputTypeString=Normal[NoSuggestion|CapSentences], enableLearning=false, autoCorrection=false, autoComplete=true, imeOptions=2000002, privateImeOptions=null, actionName=GO, actionLabel=null, initialSelS
+01-02 09:35:46.420  1679  1679 I AndroidIME: AbstractIme.onActivate():90 LatinIme.onActivate() : EditorInfo = EditorInfo{packageName=com.cahangir.asistan, inputType=84001, inputTypeString=Normal[NoSuggestion|CapSentences], enableLearning=false, autoCorrection=false, autoComplete=true, imeOptions=2000002, privateImeOptions=null, actionName=GO, actionLabel=null, initialSelStart=0, initialSelEnd=0, i
+01-02 09:35:46.427   681  1193 D ContentCapturePerUserService: Notified activity assist data for activity: Token{25b98f7 ActivityRecord{135398801 u0 com.cahangir.asistan/.MainActivity t14}} without a session Id
+01-02 09:35:46.624   681  1193 D CoreBackPreview: Window{93b11fd u0 com.cahangir.asistan/com.cahangir.asistan.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@3136e2c, mPriority=0, mIsAnimationCallback=true, mOverrideBehavior=0}
+01-02 09:35:46.843  7397  7492 W InteractionJankMonitor: Initializing without READ_DEVICE_CONFIG permission. enabled=true, interval=1, missedFrameThreshold=3, frameTimeThreshold=64, package=com.cahangir.asistan
+01-02 09:35:47.095  7397  7397 I ImeTracker: com.cahangir.asistan:aafb8d9b: onShown
+01-02 09:35:47.159  7397  7397 W FrameTracker: Missed App frame:UNKNOWN: 3, 44812, 67582506, CUJ=J<IME_INSETS_SHOW_ANIMATION::0@0@com.cahangir.asistan>
+01-02 09:35:47.159  7397  7397 W FrameTracker: Missed SF frame:UNKNOWN: 3, 44812, 67582506, CUJ=J<IME_INSETS_SHOW_ANIMATION::0@0@com.cahangir.asistan>
+01-02 09:35:49.583  7397  7397 I ImeTracker: com.cahangir.asistan:120b46: onRequestHide at ORIGIN_CLIENT reason HIDE_SOFT_INPUT fromUser false
+01-02 09:35:49.583   681  2355 D CoreBackPreview: Window{93b11fd u0 com.cahangir.asistan/com.cahangir.asistan.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@7b829f2, mPriority=0, mIsAnimationCallback=false, mOverrideBehavior=0}
+01-02 09:35:49.584  7397  7397 W WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=false callback=com.cahangir.asistan.MainActivity$$ExternalSyntheticLambda13@b902e46
+01-02 09:35:49.584   681  2468 D CoreBackPreview: Window{93b11fd u0 com.cahangir.asistan/com.cahangir.asistan.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@95dc843, mPriority=-1, mIsAnimationCallback=false, mOverrideBehavior=0}
+01-02 09:35:49.584   681  2468 D CoreBackPreview: Window{93b11fd u0 com.cahangir.asistan/com.cahangir.asistan.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@6c4dec0, mPriority=0, mIsAnimationCallback=false, mOverrideBehavior=0}
+01-02 09:35:49.714  1679  1679 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1293 onStartInput(EditorInfo{EditorInfo{packageName=com.cahangir.asistan, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCap
+01-02 09:35:49.724   681  2468 W PackageConfigPersister: App-specific configuration not found for packageName: com.cahangir.asistan and userId: 0
+01-02 09:35:49.731  1679  1679 I GoogleInputMethodService: GoogleInputMethodService.onStartInputView():1392 onStartInputView(EditorInfo{EditorInfo{packageName=com.cahangir.asistan, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, in
+01-02 09:35:49.731  7513  7513 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-02 09:35:49.735  7513  7513 I AndroidRuntime: Using default boot image
+01-02 09:35:49.735  7513  7513 I AndroidRuntime: Leaving lock profiling enabled
+01-02 09:35:49.944  7513  7513 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+01-02 09:35:50.152  1679  1679 I AndroidIME: AbstractIme.onActivate():90 PasswordIme.onActivate() : EditorInfo = EditorInfo{packageName=com.cahangir.asistan, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=
+01-02 09:35:50.307  7397  7397 W WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=false callback=com.cahangir.asistan.MainActivity$$ExternalSyntheticLambda13@b902e46
+01-02 09:35:50.308   681  2355 D CoreBackPreview: Window{93b11fd u0 com.cahangir.asistan/com.cahangir.asistan.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@15b54fa, mPriority=-1, mIsAnimationCallback=false, mOverrideBehavior=0}
+01-02 09:35:50.308  7397  7397 I ImeTracker: com.cahangir.asistan:4fb8d333: onRequestHide at ORIGIN_CLIENT reason HIDE_SOFT_INPUT fromUser false
+01-02 09:35:50.308  7397  7397 I ImeTracker: com.cahangir.asistan:4fb8d333: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+01-02 09:35:50.310   681   765 D CoreBackPreview: Window{93b11fd u0 com.cahangir.asistan/com.cahangir.asistan.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@b238aab, mPriority=0, mIsAnimationCallback=false, mOverrideBehavior=0}
+01-02 09:35:50.513   681  2468 D CoreBackPreview: Window{93b11fd u0 com.cahangir.asistan/com.cahangir.asistan.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@546bd20, mPriority=0, mIsAnimationCallback=true, mOverrideBehavior=0}
+01-02 09:35:50.513   681  2468 D CoreBackPreview: Window{93b11fd u0 com.cahangir.asistan/com.cahangir.asistan.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@37e76d9, mPriority=0, mIsAnimationCallback=false, mOverrideBehavior=0}
+01-02 09:35:50.550  7397  7397 W FrameTracker: Missed SF frame:JANK_COMPOSER, 45324, 13672200, CUJ=J<IME_INSETS_HIDE_ANIMATION::1@0@com.cahangir.asistan>
+01-02 09:35:51.333  7513  7513 D AndroidRuntime: Shutting down VM
+01-02 09:35:56.765  1097  1156 V WindowManagerShell: Transition requested (#25): android.os.BinderProxy@b1e2c43 TransitionRequestInfo { type = CLOSE, triggerTask = TaskInfo{userId=0 taskId=14 effectiveUid=10216 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=com.cahangir.asistan/.MainActivity } baseActivity=ComponentInfo{com.cahangir.asistan/com.cahangir.asistan.MainActivity} top
+01-02 09:35:56.767   681  2468 W ActivityTaskManager: callingPackage for (uid=-1, pid=-1) has no WPC
+01-02 09:35:56.842   681   702 V WindowManager: Sent Transition (#25) createdAt=01-02 09:35:56.764 via request=TransitionRequestInfo { type = CLOSE, triggerTask = TaskInfo{userId=0 taskId=14 effectiveUid=10216 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=com.cahangir.asistan/.MainActivity } baseActivity=ComponentInfo{com.cahangir.asistan/com.cahangir.asistan.MainActivity} topA
+01-02 09:35:56.842   681   702 V WindowManager:         {WCT{RemoteToken{9012eea Task{c84bcf6 #14 type=standard A=10216:com.cahangir.asistan}}} m=CLOSE f=NONE leash=Surface(name=Task=14)/@0x1388f8c sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) epz=Point(1080, 2400) d=0 taskParent=-1},
+01-02 09:35:57.277   681  2468 W ActivityTaskManager: Finishing task with all activities already finished
+01-02 09:35:57.277   681  2468 W ActivityTaskManager: Duplicate finish request for r=ActivityRecord{135398801 u0 com.cahangir.asistan/.MainActivity t14 f}}
+01-02 09:35:57.296  7397  7397 W WindowOnBackDispatcher: sendCancelIfRunning: isInProgress=false callback=com.cahangir.asistan.MainActivity$$ExternalSyntheticLambda13@b902e46
+01-02 09:35:57.297   681  2468 D CoreBackPreview: Window{93b11fd u0 com.cahangir.asistan/com.cahangir.asistan.MainActivity}: Setting back callback null
+01-02 09:35:57.362   681   703 W ActivityTaskManager: callingPackage for (uid=-1, pid=0) has no WPC
+01-02 09:35:57.403   681   703 I ActivityTaskManager: START u0 {act=android.intent.action.MAIN cat=[android.intent.category.HOME] flg=0x10000100 cmp=com.google.android.apps.nexuslauncher/.NexusLauncherActivity (has extras)} with LAUNCH_SINGLE_TASK from uid 0 (BAL_ALLOW_ALLOWLISTED_UID) result code=3
+01-02 09:35:59.480  4660  4660 I FakeChat: posted Aysel
+01-02 09:35:59.585   681   806 I ImeTracker: com.cahangir.asistan:120b46: setFinished at PHASE_CLIENT_ANIMATION_CANCEL with STATUS_TIMEOUT
+01-02 09:36:00.556  4660  4660 I FakeChat: posted Zaur
+01-02 09:36:00.792   681   764 D NotificationManagerService.NotificationListeners: Disabling component com.cahangir.asistan/.InboxReader
+01-02 09:36:01.221  1373  1373 I NotificationListener: received notification posted event - com.cahangir.asistan#UserHandle{0},category=-1
