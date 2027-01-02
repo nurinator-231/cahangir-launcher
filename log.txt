@@ -1,0 +1,57 @@
+  37.8       steady 4, install: Performing Streamed Install
+Success
+  37.9 ok    installed
+  38.5 Android 16, size Physical size: 1080x2400
+  59.7       contacts: Row: 0 display_name=Mamam, data1=0501112233
+Row: 1 display_name=Camal Usta, data1=0502223344
+Row: 2 display_name=Aysel Dost, data1=0503334455
+Row: 3 display_name=Aysel Qonsu, data1=0504445566
+Row: 4 display_name=Zaur, data1=0505556677
+  60.1       fake-chat: amed Install
+Success
+  60.7       fake-tg: amed Install
+Success
+  61.9       fake-insta: amed Install
+Success
+  91.0 ok    someone who is only on Telegram is written to there, without saying so
+ 112.1 ok    someone who is nowhere known: WhatsApp
+ 134.9 ok    the app that was said
+ 155.1 ok    and it stays for this person
+ 176.0 ok    says what Instagram leaves to the user
+ 177.1 ok    and gives it the words
+ 200.6 ok    who wrote, in any app
+ 223.3       a name inside a user name: found
+ 237.7       nothing called “leyla_07”: Danış | Dinləyirəm | Eşitmədim, bir də de. | nigar.q yazıb | oxu | Nömrəni “Cahangir” kimi saxla | saxla | Yaz | Ayarlar
+ 250.0       nothing called “leyla_07”: Danış | nigar.q yazıb | Cavab üçün adına toxun. | nigar.q&#10;gelirsen | Telegram | Bağla
+ 253.0 ok    an Instagram message is answered from here
+ 271.6 ok    no page yet: says so
+ 291.2 ok    a link is recognised and read
+ 417.7 ok    all in one list
+ 429.2       nothing called “Mesaj yaza bildiyim”: Danış | Hesabların | Telegram kanalı&#10;durov | 9 570 000 abunəçi | Instagram&#10;cahangir | aç | TikTok&#10;cahangir | aç | YouTube&#10;GoogleDevelopers | 39 074 569 baxış | Hesab əlavə et | link və ya ad | Bağla
+ 433.3       on the screen: Danış | Hesabların | Telegram kanalı&#10;durov | 9 570 000 abunəçi | Instagram&#10;cahangir | aç | TikTok&#10;cahangir | aç | YouTube&#10;GoogleDevelopers | 39 074 569 baxış | Hesab əlavə et | link və ya ad | Bağla
+ 435.3       on the screen: Danış | Hesabların | Telegram kanalı&#10;durov | 9 570 000 abunəçi | Instagram&#10;cahangir | aç | TikTok&#10;cahangir | aç | YouTube&#10;GoogleDevelopers | 39 074 569 baxış | Hesab əlavə et | link və ya ad | Bağla
+ 435.3 WRONG and which apps can be written in
+ 439.7       nothing called “Geri”: Danış | Hesabların | Telegram kanalı&#10;durov | 9 570 000 abunəçi | Instagram&#10;cahangir | aç | TikTok&#10;cahangir | aç | YouTube&#10;GoogleDevelopers | 39 074 569 baxış | Hesab əlavə et | link və ya ad | Bağla
+ 448.3 ok    says plainly what TikTok does not give
+ 470.7 ok    explains the key
+ 483.0 ok    Telegram's own library starts and asks for the number
+ 522.5 ok    asks for the number
+ 530.3 ok    a wrong number is said
+ 538.4 ok    asks for the code
+ 552.0       on the screen: Danış | Buyurun, Nurəli | Dinləyirəm | nigar.q yazıb | oxu | Nömrəni “Cahangir” kimi saxla | saxla | Yaz | Ayarlar
+ 567.7 ok    still there after looking the code up
+ 575.3 ok    a wrong code is said
+ 583.6 ok    asks for the password
+ 591.9 ok    signed in
+ 613.4 ok    sent by itself, no app opens
+ 616.0 ok    and said so
+ 645.6 ok    someone who isn't on Telegram: said
+ 671.7 ok    a later message is given to Telegram
+ 674.1 ok    and said so
+ 707.8 ok    and can be taken back
+ 707.8 ok    nothing stays there
+ 707.8 ok    every request is one the library knows
+ 708.0 ok    never crashed 
+
+1 wrong
+and which apps can be written in

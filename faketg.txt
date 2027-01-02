@@ -1,0 +1,30 @@
+ready
+{"@type":"setTdlibParameters","@extra":"a1","use_test_dc":false,"database_directory":"\/data\/user\/0\/com.cahangir.asistan\/no_backup\/tg","files_directory":"\/data\/user\/0\/com.cahangir.asistan\/no_backup\/tg\/files","database_encryption_key":"…","use_file_database":false,"use_chat_info_database":false,"use_message_database":false,"use_secret_chats":false,"api_id":1234567,"api_hash":"…","system_language_code":"az","device_model":"sdk_gphone64_x86_64","system_version":"Android 16","application_version":"1"}
+{"@type":"setAuthenticationPhoneNumber","@extra":"a2","phone_number":"050"}
+{"@type":"setAuthenticationPhoneNumber","@extra":"a3","phone_number":"+994501110000"}
+{"@type":"checkAuthenticationCode","@extra":"a4","code":"…"}
+{"@type":"checkAuthenticationCode","@extra":"a5","code":"…"}
+{"@type":"checkAuthenticationPassword","@extra":"a6","password":"…"}
+{"@type":"getMe","@extra":"a7"}
+{"@type":"close"}
+{"@type":"setTdlibParameters","@extra":"a1","use_test_dc":false,"database_directory":"\/data\/user\/0\/com.cahangir.asistan\/no_backup\/tg","files_directory":"\/data\/user\/0\/com.cahangir.asistan\/no_backup\/tg\/files","database_encryption_key":"…","use_file_database":false,"use_chat_info_database":false,"use_message_database":false,"use_secret_chats":false,"api_id":1234567,"api_hash":"…","system_language_code":"az","device_model":"sdk_gphone64_x86_64","system_version":"Android 16","application_version":"1"}
+{"@type":"searchUserByPhoneNumber","@extra":"a2","phone_number":"+994502223344","only_local":false}
+{"@type":"createPrivateChat","@extra":"a3","user_id":7002,"force":false}
+{"@type":"sendMessage","@extra":"a4","chat_id":7002,"input_message_content":{"@type":"inputMessageText","text":{"@type":"formattedText","text":"Axsam gelirem"}}}
+SENT 7002 Axsam gelirem
+{"@type":"close"}
+{"@type":"setTdlibParameters","@extra":"a1","use_test_dc":false,"database_directory":"\/data\/user\/0\/com.cahangir.asistan\/no_backup\/tg","files_directory":"\/data\/user\/0\/com.cahangir.asistan\/no_backup\/tg\/files","database_encryption_key":"…","use_file_database":false,"use_chat_info_database":false,"use_message_database":false,"use_secret_chats":false,"api_id":1234567,"api_hash":"…","system_language_code":"az","device_model":"sdk_gphone64_x86_64","system_version":"Android 16","application_version":"1"}
+{"@type":"searchUserByPhoneNumber","@extra":"a2","phone_number":"+994505556677","only_local":false}
+{"@type":"close"}
+{"@type":"setTdlibParameters","@extra":"a1","use_test_dc":false,"database_directory":"\/data\/user\/0\/com.cahangir.asistan\/no_backup\/tg","files_directory":"\/data\/user\/0\/com.cahangir.asistan\/no_backup\/tg\/files","database_encryption_key":"…","use_file_database":false,"use_chat_info_database":false,"use_message_database":false,"use_secret_chats":false,"api_id":1234567,"api_hash":"…","system_language_code":"az","device_model":"sdk_gphone64_x86_64","system_version":"Android 16","application_version":"1"}
+{"@type":"searchUserByPhoneNumber","@extra":"a2","phone_number":"+994502223344","only_local":false}
+{"@type":"createPrivateChat","@extra":"a3","user_id":7002,"force":false}
+{"@type":"sendMessage","@extra":"a4","chat_id":7002,"options":{"@type":"messageSendOptions","scheduling_state":{"@type":"messageSchedulingStateSendAtDate","send_date":1798884117}},"input_message_content":{"@type":"inputMessageText","text":{"@type":"formattedText","text":"Ad gunun mubarek"}}}
+SCHEDULED 1798884117 Ad gunun mubarek
+{"@type":"close"}
+{"@type":"setTdlibParameters","@extra":"a1","use_test_dc":false,"database_directory":"\/data\/user\/0\/com.cahangir.asistan\/no_backup\/tg","files_directory":"\/data\/user\/0\/com.cahangir.asistan\/no_backup\/tg\/files","database_encryption_key":"…","use_file_database":false,"use_chat_info_database":false,"use_message_database":false,"use_secret_chats":false,"api_id":1234567,"api_hash":"…","system_language_code":"az","device_model":"sdk_gphone64_x86_64","system_version":"Android 16","application_version":"1"}
+{"@type":"createPrivateChat","@extra":"a2","user_id":7002,"force":false}
+{"@type":"getChatScheduledMessages","@extra":"a3","chat_id":7002}
+{"@type":"deleteMessages","@extra":"a4","chat_id":7002,"message_ids":[1102],"revoke":true}
+DELETED [1102] left 0
+{"@type":"close"}
