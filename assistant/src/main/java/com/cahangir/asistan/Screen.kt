@@ -87,6 +87,7 @@ class Screen(context: Context) : ViewGroup(context) {
 
     /** [stay]: the same list with news in it, so it stays where it was scrolled to. */
     fun rows(all: List<Row>, stay: Boolean = false) {
+        val at = list.scrollY
         rows.removeAllViews()
         for (r in all) {
             rows.addView(View(context).apply { setBackgroundColor(0xFF4A301C.toInt()) }, LinearLayout.LayoutParams(-1, max(1, px(1))))
@@ -98,7 +99,7 @@ class Screen(context: Context) : ViewGroup(context) {
             }, LinearLayout.LayoutParams(-1, -2))
         }
         list.visibility = if (all.isEmpty()) GONE else VISIBLE
-        if (!stay) list.scrollTo(0, 0)
+        if (!stay) list.scrollTo(0, 0) else list.post { list.scrollTo(0, at) }
     }
 
     fun center(a: String = "", b: String = "") { big.text = a; small.text = b; center.visibility = if (a.isEmpty()) INVISIBLE else VISIBLE }

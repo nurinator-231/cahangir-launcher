@@ -27,7 +27,7 @@ def texts():
     for n in re.findall(r"<node [^>]*>", x):
         b = list(map(int, re.findall(r"\d+", re.search(r'bounds="([^"]*)"', n).group(1))))
         for k in ("text", "content-desc"):
-            v = (re.search(rf' {k}="([^"]*)"', n) or [0, ""])[1]
+            v = (re.search(rf' {k}=(?:"([^"]*)"|\'([^\']*)\')', n) or [0, "", ""]); v = v[1] or v[2] or ""
             if v: out.append((v, ((b[0] + b[2]) // 2, (b[1] + b[3]) // 2)))
     return out
 
@@ -325,7 +325,11 @@ def everywhere():
     # the pages
     say("hesablarima bax"); expect(sees("Hələ boşdur", 6), "no page yet: says so"); shot("first"); tap("Hesab əlavə et"); time.sleep(1); typed("https://github.com/torvalds?tab=x", "Link və ya ad"); expect(sees("GitHub", 8) and sees("izləyici", 12), "a link is recognised and read"); shot("github")
     for t in ("https://t.me/durov", "instagram.com/cahangir?igsh=1", "tiktok cahangir", "youtube.com/@GoogleDevelopers"): sh(f"am force-stop {PKG}"); say("hesab elave et"); time.sleep(2); typed(t.replace(" ", "%s"), "Link və ya ad")
-    ok = sees("abunəçi", 15) and sees("TikTok", 1) and sees("Instagram", 1); sh("input swipe 540 1700 540 1100 300"); time.sleep(1); expect(ok and sees("baxış", 15), "all in one list"); sh("input swipe 540 1100 540 1700 300"); sh("input swipe 540 1100 540 1700 300"); time.sleep(1); time.sleep(3); shot("pages"); tap("Mesaj yaza bildiyim"); expect(sees("özüm", 3) or sees("toxunursan", 1), "and which apps can be written in"); shot("carriers"); tap("Geri"); time.sleep(4)
+    ok = sees("abunəçi", 15) and sees("TikTok", 1) and sees("Instagram", 1); 
+    for _ in range(4):
+        sh("input swipe 540 1700 540 1100 400"); time.sleep(1)
+        if sees("baxış", 6): break
+    expect(ok and sees("baxış", 2), "all in one list"); sh("input swipe 540 1100 540 1700 300"); sh("input swipe 540 1100 540 1700 300"); time.sleep(1); time.sleep(3); shot("pages"); tap("Mesaj yaza bildiyim"); expect(sees("özüm", 3) or sees("toxunursan", 1), "and which apps can be written in"); shot("carriers"); tap("Geri"); time.sleep(4)
     tap("TikTok"); expect(sees("kənar app-a vermir", 4), "says plainly what TikTok does not give"); shot("closed")
     # Telegram's real library, as far as it goes without an account
     def to_telegram():

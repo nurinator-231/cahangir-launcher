@@ -80,6 +80,8 @@ class TalkTest {
     @Test fun `tells questions about the world from talk`() {
         for (s in listOf("Fransanın paytaxtı haradır", "Nizami Gəncəvi kimdir", "fotosintez nədir", "Bakının əhalisi neçə nəfərdir", "Ay Yerdən nə qədər uzaqdır", "Python dilini kim yaradıb", "Titanik nə vaxt batıb", "insan bədənində neçə sümük var")) assertTrue(s, Lookup.asks(s))
         for (s in listOf("necəsən bu gün", "xətti cəbri necə öyrənim", "sabahkı imtahandan qorxuram", "anama nə hədiyyə alım", "sən məni sevirsən", "bu gün nə bişirim", "həyatın mənası nədir səncə", "Camal yaxşı oğlandır", "qəhvə içim yoxsa çay")) assertFalse(s, Lookup.asks(s))
+        val of = listOf(Lookup.Page("Süleyman və qoca əkinçi", "Böyük Azərbaycan şairi Nizami Gəncəvi tərəfindən yazılıb. Nizami Gəncəvi onu sonra dəyişib.", ""))
+        assertEquals("Nizami Gəncəvi", Lookup.spelled("Nizami Gencevi", of)); assertNull(Lookup.spelled("Nizami Gəncəvi", of)); assertNull(Lookup.spelled("Sabir", of))
         assertEquals("Fransanın paytaxtı", Lookup.words("Fransanın paytaxtı haradır?")); assertNull(Lookup.answer("YOXDUR")); assertNull(Lookup.answer("Mətnə əsasən, bu məlumat verilmir.")); assertEquals("Paytaxtı Parisdir.", Lookup.answer("Mətnə əsasən, paytaxtı Parisdir."))
     }
 

@@ -44,8 +44,15 @@ object Lookup {
     fun pages(said: String, get: (String) -> String): List<Page> {
         val names = names(said); val own = read(get(address("az", "titles=" + (names + words(said)).distinct().joinToString("%7C") { URLEncoder.encode(it, "UTF-8") } + "&redirects=1")), said, "az").sortedByDescending { fits(said, it) }
         val more = queries(said).let { q -> if (own.any { fits(said, it) }) q.take(1) else q }.flatMap { find(it, "az", get, 2) }
-        return (own + more).distinctBy { it.title }.take(3)
+        val all = (own + more).distinctBy { it.title }
+        // "Gencevi" typed for "Gəncəvi": the pages that only speak of it show how the name is written.
+        val right = if (all.any { fits(said, it) }) null else names.firstNotNullOfOrNull { n -> spelled(n, all) }
+        val meant = right?.let { r -> read(get(address("az", "titles=" + URLEncoder.encode(r, "UTF-8") + "&redirects=1")), said, "az") }.orEmpty()
+        return (meant + all).distinctBy { it.title }.take(3)
     }
+    /** How the pages write this name, when they write it otherwise than it was typed. */
+    internal fun spelled(name: String, pages: List<Page>): String? { val n = Az.words(name); if (n.isEmpty()) return null; val f = n.map(Az::fold)
+        return pages.flatMap { p -> Regex("[\\p{L}-]+").findAll(p.title + " . " + p.text).map { it.value }.toList().windowed(n.size) }.filter { w -> w.first().first().isUpperCase() && w.map(Az::fold) == f }.map { it.joinToString(" ") }.filter { it != n.joinToString(" ") }.groupingBy { it }.eachCount().maxByOrNull { it.value }?.key }
     private fun address(lang: String, how: String) = "https://$lang.wikipedia.org/w/api.php?action=query&format=xml&$how&prop=extracts%7Cpageprops&ppprop=wikibase_item&exintro=1&explaintext=1&exlimit=6&exchars=1100"
 
     /** [get] fetches an address. The fitting pages, the best first. */
