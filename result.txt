@@ -1,0 +1,111 @@
+Starting a Gradle Daemon (subsequent builds will be faster)
+> Task :checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :processResources NO-SOURCE
+> Task :compileKotlin
+> Task :compileJava NO-SOURCE
+> Task :classes UP-TO-DATE
+
+> Task :run
+WARNING: A restricted method in java.lang.System has been called
+WARNING: java.lang.System::loadLibrary has been called by com.google.ai.edge.litertlm.NativeLibraryLoader in an unnamed module (file:/home/runner/.gradle/caches/modules-2/files-2.1/com.google.ai.edge.litertlm/litertlm-jvm/0.20.0/cb9fb94a37ce9775c6f716d1824e6b345babfeaf/litertlm-jvm-0.20.0.jar)
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
+WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+
+WARNING: Logging before InitGoogle() is written to STDERR
+W0000 00:00:1798876890.636944    2548 litert_lm_loader.cc:441] Section not found: SP_Tokenizer (tf_lite_prefill_decode)
+INFO: [environment.cc:36] Creating LiteRT environment with options
+INFO: [accelerator_registry.cc:54] RegisterAccelerator: ptr=0x7fd66975a6a0, name=CpuAccelerator
+INFO: [cpu_registry.cc:75] XNNPACK CPU accelerator registered.
+W0000 00:00:1798876890.676457    2528 litert_lm_loader.cc:441] Section not found: ExecutorMetadataProto
+INFO: [magic_number_utils.cc:102] Loaded: num_subgraphs=1566, num_signatures=4
+INFO: [magic_number_utils.cc:110]   signature=decode, subgraph_index=0, num_tensors=3015, num_inputs=53, num_outputs=50, num_ops=2219
+INFO: [magic_number_utils.cc:110]   signature=verify, subgraph_index=1, num_tensors=3063, num_inputs=53, num_outputs=50, num_ops=2266
+INFO: [magic_number_utils.cc:110]   signature=prefill_1024, subgraph_index=2, num_tensors=1918, num_inputs=53, num_outputs=48, num_ops=1389
+INFO: [magic_number_utils.cc:110]   signature=prefill_128, subgraph_index=3, num_tensors=1918, num_inputs=53, num_outputs=48, num_ops=1389
+INFO: [magic_number_utils.cc:114] Magic number configs: num_configs=1
+INFO: [magic_number_utils.cc:121]   config[0]: magic_number=32003, target_number=4096, signature_prefix=null
+INFO: [magic_number_utils.cc:552] 577 tensors of signature decode have been updated for magic number  32003 to target number 4096
+INFO: [magic_number_utils.cc:552] 581 tensors of signature verify have been updated for magic number  32003 to target number 4096
+INFO: [magic_number_utils.cc:552] 445 tensors of signature prefill_1024 have been updated for magic number  32003 to target number 4096
+INFO: [magic_number_utils.cc:552] 426 tensors of signature prefill_128 have been updated for magic number  32003 to target number 4096
+INFO: [compiled_model.cc:1177] Flatbuffer model initialized directly from incoming litert model.
+INFO: Created TensorFlow Lite XNNPACK delegate for CPU.
+W0000 00:00:1798876897.400898    2528 litert_lm_loader.cc:441] Section not found: ExecutorMetadataProto
+INFO: [magic_number_utils.cc:102] Loaded: num_subgraphs=1, num_signatures=1
+INFO: [magic_number_utils.cc:110]   signature=embedder, subgraph_index=0, num_tensors=16, num_inputs=1, num_outputs=1, num_ops=8
+INFO: [magic_number_utils.cc:114] Magic number configs: num_configs=1
+INFO: [magic_number_utils.cc:121]   config[0]: magic_number=32003, target_number=4096, signature_prefix=null
+INFO: [compiled_model.cc:1177] Flatbuffer model initialized directly from incoming litert model.
+INFO: [magic_number_utils.cc:102] Loaded: num_subgraphs=1, num_signatures=1
+INFO: [magic_number_utils.cc:110]   signature=eoa, subgraph_index=0, num_tensors=1, num_inputs=0, num_outputs=1, num_ops=0
+INFO: [magic_number_utils.cc:114] Magic number configs: num_configs=1
+INFO: [magic_number_utils.cc:121]   config[0]: magic_number=32003, target_number=4096, signature_prefix=null
+INFO: [compiled_model.cc:1177] Flatbuffer model initialized directly from incoming litert model.
+INFO: [compiled_model.cc:2541] Tracked constant output tensor eoa_embedding with locked address
+INFO: [magic_number_utils.cc:102] Loaded: num_subgraphs=1, num_signatures=1
+INFO: [magic_number_utils.cc:110]   signature=eoi, subgraph_index=0, num_tensors=1, num_inputs=0, num_outputs=1, num_ops=0
+INFO: [magic_number_utils.cc:114] Magic number configs: num_configs=1
+INFO: [magic_number_utils.cc:121]   config[0]: magic_number=32003, target_number=4096, signature_prefix=null
+INFO: [compiled_model.cc:1177] Flatbuffer model initialized directly from incoming litert model.
+INFO: [compiled_model.cc:2541] Tracked constant output tensor eoi_embedding with locked address
+INFO: [magic_number_utils.cc:102] Loaded: num_subgraphs=1, num_signatures=1
+INFO: [magic_number_utils.cc:110]   signature=per_layer_embedder, subgraph_index=0, num_tensors=97, num_inputs=1, num_outputs=1, num_ops=49
+INFO: [magic_number_utils.cc:114] Magic number configs: num_configs=1
+INFO: [magic_number_utils.cc:121]   config[0]: magic_number=32003, target_number=4096, signature_prefix=null
+INFO: [compiled_model.cc:1177] Flatbuffer model initialized directly from incoming litert model.
+INFO: [environment.cc:36] Creating LiteRT environment with options
+WARNING: [npu_registry.cc:34] NPU accelerator could not be loaded and registered: kLiteRtStatusErrorNotFound.
+INFO: [accelerator_registry.cc:54] RegisterAccelerator: ptr=0x7fd49152ba00, name=GPU WebGPU
+INFO: [gpu_registry.cc:121] Statically linked GPU accelerator registered.
+INFO: [accelerator_registry.cc:54] RegisterAccelerator: ptr=0x7fd5eeac33c0, name=CpuAccelerator
+INFO: [cpu_registry.cc:75] XNNPACK CPU accelerator registered.
+loaded in 7495 ms; VmHWM: 727132 kB  VmRSS: 727132 kB  RssAnon: 408080 kB
+ok    0 ms  Mamama bir zəng edək  ->  rules  ->  Call(who=Mamama, number=null)
+ok    0 ms  dayımla danışmalıyam  ->  rules  ->  Call(who=dayım, number=null)
+ok    0 ms  Ayselə de ki kitabı gətirsin  ->  rules  ->  Message(who=Ayselə, text=Kitabı gətirsin, at=null, app=)
+W0000 00:00:1798876897.714366    2528 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1798876901.918876    2553 llm_litert_compiled_model_executor.cc:2024] Sampler handles decode input: false (can_handle_input=false, decode_takes_tokens=false, speculative_decoding_off=true, local_mask_ok=true)
+ok    4868 ms  qrupdakı Zaura bildirərsən mən yoldayam  ->  MESSAGE|Zaur|Mən yoldayam  ->  Message(who=Zaur, text=Mən yoldayam, at=null, app=)
+ok    0 ms  sabah səhər doqquzda müəllimə yaz ki dərsə gecikəcəm  ->  rules  ->  Message(who=müəllimə, text=Dərsə gecikəcəm, at=Found(at=2027-01-03T09:00, used=[0, 1, 2], other=null), app=)
+W0000 00:00:1798876902.605050    2528 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+ok    3747 ms  Nigarı təbrik et ad günüdür  ->  MESSAGE|Nigar|Ad günün mübarək|  ->  Message(who=Nigar, text=Ad günün mübarək, at=null, app=)
+ok    0 ms  səkkiz yarımda mənə dərsi xatırlat  ->  rules  ->  Remind(text=Dərsi, at=Found(at=2027-01-02T20:30, used=[0, 1], other=2027-01-03T08:30), every=)
+ok    0 ms  bir saata çörəyi sobadan çıxarmalıyam unutdurma  ->  rules  ->  Remind(text=Bir saata çörəyi sobadan çıxarmalıyam, at=null, every=)
+W0000 00:00:1798876906.370488    2528 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+ok    4335 ms  cümə günü kitabxanaya kitab qaytarmalıyam  ->  REMIND|Kitabxanaya kitab qaytarmalıyam|Cümə günü  ->  Remind(text=Kitabxanaya kitab qaytarmalıyam, at=Found(at=2027-01-08T09:00, used=[0, 1], other=null), every=)
+ok    0 ms  on beş dəqiqəlik taymer  ->  rules  ->  Timer(seconds=900)
+ok    0 ms  iyirmi dəqiqə yatacam oyat məni  ->  rules  ->  Alarm(hour=20, minute=0)
+ok    0 ms  altı qırx beşdə zəngli saat  ->  rules  ->  Alarm(hour=6, minute=45)
+W0000 00:00:1798876910.727181    2528 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+ok    4327 ms  velosipedi Camalın həyətində qoymuşam  ->  REMEMBER|velosipedi Camalın həyətində qoymuşam  ->  Remember(text=Velosipedi Camalın həyətində qoymuşam)
+W0000 00:00:1798876915.065211    2528 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+ok    4010 ms  Wi-Fi-ın adı Ev beşdir yadda qalsın  ->  REMEMBER|Ev beş|Wi-Fi-ın adı  ->  Remember(text=Wi-Fi-ın adı Ev beşdir)
+W0000 00:00:1798876919.088489    2528 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+ok    3549 ms  velosiped harda qaldı  ->  RECALL|velosiped  ->  Recall(question=velosiped harda qaldı)
+ok    0 ms  kitabı kimə vermişdim  ->  rules  ->  Recall(question=kitabı kimə vermişdim)
+ok    0 ms  vatsapı aç baxım  ->  rules  ->  Open(app=vatsapı)
+ok    0 ms  mahnı qulaq asmaq istəyirəm spotifaya gir  ->  rules  ->  Open(app=mahnı qulaq asmaq istəyirəm spotifaya)
+ok    0 ms  parametrlərə keç  ->  rules  ->  Open(app=parametrlərə)
+ok    0 ms  Camaldan cavab gələn kimi de  ->  rules  ->  Wait(who=Camal)
+ok    0 ms  yeni mesajlarımı oxu  ->  rules  ->  Inbox(app=, who=)
+ok    0 ms  bir saat heç kim mənə mane olmasın  ->  rules  ->  Study(minutes=60)
+ok    0 ms  dərsi qurtardım  ->  rules  ->  StudyEnd
+ok    0 ms  gecən xeyrə səhər altı yarımda durmalıyam  ->  rules  ->  Night(at=Found(at=2027-01-03T06:30, used=[2, 3, 4], other=null))
+ok    0 ms  son videoma neçə nəfər baxıb  ->  rules  ->  Views
+ok    0 ms  kompüterdən cəbr mühazirəsini göndər  ->  rules  ->  FromPc(file=cəbr mühazirəsini)
+W0000 00:00:1798876922.663935    2528 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+ok    3457 ms  işığı yandır qaranlıqdır  ->  TORCH|on  ->  Torch(on=true)
+ok    0 ms  nələr planlaşdırmışam göstər  ->  rules  ->  Plans
+W0000 00:00:1798876926.130399    2528 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+ok    4036 ms  Ayın Yerdən məsafəsi nə qədərdir  ->  ASK|Ayın Yerdən məsafəsi nə qədərdir  ->  null
+W0000 00:00:1798876930.173202    2528 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+ok    3706 ms  mənə bir zarafat danış  ->  ASK|bir zarafat danış  ->  null
+FRESH RIGHT: 30 of 30; the rules took 21, the model 9 at 4003 ms; wrong ones that would write or call: 0; VmHWM: 3295268 kB  VmRSS: 3295268 kB  RssAnon: 526684 kB
+INFO: [accelerator_registry.cc:43] DestroyAccelerator: ptr=0x7fd66975a6a0, name=CpuAccelerator
+INFO: [accelerator_registry.cc:43] DestroyAccelerator: ptr=0x7fd5eeac33c0, name=CpuAccelerator
+INFO: [accelerator_registry.cc:43] DestroyAccelerator: ptr=0x7fd49152ba00, name=GPU WebGPU
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1798876855573.json
+
+BUILD SUCCESSFUL in 1m 27s
+2 actionable tasks: 2 executed
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.9.2/userguide/configuration_cache_enabling.html
