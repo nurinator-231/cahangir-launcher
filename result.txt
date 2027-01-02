@@ -1,0 +1,171 @@
+Starting a Gradle Daemon (subsequent builds will be faster)
+> Task :checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :processResources NO-SOURCE
+> Task :compileKotlin
+> Task :compileJava NO-SOURCE
+> Task :classes UP-TO-DATE
+
+> Task :run
+WARNING: A restricted method in java.lang.System has been called
+WARNING: java.lang.System::loadLibrary has been called by com.google.ai.edge.litertlm.NativeLibraryLoader in an unnamed module (file:/home/runner/.gradle/caches/modules-2/files-2.1/com.google.ai.edge.litertlm/litertlm-jvm/0.20.0/cb9fb94a37ce9775c6f716d1824e6b345babfeaf/litertlm-jvm-0.20.0.jar)
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
+WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+
+WARNING: Logging before InitGoogle() is written to STDERR
+W0000 00:00:1798875042.031960    2758 litert_lm_loader.cc:441] Section not found: SP_Tokenizer (tf_lite_prefill_decode)
+INFO: [environment.cc:36] Creating LiteRT environment with options
+INFO: [accelerator_registry.cc:54] RegisterAccelerator: ptr=0x7fe65d1a34a0, name=CpuAccelerator
+INFO: [cpu_registry.cc:75] XNNPACK CPU accelerator registered.
+W0000 00:00:1798875042.055850    2738 litert_lm_loader.cc:441] Section not found: ExecutorMetadataProto
+INFO: [magic_number_utils.cc:102] Loaded: num_subgraphs=1134, num_signatures=4
+INFO: [magic_number_utils.cc:110]   signature=decode, subgraph_index=0, num_tensors=2363, num_inputs=35, num_outputs=32, num_ops=1731
+INFO: [magic_number_utils.cc:110]   signature=verify, subgraph_index=1, num_tensors=2475, num_inputs=35, num_outputs=32, num_ops=1836
+INFO: [magic_number_utils.cc:110]   signature=prefill_1024, subgraph_index=2, num_tensors=1209, num_inputs=35, num_outputs=30, num_ops=867
+INFO: [magic_number_utils.cc:110]   signature=prefill_128, subgraph_index=3, num_tensors=1209, num_inputs=35, num_outputs=30, num_ops=867
+INFO: [magic_number_utils.cc:114] Magic number configs: num_configs=1
+INFO: [magic_number_utils.cc:121]   config[0]: magic_number=32003, target_number=4096, signature_prefix=null
+INFO: [magic_number_utils.cc:552] 439 tensors of signature decode have been updated for magic number  32003 to target number 4096
+INFO: [magic_number_utils.cc:552] 444 tensors of signature verify have been updated for magic number  32003 to target number 4096
+INFO: [magic_number_utils.cc:552] 283 tensors of signature prefill_1024 have been updated for magic number  32003 to target number 4096
+INFO: [magic_number_utils.cc:552] 270 tensors of signature prefill_128 have been updated for magic number  32003 to target number 4096
+INFO: [compiled_model.cc:1177] Flatbuffer model initialized directly from incoming litert model.
+INFO: Created TensorFlow Lite XNNPACK delegate for CPU.
+W0000 00:00:1798875044.830626    2738 litert_lm_loader.cc:441] Section not found: ExecutorMetadataProto
+INFO: [magic_number_utils.cc:102] Loaded: num_subgraphs=1, num_signatures=1
+INFO: [magic_number_utils.cc:110]   signature=embedder, subgraph_index=0, num_tensors=16, num_inputs=1, num_outputs=1, num_ops=8
+INFO: [magic_number_utils.cc:114] Magic number configs: num_configs=1
+INFO: [magic_number_utils.cc:121]   config[0]: magic_number=32003, target_number=4096, signature_prefix=null
+INFO: [compiled_model.cc:1177] Flatbuffer model initialized directly from incoming litert model.
+INFO: [magic_number_utils.cc:102] Loaded: num_subgraphs=1, num_signatures=1
+INFO: [magic_number_utils.cc:110]   signature=eoa, subgraph_index=0, num_tensors=1, num_inputs=0, num_outputs=1, num_ops=0
+INFO: [magic_number_utils.cc:114] Magic number configs: num_configs=1
+INFO: [magic_number_utils.cc:121]   config[0]: magic_number=32003, target_number=4096, signature_prefix=null
+INFO: [compiled_model.cc:1177] Flatbuffer model initialized directly from incoming litert model.
+INFO: [compiled_model.cc:2541] Tracked constant output tensor eoa_embedding with locked address
+INFO: [magic_number_utils.cc:102] Loaded: num_subgraphs=1, num_signatures=1
+INFO: [magic_number_utils.cc:110]   signature=eoi, subgraph_index=0, num_tensors=1, num_inputs=0, num_outputs=1, num_ops=0
+INFO: [magic_number_utils.cc:114] Magic number configs: num_configs=1
+INFO: [magic_number_utils.cc:121]   config[0]: magic_number=32003, target_number=4096, signature_prefix=null
+INFO: [compiled_model.cc:1177] Flatbuffer model initialized directly from incoming litert model.
+INFO: [compiled_model.cc:2541] Tracked constant output tensor eoi_embedding with locked address
+INFO: [magic_number_utils.cc:102] Loaded: num_subgraphs=1, num_signatures=1
+INFO: [magic_number_utils.cc:110]   signature=per_layer_embedder, subgraph_index=0, num_tensors=83, num_inputs=1, num_outputs=1, num_ops=42
+INFO: [magic_number_utils.cc:114] Magic number configs: num_configs=1
+INFO: [magic_number_utils.cc:121]   config[0]: magic_number=32003, target_number=4096, signature_prefix=null
+INFO: [compiled_model.cc:1177] Flatbuffer model initialized directly from incoming litert model.
+INFO: [environment.cc:36] Creating LiteRT environment with options
+WARNING: [npu_registry.cc:34] NPU accelerator could not be loaded and registered: kLiteRtStatusErrorNotFound.
+INFO: [accelerator_registry.cc:54] RegisterAccelerator: ptr=0x7fe5e4d74940, name=GPU WebGPU
+INFO: [gpu_registry.cc:121] Statically linked GPU accelerator registered.
+INFO: [accelerator_registry.cc:54] RegisterAccelerator: ptr=0x7fe65feed120, name=CpuAccelerator
+INFO: [cpu_registry.cc:75] XNNPACK CPU accelerator registered.
+loaded in 3505 ms; VmHWM: 498176 kB  VmRSS: 498176 kB  RssAnon: 275700 kB
+ok    0 ms  anamla danışmaq istəyirəm  ->  rules  ->  Call(who=anam, number=null)
+ok    0 ms  Camalı mənə bir yığ görüm  ->  rules  ->  Call(who=Camalı, number=null)
+ok    0 ms  Ayselin səsini eşitmək istəyirəm zəng vur  ->  rules  ->  Call(who=Ayselin səsini eşitmək istəyirəm, number=null)
+ok    0 ms  Zaura çatdır ki sabah gəlmirəm  ->  rules  ->  Message(who=Zaura, text=Sabah gəlmirəm, at=null, app=)
+W0000 00:00:1798875045.085670    2738 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+I0000 00:00:1798875047.135170    2763 llm_litert_compiled_model_executor.cc:2024] Sampler handles decode input: false (can_handle_input=false, decode_takes_tokens=false, speculative_decoding_off=true, local_mask_ok=true)
+ok    2614 ms  anam bilsin ki yarım saata evdəyəm  ->  MESSAGE|anam|yarım saata evdəyəm  ->  Message(who=anam, text=Yarım saata evdəyəm, at=null, app=)
+ok    0 ms  Camala yaz görüm harada qalıb  ->  rules  ->  Message(who=Camala, text=Görüm harada qalıb, at=null, app=)
+W0000 00:00:1798875047.718784    2738 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+ok    2715 ms  gecə on ikidə Nigarın ad günüdür onu təbrik elə  ->  MESSAGE|Nigar|Ad günün mübarək|00:00  ->  Message(who=Nigar, text=Ad günün mübarək, at=Found(at=2027-01-03T00:00, used=[0], other=null), app=)
+ok    0 ms  səhər doqquzda Zaura salam göndər  ->  rules  ->  Message(who=Zaura, text=Salam, at=Found(at=2027-01-03T09:00, used=[0, 1], other=null), app=)
+ok    0 ms  mənə bir musiqi proqramı aç Spotify  ->  rules  ->  Open(app=musiqi proqramı)
+ok    0 ms  yutuba girmək istəyirəm  ->  rules  ->  Open(app=yutuba)
+ok    0 ms  xəritəyə baxmaq lazımdır  ->  rules  ->  Open(app=xəritəyə)
+W0000 00:00:1798875050.455561    2738 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+ok    2113 ms  yumurta qaynadıram səkkiz dəqiqə say  ->  TIMER|1  ->  Timer(seconds=480)
+W0000 00:00:1798875052.576832    2738 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+ok    2094 ms  iyirmi dəqiqəyə mənə siqnal ver  ->  TIMER|20  ->  Timer(seconds=1200)
+W0000 00:00:1798875054.677508    2738 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+ok    2613 ms  sabah altı yarımda durmalıyam  ->  REMIND|durmalıyam|sabah 06:30  ->  Alarm(hour=6, minute=30)
+W0000 00:00:1798875057.299190    2738 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+ok    2296 ms  səhər yeddidə məni durquz  ->  ALARM|07:00  ->  Alarm(hour=7, minute=0)
+W0000 00:00:1798875059.601701    2738 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+ok    3195 ms  axşam səkkizdə paltarı yuyucudan çıxarmağı unutmayım  ->  REMIND|paltarı yuyucudan çıxarmağı unutma|səkkiz|20:00  ->  Remind(text=paltarı yuyucudan çıxarmağı unutma, at=Found(at=2027-01-02T20:00, used=[0, 1], other=2027-01-03T08:00))
+ok    0 ms  sabah on birdə bankla görüşüm var yadıma salarsan  ->  rules  ->  Remind(text=Bankla görüşüm var, at=Found(at=2027-01-03T11:00, used=[0, 1, 2], other=2027-01-03T23:00))
+W0000 00:00:1798875062.804532    2738 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+ok    2673 ms  pasportum rəfin üstündədir bilmiş ol  ->  RECALL|bilmiş|pasportum rəfin üstündədir  ->  Remember(text=Pasportum rəfin üstündədir)
+W0000 00:00:1798875065.484467    2738 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+ok    2494 ms  kitabı Camala vermişəm unutma  ->  REMEMBER|Camala|kitabı vermişəm unutma  ->  Remember(text=Kitabı Camala vermişəm)
+W0000 00:00:1798875067.983940    2738 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+ok    2531 ms  Zaurun mənə iyirmi manat borcu var yadda qalsın  ->  REMEMBER|Zaur|iyirmi manat borcu var  ->  Remember(text=Zaurun mənə iyirmi manat borcu var)
+ok    0 ms  pasportumu harada qoymuşdum  ->  rules  ->  Recall(question=pasportumu harada qoymuşdum)
+ok    0 ms  kitabı kimə vermişdim  ->  rules  ->  Recall(question=kitabı kimə vermişdim)
+ok    0 ms  Camaldan mesaj gəlsə dərhal mənə bildir  ->  rules  ->  Wait(who=Camal)
+ok    0 ms  Ayseldən cavab gözləyirəm gələndə de  ->  rules  ->  Wait(who=Aysel)
+ok    0 ms  imtahana hazırlaşacağam heç kim narahat eləməsin  ->  rules  ->  Study(minutes=null)
+ok    0 ms  bir saat oxuyacağam telefonu sustur  ->  rules  ->  Study(minutes=60)
+ok    0 ms  mən yatıram səhər yeddidə oyadarsan  ->  rules  ->  Night(at=Found(at=2027-01-03T07:00, used=[2, 3], other=null))
+ok    0 ms  mənə kimlər yazıb bu gün  ->  rules  ->  Inbox(app=, who=)
+ok    0 ms  telefona baxmamışam nə baş verib  ->  rules  ->  Missed
+ok    0 ms  videolarıma neçə adam baxıb  ->  rules  ->  Views
+ok    0 ms  kanalın vəziyyəti necədir  ->  rules  ->  Views
+W0000 00:00:1798875070.531017    2738 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+ok    2884 ms  fizika təqdimatı noutbukda qalıb onu mənə at  ->  PC|fizika təqdimatı noutbukda qalıb onu mənə at  ->  FromPc(file=fizika təqdimatı)
+W0000 00:00:1798875073.422088    2738 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+ok    2520 ms  kompüterdəki xətti cəbr sənədi lazımdır  ->  PC|xətti cəbr sənədi  ->  FromPc(file=xətti cəbr)
+W0000 00:00:1798875075.947810    2738 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+ok    2122 ms  qaranlıqdır işıq ver  ->  TORCH|on  ->  Torch(on=true)
+W0000 00:00:1798875078.075427    2738 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+ok    2156 ms  işığı söndür  ->  TORCH|off  ->  Torch(on=false)
+ok    0 ms  sabaha nə planlaşdırmışam  ->  rules  ->  Plans
+W0000 00:00:1798875080.237706    2738 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+ok    2538 ms  Yaponiyanın paytaxtı haradır  ->  ASK|Yaponiyanın paytaxtı haradır  ->  null
+ok    0 ms  beş vur on iki neçə edir  ->  rules  ->  Say(text=60)
+W0000 00:00:1798875082.782699    2738 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+ok    1981 ms  suyun qaynama temperaturu neçə dərəcədir  ->  ASK  ->  null
+W0000 00:00:1798875084.769472    2738 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+ok    1984 ms  protonun yükü müsbətdir yoxsa mənfi  ->  ASK  ->  null
+KNOWN RIGHT: 40 of 40; the rules took 23, the model 17 at 2442 ms; wrong ones that would write or call: 0; VmHWM: 1711176 kB  VmRSS: 1711176 kB  RssAnon: 384544 kB
+W0000 00:00:1798875086.762971    2738 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+ok    2164 ms  Aytənlə bir danışım  ->  CALL|Aytən  ->  Call(who=Aytən, number=null)
+ok    0 ms  qardaşıma telefon aç  ->  rules  ->  Call(who=qardaşıma, number=null)
+ok    0 ms  nənəmin nömrəsini yığarsan  ->  rules  ->  Call(who=nənəmin, number=null)
+ok    0 ms  Zaura xatırlat ki pulu qaytarsın  ->  rules  ->  Message(who=Zaura, text=Pulu qaytarsın, at=null, app=)
+ok    0 ms  Nigara de dərsə gəlmirəm bu gün  ->  rules  ->  Message(who=Nigara, text=Dərsə gəlmirəm bu gün, at=null, app=)
+W0000 00:00:1798875088.935923    2738 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+ok    2813 ms  müəllimə yazaq ki xəstəyəm gələ bilmirəm  ->  MESSAGE|müəllim|xəstəyəm gələ bilmirəm  ->  Message(who=müəllim, text=Xəstəyəm gələ bilmirəm, at=null, app=)
+ok    0 ms  bu axşam onda Camala at ki oyuna girsin  ->  rules  ->  Message(who=Camala, text=Oyuna girsin, at=Found(at=2027-01-02T22:00, used=[0, 1, 2], other=null), app=)
+W0000 00:00:1798875091.758595    2738 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+ok    2050 ms  tiktoka bir göz atım  ->  OPEN|TikTok  ->  Open(app=TikTok)
+ok    0 ms  mənə təqvimi göstər görüm ayın neçəsidir  ->  rules  ->  Open(app=təqvimi)
+ok    0 ms  kamera lazımdır şəkil çəkəcəm  ->  rules  ->  Open(app=kamera)
+ok    0 ms  toyuğu sobaya qoydum qırx beş dəqiqə vaxt ver  ->  rules  ->  Timer(seconds=2700)
+ok    0 ms  yarım saatlıq geri sayım başlat  ->  rules  ->  Timer(seconds=1800)
+W0000 00:00:1798875093.817374    2738 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+ok    2680 ms  sabah tezdən altıda qalxmalıyam  ->  REMIND|qalxmalıyam|sabah 06:00  ->  Alarm(hour=6, minute=0)
+ok    0 ms  günorta ikidə kuryer gələcək xəbərdar elə məni  ->  rules  ->  Remind(text=Kuryer gələcək, at=Found(at=2027-01-03T14:00, used=[0, 1], other=null))
+ok    0 ms  ayın beşində imtahan var yadıma sal  ->  rules  ->  Remind(text=Ayın beşində imtahan var, at=null)
+ok    0 ms  sabah axşam zibili atmağı deyərsən mənə  ->  rules  ->  Remind(text=Zibili atmağı, at=Found(at=2027-01-03T20:00, used=[0, 1], other=null))
+W0000 00:00:1798875096.506494    2738 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+ok    2589 ms  çətirim Zaurgildə qalıb  ->  RECALL|Zaur|Zaurgildə qalıb  ->  Remember(text=Çətirim Zaurgildə qalıb)
+W0000 00:00:1798875099.101362    2738 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+ok    2484 ms  dolabın kodu üç yüz iyirmidir yadında olsun  ->  REMEMBER|dolabın kodu üç yüz iyirmidir  ->  Remember(text=Dolabın kodu üç yüz iyirmidir)
+ok    0 ms  Camal mənə əlli manat qaytarmalıdır qeyd elə  ->  rules  ->  Remember(text=Camal mənə əlli manat qaytarmalıdır)
+W0000 00:00:1798875101.591894    2738 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+ok    2472 ms  çətirim kimdə qalmışdı  ->  RECALL|çətirim|kimdə qalmışdı  ->  Recall(question=çətirim kimdə qalmışdı)
+ok    0 ms  dolabın kodu neçə idi  ->  rules  ->  Recall(question=dolabın kodu neçə idi)
+W0000 00:00:1798875104.068927    2738 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+ok    2109 ms  Ayseldən səs çıxsa dərhal de  ->  WAIT|Aysel  ->  Wait(who=Aysel)
+ok    0 ms  Zaur mənə nəsə yazsa xəbərdar elə  ->  rules  ->  Wait(who=Zaur nəsə)
+ok    0 ms  iki saat konspekt oxuyacam zənglər mane olmasın  ->  rules  ->  Study(minutes=120)
+W0000 00:00:1798875106.183023    2738 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+ok    2197 ms  yuxum gəlir telefonu gecə rejiminə keçir  ->  NIGHT|gecə  ->  Night(at=null)
+ok    0 ms  bu saatlarda mənə kim nə yazıb oxu görüm  ->  rules  ->  Inbox(app=, who=saatlarda görüm)
+ok    0 ms  kanalıma baxan varmı  ->  rules  ->  Views
+W0000 00:00:1798875108.387260    2738 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+ok    2133 ms  noutbukdan kurs işimi telefona keçir  ->  PC|kurs işi  ->  FromPc(file=kurs işi)
+ok    0 ms  fənəri yandırma söndür  ->  rules  ->  Torch(on=false)
+W0000 00:00:1798875110.527314    2738 mel_filterbank.cc:163] Missing 10 bands  starting at 0 in mel-frequency design. Perhaps too many channels or not enough frequency resolution in spectrum. (fft_length: 257 sample_rate: 16000 mel_channel_count: 128 lower_frequency_limit: 0 upper_frequency_limit: 8000
+ok    1963 ms  Bakının əhalisi neçə nəfərdir  ->  ASK  ->  null
+SECOND RIGHT: 30 of 30; the rules took 19, the model 11 at 2332 ms; wrong ones that would write or call: 0; VmHWM: 1762116 kB  VmRSS: 1762116 kB  RssAnon: 390992 kB
+INFO: [accelerator_registry.cc:43] DestroyAccelerator: ptr=0x7fe65d1a34a0, name=CpuAccelerator
+INFO: [accelerator_registry.cc:43] DestroyAccelerator: ptr=0x7fe65feed120, name=CpuAccelerator
+INFO: [accelerator_registry.cc:43] DestroyAccelerator: ptr=0x7fe5e4d74940, name=GPU WebGPU
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1798874997778.json
+
+BUILD SUCCESSFUL in 2m
+2 actionable tasks: 2 executed
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.9.2/userguide/configuration_cache_enabling.html
