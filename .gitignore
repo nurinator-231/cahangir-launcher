@@ -44,3 +44,4 @@ Thumbs.db
 
 # Telegram's library, taken from lib/tdlib-* at build time
 assistant/tdlib/
+__pycache__/
