@@ -1,0 +1,27 @@
+  33.6       steady 4, install: Performing Streamed Install
+Success
+  33.6 ok    installed
+  34.1 Android 16, size Physical size: 1080x2400
+  55.9       contacts: Row: 0 display_name=Mamam, data1=0501112233
+Row: 1 display_name=Camal Usta, data1=0502223344
+Row: 2 display_name=Aysel Dost, data1=0503334455
+Row: 3 display_name=Aysel Qonsu, data1=0504445566
+Row: 4 display_name=Zaur, data1=0505556677
+  82.1 ok    study mode
+  84.0 ok    the phone is quiet, zen 1
+ 111.8 ok    and not quiet any more, zen 0
+ 135.4 ok    remembers
+ 159.0 ok    and tells it when asked
+ 181.8 ok    learns a sentence of one's own
+ 207.3 ok    and does both things: com.android.camera2/com.android.camera.CameraLauncher
+ 273.6 ok    YouTube views
+ 297.9 ok    another opening number
+ 322.9 ok    opens with the new number
+ 337.3 ok    without a call
+ 408.6 ok    tomorrow's weather
+ 447.8       timer: com.cahangir.asistan/.MainActivity
+ 513.3 ok    opens the camera: com.android.camera2/com.android.camera.CameraLauncher
+ 517.7 ok    and is gone itself 
+ 517.9 ok    never crashed 
+
+0 wrong
