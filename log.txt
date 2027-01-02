@@ -1,0 +1,66 @@
+  32.5       steady 4, install: Performing Streamed Install
+Success
+  32.5 ok    installed
+  32.9 Android 16, size Physical size: 1080x2400
+  51.2       contacts: Row: 0 display_name=Mamam, data1=0501112233
+Row: 1 display_name=Camal Usta, data1=0502223344
+Row: 2 display_name=Aysel Dost, data1=0503334455
+Row: 3 display_name=Aysel Qonsu, data1=0504445566
+Row: 4 display_name=Zaur, data1=0505556677
+  72.3 ok    a greeting is answered (“salam”)
+  72.3       Danış | Sabahın xeyir, Nurəli! Necəsən? | Bağla
+  91.0 ok    how are you (“necesen”)
+  91.0       Danış | Əla! Sənə kömək etməyə hazıram. Səndə nə var? | Bağla
+ 110.5 ok    a joke (“zarafat danis”)
+ 110.5       Danış | “zarafat danis” | Wi-Fi ilə telefon evləndi. Toy yaxşı keçdi, amma əlaqə zəif idi. | Bağla
+ 128.3 ok    thanks (“sag ol”)
+ 128.3       Danış | Dəyməz, Nurəli. | Bağla
+ 147.8 ok    the time (“saat necedir”)
+ 147.8       Danış | Saat 09:33 | Bağla
+ 168.2 ok    a sum (“250 vur 4 ustegel 10”)
+ 168.2       Danış | 1 010 | Bağla
+ 189.0 ok    money, from the Central Bank (“100 dollar nece manatdir”)
+ 189.0       Danış | 170 manat | 100 dollar. Mərkəzi Bank, 30.12.2026. Bankların alış-satışı fərqlənir. | Bağla
+ 211.5 ok    weather (“bu gun hava necedir”)
+ 211.5       Danış | 8°, az buludlu | Bakıda hiss olunan 4°, külək 17 km/saat. Gün ərzində 4…8°, yağış gözlənmir.&#10;Open-Meteo | 3 yanvar, bazar | 6…9°, buludlu | 4 yanvar, bazar ertəsi | 7…11°, buludlu | 5 yanvar, çərşənbə axşamı | 7…11°, buludlu | 6 yanvar, çərşənbə | 
+ 230.6 ok    a question about the world (“fotosintez nedir”)
+ 230.6       Danış | “fotosintez nedir” | Fotosintez — bitki və bir sıra başqa orqanizmdə gedən işıq enerjisinin kimyəvi enerjiyə çevrilməsi prosesidir. Fotosintez qanunauyğunluqla baş verən bir hadisədir. Bitkinin fotosintez prosesində iştirak edən əsas orqanı yarpağıdır.
+ 252.0 ok    who someone was (“Nizami Gencevi kimdir”)
+ 252.0       Danış | “Nizami Gencevi kimdir” | Nizami Gəncəvi — fars dilli poeziyasının klassiki, orta əsrlər Şərqinin ən böyük şairlərindən biri, fars dilli epik ədəbiyyatın ən böyük romantik şairi, farsdilli epik poeziyaya danışıq dili və realistik stili gətirmiş şairdir
+ 271.0 ok    a list (“siyahiya sud ve corek yaz”)
+ 271.0       Danış | Siyahıya yazdım | sud, corek | Bağla
+ 288.5 ok    and what is on it (“siyahida ne var”)
+ 288.5       Danış | Siyahı | Alanda toxun, silinsin. | sud | aldım | corek | aldım | Bağla
+ 306.4 ok    and off it (“siyahidan sudu sil”)
+ 306.4       Danış | Sildim | sud | Bağla
+ 327.4 ok    the volume (“sesi 50 faiz ele”)
+ 327.4       Danış | Səs 53 faiz | Musiqi və video üçün | Bağla
+ 345.4 ok    the battery (“batareya nece faizdir”)
+ 345.4       Danış | Batareya 100 faiz | Dolur. | Bağla
+ 366.1 ok    a reminder for every day (“her gun 9da xatirlat ki su ic”)
+ 366.1       Danış | Xatırladacağam | hər gün 09:00: “Su ic”. Dayandırmaq üçün “gözləyənlər” de. | Bağla
+ 391.3 ok    what is told is kept (“men futbolu sevirem”)
+ 391.3       Danış | Yadımda saxladım | “Men futbolu sevirem” | Unut | Səhv başa düşdün? | düzəlt | Bağla
+ 410.0 ok    and shown (“meni nece taniyirsan”)
+ 410.0       Danış | Səni belə tanıyıram | Hamısı yalnız bu telefondadır. Sətrə toxun, unudum. | Men futbolu sevirem | özün demisən | Yadımda saxladıqların | 0 | Düzəlişlərdən öyrəndiklərim | 0 | Son söhbətimiz | unut | Vərdişlərimə bax | yanılı | Bağla
+ 414.2       nothing called “utbolu sevirəm”: Danış | Səni belə tanıyıram | Hamısı yalnız bu telefondadır. Sətrə toxun, unudum. | Men futbolu sevirem | özün demisən | Yadımda saxladıqların | 0 | Düzəlişlərdən öyrəndiklərim | 0 | Son söhbətimiz | unut | Vərdişlərimə bax | yanılı | Bağla
+ 439.5 ok    and can be taken out (“meni nece taniyirsan”)
+ 439.5       Danış | Səni belə tanıyıram | Hələ az. Danışdıqca öyrənirəm: “mən futbolu sevirəm” desən, yadımda qalır. Hamısı yalnız bu telefondadır. | Yadımda saxladıqların | 0 | Düzəlişlərdən öyrəndiklərim | 0 | Son söhbətimiz | unut | Vərdişlərimə bax | yanılı | Bağla
+ 439.5 ok    it is gone
+ 457.2 ok    the day: asks for the calendar once (“gunum necedir”)
+ 457.2       Danış | Təqviminə baxım? | Görüş və dərslərini deyə bilmək üçün. Yalnız oxuyuram, telefondan çıxmır. | Lazım deyil | İcazə ver
+ 461.9 ok    and tells the day without it
+ 502.0 ok    says it was wrong: asks what was meant
+ 514.1 ok    learns it and does it
+ 516.6       hung up (state 0)
+ 538.0 ok    the same sentence is right from then on
+ 539.8       hung up (state 0)
+ 559.9 ok    the lesson stands in the list (“ne oyrenmisen”)
+ 559.9       Danış | Öyrəndiklərim | Hər düzəliş həm o cümləyə, həm də eyni cür deyilənlərə aiddir. | “usaga xeber et”&#10;“Zaura zeng ele” | Gələcək təlim üçün cümlələr | 2 | Geri
+ 563.3 ok    marked words of another app
+ 581.5 ok    brightness: asks for the right once
+ 608.0 ok    the stronger model is off and says what would go out
+ 625.1 ok    help by subjects
+ 625.4 ok    never crashed 
+
+0 wrong
