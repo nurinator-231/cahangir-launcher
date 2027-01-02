@@ -192,6 +192,7 @@ class Pc(private val a: MainActivity, private val d: Doing) {
             connect(ips, key, wait)?.let { return it }
             // Another address since last time.
             val now = around().filter { it !in ips }
+            if (now.isEmpty()) return connect(ips, key, wait + 2000)  // a network that was asleep answers the second time
             return connect(now, key, wait)?.also { Memory(c).pc = pc.put("ips", JSONArray(now + ips.take(6))).toString() }
         }
 

@@ -53,7 +53,7 @@ class Talking(private val a: MainActivity, private val d: Doing) {
     }
 
     /** Listens for the next sentence while the answer stays. Silence is fine. */
-    private fun goOn() { if (a.canListen) { val before = ui.sub.text; a.listen(none = { ui.sub.text = before }, ask = { a.run(it, spoken = true) }) } }
+    private fun goOn() { if (a.canListen) { a.listen(calm = true, none = {}, ask = { a.run(it, spoken = true) }) } }
 
     private fun thinking(said: String, note: String = "") { d.show("“$said”", note, close); a.animate(60_000.0, { x -> ui.stage.show(9.0, Motion.Live(orbit = (x * 33) % 1.0)) }) }
 
@@ -91,7 +91,9 @@ class Talking(private val a: MainActivity, private val d: Doing) {
         // What the user tells about themselves is kept with or without the model.
         Me.fact(said)?.let { t -> val had = memory.facts().any { Az.fold(it.text) == Az.fold(t) }; if (!had) memory.facts(memory.facts() + Fact(t, System.currentTimeMillis(), true))
             d.show(if (had) "Bunu bilirəm" else "Yadımda saxladım", "“$t”", close, rows = listOf(Row("Unut") { memory.facts(memory.facts().filter { Az.fold(it.text) != Az.fold(t) }); a.home(false) }, wrongRow(said))); a.speak(if (had) "Bunu bilirəm" else "Bunu yadımda saxladım"); return }
-        if (offers.isNotEmpty()) { d.show("Hansını edim?", "“$said”", close, rows = offers); a.speak("Hansını edim?"); return }
+        if (offers.isNotEmpty()) { d.show("Hansını edim?", "“$said”. Toxun və ya bir də de.", close, rows = offers); val mine = a.turn
+            // The choices stay while it listens: saying it again is often quicker than reading.
+            a.speak("Hansını edim?") { if (mine == a.turn && askAgain && a.canListen) { a.listen(calm = true, none = { ui.title.text = "Hansını edim?" }) { a.run(it, spoken = true, second = true) } } }; return }
         if (askAgain && a.canListen) {
             d.show("Bir də de", "Eşitdiyim: “$said”.", close); val mine = a.turn
             a.speak("Tam tuta bilmədim, bir də de") { if (mine == a.turn) a.listen(none = { withoutMind(said, false) }) { a.run(it, spoken = true, second = true) } }

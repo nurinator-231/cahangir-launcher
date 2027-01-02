@@ -268,16 +268,17 @@ class MainActivity : Activity() {
      * once more by itself. [ask]: a question this sentence answers; without it the sentence is a command. [none]: shown instead
      * of the usual words when nothing was heard.
      */
-    internal fun listen(greeting: Boolean = false, lead: Boolean = false, none: (() -> Unit)? = null, ask: ((String) -> Unit)? = null) {
+    /** [calm]: after an answer. Silence is fine then and leaves the answer as it stands; what is heard goes into the title. */
+    internal fun listen(greeting: Boolean = false, lead: Boolean = false, calm: Boolean = false, none: (() -> Unit)? = null, ask: ((String) -> Unit)? = null) {
         if (!phone.can(Manifest.permission.RECORD_AUDIO)) { askPermissions(); return }
         if (!ear.available) { ui.sub.text = "Bu telefonda səs tanıması yoxdur. Yaz."; return }
         if (greeting) { if (!lead) fresh(); ui.sub.text = "Dinləyirəm"; greeted = turn } else if (ask == null) { fresh(); ui.center(); ui.buttons(); ui.rows(emptyList()); ui.title.text = "Dinləyirəm"; ui.sub.text = "" } else { voice.stop(); ear.stop() }
         ui.words(true); backWorks(true); hideKeyboard()
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        hearing(turn, false, false, none, ask, lead)
+        hearing(turn, false, false, none, ask, lead, calm)
     }
 
-    internal fun hearing(mine: Int, again: Boolean, google: Boolean, none: (() -> Unit)?, ask: ((String) -> Unit)?, lead: Boolean = false) {
+    internal fun hearing(mine: Int, again: Boolean, google: Boolean, none: (() -> Unit)?, ask: ((String) -> Unit)?, lead: Boolean = false, calm: Boolean = false) {
         waveLevel = 0f
         // The C moves with the voice; still when it is quiet.
         var level = 0.0
@@ -295,13 +296,14 @@ class MainActivity : Activity() {
         }
         ear.start(google, object : Ear.Events {
             override fun loud(level: Float) { waveLevel = level }
-            override fun partly(text: String) { if (mine == turn) { if (ask == null && text.count { it == ' ' } >= 2 && Commands.parse(text) is Command.Unknown) doing.mind.prepare(); if (ask == null) { ui.title.text = text; ui.rows(emptyList()); ui.sub.text = "" } else ui.sub.text = text } }
+            override fun partly(text: String) { if (mine == turn) { if (ask == null && text.count { it == ' ' } >= 2 && Commands.parse(text) is Command.Unknown) doing.mind.prepare(); if (ask == null) { ui.title.text = text; ui.rows(emptyList()); ui.sub.text = "" } else if (calm) ui.title.text = text else ui.sub.text = text } }
             override fun heard(all: List<String>) {
                 if (mine != turn) return
                 if (ask == null) readings = all
                 val text = if (ask == null) Commands.best(all, ::knows) else all.firstOrNull()
                 when {
                     text != null -> { listened(); if (ask != null) ask(text) else run(text, spoken = true) }
+                    calm -> { listened(); none?.invoke() }
                     !again -> once(google)
                     none != null -> { listened(); none() }
                     else -> lost("Eşitmədim. C-yə toxun və ya yaz.")
@@ -309,6 +311,7 @@ class MainActivity : Activity() {
             }
             override fun failed(why: Int) {
                 if (mine != turn) return
+                if (calm) { listened(); none?.invoke(); return }
                 if (!again && why != SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) { once(true); return }
                 lost(when (why) {
                     SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT, SpeechRecognizer.ERROR_SERVER -> "Səsi tanımaq üçün internet lazımdır. Yaza bilərsən."

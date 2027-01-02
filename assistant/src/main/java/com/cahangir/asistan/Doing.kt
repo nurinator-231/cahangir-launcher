@@ -87,7 +87,7 @@ class Doing(private val a: MainActivity) {
     }
 
     /** Listens for what comes next while the screen stays as it is. Silence is fine. */
-    internal fun stay() { if (a.canListen) a.listen(none = { ui.sub.text = ui.sub.text.toString().removeSuffix("Eşitmədim, bir də de.").trim() }) { a.run(it, spoken = true) } }
+    internal fun stay() { if (a.canListen) a.listen(calm = true, none = {}) { a.run(it, spoken = true) } }
 
     internal fun used() { if (!memory.used) memory.used = true; if (pending.isNotEmpty()) { learned.sample(said, pending, "kept"); pending = "" } }
 
