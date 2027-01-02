@@ -1,0 +1,27 @@
+  31.4       steady 4, install: Performing Streamed Install
+Success
+  31.5 ok    installed
+  31.9 Android 16, size Physical size: 1080x2400
+  49.3       contacts: Row: 0 display_name=Mamam, data1=0501112233
+Row: 1 display_name=Camal Usta, data1=0502223344
+Row: 2 display_name=Aysel Dost, data1=0503334455
+Row: 3 display_name=Aysel Qonsu, data1=0504445566
+Row: 4 display_name=Zaur, data1=0505556677
+  49.5       fake ear: Performing Streamed Install
+Success
+  65.5 ok    no touch, still calls: a recognizer that never finishes
+  67.4       hung up (state 0)
+  79.5 ok    no touch, still calls: words that are only unstable
+  81.6       hung up (state 0)
+  94.9 ok    no touch, still calls: nothing heard the first time
+  96.7       hung up (state 0)
+ 109.5 ok    no touch, still calls: an error the first time
+ 111.6       hung up (state 0)
+ 120.1 ok    no touch, still calls: the right reading is the second
+ 122.3       hung up (state 0)
+ 134.2 ok    no touch, still calls: a wrong sentence the first time
+ 136.5       hung up (state 0)
+ 154.8 ok    after two silences it says so and offers the record
+ 155.7 ok    never crashed 
+
+0 wrong
