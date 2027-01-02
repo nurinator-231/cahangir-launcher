@@ -82,7 +82,7 @@ Fransanın paytaxtı haradır = ASK
             "REMIND" -> if (!asksFor("unut", "yad", "xatirlat", "xeber", "deyersen", "oyad", "oyat", "durquz", "qalx", "yuxudan", "qacir", "imtahanim", "gorus") && f.none { it == "gerek" || it.startsWith("lazim") || Regex(".*(mali|meli)(yam|yem|yiq)?").matches(it) }) return null
             "STUDY" -> if (f.any { it in ASKS && it != "kim" } || !(asksFor("sakit", "sustur", "narahat", "mane", "ses", "hazirlas") || f.any { Regex("(oxu|calis|oyren).*(acam|ecem|acagam|eceyem|maliyam|meliyem|mag)").matches(it) } || (asksFor("ders") && asksFor("basl")))) return null
             "PC" -> if (!asksFor("getir", "gonder", "at", "lazim", "kecir", "fayl", "sened", "tap", "yolla", "cek", "catdir", "ver")) return null
-            "NIGHT" -> if (!asksFor("yat", "gece", "yuxu", "yuxum")) return null
+            "NIGHT" -> if (!asksFor("yat", "gecen", "yuxuya")) return null
             "WAIT" -> if (!asksFor("yaz", "mesaj", "cavab", "xeber", "zeng", "ses", "gel")) return null
         }
         return when (p[0]) {

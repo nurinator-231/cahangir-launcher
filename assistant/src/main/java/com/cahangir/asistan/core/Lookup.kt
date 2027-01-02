@@ -16,7 +16,7 @@ object Lookup {
         val w = Az.words(said).map(Az::fold); if (w.size !in 2..16) return false
         if (w.any { it in OWN } || w.any { Regex(".*(im|um|am|em|ayim|eyim|acam|ecem|sam|sem|san|sen)").matches(it) && it.length > 4 && it !in setOf("sistem", "proqram", "alqoritm", "problem", "islam", "adam", "alem") && Az.stems(it).size > 1 }) return false
         val t = " " + w.joinToString(" ") + " "
-        return w.any { it in WORLD } || Regex(" (kim|ne vaxt|nece nefer|nece il|nece kilometr|ne qeder|hansi il\\w*|hansi olke\\w*|hansi seher\\w*|haqqinda) ").containsMatchIn(t) || (w.any { it == "nece" } && w.last().let { it == "var" && w.size > 3 || it.endsWith("dir") || it.endsWith("ir") || it.endsWith("ur") || it.endsWith("ib") || it.endsWith("ub") })
+        return w.any { it in WORLD } || Exact.can(said) || w.last() == "qederdir" || Regex(" (kim|ne vaxt|nece nefer|nece il|nece kilometr|ne qeder|hansi il\\w*|hansi olke\\w*|hansi seher\\w*|haqqinda) ").containsMatchIn(t) || (w.any { it == "nece" } && w.last().let { it == "var" && w.size > 3 || it.endsWith("dir") || it.endsWith("ir") || it.endsWith("ur") || it.endsWith("ib") || it.endsWith("ub") })
     }
 
     /** "Bakının əhalisi" → "Bakı": the thing itself, whose page holds the answer more often than a page about the question. */
@@ -26,6 +26,8 @@ object Lookup {
     fun queries(said: String): List<String> = listOf(thing(said), words(said)).filter { it.isNotBlank() }.distinct()
     /** Whether the first sentence of the page answers it as it stands, without the model. */
     fun plain(said: String): Boolean { val w = Az.words(said).map(Az::fold); return w.size <= 6 && (w.last() in setOf("nedir", "nedi", "kimdir", "kimdi", "demekdir") || (w.last() == "olub" && w[w.size - 2] == "kim")) && w.none { it.startsWith("haqqinda") } }
+    /** Whether the page is the very thing that was asked about: no word of its name is new. */
+    fun fits(said: String, p: Page): Boolean { val q = Az.words(said).map(Az::fold).flatMap { Az.stems(it) }.toSet(); return Az.words(p.title.substringBefore(" (")).map(Az::fold).all { a -> Az.stems(a).any { it in q } } }
     /** The first sentences of a page, up to about [most] letters. */
     fun opening(p: Page, most: Int = 260): String { val t = p.text.replace(Regex("\\s*\\((?:[^()]|\\([^()]*\\))*\\)"), "").replace(Regex("\\s+([,.;])"), "$1"); val s = Regex("(?<=[.!?])\\s+(?=[A-ZƏÇŞÖÜĞİ])").split(t); var o = ""; for (x in s) { if (o.isNotEmpty() && o.length + x.length > most) break; o = if (o.isEmpty()) x else "$o $x" }; return if (o.length > most * 2) o.take(most * 2).substringBeforeLast(' ') + "…" else o }
 
@@ -39,7 +41,7 @@ object Lookup {
         val d = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(x.byteInputStream()).getElementsByTagName("page")
         val q = Az.words(query).map(Az::fold).map { Az.stems(it) }; val items = HashMap<String, String>()
         return (0 until d.length).map { d.item(it) as org.w3c.dom.Element }.map { e -> e.getElementsByTagName("pageprops").let { if (it.length > 0) items[e.getAttribute("title")] = (it.item(0) as org.w3c.dom.Element).getAttribute("wikibase_item") }; Triple(e.getAttribute("index").toIntOrNull() ?: 9, e.getAttribute("title"), e.getElementsByTagName("extract").let { if (it.length > 0) it.item(0).textContent.trim() else "" }) }
-            .filter { it.third.length > 30 }.sortedByDescending { (i, t, _) ->
+            .filter { it.third.length > 30 && "dəqiqləşdirmə" !in it.second && "(disambiguation)" !in it.second && "mənalarda gələ bilər" !in it.third && "mənalarada gələ" !in it.third && "may refer to" !in it.third.take(200) }.sortedByDescending { (i, t, _) ->
                 val w = Az.words(t.substringBefore(" (")).map(Az::fold); val hit = w.count { a -> q.any { s -> a in s || Az.stems(a).any { b -> b.length > 2 && b in s } } }
                 // A title made only of the question's own words is the page itself.
                 hit * 2.0 / maxOf(1, w.size) + hit * .6 - i * .25

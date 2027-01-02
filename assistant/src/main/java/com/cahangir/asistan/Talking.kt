@@ -156,7 +156,7 @@ class Talking(private val a: MainActivity, private val d: Doing) {
             a.main.post {
                 if (mine != a.turn) return@post
                 if (exact != null) { tell(exact.first, "Vikidata və Vikipediya: ${exact.second.title}", exact.second.link); return@post }
-                if (pages.isNotEmpty() && Lookup.plain(said)) { tell(Lookup.opening(pages[0]), "Vikipediya: ${pages[0].title}", pages[0].link); return@post }
+                if (pages.isNotEmpty() && Lookup.plain(said) && Lookup.fits(said, pages[0])) { tell(Lookup.opening(pages[0]), "Vikipediya: ${pages[0].title}", pages[0].link); return@post }
                 if (strong.on && net && !Private.holds(said)) { talk(said); return@post }
                 if (!mind.ready) { if (pages.isEmpty()) none(net) else tell(Lookup.opening(pages[0]), "Vikipediya: ${pages[0].title}. Dəqiq cavab deyilsə, mənbəni aç.", pages[0].link); return@post }
                 fun english() = mind.ask(said, Lookup.SEARCHER) { q ->
