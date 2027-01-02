@@ -66,6 +66,10 @@ class Talking(private val a: MainActivity, private val d: Doing) {
     /** [said] is no command of the plain rules. The model may still find one in it; otherwise it is talk. */
     fun take(said: String, askAgain: Boolean) {
         if (small(said)) return
+        val w = fold(said)
+        if (w.size in 2..8 && (w.first() == "unut" || w.last() == "unut")) { forget(said, w.filter { it != "unut" && it != "bunu" && it != "ki" }); return }
+        // "Ad günüm nə vaxtdır": told once, so known.
+        if (w.any { it in setOf("ne", "nece", "neçə", "hansi", "kim", "kimdi", "harada", "hara") || it.startsWith("nec") } && Facts.find(said, memory.facts()).isNotEmpty()) { d.recall(said, askAgain); return }
         // What the user has told is known better here than in any encyclopedia.
         if (Lookup.asks(said) && Facts.find(said, memory.facts()).isEmpty()) { world(said); return }
         if (!mind.ready) { withoutMind(said, askAgain); return }
@@ -83,6 +87,9 @@ class Talking(private val a: MainActivity, private val d: Doing) {
     private fun withoutMind(said: String, askAgain: Boolean) {
         val offers = d.offers(said)
         if (strong.on) { talk(said); return }
+        // What the user tells about themselves is kept with or without the model.
+        Me.fact(said)?.let { t -> val had = memory.facts().any { Az.fold(it.text) == Az.fold(t) }; if (!had) memory.facts(memory.facts() + Fact(t, System.currentTimeMillis(), true))
+            d.show(if (had) "Bunu bilirəm" else "Yadımda saxladım", "“$t”", close, rows = listOf(Row("Unut") { memory.facts(memory.facts().filter { Az.fold(it.text) != Az.fold(t) }); a.home(false) }, wrongRow(said))); a.speak(if (had) "Bunu bilirəm" else "Bunu yadımda saxladım"); return }
         if (offers.isNotEmpty()) { d.show("Hansını edim?", "“$said”", close, rows = offers); a.speak("Hansını edim?"); return }
         if (askAgain && a.canListen) {
             d.show("Bir də de", "Eşitdiyim: “$said”.", close); val mine = a.turn
@@ -195,6 +202,12 @@ class Talking(private val a: MainActivity, private val d: Doing) {
                 listOf(Row("Yadımda saxladıqların", "${facts.size - self.size}") { d.facts() }, Row("Düzəlişlərdən öyrəndiklərim", "${learned.lessons().size}") { lessons() }, Row("Son söhbətimiz", if (learned.talk().isEmpty()) "boş" else "unut") { learned.forgetTalk(); know(back) },
                     Row("Vərdişlərimə bax", if (learned.watches) "yanılı" else "sönülü") { learned.watches = !learned.watches; know(back) }, Row("Məni tamam unut") { all() }))
         if (self.isNotEmpty()) a.speak(self.takeLast(3).joinToString(". ") { it.text }) else a.speak("Səni hələ tanıyıram")
+    }
+    /** "Futbolu unut": what was told about it, to be taken out one by one. */
+    private fun forget(said: String, w: List<String>) {
+        val hit = memory.facts().filter { f -> val t = fold(f.text).flatMap { Az.stems(it) }; w.any { x -> x.length > 2 && Az.stems(x).any { it.length > 2 && it in t } } }
+        if (hit.isEmpty()) { d.show("Bu barədə heç nə bilmirəm", "“$said”", close, rows = listOf(Row("Nə bildiyimə bax") { know() })); a.speak("Bu barədə heç nə bilmirəm"); return }
+        d.show("Hansını unudum?", "Sətrə toxun.", close, rows = hit.map { f -> Row(f.text, "unut") { memory.facts(memory.facts().filter { it != f }); forget(said, w) } }); a.speak("Hansını unudum?")
     }
     private fun drop(what: String, then: () -> Unit) = d.show("Unudum?", what, Button("Qalsın") { know() }, Button("Unut", true) { then(); know() })
     private fun all() = d.show("Hamısını unudum?", "Dediklərin, vərdişlər, düzəlişlər, tanıdığım adlar, söhbət və yığılan cümlələr silinir. Geri qayıtmır.", Button("Qalsın") { know() }, Button("Hamısını unut", true) { memory.facts(emptyList()); memory.names().forEach(memory::forget); learned.clear(); know() })

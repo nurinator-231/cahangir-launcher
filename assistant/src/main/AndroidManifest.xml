@@ -68,6 +68,11 @@
             </intent-filter>
         </activity>
 
+        <!-- Marked words in any app, or a shared picture: read, shortened, translated on the phone. -->
+        <activity-alias android:name=".ToAsk" android:targetActivity=".MainActivity" android:exported="true" android:label="Cahangirdən soruş">
+            <intent-filter><action android:name="android.intent.action.PROCESS_TEXT" /><category android:name="android.intent.category.DEFAULT" /><data android:mimeType="text/plain" /></intent-filter>
+            <intent-filter><action android:name="android.intent.action.SEND" /><category android:name="android.intent.category.DEFAULT" /><data android:mimeType="text/plain" /><data android:mimeType="image/*" /></intent-filter>
+        </activity-alias>
         <!-- "Share" on a profile anywhere: into the user's list of accounts. -->
         <activity-alias android:name=".ToAccounts" android:targetActivity=".MainActivity" android:exported="true" android:label="Hesablarıma əlavə et">
             <intent-filter><action android:name="android.intent.action.SEND" /><category android:name="android.intent.category.DEFAULT" /><data android:mimeType="text/plain" /></intent-filter>

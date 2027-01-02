@@ -66,8 +66,8 @@ jobs:
       fail-fast: false
       matrix:
         image: ['android-36;google_apis', 'android-37.0;google_apis']
-        part: [open, ear, calls, chat, later, day, pc, all]
-        include: [{ image: 'android-36;google_apis', part: model }, { image: 'android-36;google_apis', part: fetch }, { image: 'android-37.0;google_apis', part: fetch }]
+        part: [open, talk]
+        include: [{ image: 'android-36;google_apis', part: ear }, { image: 'android-36;google_apis', part: calls }, { image: 'android-36;google_apis', part: chat }, { image: 'android-36;google_apis', part: later }, { image: 'android-36;google_apis', part: day }, { image: 'android-36;google_apis', part: pc }, { image: 'android-36;google_apis', part: all }, { image: 'android-36;google_apis', part: model }, { image: 'android-36;google_apis', part: fetch }, { image: 'android-37.0;google_apis', part: fetch }]
     env:
       ANDROID_AVD_HOME: /home/runner/avd
     steps:

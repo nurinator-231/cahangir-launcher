@@ -59,7 +59,7 @@ class Ending(private val start: Long) {
             is Command.Wait, is Command.FromPc -> 1000
             Command.Missed, Command.StudyEnd, Command.Views, is Command.Accounts, is Command.Connect, Command.Plans, Command.Help, is Command.Study, is Command.Night, is Command.Recall, is Command.Say -> 1300
             is Command.Shop, is Command.Event, is Command.Translate, is Command.Wrong, is Command.Play, is Command.Search, is Command.Route -> 1800
-            Command.Battery, Command.Brief, Command.Know, Command.Learned, is Command.Media, is Command.Volume, is Command.Bright, is Command.Setting, is Command.Camera, is Command.Weather, is Command.Money, is Command.Agenda, is Command.PcDo -> 1000
+            Command.Battery, is Command.Until, Command.Brief, Command.Know, Command.Learned, is Command.Media, is Command.Volume, is Command.Bright, is Command.Setting, is Command.Camera, is Command.Weather, is Command.Money, is Command.Agenda, is Command.PcDo -> 1000
             is Command.Unknown -> 1800
         }
     }

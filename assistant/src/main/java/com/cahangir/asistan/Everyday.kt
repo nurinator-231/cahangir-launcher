@@ -51,9 +51,10 @@ class Everyday(private val a: MainActivity, private val d: Doing) {
         is Command.Shop -> shop(c)
         is Command.Agenda -> agenda(c.day)
         is Command.Event -> event(c)
+        is Command.Until -> until(c.what)
         Command.Brief -> brief()
         is Command.Route -> route(c.place)
-        is Command.Search -> if (c.where == "YouTube") d.go(view("https://www.youtube.com/results?search_query=" + Uri.encode(c.text))) else search(c.text)
+        is Command.Search -> if (c.where == "xəritə") d.go(view("geo:0,0?q=" + Uri.encode(c.text))) else if (c.where == "YouTube") d.go(view("https://www.youtube.com/results?search_query=" + Uri.encode(c.text))) else search(c.text)
         is Command.Translate -> translate(c.text, c.to)
         else -> {}
     } }
@@ -191,6 +192,18 @@ class Everyday(private val a: MainActivity, private val d: Doing) {
         val t = LocalDate.now().plusDays(day.toLong()); val all = (calendar(t) + ours(t)).sortedWith(compareBy({ !it.allDay }, { it.at }))
         val name = when (day) { 0 -> "Bu gün"; 1 -> "Sabah"; else -> Skills.date(t).replaceFirstChar { it.uppercase() } }
         answer(if (all.isEmpty()) "$name boşdur" else "$name ${all.size} iş", if (all.isEmpty() && !a.phone.can(Manifest.permission.READ_CALENDAR)) "Təqvimə icazə olmadığı üçün yalnız öz xatırlatmalarıma baxdım." else Skills.date(t), if (all.isEmpty()) "$name boşdur" else "$name: " + all.take(6).joinToString(". ", transform = ::aloud), all.map(::row) + if (a.phone.can(Manifest.permission.READ_CALENDAR)) emptyList() else listOf(Row("Təqvimə icazə", "ver") { learned.askedCalendar = false; agenda(day) }))
+    }
+
+    /** "Fizika imtahanına neçə gün qalıb?": looked for in the calendar, in what waits and in what was told. */
+    private fun until(what: String): Unit = withCalendar {
+        val ask = Az.words(what).map(Az::fold).filter { it.length > 2 }.map { Az.stems(it) }; val from = LocalDate.now()
+        fun fits(t: String) = Az.words(t).map(Az::fold).flatMap { Az.stems(it) }.toSet().let { s -> ask.isNotEmpty() && ask.all { q -> q.any { x -> x in s || (x.length > 4 && s.any { it.startsWith(x.take(x.length - 1)) }) } } }
+        load("Baxıram", { Plans.all(a).filter { it.kind == Plan.Kind.REMIND && fits(it.text) }.map { Item(it.at, false, it.text) }.minByOrNull { it.at } ?: (0..200).firstNotNullOfOrNull { k -> calendar(from.plusDays(k.toLong())).firstOrNull { fits(it.title) } } }) { x ->
+            if (x == null) { val f = com.cahangir.asistan.core.Facts.find(what, a.memory.facts()); if (f.isNotEmpty()) { d.recall(what, false); return@load }
+                answer("Nə vaxt olduğunu bilmirəm", "“$what” təqvimdə yoxdur. De: “təqvimə 9 yanvar saat 10-da $what yaz”.", "Nə vaxt olduğunu bilmirəm, təqvimdə yoxdur"); return@load }
+            val day = Notice.time(x.at).toLocalDate(); val n = java.time.temporal.ChronoUnit.DAYS.between(from, day)
+            answer(if (n <= 0L) "Bu gündür" else if (n == 1L) "Sabahdır" else "$n gün qalıb", "${x.title}, ${Skills.date(day)}" + if (x.allDay) "" else Notice.time(x.at).let { ", %02d:%02d".format(it.hour, it.minute) })
+        }
     }
 
     private fun event(c: Command.Event) {

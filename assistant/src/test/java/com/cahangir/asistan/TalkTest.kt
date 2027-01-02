@@ -23,7 +23,7 @@ class TalkTest {
         assertEquals(Command.Say("Yeni ilə 364 gün qalıb"), p("yeni ilə neçə gün qalıb")); assertEquals(Command.Say("Novruza 77 gün qalıb"), p("Novruza nə qədər qalıb"))
         assertTrue(p("20 yanvara neçə gün qalıb").let { it is Command.Say && "18 gün" in it.text } || p("20 yanvara neçə gün qalıb") is Command.Unknown)
         assertEquals(Command.Say("30"), p("200-ün 15 faizi")); assertEquals(Command.Say("280, endirim 70"), p("350 manata 20 faiz endirim"))
-        assertEquals(Command.Say("1250"), p("yüz iyirmi beş vur on")); assertEquals(Command.Say("60"), p("beş vur on iki neçə edir"))
+        assertEquals(Command.Say("1 250"), p("yüz iyirmi beş vur on")); assertEquals(Command.Say("60"), p("beş vur on iki neçə edir"))
         assertEquals(Command.Money(100.0, "USD", "AZN"), p("100 dollar neçə manatdır")); assertEquals(Command.Money(50.0, "AZN", "TRY"), p("əlli manat neçə lirədir")); assertEquals(Command.Money(1.0, "EUR", "AZN"), p("avronun məzənnəsi")); assertEquals(Command.Money(3000.0, "RUB", "AZN"), p("üç min rubl neçə manat edir"))
         assertEquals(listOf(2500.0, 7.0), Num.all("iki min beş yüz yeddi".split(" ").dropLast(1) + listOf("və", "yeddi"), "iki min bes yuz ve yeddi".split(" ")).map { it.value })
         assertEquals("1 234 567,5", Num.say(1234567.5))
@@ -81,5 +81,12 @@ class TalkTest {
         for (s in listOf("Fransanın paytaxtı haradır", "Nizami Gəncəvi kimdir", "fotosintez nədir", "Bakının əhalisi neçə nəfərdir", "Ay Yerdən nə qədər uzaqdır", "Python dilini kim yaradıb", "Titanik nə vaxt batıb", "insan bədənində neçə sümük var")) assertTrue(s, Lookup.asks(s))
         for (s in listOf("necəsən bu gün", "xətti cəbri necə öyrənim", "sabahkı imtahandan qorxuram", "anama nə hədiyyə alım", "sən məni sevirsən", "bu gün nə bişirim", "həyatın mənası nədir səncə", "Camal yaxşı oğlandır", "qəhvə içim yoxsa çay")) assertFalse(s, Lookup.asks(s))
         assertEquals("Fransanın paytaxtı", Lookup.words("Fransanın paytaxtı haradır?")); assertNull(Lookup.answer("YOXDUR")); assertNull(Lookup.answer("Mətnə əsasən, bu məlumat verilmir.")); assertEquals("Paytaxtı Parisdir.", Lookup.answer("Mətnə əsasən, paytaxtı Parisdir."))
+    }
+
+    @Test fun smallThingsPeopleSay() {
+        assertEquals(Command.Until("fizika imtahanına"), p("fizika imtahanına nə qədər qalıb")); assertEquals(Command.Say("1 010"), p("250 vur 4 üstəgəl 10")); assertEquals(Command.Say("14"), p("iki üstəgəl üç vur dörd"))
+        assertEquals("Camala", (p("salam Camala yaz ki gəlirəm") as Command.Message).who); assertEquals(Command.FromPc(""), p("kompüterdən gələnlər")); assertEquals(Command.Search("aptek", "xəritə"), p("ən yaxın aptek haradadır"))
+        assertEquals(Command.Wrong(""), p("düz deyil")); assertEquals("zaura zəng elə", Lessons.swap("yox Camala deyil zaura", "Camala zəng elə")); assertNull(Lessons.swap("yox bu düz deyil ona", "Camala zəng elə"))
+        assertEquals(8, (p("hər bazar ertəsi 8-də xatırlat zibili at") as Command.Remind).at!!.at.hour); assertEquals(100, (p("səsi tam aç") as Command.Volume).to)
     }
 }

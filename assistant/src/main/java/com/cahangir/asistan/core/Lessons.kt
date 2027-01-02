@@ -52,13 +52,21 @@ object Lessons {
 
     private val WRONG = listOf("sehv basa dusdun", "sehv basa dusmusen", "duz basa dusmedin", "sehv etdin", "sehv eledin", "sehvdir", "sehv oldu", "ele demedim", "ele demirem", "bunu demedim", "bele demedim", "onu demedim", "basqa sey dedim", "yanlis basa dusdun")
     /** "yox, Zaura yaz dedim", "səhv başa düşdün, Camala zəng et": null when it is no correction, else what should have been done (empty when not said). */
+    /** "Yox, Camala deyil, Zaura": [last] with the one word changed; null when it is something else. */
+    fun swap(said: String, last: String): String? {
+        val f = words(said).filter { Az.fold(it) !in setOf("yox", "ki", "ona") }; val k = f.indexOfFirst { Az.fold(it) in setOf("deyil", "yox") }
+        if (k != 1 || f.size != 3) return null
+        val l = words(last); val i = l.indexOfFirst { Az.fold(it) == Az.fold(f[0]) || Az.stems(Az.fold(it)).any { s -> s.length > 2 && s in Az.stems(Az.fold(f[0])) } }; if (i < 0) return null
+        return l.mapIndexed { n, x -> if (n == i) f[2] else x }.joinToString(" ")
+    }
+
     fun correction(said: String): String? {
         val a = words(said); val f = a.map(Az::fold); val t = f.joinToString(" ")
         for (m in WRONG) { val n = m.split(' ').size; val i = (0..f.size - n).firstOrNull { k -> f.subList(k, k + n).joinToString(" ") == m } ?: continue
             if (i > 2) continue
             return trim(a.drop(i + n)) }
         if (f.size >= 3 && f.first() == "yox" && (f.last() == "dedim" || f.last() == "deyirem" || f.last() == "demisdim")) return trim(a.subList(1, a.size - 1))
-        return if (t in setOf("yox sehv", "sehv")) "" else null
+        return if (t in setOf("yox sehv", "sehv", "duz deyil", "duzgun deyil", "bu duz deyil", "yox duz deyil", "bu deyildi", "yox bu deyil", "bunu demirem", "yox ele yox", "ele yox")) "" else null
     }
     private fun trim(w: List<String>) = w.dropWhile { Az.fold(it) in setOf("men", "deyirdim", "dedim", "ki", "gerek", "demek", "isteyirdim", "yox") }.dropLastWhile { Az.fold(it) in setOf("dedim", "deyirem", "demisdim", "deyirdim", "demek", "isteyirdim") }.joinToString(" ")
 }

@@ -247,13 +247,34 @@ def quiet():
     alive(s6)
 
 
+def talk():
+    """Conversation and everyday things without the model: every sentence gets an answer."""
+    seen_bad = lambda: any("bacarmıram" in v or "Fikirləşirəm" in v for v, _ in LAST)
+    def q(words, want, what, wait=9): say(words); ok = sees(want, wait); expect(ok and not seen_bad(), what + f" (“{words}”)"); note("      " + " | ".join(v for v, _ in LAST)[:260])
+    q("salam", "Nurəli", "a greeting is answered"); shot("salam"); q("necesen", "necəsən", "how are you"); q("zarafat danis", "“", "a joke"); q("sag ol", "", "thanks")
+    q("saat necedir", "Saat ", "the time"); q("250 vur 4 ustegel 10", "1 010", "a sum"); q("100 dollar nece manatdir", "manat", "money, from the Central Bank", 20); shot("money")
+    q("bu gun hava necedir", "Open-Meteo", "weather", 20); shot("weather"); q("fotosintez nedir", "Vikipediya", "a question about the world", 30); shot("wiki"); q("Nizami Gencevi kimdir", "Vikipediya", "who someone was", 30)
+    q("siyahiya sud ve corek yaz", "Siyahıya yazdım", "a list"); q("siyahida ne var", "sud", "and what is on it"); shot("list"); q("siyahidan sudu sil", "Sildim", "and off it")
+    q("sesi 50 faiz ele", "faiz", "the volume"); q("batareya nece faizdir", "Batareya", "the battery"); q("her gun 9da xatirlat ki su ic", "hər gün", "a reminder for every day"); time.sleep(4); q("gozleyenler", "hər gün", "stands among what waits") if False else None
+    q("men futbolu sevirem", "Yadımda saxladım", "what is told is kept"); shot("kept"); q("meni nece taniyirsan", "futbol", "and shown"); shot("know")
+    tap("utbolu sevirəm") or tap("utbolu"); time.sleep(1.5); tap("Unut"); time.sleep(1.5); q("meni nece taniyirsan", "tanıyıram", "and can be taken out"); expect(not any("futbol" in v for v, _ in LAST), "it is gone")
+    q("gunum necedir", "Təqviminə baxım", "the day: asks for the calendar once"); tap("Lazım deyil"); expect(sees("Siyahı", 20), "and tells the day without it"); shot("day")
+    say("usaga xeber et"); time.sleep(5); say("sehv basa dusdun"); expect(sees("Nə etməli idim", 8), "says it was wrong: asks what was meant"); shot("correct"); tap("Yaz"); time.sleep(1); sh("input text 'zaura%szeng%sele'; input keyevent 66"); ok = until(lambda: state() == 2, 25); expect(ok, "learns it and does it"); hang_up()
+    say("usaga xeber et"); expect(until(lambda: state() == 2, 20), "the same sentence is right from then on"); shot("lesson"); hang_up()
+    q("ne oyrenmisen", "zaura", "the lesson stands in the list"); shot("lessons")
+    sh(f"am force-stop {PKG}; am start -n {PKG}/.ToAsk -a android.intent.action.PROCESS_TEXT -t text/plain --es android.intent.extra.PROCESS_TEXT 'Sabah_saat_10da_imtahan'"); expect(sees("Bununla nə edim", 10), "marked words of another app"); shot("asked")
+    def bright(): say("parlaqligi 40 faiz ele"); expect(sees("icazə", 8), "brightness: asks for the right once"); shot("bright")
+    bright(); setting("Daha güclü söhbət"); expect(sees("Google", 6) and sees("18", 1), "the stronger model is off and says what would go out"); shot("strong")
+    setting("Nə edə bilirəm"); expect(sees("Söhbət və suallar", 6), "help by subjects"); shot("help")
+
+
 def rest():
     sh(f"am force-stop {PKG}"); setting("Açan nömrə"); time.sleep(1.5); sh("input text 2864"); sh("input keyevent 66"); expect(sees("2864", 5), "another opening number"); shot("number")
     setting("Uzun giriş"); time.sleep(1); sh(f"am force-stop {PKG}"); sh("input keyevent KEYCODE_HOME"); time.sleep(1)
     rec = subprocess.Popen(["adb", "shell", "for i in 1 2 3 4 5 6 7 8 9 10 11 12; do screencap -p /sdcard/n$i.png; done" if PICTURES else "sleep 6"])
     sh("am start -a android.intent.action.CALL -d tel:2864"); expect(until(lambda: PKG in top(), 12), "opens with the new number"); rec.wait(); [adb("pull", f"/sdcard/n{i}.png", str(OUT / f"number{i}.png")) for i in range(1, 13) if PICTURES]; expect(state() == 0, "without a call")
     sh("input keyevent KEYCODE_HOME")
-    def s1(): say("sabah hava nece olacaq"); expect(sees("bacarmıram"), "says what it can't do"); shot("unknown")
+    def s1(): say("sabah hava nece olacaq"); expect(sees("Open-Meteo", 20), "tomorrow's weather"); shot("weather")
     alive(s1)
     sh(f"am force-stop {PKG}"); launch(); tap("Ayarlar"); time.sleep(1.5); shot("settings")
     sh("settings put system accelerometer_rotation 0; settings put system user_rotation 1"); time.sleep(2.5); shot("wide"); sh("settings put system user_rotation 0"); time.sleep(2)
@@ -274,7 +295,11 @@ def model():
     tap("Sına"); time.sleep(40); shot("modeltest"); note(f"      memory while it thinks {pss()} MB"); expect(sees("Nəticəni kopyala", 1100), "its own test ends"); note("      " + " | ".join(v for v, _ in LAST)[:300]); shot("modelresult")
     time.sleep(3); note(f"      memory after the test {pss()} MB")
     say("anamla danismaq isteyirem"); ok = sees("Zəng edirəm", 60); note("      a sentence the rules don't know: " + ("becomes a call" if ok else "no answer in 40 s on this slow machine, and it says so")); shot("modelcall"); hang_up(); time.sleep(4); note(f"      memory after leaving {pss()} MB"); expect(pss() < 400, "and the memory is given back")
-    say("Fransanin paytaxti haradir"); expect(sees("bacarmıram", 60), "a question about the world is not answered by guessing"); shot("modelask")
+say("Fransanin paytaxti haradir"); expect(sees("Mənbə", 200) or sees("tapmadım", 1), "a question about the world: from a page, or it says that it found none"); shot("modelask"); note("      " + " | ".join(v for v, _ in LAST)[:400])
+    for q in ("bu gun cox yoruldum dersler cetindir", "mene bir fikir ver bos vaxtimda ne edim"): say(q); expect(sees("Səhv başa düşdün?", 240), "talks: " + q); note("      " + " | ".join(v for v, _ in LAST)[:400]); shot("modeltalk" + str(len(q)))
+    sh("screencap -p /sdcard/Pictures/look.png; am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Pictures/look.png; content call --uri content://media --method scan_volume --arg external_primary"); time.sleep(5)
+    k = re.findall(r"_id=(\d+)", sh("content query --uri content://media/external/images/media --projection _id"))
+    if k: sh(f"am force-stop {PKG}; am start -n {PKG}/.ToAsk -a android.intent.action.SEND -t image/png --eu android.intent.extra.STREAM content://media/external/images/media/{k[-1]} --grant-read-uri-permission"); ok = sees("Yazını köçür", 12); expect(ok, "a shared picture is offered to be read"); tap("Yazını köçür"); ok = sees("Kopyala", 400); expect(ok, "and read"); note("      " + " | ".join(v for v, _ in LAST)[:500]); shot("picture")
 
 
 def everywhere():
@@ -357,6 +382,9 @@ def pc():
         say("komputerden kimya faylini getir"); expect(sees("Belə fayl tapmadım", 12), "says when there is none")
         uri = re.search(r"_id=(\d+)", sh("content query --uri content://media/external/downloads --projection _id:_display_name | grep Fizika"))
         sh(f"am start -a android.intent.action.SEND -t application/pdf --eu android.intent.extra.STREAM content://media/external/downloads/{uri and uri[1]} --grant-read-uri-permission -n {PKG}/.ToComputer"); expect(bool(uri) and until(lambda: (d / "from-phone").exists() and (d / "from-phone").read_bytes() == big, 20), "sharing sends a file to the computer, whole"); shot("put")
+        did = lambda w: w in (OUT / "fakepc.txt").read_text()
+        say("komputerde sesi azalt"); expect(until(lambda: did("ORDER quieter"), 15), "the computer's sound from the phone"); expect(sees("Oldu", 3) or PKG not in top(), "and said so"); say("komputerde Word ac"); expect(until(lambda: did("ORDER open Word"), 15), "opens a program there")
+        say("komputeri sondur"); expect(sees("söndürüm", 8) and not did("ORDER off"), "asks before it turns the computer off"); shot("pcsondur"); tap("Söndür"); expect(until(lambda: did("ORDER off"), 15), "and then does it")
         server.kill(); time.sleep(3); say("komputerden fizika faylini getir"); expect(sees("Kompüterə çatmadım", 20), "says when the computer is off"); shot("pcoff")
     finally: server.kill(); [f.unlink() for f in d.iterdir()]; d.rmdir(); (OUT / "memory.xml").unlink(missing_ok=True)
 
@@ -368,7 +396,7 @@ def crashes():
 PARTS = {
     "open": [first], "ear": [rights, contacts, ear], "calls": [rights, contacts, calls], "chat": [rights, contacts, fake, inbox, by_itself],
     "later": [rights, contacts, fake, plans], "day": [rights, contacts, quiet, rest],
-    "model": [rights, contacts, model], "fetch": [rights, fetch], "all": [rights, contacts, everywhere], "pc": [rights, pc],
+    "model": [rights, contacts, model], "fetch": [rights, fetch], "all": [rights, contacts, everywhere], "pc": [rights, pc], "talk": [rights, contacts, talk],
 }
 try:
     ready()

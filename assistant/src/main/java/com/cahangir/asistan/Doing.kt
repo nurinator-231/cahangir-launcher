@@ -100,6 +100,7 @@ class Doing(private val a: MainActivity) {
     // ---- from a sentence to a command ----
 
     fun start(text: String, askAgain: Boolean) {
+        Lessons.swap(text, learned.last)?.takeIf { Commands.parse(it) !is Command.Unknown }?.let { start(it, askAgain); return }
         said = text; guessed = false; pending = ""; queue.clear()
         val own = Phrases.find(text, memory.phrases())
         if (own != null) { queue.addAll(Phrases.order(own.steps.map { Commands.parse(it) })); act(queue.removeFirst(), false); return }
@@ -108,7 +109,7 @@ class Doing(private val a: MainActivity) {
         val c = taught ?: Commands.parse(text)
         if (c is Command.Wrong) { talking.correct(learned.last, c.right); return }
         if (c is Command.Unknown) Lessons.alike(text, lessons) { Commands.parse(it) }?.let { f -> learned.last = text; guess(text, Commands.parse(f.sentence)); return }
-        if (c !is Command.Unknown) learned.last = text
+        learned.last = text
         act(c, askAgain)
     }
 
@@ -136,7 +137,7 @@ class Doing(private val a: MainActivity) {
             is Command.Timer -> clock(phone.timer(c.seconds), "Taymer " + if (c.seconds % 60 == 0) "${c.seconds / 60} dəqiqə" else "${c.seconds} saniyə")
             is Command.Torch -> if (phone.torch(c.on)) done(if (c.on) "Fənər yandı" else "Fənər söndü") else say("Fənər işləmədi", "Kamera başqa app-da açıq ola bilər.")
             is Command.Inbox -> inbox(c.app, c.who)
-            Command.Missed -> missed()
+            Command.Missed -> if (Az.words(said).joinToString(" ") { Az.fold(it) } == "ne var ne yox" && Inbox.talks(InboxReader.notes()).isEmpty()) talking.small("necəsən") else missed()
             is Command.Remind -> if (c.every.isNotEmpty()) repeat(c) else remind(c.text, c.at)
             is Command.Study -> study(c.minutes)
             Command.StudyEnd -> { Plans.drop(a, Plan.Kind.STUDY); Quiet.end(a); missed("Dərs bitdi. ") }
@@ -148,7 +149,7 @@ class Doing(private val a: MainActivity) {
             Command.Views -> views()
             is Command.Accounts -> accounts(c.site)
             is Command.Connect -> if (c.name == Ways.TELEGRAM) telegramScreen() else addAccount(if (c.name.isEmpty()) "" else "${c.name} hesabının linkini və ya adını yaz.", c.name)
-            is Command.FromPc -> Pc(a, this).bring(c.file)
+            is Command.FromPc -> if (c.file.isEmpty() && "gel" in Az.fold(said)) Pc(a, this).outbox(true) else Pc(a, this).bring(c.file)
             Command.Plans -> plans()
             Command.Help -> help()
             is Command.Say -> { show(c.text, ""); used(); val m = a.turn; a.speak(c.text) { if (m == a.turn) stay() } }
@@ -532,15 +533,16 @@ class Doing(private val a: MainActivity) {
 
     // ---- remembering ----
 
-    private fun remember(text: String) {
+    internal fun remember(text: String) {
         if (text.isEmpty()) { show("Nəyi yadımda saxlayım?"); val mine = a.turn; a.speak("Nəyi yadımda saxlayım?") { if (mine == a.turn) a.listen { remember(it) } }; return }
         memory.facts(memory.facts() + Fact(text, System.currentTimeMillis()))
         done("Yadımda saxladım", "“$text”")
     }
 
-    private fun recall(question: String, askAgain: Boolean) {
+    internal fun recall(question: String, askAgain: Boolean) {
         val f = Facts.find(question, memory.facts())
         // Nothing of the user's own was told about it: then it is a question about the world, or talk.
+        if (f.isEmpty() && talking.small(question)) return
         if (f.isEmpty()) { if (Lookup.asks(question)) talking.world(question) else if (memory.facts().isNotEmpty() && Az.words(question).map(Az::fold).any { it.endsWith("um") || it.endsWith("im") || it.startsWith("qoy") || it.startsWith("ver") || it.startsWith("yad") }) { show("Bunu mənə deməmisən", "“$question”. De: “Yadında saxla, …”, bir də unutmaram."); a.speak("Bunu mənə deməmisən") } else if (guessed || !mind.ready) talking.talk(question) else talking.take(question, askAgain); return }
         val day = When.day(Notice.time(f[0].at), now())
         show("“${f[0].text}”", "${day.replaceFirstChar { it.uppercase() }} demisən.", close, rows = f.drop(1).take(5).map { Row(it.text, When.day(Notice.time(it.at), now())) { fact(it) } })
@@ -681,6 +683,11 @@ class Doing(private val a: MainActivity) {
     /** True when [i] came from one of our notifications and its matter is on the screen now. */
     fun touched(i: Intent?): Boolean {
         fun s(k: String) = i?.getStringExtra(k).orEmpty()
+        // "Cahangirdən soruş" on marked words or on a picture.
+        if (i?.action == Intent.ACTION_PROCESS_TEXT || (i?.action == Intent.ACTION_SEND && i.component?.className.orEmpty().endsWith("ToAsk"))) {
+            val t = i?.getCharSequenceExtra(if (i.action == Intent.ACTION_SEND) Intent.EXTRA_TEXT else Intent.EXTRA_PROCESS_TEXT)?.toString().orEmpty(); val u = i?.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
+            a.intent = Intent(); ui.words(true); a.rest(); if (u != null) Asked(a, this).picture(u) else Asked(a, this).words(t); return true
+        }
         if (i?.action == Intent.ACTION_SEND) {
             val uri = i.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java) ?: run {
                 val t = s(Intent.EXTRA_TEXT); val f = Sites.read(t); a.intent = Intent(); ui.words(true); a.rest()
@@ -729,10 +736,22 @@ class Doing(private val a: MainActivity) {
 
     // ---- what it can do, and settings ----
 
-    private val examples = listOf("Salam, necəsən?", "Günüm necədir?", "Sabah hava necə olacaq?", "Növbəti mahnı", "Siyahıya süd və çörək yaz", "100 dollar neçə manatdır?", "Nizami Gəncəvi kimdir?", "Hər gün səhər 9-da xatırlat ki, su iç", "Səhv başa düşdün", "Məni necə tanıyırsan?", "Ayselə ad günü təbriki yaz", "28 May metrosuna yol göstər", "Kompüteri kilidlə", "Səsi azalt", "Nə qaçırmışam?", "00:00-da Camala yaz ki, ad günün mübarək", "Camal yazanda mənə de", "Dərsə başlayıram", "Yadında saxla, kitabı Camala verdim", "Kitab kimdədir?",
-        "Gecən xeyrə, 7-də oyat", "Hesablarıma bax", "Camala Telegram-dan yaz ki, gəlirəm", "YouTube baxışlarım", "Fizika faylını kompüterdən gətir", "Axşam 8-də xatırlat ki, dərmanı al", "Evə gedirəm deyəndə mamama yaz ki, çıxdım, sonra xəritəni aç")
+    private val groups = listOf(
+        "Söhbət və suallar" to listOf("Salam, necəsən?", "Bu gün çox yoruldum", "Nizami Gəncəvi kimdir?", "Fotosintez nədir?", "Zarafat danış", "İngiliscəyə tərcümə elə: sabah görüşək"),
+        "Günün" to listOf("Günüm necədir?", "Sabah hava necə olacaq?", "Sabah nə işim var?", "Cümə saat 3-ə təqvimə görüş yaz", "Yeni ilə neçə gün qalıb?"),
+        "Zəng və mesaj" to listOf("Camala yaz ki, 10 dəqiqəyə çatıram", "Mamama zəng elə", "Ayselə ad günü təbriki yaz", "00:00-da Camala yaz ki, ad günün mübarək", "Camala Telegramdan yaz ki, salam", "Nə qaçırmışam?", "Camal yazanda mənə de"),
+        "Yaddaş və siyahı" to listOf("Yadında saxla, kitabı Camala verdim", "Kitab kimdədir?", "Siyahıya süd və çörək yaz", "Siyahıda nə var?", "Hər gün səhər 9-da xatırlat ki, su iç", "15 dəqiqə sonra xatırlat ki, çayı söndür", "5 dəqiqəlik taymer qoy"),
+        "Telefon" to listOf("Növbəti mahnı", "Səsi azalt", "Parlaqlığı 40 faiz elə", "Batareya neçə faizdir?", "Selfi çəkək", "28 May metrosuna yol göstər", "YouTube-da Arduino axtar", "Fənəri yandır"),
+        "Hesab və pul" to listOf("100 dollar neçə manatdır?", "15 vur 12", "300-ün 20 faizi"),
+        "Dərs" to listOf("40 dəqiqə dərsə başlayıram", "Dərsi bitir"),
+        "Hesabların" to listOf("YouTube baxışlarım", "Hesablarıma bax"),
+        "Kompüter" to listOf("Fizika faylını kompüterdən gətir", "Kompüterdə Word aç", "Kompüteri kilidlə", "Kompüterdə səsi azalt"),
+        "Məni öyrət" to listOf("Səhv başa düşdün", "Məni necə tanıyırsan?", "Nə öyrənmisən?", "Evə gedirəm deyəndə 5 dəqiqəlik taymer qoy, sonra musiqini dayandır"))
+    private val examples = groups.flatMap { it.second }
+
     fun hint(): String = "Məsələn: “${examples[(System.currentTimeMillis() / 60_000 % examples.size).toInt()]}”"
-    fun help() { show("Belə deyə bilərsən", rows = examples.map { e -> Row(e) { ui.rows(emptyList()); show("“$e”", "Bunu elə bu sözlərlə de. Yalnız adı və vaxtı dəyiş.") } }); a.speak("Belə deyə bilərsən") }
+    fun help() { show("Belə deyə bilərsən", "Sözbəsöz demək lazım deyil. Başqa app-da söz seçib və ya şəkil paylaşıb “Cahangirdən soruş” da edə bilərsən.", rows = groups.map { (g, l) -> Row(g, l[0]) { part(g, l) } }); a.speak("Belə deyə bilərsən") }
+    private fun part(g: String, l: List<String>) { show(g, "", Button("Geri") { help() }, rows = l.map { e -> Row(e) { show("“$e”", "Adı, vaxtı və sözləri öz istədiyin kimi dəyiş.", Button("Geri") { part(g, l) }) } }) }
 
     private fun back() = Button("Geri") { settings() }
 

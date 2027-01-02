@@ -3,7 +3,7 @@ name: Brain lab
 # Measures models for the assistant on a build machine. Makes nothing that is installed anywhere.
 on:
   push:
-    branches: ['claude/assistant-**']
+    branches: ['claude/assistant-lab']
     paths: ['lab/brain/**', '.github/workflows/brain-lab.yml']
   workflow_dispatch:
 

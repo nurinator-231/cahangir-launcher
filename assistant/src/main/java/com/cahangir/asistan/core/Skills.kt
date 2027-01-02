@@ -67,8 +67,8 @@ object Skills {
         if (any("parlaq", "isiqlig") || (has("ekran") && any("isiq", "qaranliq", "isiqlandir"))) return Command.Bright(sums.firstOrNull()?.value?.toInt()?.takeIf { it in 0..100 }, if (any("azalt", "endir", "qaranliq", "sal", "asagi")) -1 else if (any("maksimum", "sona", "axira")) 9 else 1)
         if (w.any { it == "ses" || it == "sesi" || it == "sesini" || it == "sesin" } && w.size <= 7 && w.none { it == "mesaj" || it == "yaz" }) {
             val n = sums.firstOrNull()?.value?.toInt()?.takeIf { it in 0..100 }
-            if (any("artir", "qaldir", "ucalt", "coxalt", "maksimum", "axira", "azalt", "endir", "yarisi") || n != null || has("sesi bagla", "sesini bagla", "sesi kes", "sesini kes", "sesi ac", "sesini ac", "sesi al"))
-                return Command.Volume(if (any("maksimum", "axira", "sona")) 100 else if (any("yarisi")) 50 else if (has("sesi bagla", "sesini bagla", "sesi kes", "sesini kes")) 0 else n, if (any("azalt", "endir", "al")) -1 else 1)
+            if (any("artir", "qaldir", "ucalt", "coxalt", "maksimum", "axira", "sona", "azalt", "endir", "yarisi") || n != null || has("sesi bagla", "sesini bagla", "sesi kes", "sesini kes", "sesi ac", "sesini ac", "sesi al", "sesi tam", "sesini tam"))
+                return Command.Volume(if (any("maksimum", "axira", "sona") || has("sesi tam", "sesini tam")) 100 else if (any("yarisi")) 50 else if (has("sesi bagla", "sesini bagla", "sesi kes", "sesini kes")) 0 else n, if (any("azalt", "endir", "al")) -1 else 1)
         }
 
         // ---- music ----
@@ -96,11 +96,13 @@ object Skills {
         if (has("gunum nece", "gunume bax", "gunumu de", "bu gunu xulase", "gunun xulasesi", "gundelik xulase", "brifinq", "seher xulasesi", "gun xulasesi", "gunum haqqinda") || t == " xulase " || t == " xulase ver ") return Command.Brief
         if (w.none { it == "yadima" || (it.endsWith("im") && it.startsWith("gey")) || it == "edim" || it.startsWith("xatirlat") || it.startsWith("unut") } && any("teqvim", "cedvel", "gorus", "isim", "isler", "neyim", "derslerim", "dersim") && has("neyim var", "ne isim", "ne var", "isim var", "dersim var", "gorusum var", "nece ders", "hansi ders", "teqvimde", "teqvimime bax", "teqvimimde", "ne islerim", "gorusler")) {
             val at = When.find(w, now)?.at?.toLocalDate(); return Command.Agenda((at?.let { ChronoUnit.DAYS.between(now.toLocalDate(), it).toInt() } ?: day.toInt()).coerceIn(0, 60)) }
+        if (t == " bu gun ne var " || t == " sabah ne var " || t == " bu gun neyim var ") return Command.Agenda(day.toInt())
         if (w.any { it.startsWith("teqvime") } && any("yaz", "elave", "qeyd", "sal", "qoy")) {
             val f = When.find(w, now); return Command.Event(rest("teqvime", "teqvimime", "yaz", "elave", "ele", "et", "qeyd", "sal", "qoy", "ki", "mene", used = f?.used.orEmpty()).replaceFirstChar { if (it == 'i') "İ" else it.uppercase() }, f) }
 
         // ---- ways, search, pages of the settings, camera ----
         val to = w.indexOfFirst { it in setOf("yol", "yolu", "marsrut", "naviqasiya") }
+        if (has("en yaxin ") && w.size <= 7 && w.none { it.startsWith("dost") || it.startsWith("dosdum") }) return Command.Search(rest("en", "yaxin", "harada", "haradadir", "hardadi", "haradadi", "hardadir", "goster", "tap", "mene", "bir", "var", "hara", "burada", "buralarda"), "xəritə")
         if (to >= 0 && any("goster", "ac", "qur", "ver", "cek", "nece") || has("nece gedim", "nece gede bil", "nece cat")) {
             val p = rest("yol", "yolu", "marsrut", "naviqasiya", "goster", "ac", "qur", "ver", "cek", "mene", "nece", "gedim", "gede", "bilerem", "catim", "gedirler", "apar", "piyada", "masinla", "qeder"); if (p.isNotEmpty()) return Command.Route(p) }
         val find = w.indexOfFirst { it.startsWith("axtar") || it == "qugulla" || it == "googlela" }
@@ -114,7 +116,7 @@ object Skills {
         // ---- words ----
         val tongue = w.indices.firstOrNull { LANGS.any { l -> w[it].startsWith(l.first) } && (w[it].endsWith("ce") || w[it].endsWith("ca") || w[it].endsWith("cede") || w[it].endsWith("dilinde") || w[it].endsWith("dilne") || w[it].endsWith("ceye") || w[it].endsWith("caya")) }
         if (tongue != null && (any("cevir", "tercume") || has("nece deyil", "ne demek", "nece dey", "nece olur", "nece yazilir"))) {
-            val x = rest("cevir", "tercume", "ele", "et", "mene", "bunu", "nece", "deyilir", "deyilir?", "deyirler", "demekdir", "ne", "olur", "yazilir", "sozu", "sozunu", "cumlesini", "dilinde", "dilne", "cevirsene", used = setOf(tongue)); return Command.Translate(x, LANGS.first { w[tongue].startsWith(it.first) }.second) }
+            val x = rest("cevir", "tercume", "ele", "ele:", "et:", "et", "mene", "bunu", "nece", "deyilir", "deyilir?", "deyirler", "demekdir", "ne", "olur", "yazilir", "sozu", "sozunu", "cumlesini", "dilinde", "dilne", "cevirsene", used = setOf(tongue)); return Command.Translate(x, LANGS.first { w[tongue].startsWith(it.first) }.second) }
 
         // ---- what it knows ----
         if (w.size <= 7 && (has("meni nece taniyirsan", "meni taniyirsan", "haqqimda ne bilirsen", "haqqimda neler bilirsen", "men kimem nedir", "menim haqqimda", "haqqimda ne yad"))) return Command.Know
@@ -132,7 +134,11 @@ object Skills {
         fun left(d: LocalDate, name: String): Command { val n = ChronoUnit.DAYS.between(today, d); return Command.Say(if (n == 0L) "$name bu gündür" else "$name $n gün qalıb") }
         if (" yeni il" in t) return left(LocalDate.of(today.year + 1, 1, 1), "Yeni ilə")
         if (" novruz" in t) return left(LocalDate.of(today.year, 3, 20).let { if (it < today) it.plusYears(1) else it }, "Novruza")
-        val at = When.find(w, now) ?: return null
+        // "yanvarın 9-una": the day after its month.
+        val m = w.indices.firstOrNull { i -> MONTHS.any { w[i].startsWith(Az.fold(it)) } }; val num = m?.let { i -> listOfNotNull(w.getOrNull(i + 1), w.getOrNull(i - 1)).firstNotNullOfOrNull { Regex("^\\d{1,2}").find(it)?.value?.toInt() } }
+        if (m != null && num != null && num in 1..31) { val k = MONTHS.indexOfFirst { w[m].startsWith(Az.fold(it)) }; try { val d = LocalDate.of(today.year, k + 1, num).let { if (it < today) it.plusYears(1) else it }; return left(d, "$num ${MONTHS[k]}" + if (k == 3) "ə" else "a") } catch (_: java.time.DateTimeException) {} }
+        val at = When.find(w, now)
+        if (at == null) { val x = raw.filterIndexed { i, _ -> w[i] !in setOf("nece", "gun", "qalib", "qaldi", "qalir", "var", "ne", "qeder", "vaxt", "hefte", "daha", "hele", "menim") }.joinToString(" ").trim('?', ' ', ','); return if (x.length > 2) Command.Until(x) else null }
         val day = raw.filterIndexed { i, _ -> i in at.used }.joinToString(" ").trimEnd('?', ',')
         return if (at.at.toLocalDate() == today) null else left(at.at.toLocalDate(), day.replaceFirstChar { it.uppercase() })
     }

@@ -60,6 +60,8 @@ sealed interface Command {
     data class Search(val text: String, val where: String) : Command
     data class Translate(val text: String, val to: String) : Command
     /** Something done on the user's computer. */
+    /** How long until something that stands in the calendar. */
+    data class Until(val what: String) : Command
     data class PcDo(val what: String, val arg: String) : Command
     /** What it knows about the user, and what it has learned from corrections. */
     data object Know : Command
@@ -92,6 +94,9 @@ object Commands {
         val raw = tidy.raw
         val w = tidy.w
         if (w.isEmpty()) return Command.Unknown(said)
+        // "Salam, Camala yaz ki…": the greeting is for the assistant.
+        val hi = w.takeWhile { it in setOf("salam", "hey", "cahangir", "buyur", "zehmet", "olmasa", "xahis", "edirem") }.size
+        if (hi in 1 until w.size - 1) parse(raw.drop(hi).joinToString(" "), now).let { if (it !is Command.Unknown) return it }
         teach(raw, w)?.let { return it }
         Lessons.correction(said)?.let { return Command.Wrong(it) }
 
@@ -203,7 +208,9 @@ object Commands {
         val remind = w.indexOfFirst { it.startsWith("xatirlat") || it.startsWith("yadima sal") || it == "unutdurma" }.let { if (it >= 0) it else if (" yadima sal" in text) w.indexOf("yadima") else -1 }
         if (remind >= 0 && remind < write) {
             val every = Skills.every(w)
-            val at = When.find(w.mapIndexed { i, x -> if (every != null && i in every.second) "-" else x }, now)?.let { f -> if (every == null) f else f.copy(at = Skills.first(f.at, every.first), other = f.other?.let { Skills.first(it, every.first) }) }
+            val at = When.find(w.mapIndexed { i, x -> if (every != null && i in every.second) "-" else x }, now)?.let { f -> if (every == null) f else 
+                    // "Hər gün 8-də": of the two, the one in the day. No one is asked each time.
+                    f.copy(at = Skills.first(listOfNotNull(f.at, f.other).let { l -> l.firstOrNull { it.hour in 7..18 } ?: f.at }.let { if (it <= now) it.plusDays(1) else it }, every.first), other = null) }
             val t = rest(at?.used.orEmpty() + every?.second.orEmpty() + w.indices.filter { it == remind || (w[remind] == "yadima" && it == remind + 1) }, "mene", "ki", "bunu", "hey", "cahangir", "zehmet", "olmasa")
             return Command.Remind(sentence(t), at, every?.first ?: "")
         }
@@ -238,6 +245,7 @@ object Commands {
             return Command.Accounts(site)
         }
         if ((has("video", "kanal") && has("bax", "izle", "veziyyet", "nece")) || has("baxis", "nece baxan", "kanalim")) return Command.Views
+        if (has("komputerden gelen", "pcden gelen", "komputerden ne gel")) return Command.FromPc("")
         val pc = w.indexOfFirst { it.startsWith("komputer") || it == "pcden" || it.startsWith("noutbuk") || it.startsWith("laptop") }
         if (pc >= 0 && (write == Int.MAX_VALUE || (w[write] in setOf("gonder", "yolla") && w[pc].let { it.endsWith("dan") || it.endsWith("den") } && w.getOrNull(write + 1) != "ki" && w.subList(0, write).none { it != "mene" && it != "telefona" && it.last() in "ae" && Az.stems(it).size > 1 })) && w.any { it in setOf("getir", "gonder", "tap", "yukle", "cek", "getirsene", "ver") }) {
             return Command.FromPc(rest(setOf(pc), "getir", "gonder", "tap", "yukle", "cek", "getirsene", "ver", "mene", "fayli", "faylini", "faylimi", "fayl", "telefona"))
@@ -259,12 +267,13 @@ object Commands {
 
     /** "beş vur on iki neçə edir", "120 böl 4": done exactly here, because a model on a phone guesses at sums. */
     private fun sum(w: List<String>): String? {
-        val sign = w.indexOfFirst { it in setOf("vur", "vuraq", "x", "*", "ustegel", "topla", "arti", "+", "cix", "cixaq", "minus", "bol", "bolek") }
-        if (sign <= 0) return null
-        val a = Num.all(w.take(sign), w.take(sign)).singleOrNull()?.value?.toLong() ?: return null; val b = Num.all(w.drop(sign + 1), w.drop(sign + 1)).singleOrNull()?.value?.toLong() ?: return null
-        val r = when (w[sign]) { "vur", "vuraq", "x", "*" -> a * b; "ustegel", "topla", "arti", "+" -> a + b; "cix", "cixaq", "minus" -> a - b
-            else -> if (b == 0L) return "Sıfıra bölmək olmaz" else if (a % b == 0L) a / b else return "%.3f".format(java.util.Locale.ROOT, a.toDouble() / b).trimEnd('0').replace('.', ',') }
-        return "$r"
+        val signs = mapOf("vur" to '*', "vuraq" to '*', "x" to '*', "*" to '*', "ustegel" to '+', "topla" to '+', "arti" to '+', "+" to '+', "cix" to '-', "cixaq" to '-', "minus" to '-', "bol" to '/', "bolek" to '/')
+        val at = w.indices.filter { w[it] in signs }; if (at.isEmpty() || at[0] == 0) return null
+        val edges = listOf(-1) + at + w.size
+        val n = edges.zipWithNext { a, b -> w.subList(a + 1, b).let { p -> Num.all(p, p).singleOrNull()?.value } ?: return null }.toMutableList(); val o = at.map { signs[w[it]]!! }.toMutableList()
+        fun take(which: String) { var i = 0; while (i < o.size) if (o[i] in which) { val a = n[i]; val b = n.removeAt(i + 1); n[i] = when (o.removeAt(i)) { '*' -> a * b; '/' -> a / b; '+' -> a + b; else -> a - b } } else i++ }
+        take("*/"); take("+-")
+        return if (n[0].isNaN() || n[0].isInfinite()) "Sıfıra bölmək olmaz" else Num.say(n[0], 3)
     }
 
     private fun recall(raw: List<String>, w: List<String>): Command? {

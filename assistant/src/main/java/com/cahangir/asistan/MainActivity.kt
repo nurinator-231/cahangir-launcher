@@ -259,7 +259,7 @@ class MainActivity : Activity() {
         motion = Run(ms, step, end).also { Choreographer.getInstance().postFrameCallback(it) }
     }
 
-    internal fun speak(text: String, then: () -> Unit = {}) { if (memory.speaks) voice.say(text, then) else main.post(then) }
+    internal fun speak(text: String, force: Boolean = false, then: () -> Unit = {}) { if (memory.speaks || force) voice.say(text, then) else main.post(then) }
 
     // ---- listening ----
 

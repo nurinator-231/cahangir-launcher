@@ -35,6 +35,7 @@ def serve(s, folder, outbox):
             q = json.loads(w.take()); do = q["do"]
             if do == "hello": w.send(json.dumps({"name": "SINAQ-PC", "ips": ["10.0.2.2"], "outbox": len(outbox)}))
             elif do == "find": f = [p for p in folder.iterdir() if q["q"].lower()[:5] in p.name.lower()]; w.send(json.dumps({"files": [row(p, len(f) == 1) for p in f]}))
+            elif do == "order": print("ORDER", q["what"], q["arg"], flush=True); w.send(json.dumps({"ok": "Oldu: " + q["what"]}))
             elif do == "outbox": w.send(json.dumps({"files": [row(p) for p in outbox]}))
             elif do == "get":
                 p = pathlib.Path(q["id"]); d = p.read_bytes(); w.send(json.dumps({"size": len(d)})); [w.send(d[i:i + 262144]) for i in range(0, len(d), 262144)]; w.send(b""); outbox[:] = [x for x in outbox if x != p]
