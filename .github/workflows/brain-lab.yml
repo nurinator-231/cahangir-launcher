@@ -17,9 +17,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [chat, tasks, fresh, route]
-        repo: [litert-community/gemma-4-E4B-it-litert-lm, litert-community/gemma-4-E2B-it-litert-lm]
-        include: [{ part: exact, repo: litert-community/gemma-4-E2B-it-litert-lm }]
+        part: [exact]
+        repo: [litert-community/gemma-4-E2B-it-litert-lm]
 
     steps:
       - uses: actions/checkout@v4

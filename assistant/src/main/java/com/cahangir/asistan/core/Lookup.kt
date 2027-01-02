@@ -20,7 +20,9 @@ object Lookup {
     }
 
     /** "Bakının əhalisi" → "Bakı": the thing itself, whose page holds the answer more often than a page about the question. */
-    private fun thing(said: String): String { val w = Az.words(said).map { it.trim('?', '.', ',', '!', '"') }.filter { Az.fold(it) !in ASK }; val big = w.filter { it.first().isUpperCase() || it.first().isDigit() }.ifEmpty { w }
+    private fun thing(said: String): String { val w = Az.words(said).map { it.trim('?', '.', ',', '!', '"') }.filter { Az.fold(it) !in ASK }; val big = w.filterIndexed { i, x -> x.first().isUpperCase() || x.first().isDigit() ||
+            // "Qız qalası": the second half of a name is written small.
+            (i > 0 && w[i - 1].first().isUpperCase() && Regex(".{2,}(sı|si|su|sü)").matches(x) && !Exact.can(x)) }.ifEmpty { w }
         return big.mapIndexed { i, x -> if (i == big.lastIndex) listOf("nın", "nin", "nun", "nün", "ın", "in", "un", "ün", "sını", "sini").firstOrNull { x.endsWith(it) && x.length - it.length >= 2 }?.let { x.dropLast(it.length) } ?: x else x }.joinToString(" ") }
     /** What to search for, the surest first. "X nədir", "X kimdir" ask for the page X itself. */
     fun queries(said: String): List<String> = listOf(thing(said), words(said)).filter { it.isNotBlank() }.distinct()
@@ -37,7 +39,12 @@ object Lookup {
     /** [get] fetches an address. The fitting pages, the best first. */
     fun find(query: String, lang: String, get: (String) -> String, most: Int = 3): List<Page> {
         if (query.isBlank()) return emptyList()
-        val x = get("https://$lang.wikipedia.org/w/api.php?action=query&format=xml&generator=search&gsrlimit=6&gsrsearch=${URLEncoder.encode(query, "UTF-8")}&prop=extracts%7Cpageprops&ppprop=wikibase_item&exintro=1&explaintext=1&exlimit=6&exchars=1100")
+        fun ask(how: String) = get("https://$lang.wikipedia.org/w/api.php?action=query&format=xml&$how&prop=extracts%7Cpageprops&ppprop=wikibase_item&exintro=1&explaintext=1&exlimit=6&exchars=1100")
+        val said = URLEncoder.encode(query, "UTF-8")
+        // The page of exactly this name first: a search for a country finds its people.
+        return (read(ask("titles=$said&redirects=1"), query, lang) + read(ask("generator=search&gsrlimit=6&gsrsearch=$said"), query, lang)).distinctBy { it.title }.take(most)
+    }
+    private fun read(x: String, query: String, lang: String): List<Page> {
         val d = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(x.byteInputStream()).getElementsByTagName("page")
         val q = Az.words(query).map(Az::fold).map { Az.stems(it) }; val items = HashMap<String, String>()
         return (0 until d.length).map { d.item(it) as org.w3c.dom.Element }.map { e -> e.getElementsByTagName("pageprops").let { if (it.length > 0) items[e.getAttribute("title")] = (it.item(0) as org.w3c.dom.Element).getAttribute("wikibase_item") }; Triple(e.getAttribute("index").toIntOrNull() ?: 9, e.getAttribute("title"), e.getElementsByTagName("extract").let { if (it.length > 0) it.item(0).textContent.trim() else "" }) }
@@ -45,7 +52,7 @@ object Lookup {
                 val w = Az.words(t.substringBefore(" (")).map(Az::fold); val hit = w.count { a -> q.any { s -> a in s || Az.stems(a).any { b -> b.length > 2 && b in s } } }
                 // A title made only of the question's own words is the page itself.
                 hit * 2.0 / maxOf(1, w.size) + hit * .6 - i * .25
-            }.take(most).map { (_, t, e) -> Page(t, e.replace(Regex("\\s+"), " "), "https://$lang.wikipedia.org/wiki/" + URLEncoder.encode(t.replace(' ', '_'), "UTF-8"), items[t].orEmpty()) }
+            }.map { (_, t, e) -> Page(t, e.replace(Regex("\\s+"), " "), "https://$lang.wikipedia.org/wiki/" + URLEncoder.encode(t.replace(' ', '_'), "UTF-8"), items[t].orEmpty()) }
     }
 
     const val SEARCHER = "You turn an Azerbaijani question into a short English Wikipedia search. Answer with the search words only."
