@@ -1,0 +1,118 @@
+  33.9       steady 4, install: Performing Streamed Install
+Success
+  34.0 ok    installed
+  34.3 Android 17, size Physical size: 1080x2400
+  52.3       contacts: Row: 0 display_name=Mamam, data1=0501112233
+Row: 1 display_name=Camal Usta, data1=0502223344
+Row: 2 display_name=Aysel Dost, data1=0503334455
+Row: 3 display_name=Aysel Qonsu, data1=0504445566
+Row: 4 display_name=Zaur, data1=0505556677
+  71.9 ok    a greeting is answered (“salam”)
+  71.9       Danış | Sabahın xeyir, Nurəli! Necəsən? | Bağla
+  99.8       nothing called “Yaz”: 
+ 124.1       on the screen: At a glance | Sat, Jan 2 | Sat, Jan 2 | Gmail | Gmail | Photos | Photos | YouTube | YouTube | Home | Phone | Phone | Messages | Messages | Chrome | Chrome | Gmail | Predicted app: Gmail | Search | Google search | Google app | Voice search | Camera search
+ 124.1 WRONG how are you (“necesen”)
+ 124.1       At a glance | Sat, Jan 2 | Sat, Jan 2 | Gmail | Gmail | Photos | Photos | YouTube | YouTube | Home | Phone | Phone | Messages | Messages | Chrome | Chrome | Gmail | Predicted app: Gmail | Search | Google search | Google app | Voice search | Camera search
+ 144.5 ok    a joke (“zarafat danis”)
+ 144.5       Danış | “zarafat danis” | Müəllim soruşur: “Niyə gecikmisən?” Tələbə deyir: “Yolda nişan var idi: “Ehtiyatlı ol, məktəb”. Mən də yavaş getdim”. | Bağla
+ 164.0 ok    thanks (“sag ol”)
+ 164.0       Danış | Buyur, buradayam. | Bağla
+ 187.0       nothing called “Yaz”: 
+ 210.4       on the screen: Show Calendar List and Settings drawer | January | January | Search | Jump to Today | Open Tasks | Sign in | Sunday 27 December: 0 items | Monday 28 December: 0 items | Tuesday 29 December: 0 items | Wednesday 30 December: 0 items | Thursday 31 December: 0 items | Friday 01 January: 0 items | Saturday 02 January: 0 items | Sunday 03 January: 0 items | Monday 04 January: 0 items | Tuesday 05 January: 0 items | Wednesday 06 January: 0 items | Thursday 07 January: 0 items | Friday 08 January: 0 ite
+ 210.4 WRONG the time (“saat necedir”)
+ 210.4       Show Calendar List and Settings drawer | January | January | Search | Jump to Today | Open Tasks | Sign in | Sunday 27 December: 0 items | Monday 28 December: 0 items | Tuesday 29 December: 0 items | Wednesday 30 December: 0 items | Thursday 31 December: 0 ite
+ 248.9       nothing called “Yaz”: 
+ 280.8       on the screen: At a glance | Sat, Jan 2 | Sat, Jan 2 | Gmail | Gmail | Photos | Photos | YouTube | YouTube | Home | Phone | Phone | Messages | Messages | Chrome | Chrome | Gmail | Predicted app: Gmail | Search | Google search | Google app | Voice search | Camera search
+ 280.8 WRONG a sum (“250 vur 4 ustegel 10”)
+ 280.8       At a glance | Sat, Jan 2 | Sat, Jan 2 | Gmail | Gmail | Photos | Photos | YouTube | YouTube | Home | Phone | Phone | Messages | Messages | Chrome | Chrome | Gmail | Predicted app: Gmail | Search | Google search | Google app | Voice search | Camera search
+ 304.4 ok    money, from the Central Bank (“100 dollar nece manatdir”)
+ 304.4       Danış | 170 manat | 100 dollar. Mərkəzi Bank, 30.12.2026. Bankların alış-satışı fərqlənir. | Bağla
+ 325.9 ok    weather (“bu gun hava necedir”)
+ 325.9       Danış | 8°, az buludlu | Bakıda hiss olunan 4°, külək 17 km/saat. Gün ərzində 4…8°, yağış gözlənmir.&#10;Open-Meteo | 3 yanvar, bazar | 6…9°, buludlu | 4 yanvar, bazar ertəsi | 7…11°, buludlu | 5 yanvar, çərşənbə axşamı | 7…11°, buludlu | 6 yanvar, çərşənbə | 
+ 347.2       nothing called “Yaz”: 
+ 397.0       on the screen: Process system isn't responding | Close app | Wait
+ 397.0 WRONG a question about the world (“fotosintez nedir”)
+ 397.0       Process system isn't responding | Close app | Wait
+ 411.0       nothing called “Yaz”: Process system isn't responding | Close app | Wait
+ 444.2       on the screen: Danış | Buyurun, Nurəli | Eşitmədim. C-yə toxun və ya yaz. | Nömrəni “Cahangir” kimi saxla | saxla | Mənə kim yazıb | qoş | Dinləmənin qeydi | kopyala | Yaz | Ayarlar
+ 444.2 WRONG who someone was (“Nizami Gencevi kimdir”)
+ 444.2       Danış | Buyurun, Nurəli | Eşitmədim. C-yə toxun və ya yaz. | Nömrəni “Cahangir” kimi saxla | saxla | Mənə kim yazıb | qoş | Dinləmənin qeydi | kopyala | Yaz | Ayarlar
+ 454.8 ok    a list (“siyahiya sud ve corek yaz”)
+ 454.8       Danış | Siyahıya yazdım | sud, corek | Bağla
+ 503.4       on the screen: Process system isn't responding | Close app | Wait
+ 503.4 WRONG and what is on it (“siyahida ne var”)
+ 503.4       Process system isn't responding | Close app | Wait
+ 518.4       nothing called “Yaz”: Process system isn't responding | Close app | Wait
+ 532.2       on the screen: Danış | Buyurun, Nurəli | Eşitmədim. C-yə toxun və ya yaz. | Nömrəni “Cahangir” kimi saxla | saxla | Mənə kim yazıb | qoş | Dinləmənin qeydi | kopyala | Yaz | Ayarlar
+ 532.2 WRONG and off it (“siyahidan sudu sil”)
+ 532.2       Danış | Buyurun, Nurəli | Eşitmədim. C-yə toxun və ya yaz. | Nömrəni “Cahangir” kimi saxla | saxla | Mənə kim yazıb | qoş | Dinləmənin qeydi | kopyala | Yaz | Ayarlar
+ 542.8 ok    the volume (“sesi 50 faiz ele”)
+ 542.8       Danış | Səs 53 faiz | Musiqi və video üçün | Bağla
+ 568.4       nothing called “Yaz”: 
+ 595.0       on the screen: Pixel Launcher isn't responding | Close app | Wait
+ 595.0 WRONG the battery (“batareya nece faizdir”)
+ 595.0       Pixel Launcher isn't responding | Close app | Wait
+ 610.6       nothing called “Yaz”: Pixel Launcher isn't responding | Close app | Wait
+ 624.5       on the screen: Danış | Buyurun, Nurəli | Eşitmədim. C-yə toxun və ya yaz. | Nömrəni “Cahangir” kimi saxla | saxla | Mənə kim yazıb | qoş | Dinləmənin qeydi | kopyala | Yaz | Ayarlar
+ 624.5 WRONG a reminder for every day (“her gun 9da xatirlat ki su ic”)
+ 624.5       Danış | Buyurun, Nurəli | Eşitmədim. C-yə toxun və ya yaz. | Nömrəni “Cahangir” kimi saxla | saxla | Mənə kim yazıb | qoş | Dinləmənin qeydi | kopyala | Yaz | Ayarlar
+ 639.1 ok    what is told is kept (“men futbolu sevirem”)
+ 639.1       Danış | Yadımda saxladım | “Men futbolu sevirem” | Unut | Səhv başa düşdün? | düzəlt | Bağla
+ 668.3       nothing called “Yaz”: 
+ 695.6       on the screen: At a glance | Sat, Jan 2 | Sat, Jan 2 | Gmail | Gmail | Photos | Photos | YouTube | YouTube | Home | Phone | Phone | Messages | Messages | Chrome | Chrome | Gmail | Predicted app: Gmail | Search | Google search | Google app | Voice search | Camera search
+ 695.6 WRONG and shown (“meni nece taniyirsan”)
+ 695.6       At a glance | Sat, Jan 2 | Sat, Jan 2 | Gmail | Gmail | Photos | Photos | YouTube | YouTube | Home | Phone | Phone | Messages | Messages | Chrome | Chrome | Gmail | Predicted app: Gmail | Search | Google search | Google app | Voice search | Camera search
+ 700.2       nothing called “utbolu sevirəm”: At a glance | Sat, Jan 2 | Sat, Jan 2 | Gmail | Gmail | Photos | Photos | YouTube | YouTube | Home | Phone | Phone | Messages | Messages | Chrome | Chrome | Gmail | Predicted app: Gmail | Search | Google search | Google app | Voice search | Camera search
+ 704.5       nothing called “utbolu”: At a glance | Sat, Jan 2 | Sat, Jan 2 | Gmail | Gmail | Photos | Photos | YouTube | YouTube | Home | Phone | Phone | Messages | Messages | Chrome | Chrome | Gmail | Predicted app: Gmail | Search | Google search | Google app | Voice search | Camera search
+ 710.3       nothing called “Unut”: At a glance | Sat, Jan 2 | Sat, Jan 2 | Gmail | Gmail | Photos | Photos | YouTube | YouTube | Home | Phone | Phone | Messages | Messages | Chrome | Chrome | Gmail | Predicted app: Gmail | Search | Google search | Google app | Voice search | Camera search
+ 732.2 ok    and can be taken out (“meni nece taniyirsan”)
+ 732.2       Danış | Səni belə tanıyıram | Hamısı yalnız bu telefondadır. Sətrə toxun, unudum. | Men futbolu sevirem | özün demisən | Yadımda saxladıqların | 0 | Düzəlişlərdən öyrəndiklərim | 0 | Son söhbətimiz | unut | Vərdişlərimə bax | yanılı | Bağla
+ 732.2 WRONG it is gone
+ 751.9 ok    the day: asks for the calendar once (“gunum necedir”)
+ 751.9       Danış | Təqviminə baxım? | Görüş və dərslərini deyə bilmək üçün. Yalnız oxuyuram, telefondan çıxmır. | Lazım deyil | İcazə ver
+ 757.5 ok    and tells the day without it
+ 778.2       nothing called “Yaz”: 
+ 817.9       nothing called “Yaz”: Pixel Launcher isn't responding | Close app | Wait
+ 829.4       on the screen: Danış | Buyurun, Nurəli | Eşitmədim. C-yə toxun və ya yaz. | Nömrəni “Cahangir” kimi saxla | saxla | Mənə kim yazıb | qoş | Dinləmənin qeydi | kopyala | Yaz | Ayarlar
+ 829.4 WRONG says it was wrong: asks what was meant
+ 840.4 ok    learns it and does it
+ 843.1       hung up (state 0)
+ 875.6       nothing called “Yaz”: 
+ 910.8 WRONG the same sentence is right from then on
+ 910.9       hung up (state 0)
+ 938.2       nothing called “Yaz”: 
+ 958.3       on the screen: At a glance | Sat, Jan 2 | Sat, Jan 2 | Gmail | Gmail | Photos | Photos | YouTube | YouTube | Home | Phone | Phone | Messages | Messages | Chrome | Chrome | Gmail | Predicted app: Gmail | Search | Google search | Google app | Voice search | Camera search
+ 958.3 WRONG the lesson stands in the list (“ne oyrenmisen”)
+ 958.3       At a glance | Sat, Jan 2 | Sat, Jan 2 | Gmail | Gmail | Photos | Photos | YouTube | YouTube | Home | Phone | Phone | Messages | Messages | Chrome | Chrome | Gmail | Predicted app: Gmail | Search | Google search | Google app | Voice search | Camera search
+ 964.4 ok    marked words of another app
+ 986.8       nothing called “Yaz”: 
+1014.7       on the screen: Process system isn't responding | Close app | Wait
+1014.7 WRONG brightness: asks for the right once
+1025.9       nothing called “Ayarlar”: Process system isn't responding | Close app | Wait
+1049.7       nothing called “Daha güclü söhbət”: Process system isn't responding | Close app | Wait
+1055.9       on the screen: Process system isn't responding | Close app | Wait
+1055.9 WRONG the stronger model is off and says what would go out
+1066.5       nothing called “Ayarlar”: Process system isn't responding | Close app | Wait
+1089.7       nothing called “Nə edə bilirəm”: Process system isn't responding | Close app | Wait
+1095.9       on the screen: Process system isn't responding | Close app | Wait
+1095.9 WRONG help by subjects
+1096.9 ok    never crashed 
+
+17 wrong
+how are you (“necesen”)
+the time (“saat necedir”)
+a sum (“250 vur 4 ustegel 10”)
+a question about the world (“fotosintez nedir”)
+who someone was (“Nizami Gencevi kimdir”)
+and what is on it (“siyahida ne var”)
+and off it (“siyahidan sudu sil”)
+the battery (“batareya nece faizdir”)
+a reminder for every day (“her gun 9da xatirlat ki su ic”)
+and shown (“meni nece taniyirsan”)
+it is gone
+says it was wrong: asks what was meant
+the same sentence is right from then on
+the lesson stands in the list (“ne oyrenmisen”)
+brightness: asks for the right once
+the stronger model is off and says what would go out
+help by subjects

@@ -1,0 +1,400 @@
+01-02 09:49:02.913     0     0 I init    : Untracked process (pid: 12033 name: (crash_dump64) ppid: 1 pgrp: 12032 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:49:02.923     0     0 I init    : Untracked process (pid: 12035 name: (cameraserver) ppid: 1 pgrp: 12035 state: Z) exited with status 0
+01-02 09:49:02.925     0     0 I init    : Untracked process (pid: 12035 name: (cameraserver) ppid: 1 pgrp: 12035 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:49:02.781 12047 12047 I crash_dump64: obtaining output fd from tombstoned, type: kDebuggerdNativeBacktrace
+01-02 09:49:02.781   360   360 I tombstoned: received crash request for pid 9252
+01-02 09:49:02.781   360   360 I tombstoned: found intercept fd 512 for pid 9252 and type kDebuggerdNativeBacktrace
+01-02 09:49:02.792   360   360 W tombstoned: skipping tombstone file creation due to intercept
+01-02 09:49:02.797   360   360 I tombstoned: registered intercept for pid 9253 and type kDebuggerdNativeBacktrace
+01-02 09:49:02.968     0     0 I init    : Untracked process (pid: 12047 name: (crash_dump64) ppid: 1 pgrp: 12038 state: Z) exited with status 0
+01-02 09:49:02.970     0     0 I init    : Untracked process (pid: 12047 name: (crash_dump64) ppid: 1 pgrp: 12038 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:49:02.976     0     0 I init    : Untracked process (pid: 12053 name: (mediaserver) ppid: 1 pgrp: 12053 state: Z) exited with status 0
+01-02 09:49:02.978     0     0 I init    : Untracked process (pid: 12053 name: (mediaserver) ppid: 1 pgrp: 12053 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:49:02.819 12063 12063 I crash_dump64: obtaining output fd from tombstoned, type: kDebuggerdNativeBacktrace
+01-02 09:49:02.819   360   360 I tombstoned: received crash request for pid 9253
+01-02 09:49:02.819   360   360 I tombstoned: found intercept fd 512 for pid 9253 and type kDebuggerdNativeBacktrace
+01-02 09:49:02.851   360   360 W tombstoned: skipping tombstone file creation due to intercept
+01-02 09:49:03.026     0     0 I init    : Untracked process (pid: 12063 name: (crash_dump64) ppid: 1 pgrp: 12062 state: Z) exited with status 0
+01-02 09:49:03.033     0     0 I init    : Untracked process (pid: 12063 name: (crash_dump64) ppid: 1 pgrp: 12062 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:49:03.041     0     0 I init    : Untracked process (pid: 12065 name: (binder:9253_3) ppid: 1 pgrp: 12065 state: Z) exited with status 0
+01-02 09:49:03.044     0     0 I init    : Untracked process (pid: 12065 name: (binder:9253_3) ppid: 1 pgrp: 12065 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:49:02.876   360   360 I tombstoned: registered intercept for pid 9952 and type kDebuggerdJavaBacktrace
+01-02 09:49:03.244   360   360 I tombstoned: received crash request for pid 9952
+01-02 09:49:03.244   360   360 I tombstoned: found intercept fd 512 for pid 9952 and type kDebuggerdJavaBacktrace
+01-02 09:49:03.246   360   360 W tombstoned: skipping tombstone file creation due to intercept
+01-02 09:49:03.251   360   360 I tombstoned: registered intercept for pid 10783 and type kDebuggerdJavaBacktrace
+01-02 09:49:03.284   360   360 I tombstoned: received crash request for pid 10783
+01-02 09:49:03.284   360   360 I tombstoned: found intercept fd 512 for pid 10783 and type kDebuggerdJavaBacktrace
+01-02 09:49:03.285   360   360 W tombstoned: skipping tombstone file creation due to intercept
+01-02 09:49:03.285 10783 10789 I gle.android.tts: Wrote stack traces to tombstoned
+01-02 09:49:03.296  9323 11210 E ActivityManager:    +0% 11241/Okio Watchdog: 0% user + 0% kernel
+01-02 09:49:03.310   360   360 I tombstoned: registered intercept for pid 10236 and type kDebuggerdJavaBacktrace
+01-02 09:49:03.449   360   360 I tombstoned: received crash request for pid 10236
+01-02 09:49:03.449   360   360 I tombstoned: found intercept fd 512 for pid 10236 and type kDebuggerdJavaBacktrace
+01-02 09:49:03.449 10236 10250 I or.multidisplay: Wrote stack traces to tombstoned
+01-02 09:49:03.453   360   360 W tombstoned: skipping tombstone file creation due to intercept
+01-02 09:49:03.520   360   360 I tombstoned: registered intercept for pid 9824 and type kDebuggerdJavaBacktrace
+01-02 09:49:03.775   360   360 I tombstoned: received crash request for pid 9824
+01-02 09:49:03.775   360   360 I tombstoned: found intercept fd 512 for pid 9824 and type kDebuggerdJavaBacktrace
+01-02 09:49:03.775  9824  9829 I m.android.phone: Wrote stack traces to tombstoned
+01-02 09:49:03.775   360   360 W tombstoned: skipping tombstone file creation due to intercept
+01-02 09:49:04.398     0     0 I init    : Service 'vendor.drm-clearkey-service' (pid 11803) exited with status 0 oneshot service took 4.869000 seconds in background
+01-02 09:49:04.411     0     0 I init    : Sending SIGKILL to service 'vendor.drm-clearkey-service' (pid 11803) process group...
+01-02 09:49:04.364   360   360 I tombstoned: registered intercept for pid 9817 and type kDebuggerdJavaBacktrace
+01-02 09:49:04.420   360   360 I tombstoned: received crash request for pid 9817
+01-02 09:49:04.420   360   360 I tombstoned: found intercept fd 512 for pid 9817 and type kDebuggerdJavaBacktrace
+01-02 09:49:04.421  9817  9833 I com.android.se: Wrote stack traces to tombstoned
+01-02 09:49:04.421   360   360 W tombstoned: skipping tombstone file creation due to intercept
+01-02 09:49:04.505   360   360 I tombstoned: registered intercept for pid 9789 and type kDebuggerdJavaBacktrace
+01-02 09:49:04.600   360   360 I tombstoned: received crash request for pid 9789
+01-02 09:49:04.600   360   360 I tombstoned: found intercept fd 512 for pid 9789 and type kDebuggerdJavaBacktrace
+01-02 09:49:04.601  9789  9791 I rkstack.process: Wrote stack traces to tombstoned
+01-02 09:49:04.601   360   360 W tombstoned: skipping tombstone file creation due to intercept
+01-02 09:49:04.618   360   360 I tombstoned: registered intercept for pid 9674 and type kDebuggerdJavaBacktrace
+01-02 09:49:04.791   360   360 I tombstoned: received crash request for pid 9674
+01-02 09:49:04.791   360   360 I tombstoned: found intercept fd 512 for pid 9674 and type kDebuggerdJavaBacktrace
+01-02 09:49:04.792  9674  9679 I ndroid.systemui: Wrote stack traces to tombstoned
+01-02 09:49:04.792   360   360 W tombstoned: skipping tombstone file creation due to intercept
+01-02 09:49:04.794   360   360 I tombstoned: registered intercept for pid 294 and type kDebuggerdNativeBacktrace
+01-02 09:49:04.807 12109 12109 I crash_dump64: obtaining output fd from tombstoned, type: kDebuggerdNativeBacktrace
+01-02 09:49:04.807   360   360 I tombstoned: received crash request for pid 294
+01-02 09:49:04.807   360   360 I tombstoned: found intercept fd 512 for pid 294 and type kDebuggerdNativeBacktrace
+01-02 09:49:04.987     0     0 I init    : Untracked process (pid: 12109 name: (crash_dump64) ppid: 1 pgrp: 12107 state: Z) exited with status 0
+01-02 09:49:04.989     0     0 I init    : Untracked process (pid: 12109 name: (crash_dump64) ppid: 1 pgrp: 12107 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:49:04.817   360   360 W tombstoned: skipping tombstone file creation due to intercept
+01-02 09:49:04.817   360   360 I tombstoned: registered intercept for pid 311 and type kDebuggerdNativeBacktrace
+01-02 09:49:04.995     0     0 I init    : Untracked process (pid: 12113 name: (servicemanager) ppid: 1 pgrp: 12113 state: Z) exited with status 0
+01-02 09:49:04.997     0     0 I init    : Untracked process (pid: 12113 name: (servicemanager) ppid: 1 pgrp: 12113 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:49:04.833 12119 12119 I crash_dump64: obtaining output fd from tombstoned, type: kDebuggerdNativeBacktrace
+01-02 09:49:04.833   360   360 I tombstoned: received crash request for pid 311
+01-02 09:49:04.833   360   360 I tombstoned: found intercept fd 512 for pid 311 and type kDebuggerdNativeBacktrace
+01-02 09:49:04.838   360   360 W tombstoned: skipping tombstone file creation due to intercept
+01-02 09:49:04.844   360   360 I tombstoned: registered intercept for pid 456 and type kDebuggerdNativeBacktrace
+01-02 09:49:05.013     0     0 I init    : Untracked process (pid: 12119 name: (crash_dump64) ppid: 1 pgrp: 12117 state: Z) exited with status 0
+01-02 09:49:05.016     0     0 I init    : Untracked process (pid: 12119 name: (crash_dump64) ppid: 1 pgrp: 12117 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:49:05.019     0     0 I init    : Untracked process (pid: 12121 name: (binder:311_2) ppid: 1 pgrp: 12121 state: Z) exited with status 0
+01-02 09:49:05.021     0     0 I init    : Untracked process (pid: 12121 name: (binder:311_2) ppid: 1 pgrp: 12121 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:49:04.857 12126 12126 I crash_dump64: obtaining output fd from tombstoned, type: kDebuggerdNativeBacktrace
+01-02 09:49:04.857   360   360 I tombstoned: received crash request for pid 456
+01-02 09:49:04.857   360   360 I tombstoned: found intercept fd 512 for pid 456 and type kDebuggerdNativeBacktrace
+01-02 09:49:04.869   360   360 W tombstoned: skipping tombstone file creation due to intercept
+01-02 09:49:05.044     0     0 I init    : Untracked process (pid: 12126 name: (crash_dump64) ppid: 1 pgrp: 12125 state: Z) exited with status 0
+01-02 09:49:05.046     0     0 I init    : Untracked process (pid: 12126 name: (crash_dump64) ppid: 1 pgrp: 12125 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:49:04.878   360   360 I tombstoned: registered intercept for pid 571 and type kDebuggerdNativeBacktrace
+01-02 09:49:05.050     0     0 I init    : Untracked process (pid: 12128 name: (statsd) ppid: 1 pgrp: 12128 state: Z) exited with status 0
+01-02 09:49:05.052     0     0 I init    : Untracked process (pid: 12128 name: (statsd) ppid: 1 pgrp: 12128 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:49:04.893 12136 12136 I crash_dump64: obtaining output fd from tombstoned, type: kDebuggerdNativeBacktrace
+01-02 09:49:04.893   360   360 I tombstoned: received crash request for pid 571
+01-02 09:49:04.893   360   360 I tombstoned: found intercept fd 512 for pid 571 and type kDebuggerdNativeBacktrace
+01-02 09:49:04.900   360   360 W tombstoned: skipping tombstone file creation due to intercept
+01-02 09:49:04.901   360   360 I tombstoned: registered intercept for pid 602 and type kDebuggerdNativeBacktrace
+01-02 09:49:04.901   360   360 I tombstoned: received crash request for pid 602
+01-02 09:49:04.901   360   360 I tombstoned: found intercept fd 512 for pid 602 and type kDebuggerdNativeBacktrace
+01-02 09:49:05.076     0     0 I init    : Untracked process (pid: 12138 name: (drmserver) ppid: 1 pgrp: 12138 state: Z) exited with status 0
+01-02 09:49:05.078     0     0 I init    : Untracked process (pid: 12138 name: (drmserver) ppid: 1 pgrp: 12138 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:49:05.081     0     0 I init    : Untracked process (pid: 12136 name: (crash_dump64) ppid: 1 pgrp: 12135 state: Z) exited with status 0
+01-02 09:49:05.083     0     0 I init    : Untracked process (pid: 12136 name: (crash_dump64) ppid: 1 pgrp: 12135 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:49:04.951   360   360 W tombstoned: skipping tombstone file creation due to intercept
+01-02 09:49:04.954   360   360 I tombstoned: registered intercept for pid 603 and type kDebuggerdNativeBacktrace
+01-02 09:49:04.974 12145 12145 I crash_dump64: obtaining output fd from tombstoned, type: kDebuggerdNativeBacktrace
+01-02 09:49:04.974   360   360 I tombstoned: received crash request for pid 603
+01-02 09:49:04.974   360   360 I tombstoned: found intercept fd 512 for pid 603 and type kDebuggerdNativeBacktrace
+01-02 09:49:04.982   360   360 W tombstoned: skipping tombstone file creation due to intercept
+01-02 09:49:04.990   360   360 I tombstoned: registered intercept for pid 609 and type kDebuggerdNativeBacktrace
+01-02 09:49:04.990   360   360 I tombstoned: received crash request for pid 609
+01-02 09:49:04.990   360   360 I tombstoned: found intercept fd 512 for pid 609 and type kDebuggerdNativeBacktrace
+01-02 09:49:05.160     0     0 I init    : Untracked process (pid: 12145 name: (crash_dump64) ppid: 1 pgrp: 12144 state: Z) exited with status 0
+01-02 09:49:05.162     0     0 I init    : Untracked process (pid: 12145 name: (crash_dump64) ppid: 1 pgrp: 12144 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:49:05.167     0     0 I init    : Untracked process (pid: 12147 name: (mediametrics) ppid: 1 pgrp: 12147 state: Z) exited with status 0
+01-02 09:49:05.171     0     0 I init    : Untracked process (pid: 12147 name: (mediametrics) ppid: 1 pgrp: 12147 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:49:05.468   360   360 W tombstoned: skipping tombstone file creation due to intercept
+01-02 09:49:05.479   360   360 I tombstoned: registered intercept for pid 3478 and type kDebuggerdNativeBacktrace
+01-02 09:49:05.502 12158 12158 I crash_dump64: obtaining output fd from tombstoned, type: kDebuggerdNativeBacktrace
+01-02 09:49:05.502   360   360 I tombstoned: received crash request for pid 3478
+01-02 09:49:05.502   360   360 I tombstoned: found intercept fd 512 for pid 3478 and type kDebuggerdNativeBacktrace
+01-02 09:49:05.532   360   360 W tombstoned: skipping tombstone file creation due to intercept
+01-02 09:49:05.706     0     0 I init    : Untracked process (pid: 12158 name: (crash_dump64) ppid: 1 pgrp: 12157 state: Z) exited with status 0
+01-02 09:49:05.708     0     0 I init    : Untracked process (pid: 12158 name: (crash_dump64) ppid: 1 pgrp: 12157 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:49:05.711     0     0 I init    : Untracked process (pid: 12160 name: (surfaceflinger) ppid: 1 pgrp: 12160 state: Z) exited with status 0
+01-02 09:49:05.717     0     0 I init    : Untracked process (pid: 12160 name: (surfaceflinger) ppid: 1 pgrp: 12160 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:49:05.558   360   360 I tombstoned: registered intercept for pid 9250 and type kDebuggerdNativeBacktrace
+01-02 09:49:05.616 12163 12163 I crash_dump64: obtaining output fd from tombstoned, type: kDebuggerdNativeBacktrace
+01-02 09:49:05.616   360   360 I tombstoned: received crash request for pid 9250
+01-02 09:49:05.616   360   360 I tombstoned: found intercept fd 512 for pid 9250 and type kDebuggerdNativeBacktrace
+01-02 09:49:05.643   360   360 W tombstoned: skipping tombstone file creation due to intercept
+01-02 09:49:05.647   360   360 I tombstoned: registered intercept for pid 9251 and type kDebuggerdNativeBacktrace
+01-02 09:49:05.819     0     0 I init    : Untracked process (pid: 12163 name: (crash_dump64) ppid: 1 pgrp: 12162 state: Z) exited with status 0
+01-02 09:49:05.822     0     0 I init    : Untracked process (pid: 12163 name: (crash_dump64) ppid: 1 pgrp: 12162 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:49:05.826     0     0 I init    : Untracked process (pid: 12165 name: (audioserver) ppid: 1 pgrp: 12165 state: Z) exited with status 0
+01-02 09:49:05.828     0     0 I init    : Untracked process (pid: 12165 name: (audioserver) ppid: 1 pgrp: 12165 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:49:05.682 12168 12168 I crash_dump64: obtaining output fd from tombstoned, type: kDebuggerdNativeBacktrace
+01-02 09:49:05.682   360   360 I tombstoned: received crash request for pid 9251
+01-02 09:49:05.682   360   360 I tombstoned: found intercept fd 512 for pid 9251 and type kDebuggerdNativeBacktrace
+01-02 09:49:05.698   360   360 W tombstoned: skipping tombstone file creation due to intercept
+01-02 09:49:05.872     0     0 I init    : Untracked process (pid: 12168 name: (crash_dump64) ppid: 1 pgrp: 12167 state: Z) exited with status 0
+01-02 09:49:05.874     0     0 I init    : Untracked process (pid: 12168 name: (crash_dump64) ppid: 1 pgrp: 12167 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:49:05.709   360   360 I tombstoned: registered intercept for pid 9252 and type kDebuggerdNativeBacktrace
+01-02 09:49:05.882     0     0 I init    : Untracked process (pid: 12170 name: (cameraserver) ppid: 1 pgrp: 12170 state: Z) exited with status 0
+01-02 09:49:05.884     0     0 I init    : Untracked process (pid: 12170 name: (cameraserver) ppid: 1 pgrp: 12170 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:49:05.741 12173 12173 I crash_dump64: obtaining output fd from tombstoned, type: kDebuggerdNativeBacktrace
+01-02 09:49:05.741   360   360 I tombstoned: received crash request for pid 9252
+01-02 09:49:05.741   360   360 I tombstoned: found intercept fd 512 for pid 9252 and type kDebuggerdNativeBacktrace
+01-02 09:49:05.751   360   360 W tombstoned: skipping tombstone file creation due to intercept
+01-02 09:49:05.925     0     0 I init    : Untracked process (pid: 12173 name: (crash_dump64) ppid: 1 pgrp: 12172 state: Z) exited with status 0
+01-02 09:49:05.937     0     0 I init    : Untracked process (pid: 12173 name: (crash_dump64) ppid: 1 pgrp: 12172 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:49:05.772   360   360 I tombstoned: registered intercept for pid 9253 and type kDebuggerdNativeBacktrace
+01-02 09:49:05.944     0     0 I init    : Untracked process (pid: 12175 name: (mediaserver) ppid: 1 pgrp: 12175 state: Z) exited with status 0
+01-02 09:49:05.953     0     0 I init    : Untracked process (pid: 12175 name: (mediaserver) ppid: 1 pgrp: 12175 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:49:05.827 12178 12178 I crash_dump64: obtaining output fd from tombstoned, type: kDebuggerdNativeBacktrace
+01-02 09:49:05.828   360   360 I tombstoned: received crash request for pid 9253
+01-02 09:49:05.828   360   360 I tombstoned: found intercept fd 512 for pid 9253 and type kDebuggerdNativeBacktrace
+01-02 09:49:05.859   360   360 W tombstoned: skipping tombstone file creation due to intercept
+01-02 09:49:05.868   360   360 I tombstoned: registered intercept for pid 9952 and type kDebuggerdJavaBacktrace
+01-02 09:49:06.040     0     0 I init    : Untracked process (pid: 12178 name: (crash_dump64) ppid: 1 pgrp: 12177 state: Z) exited with status 0
+01-02 09:49:06.042     0     0 I init    : Untracked process (pid: 12178 name: (crash_dump64) ppid: 1 pgrp: 12177 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:49:06.045     0     0 I init    : Untracked process (pid: 12180 name: (binder:9253_3) ppid: 1 pgrp: 12180 state: Z) exited with status 0
+01-02 09:49:06.048     0     0 I init    : Untracked process (pid: 12180 name: (binder:9253_3) ppid: 1 pgrp: 12180 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:49:06.105   360   360 I tombstoned: received crash request for pid 9952
+01-02 09:49:06.105   360   360 I tombstoned: found intercept fd 512 for pid 9952 and type kDebuggerdJavaBacktrace
+01-02 09:49:06.106   360   360 W tombstoned: skipping tombstone file creation due to intercept
+01-02 09:49:06.115   360   360 I tombstoned: registered intercept for pid 10311 and type kDebuggerdJavaBacktrace
+01-02 09:49:06.496   360   360 I tombstoned: received crash request for pid 10311
+01-02 09:49:06.496   360   360 I tombstoned: found intercept fd 512 for pid 10311 and type kDebuggerdJavaBacktrace
+01-02 09:49:06.505   360   360 W tombstoned: skipping tombstone file creation due to intercept
+01-02 09:49:06.799 11671 11815 F bluetooth: system/gd/hci/hci_layer.cc:94 abort_after_time_out: Done waiting for debug information after HCI timeout (RESET(0x0c03)) for 5000ms
+01-02 09:49:06.799 11671 11815 F libc    : Fatal signal 6 (SIGABRT), code -1 (SI_QUEUE) in tid 11815 (gd_stack_thread), pid 11671 (droid.bluetooth)
+01-02 09:49:06.901 12216 12216 I crash_dump64: obtaining output fd from tombstoned, type: kDebuggerdTombstoneProto
+01-02 09:49:06.906   360   360 I tombstoned: received crash request for pid 11815
+01-02 09:49:06.961 12216 12216 E DEBUG   : failed to read process info: failed to open /proc/11671: No such file or directory
+01-02 09:49:07.862 12216 12216 F DEBUG   : *** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***
+01-02 09:49:07.862 12216 12216 F DEBUG   : Build fingerprint: 'google/sdk_gphone64_x86_64/emu64xa:17/CE2A.260420.051.A3/16571990:userdebug/dev-keys'
+01-02 09:49:07.862 12216 12216 F DEBUG   : Kernel Release: '6.12.81-android16-6-g4f69fc7b210c-ab16167562'
+01-02 09:49:07.862 12216 12216 F DEBUG   : Revision: '0'
+01-02 09:49:07.862 12216 12216 F DEBUG   : ABI: 'x86_64'
+01-02 09:49:07.862 12216 12216 F DEBUG   : Timestamp: 2027-01-02 09:49:06.960807834+0000
+01-02 09:49:07.862 12216 12216 F DEBUG   : Process uptime: 0s
+01-02 09:49:07.862 12216 12216 F DEBUG   : Executable: /system/bin/app_process64
+01-02 09:49:07.862 12216 12216 F DEBUG   : Cmdline: com.google.android.bluetooth
+01-02 09:49:07.862 12216 12216 F DEBUG   : pid: 11671, ppid: 9249, tid: 11815, name: gd_stack_thread  >>> com.google.android.bluetooth <<<
+01-02 09:49:07.862 12216 12216 F DEBUG   : uid: 1002
+01-02 09:49:07.862 12216 12216 F DEBUG   : signal 6 (SIGABRT), code -1 (SI_QUEUE), fault addr --------
+01-02 09:49:07.862 12216 12216 F DEBUG   : Abort message: 'system/gd/hci/hci_layer.cc:94 abort_after_time_out: Done waiting for debug information after HCI timeout (RESET(0x0c03)) for 5000ms'
+01-02 09:49:07.862 12216 12216 F DEBUG   :     rax 0000000000000000  rbx 0000000000002d97  rcx 00007d58808ceadd  rdx 0000000000000006
+01-02 09:49:07.862 12216 12216 F DEBUG   :     r8  00007d5532afb350  r9  00007d5532afb350  r10 00007d5532afb330  r11 0000000000000203
+01-02 09:49:07.862 12216 12216 F DEBUG   :     r12 0000000000000000  r13 00007d5534b2b2d4  r14 0000000000002e27  r15 00007d5532afb330
+01-02 09:49:07.862 12216 12216 F DEBUG   :     rdi 0000000000002d97  rsi 0000000000002e27
+01-02 09:49:07.862 12216 12216 F DEBUG   :     rbp 00007d5532afb3e0  rsp 00007d5532afb330  rip 00007d58808ceadd  err 0000000000000004
+01-02 09:49:07.862 12216 12216 F DEBUG   : 12 total frames
+01-02 09:49:07.862 12216 12216 F DEBUG   : backtrace:
+01-02 09:49:07.862 12216 12216 F DEBUG   :       #00 pc 0000000000059add  /apex/com.android.runtime/lib64/bionic/libc.so (abort+189) (BuildId: aa76614279c09bc4bbbbbec6ba4a811e)
+01-02 09:49:07.862 12216 12216 F DEBUG   :       #01 pc 00000000008ea8fc  /apex/com.android.art/lib64/libart.so (art::Runtime::Abort(char const*)+1612) (BuildId: ee39087e94b33f52a6702ae4ffb86dc0)
+01-02 09:49:07.862 12216 12216 F DEBUG   :       #02 pc 00000000000165be  /apex/com.android.art/lib64/libbase.so (android::base::SetAborter(std::__1::function<void (char const*)>&&)::$_0::__invoke(char const*)+62) (BuildId: 2ecca23d34d49b8e847226a61f55ed7d)
+01-02 09:49:07.862 12216 12216 F DEBUG   :       #03 pc 0000000000eeaa1d  /apex/com.android.bt/lib64/libbluetooth_jni.so (bluetooth::log_internal::vlog(bluetooth::log_internal::Level, char const*, bluetooth::log_internal::source_location, std::__1::basic_strin
+01-02 09:49:07.862 12216 12216 F DEBUG   :       #04 pc 0000000000c7a9fa  /apex/com.android.bt/lib64/libbluetooth_jni.so (void bluetooth::log::fatal<std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, long long>(std::__1::basi
+01-02 09:49:07.862 12216 12216 F DEBUG   :       #05 pc 0000000000c786fb  /apex/com.android.bt/lib64/libbluetooth_jni.so (bluetooth::hci::abort_after_time_out(bluetooth::hci::OpCode)+91) (BuildId: a14e21d91e77485289fc5d3e82d04654)
+01-02 09:49:07.862 12216 12216 F DEBUG   :       #06 pc 0000000000b501b1  /apex/com.android.bt/lib64/libbluetooth_jni.so (bluetooth::os::Alarm::on_fire()+641) (BuildId: a14e21d91e77485289fc5d3e82d04654)
+01-02 09:49:07.862 12216 12216 F DEBUG   :       #07 pc 0000000000b5154c  /apex/com.android.bt/lib64/libbluetooth_jni.so (bluetooth::os::Reactor::Run()+1420) (BuildId: a14e21d91e77485289fc5d3e82d04654)
+01-02 09:49:07.862 12216 12216 F DEBUG   :       #08 pc 0000000000b52279  /apex/com.android.bt/lib64/libbluetooth_jni.so (bluetooth::os::Thread::run(std::__1::promise<void>)+553) (BuildId: a14e21d91e77485289fc5d3e82d04654)
+01-02 09:49:07.862 12216 12216 F DEBUG   :       #09 pc 0000000000b52487  /apex/com.android.bt/lib64/libbluetooth_jni.so (void* std::__1::__thread_proxy[abi:nn220000]<std::__1::tuple<std::__1::unique_ptr<std::__1::__thread_struct, std::__1::default_delete<std:
+01-02 09:49:07.862 12216 12216 F DEBUG   :       #10 pc 000000000008c7af  /apex/com.android.runtime/lib64/bionic/libc.so (__pthread_start(void*) (.__uniq.67847048707805468364044055584648682506)+63) (BuildId: aa76614279c09bc4bbbbbec6ba4a811e)
+01-02 09:49:07.862 12216 12216 F DEBUG   :       #11 pc 000000000008670d  /apex/com.android.runtime/lib64/bionic/libc.so (__start_thread+45) (BuildId: aa76614279c09bc4bbbbbec6ba4a811e)
+01-02 09:49:07.862 12216 12216 F DEBUG   : Note: To display stack pointer information, use the pbtombstone tool:
+01-02 09:49:07.862 12216 12216 F DEBUG   :         pbtombstone --display-sp tombstone_XX.pb
+01-02 09:49:07.881   360   360 E tombstoned: Tombstone written to: tombstone_20
+01-02 09:49:08.061     0     0 I init    : Untracked process (pid: 12216 name: (crash_dump64) ppid: 1 pgrp: 12214 state: Z) exited with status 0
+01-02 09:49:08.063     0     0 I init    : Untracked process (pid: 12216 name: (crash_dump64) ppid: 1 pgrp: 12214 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:49:08.067     0     0 I init    : Untracked process (pid: 12218 name: (gd_stack_thread) ppid: 1 pgrp: 12218 state: Z) exited with status 0
+01-02 09:49:08.069     0     0 I init    : Untracked process (pid: 12218 name: (gd_stack_thread) ppid: 1 pgrp: 12218 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:49:07.900   489   489 I swoff_hal: bluetooth_offload_hal::service: Bluetooth stack has died
+01-02 09:49:07.901  9323 10728 I ActivityManager: Process com.google.android.bluetooth (pid 11671) has died: psvc PER 
+01-02 09:49:07.902  9323 10728 I am_proc_died: [0,11671,com.google.android.bluetooth,-700,0]
+01-02 09:49:08.143     0     0 I init    : processing action (persist.device_config.lmkd_native.thrashing_limit_critical=*) from (/system/etc/init/lmkd.rc:53)
+01-02 09:49:08.145     0     0 I init    : processing action (lmkd.reinit=1) from (/system/etc/init/lmkd.rc:10)
+01-02 09:49:08.147     0     0 I init    : starting service 'exec 101 (/system/bin/lmkd --reinit)'...
+01-02 09:49:08.155     0     0 I init    : ... started service 'exec 101 (/system/bin/lmkd --reinit)' has pid 12230
+01-02 09:49:07.991   293   293 I lowmemorykiller: lmkd data connection established
+01-02 09:49:08.017   293   293 I lowmemorykiller: Wakeup counter is reset from 0 to 0
+01-02 09:49:08.017   293   293 I lowmemorykiller: Using psi monitors for memory pressure detection
+01-02 09:49:08.017   293   293 I lowmemorykiller: Properties reinitilized
+01-02 09:49:08.017 12230 12230 I lowmemorykiller: lmkd updated properties successfully
+01-02 09:49:08.017   293   293 I lowmemorykiller: lmkd data connection dropped
+01-02 09:49:08.017   293   293 I lowmemorykiller: closing lmkd data connection
+01-02 09:49:08.192     0     0 I init    : Service 'exec 101 (/system/bin/lmkd --reinit)' (pid 12230) exited with status 0 oneshot service took 0.042000 seconds in background
+01-02 09:49:08.194     0     0 I init    : Sending SIGKILL to service 'exec 101 (/system/bin/lmkd --reinit)' (pid 12230) process group...
+01-02 09:49:10.075  9674  9701 V WindowManagerShell: Transition animation finished (aborted=false), notifying core (#9) android.os.BinderProxy@67b9ea3@0
+01-02 09:49:12.699     0     0 I init    : processing action (persist.device_config.lmkd_native.thrashing_limit_critical=*) from (/system/etc/init/lmkd.rc:53)
+01-02 09:49:12.705     0     0 I init    : processing action (lmkd.reinit=1) from (/system/etc/init/lmkd.rc:10)
+01-02 09:49:12.717     0     0 I init    : starting service 'exec 102 (/system/bin/lmkd --reinit)'...
+01-02 09:49:12.765     0     0 I init    : ... started service 'exec 102 (/system/bin/lmkd --reinit)' has pid 12301
+01-02 09:49:12.778     0     0 I init    : Command 'exec_background /system/bin/lmkd --reinit' action=lmkd.reinit=1 (/system/etc/init/lmkd.rc:11) took 61ms and succeeded
+01-02 09:49:12.622   293   293 I lowmemorykiller: lmkd data connection established
+01-02 09:49:12.674   293   293 I lowmemorykiller: Wakeup counter is reset from 0 to 0
+01-02 09:49:12.674   293   293 I lowmemorykiller: Using psi monitors for memory pressure detection
+01-02 09:49:12.675   293   293 I lowmemorykiller: Properties reinitilized
+01-02 09:49:12.676 12301 12301 I lowmemorykiller: lmkd updated properties successfully
+01-02 09:49:12.678   293   293 I lowmemorykiller: lmkd data connection dropped
+01-02 09:49:12.678   293   293 I lowmemorykiller: closing lmkd data connection
+01-02 09:49:12.852     0     0 I init    : Service 'exec 102 (/system/bin/lmkd --reinit)' (pid 12301) exited with status 0 oneshot service took 0.129000 seconds in background
+01-02 09:49:12.856     0     0 I init    : Sending SIGKILL to service 'exec 102 (/system/bin/lmkd --reinit)' (pid 12301) process group...
+01-02 09:49:16.033   320  9664 I keystore2: system/security/keystore2/watchdog/src/lib.rs:371 - Watchdog thread idle -> terminating. Have a great day.
+01-02 09:49:24.596 12402 12402 W droid.bluetooth: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:49:24.670 12402 12402 W droid.bluetooth: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:49:25.694 12402 12429 F bluetooth: system/gd/hci/hci_layer.cc:256 handle_command_response: Waiting for SET_EVENT_MASK(0x0c01), got RESET(0x0c03)
+01-02 09:49:25.694 12402 12429 F libc    : Fatal signal 6 (SIGABRT), code -1 (SI_QUEUE) in tid 12429 (gd_stack_thread), pid 12402 (droid.bluetooth)
+01-02 09:49:25.740 12442 12442 I crash_dump64: obtaining output fd from tombstoned, type: kDebuggerdTombstoneProto
+01-02 09:49:25.741   360   360 I tombstoned: received crash request for pid 12429
+01-02 09:49:25.769 12442 12442 E DEBUG   : failed to read process info: failed to open /proc/12402: No such file or directory
+01-02 09:49:26.254 12442 12442 F DEBUG   : *** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***
+01-02 09:49:26.254 12442 12442 F DEBUG   : Build fingerprint: 'google/sdk_gphone64_x86_64/emu64xa:17/CE2A.260420.051.A3/16571990:userdebug/dev-keys'
+01-02 09:49:26.254 12442 12442 F DEBUG   : Kernel Release: '6.12.81-android16-6-g4f69fc7b210c-ab16167562'
+01-02 09:49:26.254 12442 12442 F DEBUG   : Revision: '0'
+01-02 09:49:26.254 12442 12442 F DEBUG   : ABI: 'x86_64'
+01-02 09:49:26.254 12442 12442 F DEBUG   : Timestamp: 2027-01-02 09:49:25.769357997+0000
+01-02 09:49:26.254 12442 12442 F DEBUG   : Process uptime: 0s
+01-02 09:49:26.254 12442 12442 F DEBUG   : Executable: /system/bin/app_process64
+01-02 09:49:26.254 12442 12442 F DEBUG   : Cmdline: com.google.android.bluetooth
+01-02 09:49:26.254 12442 12442 F DEBUG   : pid: 12402, ppid: 9249, tid: 12429, name: gd_stack_thread  >>> com.google.android.bluetooth <<<
+01-02 09:49:26.254 12442 12442 F DEBUG   : uid: 1002
+01-02 09:49:26.254 12442 12442 F DEBUG   : signal 6 (SIGABRT), code -1 (SI_QUEUE), fault addr --------
+01-02 09:49:26.254 12442 12442 F DEBUG   : Abort message: 'system/gd/hci/hci_layer.cc:256 handle_command_response: Waiting for SET_EVENT_MASK(0x0c01), got RESET(0x0c03)'
+01-02 09:49:26.254 12442 12442 F DEBUG   :     rax 0000000000000000  rbx 0000000000003072  rcx 00007d58808ceadd  rdx 0000000000000006
+01-02 09:49:26.254 12442 12442 F DEBUG   :     r8  00007d552ec1b130  r9  00007d552ec1b130  r10 00007d552ec1b110  r11 0000000000000203
+01-02 09:49:26.254 12442 12442 F DEBUG   :     r12 0000000000000000  r13 00007d552eee4827  r14 000000000000308d  r15 00007d552ec1b110
+01-02 09:49:26.254 12442 12442 F DEBUG   :     rdi 0000000000003072  rsi 000000000000308d
+01-02 09:49:26.254 12442 12442 F DEBUG   :     rbp 00007d552ec1b1c0  rsp 00007d552ec1b110  rip 00007d58808ceadd  err 0000000000000004
+01-02 09:49:26.254 12442 12442 F DEBUG   : 13 total frames
+01-02 09:49:26.254 12442 12442 F DEBUG   : backtrace:
+01-02 09:49:26.254 12442 12442 F DEBUG   :       #00 pc 0000000000059add  /apex/com.android.runtime/lib64/bionic/libc.so (abort+189) (BuildId: aa76614279c09bc4bbbbbec6ba4a811e)
+01-02 09:49:26.254 12442 12442 F DEBUG   :       #01 pc 00000000008ea8fc  /apex/com.android.art/lib64/libart.so (art::Runtime::Abort(char const*)+1612) (BuildId: ee39087e94b33f52a6702ae4ffb86dc0)
+01-02 09:49:26.254 12442 12442 F DEBUG   :       #02 pc 00000000000165be  /apex/com.android.art/lib64/libbase.so (android::base::SetAborter(std::__1::function<void (char const*)>&&)::$_0::__invoke(char const*)+62) (BuildId: 2ecca23d34d49b8e847226a61f55ed7d)
+01-02 09:49:26.254 12442 12442 F DEBUG   :       #03 pc 0000000000eeaa1d  /apex/com.android.bt/lib64/libbluetooth_jni.so (bluetooth::log_internal::vlog(bluetooth::log_internal::Level, char const*, bluetooth::log_internal::source_location, std::__1::basic_strin
+01-02 09:49:26.254 12442 12442 F DEBUG   :       #04 pc 0000000000c72ab0  /apex/com.android.bt/lib64/libbluetooth_jni.so (bluetooth::hci::HciLayer::impl::on_hci_event(bluetooth::hci::EventView)+15520) (BuildId: a14e21d91e77485289fc5d3e82d04654)
+01-02 09:49:26.254 12442 12442 F DEBUG   :       #05 pc 0000000000c75bae  /apex/com.android.bt/lib64/libbluetooth_jni.so (void base::internal::FunctorTraits<void (bluetooth::hci::HciLayer::impl::*)(bluetooth::hci::EventView), void>::Invoke<void (bluetooth::hci
+01-02 09:49:26.254 12442 12442 F DEBUG   :       #06 pc 0000000000c75a64  /apex/com.android.bt/lib64/libbluetooth_jni.so (base::internal::Invoker<base::internal::BindState<void (bluetooth::hci::HciLayer::impl::*)(bluetooth::hci::EventView), base::internal::Unr
+01-02 09:49:26.254 12442 12442 F DEBUG   :       #07 pc 0000000000b4e72a  /apex/com.android.bt/lib64/libbluetooth_jni.so (bluetooth::os::Handler::handle_all_queued_events()+346) (BuildId: a14e21d91e77485289fc5d3e82d04654)
+01-02 09:49:26.254 12442 12442 F DEBUG   :       #08 pc 0000000000b5154c  /apex/com.android.bt/lib64/libbluetooth_jni.so (bluetooth::os::Reactor::Run()+1420) (BuildId: a14e21d91e77485289fc5d3e82d04654)
+01-02 09:49:26.254 12442 12442 F DEBUG   :       #09 pc 0000000000b52279  /apex/com.android.bt/lib64/libbluetooth_jni.so (bluetooth::os::Thread::run(std::__1::promise<void>)+553) (BuildId: a14e21d91e77485289fc5d3e82d04654)
+01-02 09:49:26.254 12442 12442 F DEBUG   :       #10 pc 0000000000b52487  /apex/com.android.bt/lib64/libbluetooth_jni.so (void* std::__1::__thread_proxy[abi:nn220000]<std::__1::tuple<std::__1::unique_ptr<std::__1::__thread_struct, std::__1::default_delete<std:
+01-02 09:49:26.254 12442 12442 F DEBUG   :       #11 pc 000000000008c7af  /apex/com.android.runtime/lib64/bionic/libc.so (__pthread_start(void*) (.__uniq.67847048707805468364044055584648682506)+63) (BuildId: aa76614279c09bc4bbbbbec6ba4a811e)
+01-02 09:49:26.254 12442 12442 F DEBUG   :       #12 pc 000000000008670d  /apex/com.android.runtime/lib64/bionic/libc.so (__start_thread+45) (BuildId: aa76614279c09bc4bbbbbec6ba4a811e)
+01-02 09:49:26.255 12442 12442 F DEBUG   : Note: To display stack pointer information, use the pbtombstone tool:
+01-02 09:49:26.255 12442 12442 F DEBUG   :         pbtombstone --display-sp tombstone_XX.pb
+01-02 09:49:26.273   360   360 E tombstoned: Tombstone written to: tombstone_21
+01-02 09:49:26.453     0     0 I init    : Untracked process (pid: 12442 name: (crash_dump64) ppid: 1 pgrp: 12441 state: Z) exited with status 0
+01-02 09:49:26.455     0     0 I init    : Untracked process (pid: 12442 name: (crash_dump64) ppid: 1 pgrp: 12441 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:49:26.458     0     0 I init    : Untracked process (pid: 12444 name: (gd_stack_thread) ppid: 1 pgrp: 12444 state: Z) exited with status 0
+01-02 09:49:26.287   489   489 I swoff_hal: bluetooth_offload_hal::service: Bluetooth stack has died
+01-02 09:49:26.289  9323 10669 I ActivityManager: Process com.google.android.bluetooth (pid 12402) has died: psvc PER 
+01-02 09:49:26.289  9323 10669 I am_proc_died: [0,12402,com.google.android.bluetooth,-700,0]
+01-02 09:49:26.461     0     0 I init    : Untracked process (pid: 12444 name: (gd_stack_thread) ppid: 1 pgrp: 12444 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:49:34.556   320 12422 I keystore2: system/security/keystore2/watchdog/src/lib.rs:371 - Watchdog thread idle -> terminating. Have a great day.
+01-02 09:49:37.439  9323  9566 V WifiLastResortWatchdog: updateAvailableNetworks: size = 0
+01-02 09:49:37.439  9323  9566 V WifiLastResortWatchdog: mWatchdogFeatureEnabled: true
+01-02 09:49:37.439  9323  9566 V WifiLastResortWatchdog: mWatchdogAllowedToTrigger: true
+01-02 09:49:37.439  9323  9566 V WifiLastResortWatchdog: mRecentAvailableNetworks: 0
+01-02 09:49:37.439  9323  9566 V WifiLastResortWatchdog: mSsidFailureCount:
+01-02 09:49:46.482 12613 12613 W droid.bluetooth: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:49:46.486 12613 12613 W droid.bluetooth: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:49:50.257  9323 10558 W ActivityTaskManager: Force removing ActivityRecord{21225243 u0 com.cahangir.asistan/.MainActivity t19 f}}: app died, no saved state
+01-02 09:49:50.257  9323 10558 I wm_finish_activity: [0,21225243,19,com.cahangir.asistan/.MainActivity,proc died without state saved]
+01-02 09:49:50.840  9674  9701 V WindowManagerShell: Transition animation finished (aborted=false), notifying core (#10) android.os.BinderProxy@71c16a2@0
+01-02 09:49:51.604  9674  9701 V WindowManagerShell: Transition animation finished (aborted=false), notifying core (#11) android.os.BinderProxy@e3c767f@1
+01-02 09:49:53.503 12613 12641 F bluetooth: system/gd/hci/hci_layer.cc:94 abort_after_time_out: Done waiting for debug information after HCI timeout (RESET(0x0c03)) for 5000ms
+01-02 09:49:53.503 12613 12641 F libc    : Fatal signal 6 (SIGABRT), code -1 (SI_QUEUE) in tid 12641 (gd_stack_thread), pid 12613 (droid.bluetooth)
+01-02 09:49:53.670 12717 12717 I crash_dump64: obtaining output fd from tombstoned, type: kDebuggerdTombstoneProto
+01-02 09:49:53.671   360   360 I tombstoned: received crash request for pid 12641
+01-02 09:49:53.715 12717 12717 E DEBUG   : failed to read process info: failed to open /proc/12613: No such file or directory
+01-02 09:49:54.799 12717 12717 F DEBUG   : *** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***
+01-02 09:49:54.799 12717 12717 F DEBUG   : Build fingerprint: 'google/sdk_gphone64_x86_64/emu64xa:17/CE2A.260420.051.A3/16571990:userdebug/dev-keys'
+01-02 09:49:54.799 12717 12717 F DEBUG   : Kernel Release: '6.12.81-android16-6-g4f69fc7b210c-ab16167562'
+01-02 09:49:54.799 12717 12717 F DEBUG   : Revision: '0'
+01-02 09:49:54.799 12717 12717 F DEBUG   : ABI: 'x86_64'
+01-02 09:49:54.799 12717 12717 F DEBUG   : Timestamp: 2027-01-02 09:49:53.714861407+0000
+01-02 09:49:54.799 12717 12717 F DEBUG   : Process uptime: 0s
+01-02 09:49:54.799 12717 12717 F DEBUG   : Executable: /system/bin/app_process64
+01-02 09:49:54.799 12717 12717 F DEBUG   : Cmdline: com.google.android.bluetooth
+01-02 09:49:54.799 12717 12717 F DEBUG   : pid: 12613, ppid: 9249, tid: 12641, name: gd_stack_thread  >>> com.google.android.bluetooth <<<
+01-02 09:49:54.799 12717 12717 F DEBUG   : uid: 1002
+01-02 09:49:54.799 12717 12717 F DEBUG   : signal 6 (SIGABRT), code -1 (SI_QUEUE), fault addr --------
+01-02 09:49:54.799 12717 12717 F DEBUG   : Abort message: 'system/gd/hci/hci_layer.cc:94 abort_after_time_out: Done waiting for debug information after HCI timeout (RESET(0x0c03)) for 5000ms'
+01-02 09:49:54.799 12717 12717 F DEBUG   :     rax 0000000000000000  rbx 0000000000003145  rcx 00007d58808ceadd  rdx 0000000000000006
+01-02 09:49:54.799 12717 12717 F DEBUG   :     r8  00007d55356f1350  r9  00007d55356f1350  r10 00007d55356f1330  r11 0000000000000203
+01-02 09:49:54.799 12717 12717 F DEBUG   :     r12 0000000000000000  r13 00007d5535cdc2d4  r14 0000000000003161  r15 00007d55356f1330
+01-02 09:49:54.799 12717 12717 F DEBUG   :     rdi 0000000000003145  rsi 0000000000003161
+01-02 09:49:54.799 12717 12717 F DEBUG   :     rbp 00007d55356f13e0  rsp 00007d55356f1330  rip 00007d58808ceadd  err 0000000000000004
+01-02 09:49:54.799 12717 12717 F DEBUG   : 12 total frames
+01-02 09:49:54.799 12717 12717 F DEBUG   : backtrace:
+01-02 09:49:54.799 12717 12717 F DEBUG   :       #00 pc 0000000000059add  /apex/com.android.runtime/lib64/bionic/libc.so (abort+189) (BuildId: aa76614279c09bc4bbbbbec6ba4a811e)
+01-02 09:49:54.799 12717 12717 F DEBUG   :       #01 pc 00000000008ea8fc  /apex/com.android.art/lib64/libart.so (art::Runtime::Abort(char const*)+1612) (BuildId: ee39087e94b33f52a6702ae4ffb86dc0)
+01-02 09:49:54.800 12717 12717 F DEBUG   :       #02 pc 00000000000165be  /apex/com.android.art/lib64/libbase.so (android::base::SetAborter(std::__1::function<void (char const*)>&&)::$_0::__invoke(char const*)+62) (BuildId: 2ecca23d34d49b8e847226a61f55ed7d)
+01-02 09:49:54.800 12717 12717 F DEBUG   :       #03 pc 0000000000eeaa1d  /apex/com.android.bt/lib64/libbluetooth_jni.so (bluetooth::log_internal::vlog(bluetooth::log_internal::Level, char const*, bluetooth::log_internal::source_location, std::__1::basic_strin
+01-02 09:49:54.800 12717 12717 F DEBUG   :       #04 pc 0000000000c7a9fa  /apex/com.android.bt/lib64/libbluetooth_jni.so (void bluetooth::log::fatal<std::__1::basic_string<char, std::__1::char_traits<char>, std::__1::allocator<char>>, long long>(std::__1::basi
+01-02 09:49:54.800 12717 12717 F DEBUG   :       #05 pc 0000000000c786fb  /apex/com.android.bt/lib64/libbluetooth_jni.so (bluetooth::hci::abort_after_time_out(bluetooth::hci::OpCode)+91) (BuildId: a14e21d91e77485289fc5d3e82d04654)
+01-02 09:49:54.800 12717 12717 F DEBUG   :       #06 pc 0000000000b501b1  /apex/com.android.bt/lib64/libbluetooth_jni.so (bluetooth::os::Alarm::on_fire()+641) (BuildId: a14e21d91e77485289fc5d3e82d04654)
+01-02 09:49:54.800 12717 12717 F DEBUG   :       #07 pc 0000000000b5154c  /apex/com.android.bt/lib64/libbluetooth_jni.so (bluetooth::os::Reactor::Run()+1420) (BuildId: a14e21d91e77485289fc5d3e82d04654)
+01-02 09:49:54.800 12717 12717 F DEBUG   :       #08 pc 0000000000b52279  /apex/com.android.bt/lib64/libbluetooth_jni.so (bluetooth::os::Thread::run(std::__1::promise<void>)+553) (BuildId: a14e21d91e77485289fc5d3e82d04654)
+01-02 09:49:54.800 12717 12717 F DEBUG   :       #09 pc 0000000000b52487  /apex/com.android.bt/lib64/libbluetooth_jni.so (void* std::__1::__thread_proxy[abi:nn220000]<std::__1::tuple<std::__1::unique_ptr<std::__1::__thread_struct, std::__1::default_delete<std:
+01-02 09:49:54.800 12717 12717 F DEBUG   :       #10 pc 000000000008c7af  /apex/com.android.runtime/lib64/bionic/libc.so (__pthread_start(void*) (.__uniq.67847048707805468364044055584648682506)+63) (BuildId: aa76614279c09bc4bbbbbec6ba4a811e)
+01-02 09:49:54.800 12717 12717 F DEBUG   :       #11 pc 000000000008670d  /apex/com.android.runtime/lib64/bionic/libc.so (__start_thread+45) (BuildId: aa76614279c09bc4bbbbbec6ba4a811e)
+01-02 09:49:54.800 12717 12717 F DEBUG   : Note: To display stack pointer information, use the pbtombstone tool:
+01-02 09:49:54.800 12717 12717 F DEBUG   :         pbtombstone --display-sp tombstone_XX.pb
+01-02 09:49:54.870   360   360 E tombstoned: Tombstone written to: tombstone_22
+01-02 09:49:55.061     0     0 I init    : Untracked process (pid: 12717 name: (crash_dump64) ppid: 1 pgrp: 12716 state: Z) exited with status 0
+01-02 09:49:55.064     0     0 I init    : Untracked process (pid: 12717 name: (crash_dump64) ppid: 1 pgrp: 12716 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:49:55.079     0     0 I init    : Untracked process (pid: 12719 name: (gd_stack_thread) ppid: 1 pgrp: 12719 state: Z) exited with status 0
+01-02 09:49:55.095     0     0 I init    : Untracked process (pid: 12719 name: (gd_stack_thread) ppid: 1 pgrp: 12719 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:49:55.117  9323  9774 I ActivityManager: Process com.google.android.bluetooth (pid 12613) has died: psvc PER 
+01-02 09:49:55.117  9323  9774 I am_proc_died: [0,12613,com.google.android.bluetooth,-700,0]
+01-02 09:49:55.123   489   489 I swoff_hal: bluetooth_offload_hal::service: Bluetooth stack has died
+01-02 09:49:56.972   320 12634 I keystore2: system/security/keystore2/watchdog/src/lib.rs:371 - Watchdog thread idle -> terminating. Have a great day.
+01-02 09:50:19.235 12892 12892 W droid.bluetooth: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:50:19.238 12892 12892 W droid.bluetooth: AIBinder_linkToDeath is being called with a non-null cookie and no onUnlink callback set. Use AIBinder_DeathRecipient_setOnUnlinked to manage the lifetime of the cookie. This will become an abort.
+01-02 09:50:20.260 12892 12919 F bluetooth: system/gd/hci/hci_layer.cc:256 handle_command_response: Waiting for SET_EVENT_MASK(0x0c01), got RESET(0x0c03)
+01-02 09:50:20.260 12892 12919 F libc    : Fatal signal 6 (SIGABRT), code -1 (SI_QUEUE) in tid 12919 (gd_stack_thread), pid 12892 (droid.bluetooth)
+01-02 09:50:20.301 12942 12942 I crash_dump64: obtaining output fd from tombstoned, type: kDebuggerdTombstoneProto
+01-02 09:50:20.302   360   360 I tombstoned: received crash request for pid 12919
+01-02 09:50:20.324 12942 12942 E DEBUG   : failed to read process info: failed to open /proc/12892: No such file or directory
+01-02 09:50:20.739 12942 12942 F DEBUG   : *** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***
+01-02 09:50:20.739 12942 12942 F DEBUG   : Build fingerprint: 'google/sdk_gphone64_x86_64/emu64xa:17/CE2A.260420.051.A3/16571990:userdebug/dev-keys'
+01-02 09:50:20.739 12942 12942 F DEBUG   : Kernel Release: '6.12.81-android16-6-g4f69fc7b210c-ab16167562'
+01-02 09:50:20.739 12942 12942 F DEBUG   : Revision: '0'
+01-02 09:50:20.739 12942 12942 F DEBUG   : ABI: 'x86_64'
+01-02 09:50:20.739 12942 12942 F DEBUG   : Timestamp: 2027-01-02 09:50:20.324340330+0000
+01-02 09:50:20.739 12942 12942 F DEBUG   : Process uptime: 0s
+01-02 09:50:20.739 12942 12942 F DEBUG   : Executable: /system/bin/app_process64
+01-02 09:50:20.739 12942 12942 F DEBUG   : Cmdline: com.google.android.bluetooth
+01-02 09:50:20.739 12942 12942 F DEBUG   : pid: 12892, ppid: 9249, tid: 12919, name: gd_stack_thread  >>> com.google.android.bluetooth <<<
+01-02 09:50:20.739 12942 12942 F DEBUG   : uid: 1002
+01-02 09:50:20.739 12942 12942 F DEBUG   : signal 6 (SIGABRT), code -1 (SI_QUEUE), fault addr --------
+01-02 09:50:20.739 12942 12942 F DEBUG   : Abort message: 'system/gd/hci/hci_layer.cc:256 handle_command_response: Waiting for SET_EVENT_MASK(0x0c01), got RESET(0x0c03)'
+01-02 09:50:20.739 12942 12942 F DEBUG   :     rax 0000000000000000  rbx 000000000000325c  rcx 00007d58808ceadd  rdx 0000000000000006
+01-02 09:50:20.739 12942 12942 F DEBUG   :     r8  00007d552fc27130  r9  00007d552fc27130  r10 00007d552fc27110  r11 0000000000000203
+01-02 09:50:20.739 12942 12942 F DEBUG   :     r12 0000000000000000  r13 00007d552fef0827  r14 0000000000003277  r15 00007d552fc27110
+01-02 09:50:20.739 12942 12942 F DEBUG   :     rdi 000000000000325c  rsi 0000000000003277
+01-02 09:50:20.739 12942 12942 F DEBUG   :     rbp 00007d552fc271c0  rsp 00007d552fc27110  rip 00007d58808ceadd  err 0000000000000004
+01-02 09:50:20.739 12942 12942 F DEBUG   : 13 total frames
+01-02 09:50:20.739 12942 12942 F DEBUG   : backtrace:
+01-02 09:50:20.739 12942 12942 F DEBUG   :       #00 pc 0000000000059add  /apex/com.android.runtime/lib64/bionic/libc.so (abort+189) (BuildId: aa76614279c09bc4bbbbbec6ba4a811e)
+01-02 09:50:20.739 12942 12942 F DEBUG   :       #01 pc 00000000008ea8fc  /apex/com.android.art/lib64/libart.so (art::Runtime::Abort(char const*)+1612) (BuildId: ee39087e94b33f52a6702ae4ffb86dc0)
+01-02 09:50:20.739 12942 12942 F DEBUG   :       #02 pc 00000000000165be  /apex/com.android.art/lib64/libbase.so (android::base::SetAborter(std::__1::function<void (char const*)>&&)::$_0::__invoke(char const*)+62) (BuildId: 2ecca23d34d49b8e847226a61f55ed7d)
+01-02 09:50:20.739 12942 12942 F DEBUG   :       #03 pc 0000000000eeaa1d  /apex/com.android.bt/lib64/libbluetooth_jni.so (bluetooth::log_internal::vlog(bluetooth::log_internal::Level, char const*, bluetooth::log_internal::source_location, std::__1::basic_strin
+01-02 09:50:20.739 12942 12942 F DEBUG   :       #04 pc 0000000000c72ab0  /apex/com.android.bt/lib64/libbluetooth_jni.so (bluetooth::hci::HciLayer::impl::on_hci_event(bluetooth::hci::EventView)+15520) (BuildId: a14e21d91e77485289fc5d3e82d04654)
+01-02 09:50:20.739 12942 12942 F DEBUG   :       #05 pc 0000000000c75bae  /apex/com.android.bt/lib64/libbluetooth_jni.so (void base::internal::FunctorTraits<void (bluetooth::hci::HciLayer::impl::*)(bluetooth::hci::EventView), void>::Invoke<void (bluetooth::hci
+01-02 09:50:20.739 12942 12942 F DEBUG   :       #06 pc 0000000000c75a64  /apex/com.android.bt/lib64/libbluetooth_jni.so (base::internal::Invoker<base::internal::BindState<void (bluetooth::hci::HciLayer::impl::*)(bluetooth::hci::EventView), base::internal::Unr
+01-02 09:50:20.739 12942 12942 F DEBUG   :       #07 pc 0000000000b4e72a  /apex/com.android.bt/lib64/libbluetooth_jni.so (bluetooth::os::Handler::handle_all_queued_events()+346) (BuildId: a14e21d91e77485289fc5d3e82d04654)
+01-02 09:50:20.739 12942 12942 F DEBUG   :       #08 pc 0000000000b5154c  /apex/com.android.bt/lib64/libbluetooth_jni.so (bluetooth::os::Reactor::Run()+1420) (BuildId: a14e21d91e77485289fc5d3e82d04654)
+01-02 09:50:20.739 12942 12942 F DEBUG   :       #09 pc 0000000000b52279  /apex/com.android.bt/lib64/libbluetooth_jni.so (bluetooth::os::Thread::run(std::__1::promise<void>)+553) (BuildId: a14e21d91e77485289fc5d3e82d04654)
+01-02 09:50:20.739 12942 12942 F DEBUG   :       #10 pc 0000000000b52487  /apex/com.android.bt/lib64/libbluetooth_jni.so (void* std::__1::__thread_proxy[abi:nn220000]<std::__1::tuple<std::__1::unique_ptr<std::__1::__thread_struct, std::__1::default_delete<std:
+01-02 09:50:20.739 12942 12942 F DEBUG   :       #11 pc 000000000008c7af  /apex/com.android.runtime/lib64/bionic/libc.so (__pthread_start(void*) (.__uniq.67847048707805468364044055584648682506)+63) (BuildId: aa76614279c09bc4bbbbbec6ba4a811e)
+01-02 09:50:20.739 12942 12942 F DEBUG   :       #12 pc 000000000008670d  /apex/com.android.runtime/lib64/bionic/libc.so (__start_thread+45) (BuildId: aa76614279c09bc4bbbbbec6ba4a811e)
+01-02 09:50:20.739 12942 12942 F DEBUG   : Note: To display stack pointer information, use the pbtombstone tool:
+01-02 09:50:20.739 12942 12942 F DEBUG   :         pbtombstone --display-sp tombstone_XX.pb
+01-02 09:50:20.755   360   360 E tombstoned: Tombstone written to: tombstone_23
+01-02 09:50:20.936     0     0 I init    : Untracked process (pid: 12942 name: (crash_dump64) ppid: 1 pgrp: 12940 state: Z) exited with status 0
+01-02 09:50:20.938     0     0 I init    : Untracked process (pid: 12942 name: (crash_dump64) ppid: 1 pgrp: 12940 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:50:20.941     0     0 I init    : Untracked process (pid: 12944 name: (gd_stack_thread) ppid: 1 pgrp: 12944 state: Z) exited with status 0
+01-02 09:50:20.943     0     0 I init    : Untracked process (pid: 12944 name: (gd_stack_thread) ppid: 1 pgrp: 12944 state: Z) did not have an associated service entry and will not be reaped
+01-02 09:50:20.773   489   489 I swoff_hal: bluetooth_offload_hal::service: Bluetooth stack has died
+01-02 09:50:20.774  9323 10716 I ActivityManager: Process com.google.android.bluetooth (pid 12892) has died: psvc PER 
+01-02 09:50:20.774  9323 10716 I am_proc_died: [0,12892,com.google.android.bluetooth,-700,0]
+01-02 09:50:29.722   320 12912 I keystore2: system/security/keystore2/watchdog/src/lib.rs:371 - Watchdog thread idle -> terminating. Have a great day.
