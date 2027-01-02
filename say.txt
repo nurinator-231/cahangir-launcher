@@ -1,0 +1,27 @@
+salam  ->  Sabahın xeyir, Nurəli! | Necəsən? App, fayl, hava, məzənnə, hesab: nə lazımdır, yaz. Uzun söhbət üçün telefondakı mən daha yaxşıyam.
+salam necəsən  ->  Sabahın xeyir, Nurəli! | Necəsən? App, fayl, hava, məzənnə, hesab: nə lazımdır, yaz. Uzun söhbət üçün telefondakı mən daha yaxşıyam.
+saat neçədir  ->  08:00 | 2 yanvar, şənbə
+bu gün ayın neçəsidir  ->  2 yanvar, şənbə | 
+15*12+4  ->  184 | 15*12+4
+300-ün 20 faizi  ->  60 | 300 × 20%
+(2+3)*4^2  ->  80 | (2+3)*4^2
+2026  ->  - | 
+hava necədir  ->  8°, az buludlu | Bakı. Hiss olunan 4°, külək 14 km/saat. Gün ərzində 4…8°, yağış ehtimalı 3%. Open-Meteo
+sabah Gəncədə hava necə olacaq  ->  Sabah buludlu | Gəncə, -2…6°, yağış ehtimalı 0%. Open-Meteo
+100 dollar neçə manatdır  ->  170 manat | 100 dollar. Mərkəzi Bank, 2 yanvar. Bankların alış-satışı fərqlənir.
+5000 rubl neçə manat  ->  103,66 manat | 5 000 rubl. Mərkəzi Bank, 2 yanvar. Bankların alış-satışı fərqlənir.
+fotosintez nədir  ->  Fotosintez | Fotosintez — bitki və bir sıra başqa orqanizmdə gedən işıq enerjisinin kimyəvi enerjiyə çevrilməsi prosesidir. Fotosintez qanunauyğunluqla baş verən bir hadisədir. Bitkinin fotosintez prosesində iştirak edən əsas orqanı yarpağıdır. Vikipediya
+Nizami Gəncəvi kimdir  ->  Nizami Gəncəvi | Nizami Gəncəvi — fars dilli poeziyasının klassiki, orta əsrlər Şərqinin ən böyük şairlərindən biri, fars dilli epik ədəbiyyatın ən böyük romantik şairi, farsdilli epik poeziyaya danışıq dili və realistik stili gətirmiş şairdir. Vikipediya
+səsi artır  ->  ORDER louder | 
+kompüteri söndür  ->  ORDER off | 
+söndürmə  ->  ORDER stay | 
+kompüteri kilidlə  ->  ORDER lock | 
+növbəti mahnı  ->  ORDER next | 
+fizika  ->  - | 
+chrome aç  ->  - | 
+fizika telefona göndər  ->  - | 
+səs yazıları  ->  - | 
+louder True Səs artdı
+open True Notepad açıldı
+later True 08:00:48: çay
+rang: çay

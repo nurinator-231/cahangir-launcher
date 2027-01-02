@@ -1,0 +1,13 @@
+ok    starts and stays
+ok    its bar is on the screen
+      in front: Cahangir
+ok    typing notepad and Enter opens Notepad
+ok    and the bar goes away
+ok    Ctrl + Space brings it back
+ok    Esc puts it away
+ok    a second start does not make a second one
+ok    it only shows the first
+      hidden: 0 ms of processor in 15 s, memory 97 MB, private 64 MB
+ok    listens for the phone
+      files beside it: Cahangir.exe
+0 wrong
