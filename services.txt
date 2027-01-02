@@ -1,0 +1,262 @@
+01-02 09:31:01.995   680   695 I am_proc_died: [0,1102,WebViewLoader-x86_64,-700,0]
+01-02 09:31:13.614   680  1723 I am_proc_died: [0,1825,com.google.android.googlequicksearchbox:search,905,19]
+01-02 09:31:57.428  1359  1359 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: F with appInfoTitle: Files
+01-02 09:31:57.428  1359  1359 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: F with appInfoTitle: Files
+01-02 09:31:57.700  1359  1359 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: F with appInfoTitle: Files
+01-02 09:31:57.700  1359  1359 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: F with appInfoTitle: Files
+01-02 09:31:57.789  1359  1359 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: F with appInfoTitle: Files
+01-02 09:31:57.789  1359  1359 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: F with appInfoTitle: Files
+01-02 09:31:57.929  1359  1359 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: F with appInfoTitle: Files
+01-02 09:31:57.929  1359  1359 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: F with appInfoTitle: Files
+01-02 09:32:00.028     0     0 I init    : starting service 'idmap2d'...
+01-02 09:32:00.068     0     0 I init    : ... started service 'idmap2d' has pid 4117
+01-02 09:32:00.078     0     0 I init    : Control message: Processed ctl.start for 'idmap2d' from pid: 680 (system_server)
+01-02 09:32:02.819  1359  1359 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: F with appInfoTitle: Files
+01-02 09:32:02.821  1359  1359 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: F with appInfoTitle: Files
+01-02 09:32:03.541  1359  1359 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: F with appInfoTitle: Files
+01-02 09:32:03.541  1359  1359 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: F with appInfoTitle: Files
+01-02 09:32:03.664  1359  1359 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: F with appInfoTitle: Files
+01-02 09:32:03.667  1359  1359 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: F with appInfoTitle: Files
+01-02 09:32:03.826  1359  1359 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: F with appInfoTitle: Files
+01-02 09:32:03.826  1359  1359 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: F with appInfoTitle: Files
+01-02 09:32:04.798  1359  1359 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: F with appInfoTitle: Files
+01-02 09:32:04.799  1359  1359 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: F with appInfoTitle: Files
+01-02 09:32:05.078   680  1010 V WifiLastResortWatchdog: updateAvailableNetworks: size = 0
+01-02 09:32:05.078   680  1010 V WifiLastResortWatchdog: mWatchdogFeatureEnabled: true
+01-02 09:32:05.078   680  1010 V WifiLastResortWatchdog: mWatchdogAllowedToTrigger: true
+01-02 09:32:05.078   680  1010 V WifiLastResortWatchdog: mRecentAvailableNetworks: 1
+01-02 09:32:05.078   680  1010 V WifiLastResortWatchdog:  02:15:b2:00:00:01: "AndroidWifi" HasEverConnected: false, Failures: {Assoc: 0, Auth: 0, Dhcp: 0}, Age: 3
+01-02 09:32:05.078   680  1010 V WifiLastResortWatchdog: mSsidFailureCount:
+01-02 09:32:05.078   680  1010 V WifiLastResortWatchdog: "AndroidWifi": 1, HasEverConnected: false, Failures: {Assoc: 0, Auth: 0, Dhcp: 0}
+01-02 09:32:09.158   680  1010 V WifiLastResortWatchdog: updateAvailableNetworks: size = 0
+01-02 09:32:09.158   680  1010 V WifiLastResortWatchdog: mWatchdogFeatureEnabled: true
+01-02 09:32:09.158   680  1010 V WifiLastResortWatchdog: mWatchdogAllowedToTrigger: true
+01-02 09:32:09.158   680  1010 V WifiLastResortWatchdog: mRecentAvailableNetworks: 1
+01-02 09:32:09.158   680  1010 V WifiLastResortWatchdog:  02:15:b2:00:00:01: "AndroidWifi" HasEverConnected: false, Failures: {Assoc: 0, Auth: 0, Dhcp: 0}, Age: 4
+01-02 09:32:09.158   680  1010 V WifiLastResortWatchdog: mSsidFailureCount:
+01-02 09:32:09.158   680  1010 V WifiLastResortWatchdog: "AndroidWifi": 1, HasEverConnected: false, Failures: {Assoc: 0, Auth: 0, Dhcp: 0}
+01-02 09:32:10.168     0     0 I init    : Sending signal 9 to service 'idmap2d' (pid 4117) process group...
+01-02 09:32:10.019   680  1190 W OverlayManager: service 'idmap' died
+01-02 09:32:10.175     0     0 I init    : Control message: Processed ctl.stop for 'idmap2d' from pid: 680 (system_server)
+01-02 09:32:10.178     0     0 I init    : Service 'idmap2d' (pid 4117) received signal 9
+01-02 09:32:10.179     0     0 I init    : Sending signal 9 to service 'idmap2d' (pid 4117) process group...
+01-02 09:32:10.355  1414  2047 I HeterodyneSyncScheduler: Scheduling Phenotype for a PhenotypeSyncImmediately(16, com.google.android.platform.lmkd_native) one off with window [1, 2] in seconds [CONTEXT service_id=51 ]
+01-02 09:32:11.008  1359  1359 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: F with appInfoTitle: Files
+01-02 09:32:11.009  1359  1359 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: F with appInfoTitle: Files
+01-02 09:32:12.228  1359  1359 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: F with appInfoTitle: Files
+01-02 09:32:12.228  1359  1359 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: F with appInfoTitle: Files
+01-02 09:32:16.712     0     0 I init    : processing action (persist.device_config.lmkd_native.thrashing_limit_critical=*) from (/system/etc/init/lmkd.rc:47)
+01-02 09:32:16.728     0     0 I init    : processing action (lmkd.reinit=1) from (/system/etc/init/lmkd.rc:10)
+01-02 09:32:16.735     0     0 I init    : starting service 'exec 22 (/system/bin/lmkd --reinit)'...
+01-02 09:32:16.756     0     0 I init    : ... started service 'exec 22 (/system/bin/lmkd --reinit)' has pid 4653
+01-02 09:32:16.631   225   225 I lowmemorykiller: lmkd data connection established
+01-02 09:32:17.233  1098  1195 V WindowManagerShell: Transition animation finished (aborted=false), notifying core (#12) android.os.BinderProxy@687e4d@0
+01-02 09:32:17.258   225   225 I lowmemorykiller: Wakeup counter is reset from 0 to 0
+01-02 09:32:17.258   225   225 I lowmemorykiller: Using psi monitors for memory pressure detection
+01-02 09:32:17.258   225   225 I lowmemorykiller: Properties reinitilized
+01-02 09:32:17.259  4653  4653 I lowmemorykiller: lmkd updated properties successfully
+01-02 09:32:17.259   225   225 I lowmemorykiller: lmkd data connection dropped
+01-02 09:32:17.259   225   225 I lowmemorykiller: closing lmkd data connection
+01-02 09:32:17.415     0     0 I init    : Service 'exec 22 (/system/bin/lmkd --reinit)' (pid 4653) exited with status 0 oneshot service took 0.671000 seconds in background
+01-02 09:32:17.427     0     0 I init    : Sending signal 9 to service 'exec 22 (/system/bin/lmkd --reinit)' (pid 4653) process group...
+01-02 09:32:19.425   680  1010 V WifiLastResortWatchdog: updateAvailableNetworks: size = 0
+01-02 09:32:19.428   680  1010 V WifiLastResortWatchdog: mWatchdogFeatureEnabled: true
+01-02 09:32:19.428   680  1010 V WifiLastResortWatchdog: mWatchdogAllowedToTrigger: true
+01-02 09:32:19.428   680  1010 V WifiLastResortWatchdog: mRecentAvailableNetworks: 1
+01-02 09:32:19.428   680  1010 V WifiLastResortWatchdog:  02:15:b2:00:00:01: "AndroidWifi" HasEverConnected: false, Failures: {Assoc: 0, Auth: 0, Dhcp: 0}, Age: 5
+01-02 09:32:19.428   680  1010 V WifiLastResortWatchdog: mSsidFailureCount:
+01-02 09:32:19.428   680  1010 V WifiLastResortWatchdog: "AndroidWifi": 1, HasEverConnected: false, Failures: {Assoc: 0, Auth: 0, Dhcp: 0}
+01-02 09:32:20.403   252  3478 I keystore2: system/security/keystore2/watchdog/src/lib.rs:377 - Watchdog thread idle -> terminating. Have a great day.
+01-02 09:32:27.653   680  1010 V WifiLastResortWatchdog: updateAvailableNetworks: size = 0
+01-02 09:32:27.653   680  1010 V WifiLastResortWatchdog: mWatchdogFeatureEnabled: true
+01-02 09:32:27.653   680  1010 V WifiLastResortWatchdog: mWatchdogAllowedToTrigger: true
+01-02 09:32:27.653   680  1010 V WifiLastResortWatchdog: mRecentAvailableNetworks: 1
+01-02 09:32:27.653   680  1010 V WifiLastResortWatchdog:  02:15:b2:00:00:01: "AndroidWifi" HasEverConnected: false, Failures: {Assoc: 0, Auth: 0, Dhcp: 0}, Age: 6
+01-02 09:32:27.653   680  1010 V WifiLastResortWatchdog: mSsidFailureCount:
+01-02 09:32:27.653   680  1010 V WifiLastResortWatchdog: "AndroidWifi": 1, HasEverConnected: false, Failures: {Assoc: 0, Auth: 0, Dhcp: 0}
+01-02 09:32:49.892   680   772 W ActivityTaskManager: Force removing ActivityRecord{164485215 u0 com.cahangir.asistan/.MainActivity t8 f}}: app died, no saved state
+01-02 09:32:49.892   680   772 I wm_finish_activity: [0,164485215,8,com.cahangir.asistan/.MainActivity,proc died without state saved]
+01-02 09:32:50.112     0     0 I init    : Service 'adbd' (pid 550) exited with status 0
+01-02 09:32:50.120     0     0 I init    : Sending signal 9 to service 'adbd' (pid 550) process group...
+01-02 09:32:50.128     0     0 I init    : Untracked pid 2075 exited with status 0
+01-02 09:32:50.133     0     0 I init    : Untracked pid 2075 did not have an associated service entry and will not be reaped
+01-02 09:32:50.140     0     0 I init    : starting service 'adbd'...
+01-02 09:32:50.141     0     0 I init    : Created socket '/dev/socket/adbd', mode 660, user 1000, group 1000
+01-02 09:32:50.253     0     0 I init    : ... started service 'adbd' has pid 5235
+01-02 09:32:50.455  1098  1195 V WindowManagerShell: Transition animation finished (aborted=false), notifying core (#13) android.os.BinderProxy@f9ff95@0
+01-02 09:32:55.063  2631  4779 V NativeCrypto: Read error: ssl=0x7afb26815318: I/O error during system call, Software caused connection abort
+01-02 09:33:12.242     0     0 I binder  : undelivered transaction 300652, process died.
+01-02 09:33:12.298  1732  2004 I xyq     : processToken binder died, :search process likely died
+01-02 09:33:12.298  1732  2004 I Opa2NgaEvent: Search process died, resetting state.
+01-02 09:33:12.298  1732  2004 W OpaStateMachine: Search process died, entering IDLE
+01-02 09:33:12.320   680  1724 I ActivityManager: Process com.google.android.googlequicksearchbox:search (pid 2218) has died: cch+5 CEM 
+01-02 09:33:12.321   680  1724 I am_proc_died: [0,2218,com.google.android.googlequicksearchbox:search,905,19]
+01-02 09:33:14.447   680  1010 V WifiLastResortWatchdog: updateAvailableNetworks: size = 0
+01-02 09:33:14.447   680  1010 V WifiLastResortWatchdog: mWatchdogFeatureEnabled: true
+01-02 09:33:14.447   680  1010 V WifiLastResortWatchdog: mWatchdogAllowedToTrigger: true
+01-02 09:33:14.447   680  1010 V WifiLastResortWatchdog: mRecentAvailableNetworks: 1
+01-02 09:33:14.447   680  1010 V WifiLastResortWatchdog:  02:15:b2:00:00:01: "AndroidWifi" HasEverConnected: false, Failures: {Assoc: 0, Auth: 0, Dhcp: 0}, Age: 7
+01-02 09:33:14.447   680  1010 V WifiLastResortWatchdog: mSsidFailureCount:
+01-02 09:33:14.447   680  1010 V WifiLastResortWatchdog: "AndroidWifi": 1, HasEverConnected: false, Failures: {Assoc: 0, Auth: 0, Dhcp: 0}
+01-02 09:33:15.570  1098  1195 V WindowManagerShell: Transition animation finished (aborted=false), notifying core (#14) android.os.BinderProxy@8db5ae6@0
+01-02 09:33:18.350   680  1010 V WifiLastResortWatchdog: updateAvailableNetworks: size = 0
+01-02 09:33:18.350   680  1010 V WifiLastResortWatchdog: mWatchdogFeatureEnabled: true
+01-02 09:33:18.350   680  1010 V WifiLastResortWatchdog: mWatchdogAllowedToTrigger: true
+01-02 09:33:18.350   680  1010 V WifiLastResortWatchdog: mRecentAvailableNetworks: 1
+01-02 09:33:18.350   680  1010 V WifiLastResortWatchdog:  02:15:b2:00:00:01: "AndroidWifi" HasEverConnected: false, Failures: {Assoc: 0, Auth: 0, Dhcp: 0}, Age: 8
+01-02 09:33:18.350   680  1010 V WifiLastResortWatchdog: mSsidFailureCount:
+01-02 09:33:18.350   680  1010 V WifiLastResortWatchdog: "AndroidWifi": 1, HasEverConnected: false, Failures: {Assoc: 0, Auth: 0, Dhcp: 0}
+01-02 09:33:47.452   680  1010 V WifiLastResortWatchdog: updateAvailableNetworks: size = 0
+01-02 09:33:47.452   680  1010 V WifiLastResortWatchdog: mWatchdogFeatureEnabled: true
+01-02 09:33:47.452   680  1010 V WifiLastResortWatchdog: mWatchdogAllowedToTrigger: true
+01-02 09:33:47.452   680  1010 V WifiLastResortWatchdog: mRecentAvailableNetworks: 1
+01-02 09:33:47.452   680  1010 V WifiLastResortWatchdog:  02:15:b2:00:00:01: "AndroidWifi" HasEverConnected: false, Failures: {Assoc: 0, Auth: 0, Dhcp: 0}, Age: 9
+01-02 09:33:47.452   680  1010 V WifiLastResortWatchdog: mSsidFailureCount:
+01-02 09:33:47.452   680  1010 V WifiLastResortWatchdog: "AndroidWifi": 1, HasEverConnected: false, Failures: {Assoc: 0, Auth: 0, Dhcp: 0}
+01-02 09:34:32.935   680  1724 W ActivityTaskManager: Force removing ActivityRecord{15648243 u0 com.cahangir.asistan/.MainActivity t9 f}}: app died, no saved state
+01-02 09:34:32.935   680  1724 I wm_finish_activity: [0,15648243,9,com.cahangir.asistan/.MainActivity,proc died without state saved]
+01-02 09:34:33.347  1098  1195 V WindowManagerShell: Transition animation finished (aborted=false), notifying core (#15) android.os.BinderProxy@b23be4f@0
+01-02 09:34:33.681  1098  1195 V WindowManagerShell: Transition animation finished (aborted=false), notifying core (#16) android.os.BinderProxy@ab32847@0
+01-02 09:34:47.632  1359  1359 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: F with appInfoTitle: Files
+01-02 09:34:47.632  1359  1359 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: F with appInfoTitle: Files
+01-02 09:34:55.470   680  2189 W ActivityTaskManager: Force removing ActivityRecord{266544517 u0 com.cahangir.asistan/.MainActivity t10 f}}: app died, no saved state
+01-02 09:34:55.470   680  2189 I wm_finish_activity: [0,266544517,10,com.cahangir.asistan/.MainActivity,proc died without state saved]
+01-02 09:34:56.078  1098  1195 V WindowManagerShell: Transition animation finished (aborted=false), notifying core (#17) android.os.BinderProxy@5d57d59@0
+01-02 09:34:56.483  1098  1195 V WindowManagerShell: Transition animation finished (aborted=false), notifying core (#18) android.os.BinderProxy@3afb6a1@0
+01-02 09:34:57.012     0     0 I binder  : undelivered transaction 351602, process died.
+01-02 09:35:13.895   680   680 I Telecom : CallAnomalyWatchdog: maybePostCleanupTask; callId=TC@1, state=CONNECTING, createConnComplete=false: TSI.hCI->CM.fOCP->CM.sOCPA->CM.dSMCP->CM.mROC->CM.dSPA->CM.pASP@AUU🔒
+01-02 09:35:13.903   680   680 E Telecom : 	at com.android.server.telecom.CallAnomalyWatchdog.onCallAdded(CallAnomalyWatchdog.java:194)
+01-02 09:35:14.148  1098  1195 V WindowManagerShell: Transition animation finished (aborted=false), notifying core (#19) android.os.BinderProxy@77457b0@0
+01-02 09:35:15.106  1098  1195 V WindowManagerShell: Transition animation finished (aborted=false), notifying core (#20) android.os.BinderProxy@4875ae3@1
+01-02 09:35:15.773   680   695 I Telecom : CallAnomalyWatchdog: maybePostCleanupTask; callId=TC@1, state=CONNECTING, createConnComplete=true: (...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC(cap/cast)@E-E-AVA🔒
+01-02 09:35:15.780   680   695 I Telecom : CallAnomalyWatchdog: onCallStateChanged: call=[Call id=TC@1, state=DIALING, tpac=ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, 1, UserHandle{0}, cmgr=ComponentInfo{com.and
+01-02 09:35:15.780   680   695 I Telecom : CallAnomalyWatchdog: maybePostCleanupTask; callId=TC@1, state=DIALING, createConnComplete=true: (...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC(cap/cast)@E-E-AVA🔒
+01-02 09:35:17.551  1098  1195 V WindowManagerShell: Transition animation finished (aborted=false), notifying core (#21) android.os.BinderProxy@7a27258@0
+01-02 09:35:17.967   680  2213 I Telecom : CallAnomalyWatchdog: onCallStateChanged: call=[Call id=TC@1, state=ACTIVE, tpac=ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, 1, UserHandle{0}, cmgr=ComponentInfo{com.andr
+01-02 09:35:17.967   680  2213 I Telecom : CallAnomalyWatchdog: maybePostCleanupTask; callId=TC@1, state=ACTIVE, createConnComplete=true: CSW.sA(cap)@AWo🔒
+01-02 09:35:19.111  1359  1359 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: F with appInfoTitle: Files
+01-02 09:35:19.112  1359  1359 D AlphabeticalAppsList: addAppsWithSections: adding sectionName: F with appInfoTitle: Files
+01-02 09:35:24.168  1098  1195 V WindowManagerShell: Transition animation finished (aborted=false), notifying core (#22) android.os.BinderProxy@419947e@0
+01-02 09:35:50.028   680  1581 W ActivityTaskManager: Force removing ActivityRecord{145571698 u0 com.cahangir.asistan/.MainActivity t14 f}}: app died, no saved state
+01-02 09:35:50.029   680  1581 I wm_finish_activity: [0,145571698,14,com.cahangir.asistan/.MainActivity,proc died without state saved]
+01-02 09:35:51.152  1098  1195 V WindowManagerShell: Transition animation finished (aborted=false), notifying core (#23) android.os.BinderProxy@6f150d9@0
+01-02 09:36:26.509     0     0 I init    : processing action (persist.device_config.lmkd_native.thrashing_limit_critical=*) from (/system/etc/init/lmkd.rc:47)
+01-02 09:36:26.522     0     0 I init    : processing action (lmkd.reinit=1) from (/system/etc/init/lmkd.rc:10)
+01-02 09:36:26.581     0     0 I init    : starting service 'exec 23 (/system/bin/lmkd --reinit)'...
+01-02 09:36:26.637     0     0 I init    : ... started service 'exec 23 (/system/bin/lmkd --reinit)' has pid 7235
+01-02 09:36:26.651     0     0 I init    : Command 'exec_background /system/bin/lmkd --reinit' action=lmkd.reinit=1 (/system/etc/init/lmkd.rc:11) took 69ms and succeeded
+01-02 09:36:26.561   225   225 I lowmemorykiller: lmkd data connection established
+01-02 09:36:26.615   225   225 I lowmemorykiller: Wakeup counter is reset from 0 to 0
+01-02 09:36:26.615   225   225 I lowmemorykiller: Using psi monitors for memory pressure detection
+01-02 09:36:26.615   225   225 I lowmemorykiller: Properties reinitilized
+01-02 09:36:26.615  7235  7235 I lowmemorykiller: lmkd updated properties successfully
+01-02 09:36:26.615   225   225 I lowmemorykiller: lmkd data connection dropped
+01-02 09:36:26.615   225   225 I lowmemorykiller: closing lmkd data connection
+01-02 09:36:26.770     0     0 I init    : Service 'exec 23 (/system/bin/lmkd --reinit)' (pid 7235) exited with status 0 oneshot service took 0.156000 seconds in background
+01-02 09:36:26.773     0     0 I init    : Sending signal 9 to service 'exec 23 (/system/bin/lmkd --reinit)' (pid 7235) process group...
+01-02 09:36:27.479   680  1010 V WifiLastResortWatchdog: updateAvailableNetworks: size = 0
+01-02 09:36:27.479   680  1010 V WifiLastResortWatchdog: mWatchdogFeatureEnabled: true
+01-02 09:36:27.479   680  1010 V WifiLastResortWatchdog: mWatchdogAllowedToTrigger: true
+01-02 09:36:27.479   680  1010 V WifiLastResortWatchdog: mRecentAvailableNetworks: 0
+01-02 09:36:27.479   680  1010 V WifiLastResortWatchdog: mSsidFailureCount:
+01-02 09:39:07.565   680  1010 V WifiLastResortWatchdog: updateAvailableNetworks: size = 0
+01-02 09:39:07.565   680  1010 V WifiLastResortWatchdog: mWatchdogFeatureEnabled: true
+01-02 09:39:07.565   680  1010 V WifiLastResortWatchdog: mWatchdogAllowedToTrigger: true
+01-02 09:39:07.565   680  1010 V WifiLastResortWatchdog: mRecentAvailableNetworks: 0
+01-02 09:39:07.565   680  1010 V WifiLastResortWatchdog: mSsidFailureCount:
+01-02 09:40:42.835   225   225 I lowmemorykiller: Kill 'com.android.printspooler' (1739), uid 10129, oom_score_adj 985 to free 104084kB rss, 5248kB swap; reason: low watermark is breached
+01-02 09:40:42.864   225   230 E lowmemorykiller: process_mrelease 1739 failed: No such process
+01-02 09:40:43.019     0     0 I binder  : undelivered transaction 385086, process died.
+01-02 09:40:43.022     0     0 I binder  : undelivered transaction 380407, process died.
+01-02 09:40:42.872   225   225 I lowmemorykiller: Kill 'com.android.bluetooth' (1305), uid 1002, oom_score_adj 985 to free 101212kB rss, 6784kB swap; reason: low watermark is breached
+01-02 09:40:43.072     0     0 I binder  : undelivered transaction 385087, process died.
+01-02 09:40:43.077     0     0 I binder  : undelivered transaction 380408, process died.
+01-02 09:40:43.023   225   225 I lowmemorykiller: Kill 'com.google.android.googlesdksetup' (1277), uid 10180, oom_score_adj 985 to free 119724kB rss, 6484kB swap; reason: low watermark is breached
+01-02 09:40:43.043   225   230 E lowmemorykiller: process_mrelease 1277 failed: No such process
+01-02 09:40:43.059   680  1185 I ActivityManager: Process com.android.printspooler (pid 1739) has died: cch+85 CEM 
+01-02 09:40:43.059   680  1185 I am_proc_died: [0,1739,com.android.printspooler,985,19]
+01-02 09:40:43.063   225   225 I lowmemorykiller: Kill 'com.android.carrierconfig' (2304), uid 10181, oom_score_adj 985 to free 103356kB rss, 5512kB swap; reason: low watermark is breached
+01-02 09:40:43.072   680  2214 I ActivityManager: Process com.android.bluetooth (pid 1305) has died: cch+85 CEM 
+01-02 09:40:43.075   680  2212 I StatusBarManagerService: binder died for pkg=com.google.android.googlesdksetup
+01-02 09:40:43.075   680  2214 I am_proc_died: [0,1305,com.android.bluetooth,985,19]
+01-02 09:40:43.079   680  1185 I ActivityManager: Process com.google.android.googlesdksetup (pid 1277) has died: cch+85 CEM 
+01-02 09:40:43.080   680  1185 I am_proc_died: [0,1277,com.google.android.googlesdksetup,985,19]
+01-02 09:40:43.212     0     0 I binder  : undelivered transaction 385088, process died.
+01-02 09:40:43.216     0     0 I binder  : undelivered transaction 372605, process died.
+01-02 09:40:43.123   225   225 I lowmemorykiller: Kill 'com.android.externalstorage' (2570), uid 10094, oom_score_adj 975 to free 103132kB rss, 6768kB swap; reason: low watermark is breached
+01-02 09:40:43.489     0     0 I binder  : undelivered transaction 372645, process died.
+01-02 09:40:43.493     0     0 I binder  : undelivered transaction 372673, process died.
+01-02 09:40:43.497     0     0 I binder  : undelivered transaction 372694, process died.
+01-02 09:40:43.507     0     0 I binder  : undelivered transaction 373243, process died.
+01-02 09:40:43.625   680  2215 I ActivityManager: Process com.android.externalstorage (pid 2570) has died: cch+75 CEM 
+01-02 09:40:43.625   680  2215 I am_proc_died: [0,2570,com.android.externalstorage,975,19]
+01-02 09:40:43.632   680  1190 I ActivityManager: Process com.android.carrierconfig (pid 2304) has died: cch+85 CEM 
+01-02 09:40:43.632   680  1190 I am_proc_died: [0,2304,com.android.carrierconfig,985,19]
+01-02 09:41:47.701   680  1010 V WifiLastResortWatchdog: updateAvailableNetworks: size = 0
+01-02 09:41:47.701   680  1010 V WifiLastResortWatchdog: mWatchdogFeatureEnabled: true
+01-02 09:41:47.701   680  1010 V WifiLastResortWatchdog: mWatchdogAllowedToTrigger: true
+01-02 09:41:47.701   680  1010 V WifiLastResortWatchdog: mRecentAvailableNetworks: 0
+01-02 09:41:47.701   680  1010 V WifiLastResortWatchdog: mSsidFailureCount:
+01-02 09:43:14.767   680  2213 W ActivityTaskManager: Force removing ActivityRecord{195794892 u0 com.cahangir.asistan/.MainActivity t15 f}}: app died, no saved state
+01-02 09:43:14.767   680  2213 I wm_finish_activity: [0,195794892,15,com.cahangir.asistan/.MainActivity,proc died without state saved]
+01-02 09:43:15.280     0     0 I binder  : undelivered transaction 498427, process died.
+01-02 09:43:15.532  1098  1195 V WindowManagerShell: Transition animation finished (aborted=false), notifying core (#24) android.os.BinderProxy@9e61b2e@0
+01-02 09:43:16.000  1098  1195 V WindowManagerShell: Transition animation finished (aborted=false), notifying core (#25) android.os.BinderProxy@88dc0c7@1
+01-02 09:44:27.685   680  1010 V WifiLastResortWatchdog: updateAvailableNetworks: size = 0
+01-02 09:44:27.685   680  1010 V WifiLastResortWatchdog: mWatchdogFeatureEnabled: true
+01-02 09:44:27.685   680  1010 V WifiLastResortWatchdog: mWatchdogAllowedToTrigger: true
+01-02 09:44:27.685   680  1010 V WifiLastResortWatchdog: mRecentAvailableNetworks: 0
+01-02 09:44:27.685   680  1010 V WifiLastResortWatchdog: mSsidFailureCount:
+01-02 09:45:37.352     0     0 I binder  : undelivered transaction 534585, process died.
+01-02 09:47:07.551   680  1010 V WifiLastResortWatchdog: updateAvailableNetworks: size = 0
+01-02 09:47:07.551   680  1010 V WifiLastResortWatchdog: mWatchdogFeatureEnabled: true
+01-02 09:47:07.551   680  1010 V WifiLastResortWatchdog: mWatchdogAllowedToTrigger: true
+01-02 09:47:07.551   680  1010 V WifiLastResortWatchdog: mRecentAvailableNetworks: 0
+01-02 09:47:07.551   680  1010 V WifiLastResortWatchdog: mSsidFailureCount:
+01-02 09:49:47.682   680  1010 V WifiLastResortWatchdog: updateAvailableNetworks: size = 0
+01-02 09:49:47.682   680  1010 V WifiLastResortWatchdog: mWatchdogFeatureEnabled: true
+01-02 09:49:47.682   680  1010 V WifiLastResortWatchdog: mWatchdogAllowedToTrigger: true
+01-02 09:49:47.682   680  1010 V WifiLastResortWatchdog: mRecentAvailableNetworks: 0
+01-02 09:49:47.682   680  1010 V WifiLastResortWatchdog: mSsidFailureCount:
+01-02 09:50:47.207   680  1185 W ActivityTaskManager: Force removing ActivityRecord{243591407 u0 com.cahangir.asistan/.MainActivity t16 f}}: app died, no saved state
+01-02 09:50:47.207   680  1185 I wm_finish_activity: [0,243591407,16,com.cahangir.asistan/.MainActivity,proc died without state saved]
+01-02 09:50:47.841     0     0 I binder  : undelivered transaction 649506, process died.
+01-02 09:50:47.849     0     0 I binder  : undelivered transaction 649050, process died.
+01-02 09:50:47.853     0     0 I binder  : undelivered transaction 649505, process died.
+01-02 09:50:48.039  1098  1195 V WindowManagerShell: Transition animation finished (aborted=false), notifying core (#26) android.os.BinderProxy@964f79b@0
+01-02 09:50:48.543  1098  1195 V WindowManagerShell: Transition animation finished (aborted=false), notifying core (#27) android.os.BinderProxy@171914@1
+01-02 09:52:27.623   680  1010 V WifiLastResortWatchdog: updateAvailableNetworks: size = 0
+01-02 09:52:27.623   680  1010 V WifiLastResortWatchdog: mWatchdogFeatureEnabled: true
+01-02 09:52:27.623   680  1010 V WifiLastResortWatchdog: mWatchdogAllowedToTrigger: true
+01-02 09:52:27.623   680  1010 V WifiLastResortWatchdog: mRecentAvailableNetworks: 0
+01-02 09:52:27.623   680  1010 V WifiLastResortWatchdog: mSsidFailureCount:
+01-02 09:53:54.695   225   225 I lowmemorykiller: Kill 'com.google.android.onetimeinitializer' (3166), uid 10143, oom_score_adj 985 to free 84444kB rss, 22016kB swap; reason: low watermark is breached
+01-02 09:53:54.714   225   231 E lowmemorykiller: process_mrelease 3166 failed: No such process
+01-02 09:53:54.722   225   225 I lowmemorykiller: Kill 'com.android.managedprovisioning' (2415), uid 10109, oom_score_adj 985 to free 89772kB rss, 22912kB swap; reason: low watermark is breached
+01-02 09:53:54.876     0     0 I binder  : undelivered transaction 385077, process died.
+01-02 09:53:54.883     0     0 I binder  : undelivered transaction 498251, process died.
+01-02 09:53:54.889     0     0 I binder  : undelivered transaction 502669, process died.
+01-02 09:53:54.891     0     0 I binder  : undelivered transaction 648942, process died.
+01-02 09:53:54.740   680  2211 I ActivityManager: Process com.google.android.onetimeinitializer (pid 3166) has died: cch+85 CEM 
+01-02 09:53:54.741   225   225 I lowmemorykiller: Kill 'com.android.imsserviceentitlement' (2505), uid 10131, oom_score_adj 985 to free 88076kB rss, 22628kB swap; reason: low watermark is breached
+01-02 09:53:54.745   680  2211 I am_proc_died: [0,3166,com.google.android.onetimeinitializer,985,19]
+01-02 09:53:54.909     0     0 I binder  : undelivered transaction 380398, process died.
+01-02 09:53:54.911     0     0 I binder  : undelivered transaction 385078, process died.
+01-02 09:53:54.912     0     0 I binder  : undelivered transaction 498252, process died.
+01-02 09:53:54.923     0     0 I binder  : undelivered transaction 502670, process died.
+01-02 09:53:54.925     0     0 I binder  : undelivered transaction 648943, process died.
+01-02 09:53:54.784   680  2207 I ActivityManager: Process com.android.managedprovisioning (pid 2415) has died: cch+85 CEM 
+01-02 09:53:54.784   680  2207 I am_proc_died: [0,2415,com.android.managedprovisioning,985,19]
+01-02 09:53:54.937     0     0 I binder  : undelivered transaction 380399, process died.
+01-02 09:53:54.804   225   225 I lowmemorykiller: Kill 'com.android.carrierdefaultapp' (2920), uid 10115, oom_score_adj 985 to free 87060kB rss, 23156kB swap; reason: low watermark is breached
+01-02 09:53:54.805   680  2213 I ActivityManager: Process com.android.imsserviceentitlement (pid 2505) has died: cch+85 CEM 
+01-02 09:53:54.805   680  2213 I am_proc_died: [0,2505,com.android.imsserviceentitlement,985,19]
+01-02 09:53:54.819   680  2215 I ActivityManager: Process com.android.carrierdefaultapp (pid 2920) has died: cch+85 CEM 
+01-02 09:53:54.819   680  2215 I am_proc_died: [0,2920,com.android.carrierdefaultapp,985,19]
+01-02 09:53:54.839   225   230 W lowmemorykiller: Failed to open /proc/2920/task; errno=2: process pid(2920) might have died
+01-02 09:53:54.839   225   230 E lowmemorykiller: process_mrelease 2920 failed: No such process
+01-02 09:53:55.523   225   225 I lowmemorykiller: Kill 'com.android.cellbroadcastreceiver' (1932), uid 10099, oom_score_adj 985 to free 84692kB rss, 23140kB swap; reason: low watermark is breached
+01-02 09:53:55.532   680  2215 I ActivityManager: Process com.android.cellbroadcastreceiver (pid 1932) has died: cch+85 CEM 
+01-02 09:53:55.532   680  2215 I am_proc_died: [0,1932,com.android.cellbroadcastreceiver,985,19]
+01-02 09:53:55.542   225   231 W lowmemorykiller: Failed to open /proc/1932/task; errno=2: process pid(1932) might have died
+01-02 09:53:55.545   225   231 E lowmemorykiller: process_mrelease 1932 failed: No such process
