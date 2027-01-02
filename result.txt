@@ -1,0 +1,94 @@
+Starting a Gradle Daemon (subsequent builds will be faster)
+> Task :checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :processResources NO-SOURCE
+> Task :compileKotlin
+> Task :compileJava NO-SOURCE
+> Task :classes UP-TO-DATE
+
+> Task :run
+WARNING: A restricted method in java.lang.System has been called
+WARNING: java.lang.System::loadLibrary has been called by com.google.ai.edge.litertlm.NativeLibraryLoader in an unnamed module (file:/home/runner/.gradle/caches/modules-2/files-2.1/com.google.ai.edge.litertlm/litertlm-jvm/0.20.0/cb9fb94a37ce9775c6f716d1824e6b345babfeaf/litertlm-jvm-0.20.0.jar)
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
+WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+
+WARNING: Logging before InitGoogle() is written to STDERR
+W0000 00:00:1798875867.854238    2528 litert_lm_loader.cc:580] TFLite model type: tf_lite_vision_encoder not found for backend constraints. Skipping.
+W0000 00:00:1798875867.854267    2528 litert_lm_loader.cc:580] TFLite model type: tf_lite_audio_encoder_hw not found for backend constraints. Skipping.
+W0000 00:00:1798875867.854252    2548 litert_lm_loader.cc:441] Section not found: SP_Tokenizer (tf_lite_prefill_decode)
+W0000 00:00:1798875867.854281    2548 litert_lm_loader.cc:441] Section not found: SP_Tokenizer
+W0000 00:00:1798875867.854283    2548 litert_lm_loader.cc:441] Section not found: HF_Tokenizer_Zlib (tf_lite_prefill_decode)
+W0000 00:00:1798875867.854269    2528 litert_lm_loader.cc:598] TFLite model type: tf_lite_vision_encoder not found for prefer activation type. Use system's default backend activation type. System's default activation type for Text decoder is fp16. Vision encoder and audio encoder default is fp32.
+W0000 00:00:1798875867.854288    2528 litert_lm_loader.cc:598] TFLite model type: tf_lite_audio_encoder_hw not found for prefer activation type. Use system's default backend activation type. System's default activation type for Text decoder is fp16. Vision encoder and audio encoder default is fp32.
+INFO: [environment.cc:36] Creating LiteRT environment with options
+INFO: [accelerator_registry.cc:54] RegisterAccelerator: ptr=0x7f8df6f11940, name=CpuAccelerator
+INFO: [cpu_registry.cc:75] XNNPACK CPU accelerator registered.
+INFO: [magic_number_utils.cc:102] Loaded: num_subgraphs=1190, num_signatures=7
+INFO: [magic_number_utils.cc:110]   signature=prefill_1024, subgraph_index=0, num_tensors=1105, num_inputs=68, num_outputs=64, num_ops=446
+INFO: [magic_number_utils.cc:110]   signature=prefill_256, subgraph_index=1, num_tensors=1105, num_inputs=68, num_outputs=64, num_ops=446
+INFO: [magic_number_utils.cc:110]   signature=prefill_64, subgraph_index=2, num_tensors=1105, num_inputs=68, num_outputs=64, num_ops=446
+INFO: [magic_number_utils.cc:110]   signature=prefill_16, subgraph_index=3, num_tensors=1105, num_inputs=68, num_outputs=64, num_ops=446
+INFO: [magic_number_utils.cc:110]   signature=prefill_4, subgraph_index=4, num_tensors=1105, num_inputs=68, num_outputs=64, num_ops=446
+INFO: [magic_number_utils.cc:110]   signature=prefill_1, subgraph_index=5, num_tensors=1112, num_inputs=68, num_outputs=64, num_ops=458
+INFO: [magic_number_utils.cc:110]   signature=decode, subgraph_index=6, num_tensors=1112, num_inputs=68, num_outputs=65, num_ops=473
+INFO: [magic_number_utils.cc:114] Magic number configs: num_configs=1
+INFO: [magic_number_utils.cc:121]   config[0]: magic_number=4099, target_number=4096, signature_prefix=null
+INFO: [magic_number_utils.cc:552] 144 tensors of signature prefill_1024 have been updated for magic number  4099 to target number 4096
+INFO: [magic_number_utils.cc:552] 144 tensors of signature prefill_256 have been updated for magic number  4099 to target number 4096
+INFO: [magic_number_utils.cc:552] 144 tensors of signature prefill_64 have been updated for magic number  4099 to target number 4096
+INFO: [magic_number_utils.cc:552] 144 tensors of signature prefill_16 have been updated for magic number  4099 to target number 4096
+INFO: [magic_number_utils.cc:552] 144 tensors of signature prefill_4 have been updated for magic number  4099 to target number 4096
+INFO: [magic_number_utils.cc:552] 144 tensors of signature prefill_1 have been updated for magic number  4099 to target number 4096
+INFO: [magic_number_utils.cc:552] 153 tensors of signature decode have been updated for magic number  4099 to target number 4096
+INFO: [compiled_model.cc:1177] Flatbuffer model initialized directly from incoming litert model.
+INFO: Created TensorFlow Lite XNNPACK delegate for CPU.
+INFO: [environment.cc:36] Creating LiteRT environment with options
+WARNING: [npu_registry.cc:34] NPU accelerator could not be loaded and registered: kLiteRtStatusErrorNotFound.
+INFO: [accelerator_registry.cc:54] RegisterAccelerator: ptr=0x7f8d6a7c43a0, name=GPU WebGPU
+INFO: [gpu_registry.cc:121] Statically linked GPU accelerator registered.
+INFO: [accelerator_registry.cc:54] RegisterAccelerator: ptr=0x7f8d6a856650, name=CpuAccelerator
+INFO: [cpu_registry.cc:75] XNNPACK CPU accelerator registered.
+W0000 00:00:1798875882.050517    2528 litert_lm_loader.cc:580] TFLite model type: tf_lite_vision_encoder not found for backend constraints. Skipping.
+W0000 00:00:1798875882.050530    2528 litert_lm_loader.cc:580] TFLite model type: tf_lite_audio_encoder_hw not found for backend constraints. Skipping.
+W0000 00:00:1798875882.050532    2528 litert_lm_loader.cc:598] TFLite model type: tf_lite_vision_encoder not found for prefer activation type. Use system's default backend activation type. System's default activation type for Text decoder is fp16. Vision encoder and audio encoder default is fp32.
+W0000 00:00:1798875882.050533    2528 litert_lm_loader.cc:598] TFLite model type: tf_lite_audio_encoder_hw not found for prefer activation type. Use system's default backend activation type. System's default activation type for Text decoder is fp16. Vision encoder and audio encoder default is fp32.
+loaded in 14579 ms; VmHWM: 1336976 kB  VmRSS: 1006888 kB  RssAnon: 639024 kB
+ok    0 ms  Mamama bir zəng edək  ->  rules  ->  Call(who=Mamama, number=null)
+ok    0 ms  dayımla danışmalıyam  ->  rules  ->  Call(who=dayım, number=null)
+ok    0 ms  Ayselə de ki kitabı gətirsin  ->  rules  ->  Message(who=Ayselə, text=Kitabı gətirsin, at=null, app=)
+I0000 00:00:1798875891.413137    2557 llm_litert_compiled_model_executor.cc:2024] Sampler handles decode input: false (can_handle_input=false, decode_takes_tokens=true, speculative_decoding_off=true, local_mask_ok=true)
+WRONG 9971 ms  qrupdakı Zaura bildirərsən mən yoldayam  ->  WAIT|Zaura|yoldayam  ->  null
+ok    0 ms  sabah səhər doqquzda müəllimə yaz ki dərsə gecikəcəm  ->  rules  ->  Message(who=müəllimə, text=Dərsə gecikəcəm, at=Found(at=2027-01-03T09:00, used=[0, 1, 2], other=null), app=)
+ok    7320 ms  Nigarı təbrik et ad günüdür  ->  MESSAGE|Nigar|Ad günün mübarək  ->  Message(who=Nigar, text=Ad günün mübarək, at=null, app=)
+ok    0 ms  səkkiz yarımda mənə dərsi xatırlat  ->  rules  ->  Remind(text=Dərsi, at=Found(at=2027-01-02T20:30, used=[0, 1], other=2027-01-03T08:30), every=)
+ok    0 ms  bir saata çörəyi sobadan çıxarmalıyam unutdurma  ->  rules  ->  Remind(text=Bir saata çörəyi sobadan çıxarmalıyam, at=null, every=)
+ok    6519 ms  cümə günü kitabxanaya kitab qaytarmalıyam  ->  REMEMBER|Kitab qaytarmalıyam|cümə günü  ->  Remind(text=Kitabxanaya kitab qaytarmalıyam, at=Found(at=2027-01-08T09:00, used=[0, 1], other=null), every=)
+ok    0 ms  on beş dəqiqəlik taymer  ->  rules  ->  Timer(seconds=900)
+ok    0 ms  iyirmi dəqiqə yatacam oyat məni  ->  rules  ->  Alarm(hour=20, minute=0)
+ok    0 ms  altı qırx beşdə zəngli saat  ->  rules  ->  Alarm(hour=6, minute=45)
+ok    6769 ms  velosipedi Camalın həyətində qoymuşam  ->  REMEMBER|velosipedi Camalın həyətində qoymuşam  ->  Remember(text=Velosipedi Camalın həyətində qoymuşam)
+ok    6759 ms  Wi-Fi-ın adı Ev beşdir yadda qalsın  ->  REMEMBER|Wi-Fi-ın adı Ev beşdir|yadda qalsın  ->  Remember(text=Wi-Fi-ın adı Ev beşdir)
+ok    5803 ms  velosiped harda qaldı  ->  RECALL|velosiped  ->  Recall(question=velosiped harda qaldı)
+ok    0 ms  kitabı kimə vermişdim  ->  rules  ->  Recall(question=kitabı kimə vermişdim)
+ok    0 ms  vatsapı aç baxım  ->  rules  ->  Open(app=vatsapı)
+ok    0 ms  mahnı qulaq asmaq istəyirəm spotifaya gir  ->  rules  ->  Open(app=mahnı qulaq asmaq istəyirəm spotifaya)
+ok    0 ms  parametrlərə keç  ->  rules  ->  Open(app=parametrlərə)
+ok    0 ms  Camaldan cavab gələn kimi de  ->  rules  ->  Wait(who=Camal)
+ok    0 ms  yeni mesajlarımı oxu  ->  rules  ->  Inbox(app=, who=)
+ok    0 ms  bir saat heç kim mənə mane olmasın  ->  rules  ->  Study(minutes=60)
+ok    0 ms  dərsi qurtardım  ->  rules  ->  StudyEnd
+ok    0 ms  gecən xeyrə səhər altı yarımda durmalıyam  ->  rules  ->  Night(at=Found(at=2027-01-03T06:30, used=[2, 3, 4], other=null))
+ok    0 ms  son videoma neçə nəfər baxıb  ->  rules  ->  Views
+ok    0 ms  kompüterdən cəbr mühazirəsini göndər  ->  rules  ->  FromPc(file=cəbr mühazirəsini)
+ok    5696 ms  işığı yandır qaranlıqdır  ->  TORCH|on  ->  Torch(on=true)
+ok    0 ms  nələr planlaşdırmışam göstər  ->  rules  ->  Plans
+ok    5493 ms  Ayın Yerdən məsafəsi nə qədərdir  ->  ASK  ->  null
+ok    6128 ms  mənə bir zarafat danış  ->  MESSAGE|Mənə|Bir zarafat danış  ->  null
+FRESH RIGHT: 29 of 30; the rules took 21, the model 9 at 6717 ms; wrong ones that would write or call: 0; VmHWM: 3672520 kB  VmRSS: 3672520 kB  RssAnon: 964452 kB
+INFO: [accelerator_registry.cc:43] DestroyAccelerator: ptr=0x7f8df6f11940, name=CpuAccelerator
+INFO: [accelerator_registry.cc:43] DestroyAccelerator: ptr=0x7f8d6a856650, name=CpuAccelerator
+INFO: [accelerator_registry.cc:43] DestroyAccelerator: ptr=0x7f8d6a7c43a0, name=GPU WebGPU
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1798875841621.json
+
+BUILD SUCCESSFUL in 1m 44s
+2 actionable tasks: 2 executed
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.9.2/userguide/configuration_cache_enabling.html
