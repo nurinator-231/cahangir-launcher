@@ -95,7 +95,7 @@ class Mind(private val a: MainActivity) {
                     override fun onError(throwable: Throwable) { over.countDown() }
                 })
                 // Reading everything before the first word can be long on a slow phone; after it, small models sometimes go on and on.
-                var end = SystemClock.elapsedRealtime() + 150_000; var begun = false
+                var end = SystemClock.elapsedRealtime() + 280_000; var begun = false
                 while (!over.await(1, java.util.concurrent.TimeUnit.SECONDS)) { if (!begun && all.isNotEmpty()) { begun = true; end = SystemClock.elapsedRealtime() + 45_000 }; if (SystemClock.elapsedRealtime() > end) break }
                 if (over.count > 0) { c.cancelProcess(); over.await(5, java.util.concurrent.TimeUnit.SECONDS) }
             } finally { talk = null; c.close() }
