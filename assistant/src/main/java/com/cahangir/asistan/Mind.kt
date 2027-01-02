@@ -85,7 +85,7 @@ class Mind(private val a: MainActivity) {
     /** An answer in pieces as it is being written; [then] with the whole, null when it failed. Both on the main thread. */
     fun chat(system: String, before: List<Turn>, said: String, piece: (String) -> Unit, then: (String?) -> Unit) = one.execute {
         val e = open(); if (e == null) { main.post { then(null) }; return@execute }
-        val all = StringBuilder(); var good = false; val over = java.util.concurrent.CountDownLatch(1)
+        val all = StringBuffer(); var good = false; val over = java.util.concurrent.CountDownLatch(1)
         try {
             val c = fresh(e, system, before); talk = c
             try {
@@ -94,8 +94,10 @@ class Mind(private val a: MainActivity) {
                     override fun onDone() { good = true; over.countDown() }
                     override fun onError(throwable: Throwable) { over.countDown() }
                 })
-                // Small models sometimes go on and on.
-                if (!over.await(45, java.util.concurrent.TimeUnit.SECONDS)) { c.cancelProcess(); over.await(5, java.util.concurrent.TimeUnit.SECONDS) }
+                // Reading everything before the first word can be long on a slow phone; after it, small models sometimes go on and on.
+                var end = SystemClock.elapsedRealtime() + 150_000; var begun = false
+                while (!over.await(1, java.util.concurrent.TimeUnit.SECONDS)) { if (!begun && all.isNotEmpty()) { begun = true; end = SystemClock.elapsedRealtime() + 45_000 }; if (SystemClock.elapsedRealtime() > end) break }
+                if (over.count > 0) { c.cancelProcess(); over.await(5, java.util.concurrent.TimeUnit.SECONDS) }
             } finally { talk = null; c.close() }
         } catch (_: Throwable) {}
         main.post { then(all.toString().takeIf { it.isNotBlank() && (good || all.length > 20) }) }

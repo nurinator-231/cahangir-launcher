@@ -55,7 +55,7 @@ class Talking(private val a: MainActivity, private val d: Doing) {
     /** Listens for the next sentence while the answer stays. Silence is fine. */
     private fun goOn() { if (a.canListen) { a.listen(calm = true, none = {}, ask = { a.run(it, spoken = true) }) } }
 
-    private fun thinking(said: String, note: String = "") { d.show("“$said”", note, close); a.animate(60_000.0, { x -> ui.stage.show(9.0, Motion.Live(orbit = (x * 33) % 1.0)) }) }
+    private fun thinking(said: String, note: String = "") { d.show("“$said”", note, close); a.animate(180_000.0, { x -> ui.stage.show(9.0, Motion.Live(orbit = (x * 99) % 1.0)) }) }
 
     private fun answered(said: String, text: String, buttons: Array<Button>, rows: List<Row>, source: String = "") {
         learned.talk(said, text)
