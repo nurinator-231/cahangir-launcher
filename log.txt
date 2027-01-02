@@ -1,0 +1,29 @@
+  37.1       steady 4, install: Performing Streamed Install
+Success
+  37.2 ok    installed
+  37.6 Android 16, size Physical size: 1080x2400
+  56.3       contacts: Row: 0 display_name=Mamam, data1=0501112233
+Row: 1 display_name=Camal Usta, data1=0502223344
+Row: 2 display_name=Aysel Dost, data1=0503334455
+Row: 3 display_name=Aysel Qonsu, data1=0504445566
+Row: 4 display_name=Zaur, data1=0505556677
+  80.0 ok    a sentence without a verb: offers what it can have been
+  93.7 ok    “anama” is found as Mamam
+  95.9 ok    and called when the ring has closed
+  98.2       hung up (state 0)
+ 122.9 ok    Dayandır stops a call before it is made
+ 123.0       hung up (state 0)
+ 143.3 ok    asks who “qardaş” is
+ 149.4 ok    Zaur is in the list
+ 152.8 ok    the picked one is called
+ 155.1       hung up (state 0)
+ 175.1 ok    and is remembered in another form of the word
+ 175.3       hung up (state 0)
+ 179.6       hung up (state 0)
+ 199.5 ok    two Aysels: it asks which
+ 214.0 ok    no messaging app here: the SMS stands ready
+ 241.0 ok    yazki is yaz ki
+ 265.1 ok    remembered names stand in the settings
+ 265.5 ok    never crashed 
+
+0 wrong
