@@ -1,0 +1,81 @@
+Starting a Gradle Daemon (subsequent builds will be faster)
+> Task :checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :processResources NO-SOURCE
+> Task :compileKotlin
+> Task :compileJava NO-SOURCE
+> Task :classes UP-TO-DATE
+
+> Task :run
+Fransanın paytaxtı haradır  <- [Fransa Q142, Böyük Fransa inqilabı Q6534]
+      5773 ms  Fransa, paytaxt: Paris
+Nizami Gəncəvi kimdir  <- [Nizami Gəncəvi Q234908, Nizami Gəncəvi adına qızıl medal Q18408210]
+      5315 ms  AS IT STANDS: Nizami Gəncəvi — fars dilli poeziyasının klassiki, orta əsrlər Şərqinin ən böyük şairlərindən biri, fars dilli epik ədəbiyyatın ən böyük romantik şairi, farsdilli epik poeziyaya danışıq dili və realistik stili gətirmiş şairdir.
+fotosintez nədir  <- [Fotosintez Q11982, Xloroplastlar Q47263]
+      5167 ms  AS IT STANDS: Fotosintez — bitki və bir sıra başqa orqanizmdə gedən işıq enerjisinin kimyəvi enerjiyə çevrilməsi prosesidir. Fotosintez qanunauyğunluqla baş verən bir hadisədir. Bitkinin fotosintez prosesində iştirak edən əsas orqanı yarpağıdır.
+Bakının əhalisi neçə nəfərdir  <- [Bakı Q9248, Bakı Soveti Q55698926]
+      5220 ms  Bakı, əhali: 2 300 500 (2021)
+Ay Yerdən nə qədər uzaqdır  <- [Ay Q405, Ay (zaman) Q5151, Yer Q2]
+      48084 ms  null
+Eynşteyn nə vaxt anadan olub  <- [Albert Eynşteyn Q937, Eynşteyn sahə tənlikləri Q273711]
+      5209 ms  Albert Eynşteyn, anadan olub: 14 mart 1879
+Arduino nədir  <- [Arduino Q175957, Rascal (bir-lövhəli kompüter) Q7294736]
+      5293 ms  AS IT STANDS: Arduino — açıq qaynaq kodlu bir mikronəzarətçi kartı. Giriş çıxış kartı və Processing/Wiring dilinin programı daxil olan, bir fiziki proqramlaşdırma platformasıda demək olar.
+termodinamikanın birinci qanunu nədir  <- [Termodinamikanın birinci qanunu Q179380, Termodinamikanın ikinci qanunu Q177045]
+      5210 ms  AS IT STANDS: Termodinamikanın birinci qanunu və ya Termodinamikanın birinci başlanğıcı — sistemin bir haldan başqa hala keçməsi onun daxili enerjisinin dəyişməsi, xarici qüvvələrin işi ilə verilən istilik miqdarının cəminə bərabərdir.
+İkinci Dünya müharibəsi nə vaxt bitib  <- [İkinci Dünya müharibəsi Q362, Apokalipsis: İkinci Dünya müharibəsi Q610304]
+      5279 ms  null
+Şah İsmayıl Xətai kim olub  <- [I İsmayıl Q214559, Şah İsmayıl Xətai metrostansiyası Q3025592, Şah İsmayıl Xətai küçəsi Q110108796]
+      45532 ms  AS IT STANDS: Şah İsmayıl Səfəvi, I İsmayıl və ya Şah İsmayıl — Səfəviyyə təriqətinin şeyxi; Səfəvilər dövlətinin banisi və ilk şahı; Azərbaycan şairi, Azərbaycan türklərinin piri. O, 1501-ci ilin iyul ayında Təbriz şəhərində özünü şah elan edib.
+F-16 təyyarəsini kim istehsal edir  <- [General Dynamics F-16 Fighting Falcon Q100026, Qara Cəngavərlər Q880352, Convair F-102 Delta Dagger Q657597]
+      7885 ms  General Dynamics F-16 Fighting Falcon, istehsalçı: Lockheed Martin, Türk Aerokosmik Sənayesi, Samsung Aerospace
+Python dilini kim yaradıb  <- [Əsl pitonlar Q271218, Python (proqramlaşdırma dili) Q28865, Python tarixi Q4205080]
+      7842 ms  Python (proqramlaşdırma dili), yaradan: Qvido van Rossum
+Everest dağının hündürlüyü nə qədərdir  <- [Everest Q513, Corc Everest Q217119]
+      45402 ms  Everest, hündürlük: 8 848,86 m
+Üzeyir Hacıbəyov kimdir  <- [Üzeyir Hacıbəyov Q317397, Üzeyir ömrü Q12848786]
+      5282 ms  AS IT STANDS: Üzeyir bəy Əbdülhüseyn bəy oğlu Hacıbəyov — Azərbaycan bəstəkarı, dirijor, musiqişünas, publisist, dramaturq, pedaqoq, ictimai xadim. SSRİ xalq artisti. II dərəcəli iki "Stalin" mükafatı laureatı. "Lenin" ordeni kavaleri.
+qara dəlik nədir  <- [Qara dəlik Q589, Qara dəlik məlumat paradoksu Q1471710]
+      5192 ms  AS IT STANDS: Qara dəlik — zərrəciklər və işıq kimi elektromaqnit dalğaların içindən qaça bilmədiyi güclü qravitasiyaya sahib fəza-zamanın bir nahiyəsi.
+Yaponiyanın paytaxtı haradır  <- [Yaponiya Q17, Yaponiya imperiyası Q188712]
+      5213 ms  Yaponiya, paytaxt: Tokio
+Titanik nə vaxt batıb  <- [Titanik Q25173, Titanik (film, 1997) Q44578]
+      5210 ms  null
+işığın sürəti nə qədərdir  <- [İşıq sürəti Q2111, Cidaqaya (Tikantəpə) Q6506628, Faust (faciə) Q29478]
+      7821 ms  null
+insan bədənində neçə sümük var  <- [İnsan skeleti Q9621, Nikel Q744]
+      5331 ms  null
+Tesla şirkətini kim yaradıb  <- [Tesla Q765530, Tesla (şirkət) Q478214]
+      5149 ms  Tesla (şirkət), yaradan: Martin Eberhard, Mark Tarpenninq
+Xəzər dənizinin dərinliyi nə qədərdir  <- [Xəzər dənizi Q5484, Xəzər Universiteti Q1064573]
+      5271 ms  Xəzər dənizi, dərinlik: 1 025 m
+C proqramlaşdırma dilini kim yaradıb  <- [C Q9820, C (proqramlaşdırma dili) Q15777]
+      45438 ms  C (proqramlaşdırma dili), yaradan: Denis Ritçi
+DNT nədir  <- [DNT Q7430, DNT replikasiyası Q130996]
+      5293 ms  AS IT STANDS: Dezoksiribonuklein turşusu — canlı orqanizmin formalaşması və həyati proseslərini davam etdirə bilməsi üçün irsi informasiyanın saxlanıldığı, nəsildən-nəslə ötürülən biopolimerdir. Bütün orqanizmlər, bəzi viruslar da daxil olmaq üzrə DNT-yə sahibdir.
+Qız qalası nə vaxt tikilib  <- [Qız qalası Q842822, "Qız qalası" su anbarı Q125995495]
+      5218 ms  Qız qalası, yaranıb: 12-ci əsr
+Azərbaycanın prezidenti kimdir  <- [Azərbaycan Q227, Anar Ağakişiyev Q20556596, Telman Quliyev Q12846499]
+      5194 ms  Azərbaycan, prezident: İlham Əliyev
+Türkiyənin əhalisi neçədir  <- [Türkiyə Q43, Türkiyə Kuboku Q752145]
+      5388 ms  Türkiyə, əhali: 85 372 377 (2023)
+Nizami Gəncəvi nə vaxt anadan olub  <- [Nizami Gəncəvi Q234908, Nizami Gəncəvi adına qızıl medal Q18408210]
+      5275 ms  Nizami Gəncəvi, anadan olub: 1141
+Heydər Əliyev Mərkəzi nə vaxt tikilib  <- [Heydər Əliyev Mərkəzi Q43928, Heydər Əliyev Konqres Mərkəzi Q54859788]
+      5286 ms  Heydər Əliyev Mərkəzi, yaranıb: 10 may 2012
+Eyfel qülləsinin hündürlüyü nə qədərdir  <- [Eyfel qülləsi Q243, Qüstav Eyfel Q20882]
+      25387 ms  Eyfel qülləsi, hündürlük: 330 m
+Kür çayının uzunluğu nə qədərdir  <- [Kür Q156557, Kür (Şəmkir) Q4251251]
+      5184 ms  Kür, uzunluq: 1 360 km
+Gürcüstanın valyutası nədir  <- [Gürcüstan Q230, Çihori döyüşü Q2403565]
+      5184 ms  Gürcüstan, valyuta: Gürcüstan larisi
+Azərbaycanın ərazisi nə qədərdir  <- [Azərbaycan Q227, Anar Ağakişiyev Q20556596, Telman Quliyev Q12846499]
+      5354 ms  Azərbaycan, sahə: 86 600 km²
+Nyuton nə vaxt vəfat edib  <- [İsaak Nyuton Q935, Nyuton (ölçü vahidi) Q12438, Nyuton Aleksandr Makkalli Q7020121]
+      7949 ms  İsaak Nyuton, vəfat edib: 20 mart 1727
+Braziliyanın rəsmi dili nədir  <- [Braziliya Q155, Braziliya imperiyası Q217230]
+      5202 ms  Braziliya, dil: portuqal dili
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1798878665584.json
+
+BUILD SUCCESSFUL in 13m 21s
+2 actionable tasks: 2 executed
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.9.2/userguide/configuration_cache_enabling.html
